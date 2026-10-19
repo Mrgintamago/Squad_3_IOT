@@ -120,6 +120,7 @@ Nhãn `Unknown` bị loại (`config.DROP_LABELS`).
 - `DATASET_ROOT = <root>/dataset`, `ARCHITECTURES = ["ARM","MIPS","MIPSEL","x86"]`.
 - `TEST_SIZE=0.2`, `RANDOM_STATE=42`, `SEQ_MAX_LEN=30` (LSTM).
 - Tự tạo `outputs/{models,results,figures}`.
+- Mọi đường dẫn file trung gian (`X_TEST_PATH`, `COMPARISON_CSV_PATH`, `FEATURE_CONTRACT_PATH`...) và `TREE_MODEL_FILES` khai báo **đúng 1 chỗ** ở đây; các script khác chỉ đọc từ `cfg`.
 
 ### Bước 2. `data_loader.py`: biến dữ liệu thô thành bảng 1 dòng/mẫu
 
@@ -133,16 +134,19 @@ Mô hình cây cần **1 vector cố định cho mỗi mẫu**, trong khi dữ l
    ```
    Không bao giờ giữ toàn bộ file trong RAM.
 3. **Ghép 3 nguồn** bằng `inner join` theo `Hash` → chỉ giữ mẫu có đủ cả 3 nguồn.
-4. **Gộp 4 kiến trúc** (`concat`, outer theo cột), điền NaN/Inf bằng **trung bình toàn cục**, loại cột phương sai < 1e-6.
-5. Kết quả cache tại `outputs/results/tabular_merged_ALL4ARCH.parquet`.
+4. **Gộp 4 kiến trúc** (`concat`, outer theo cột). **Chưa** điền NaN/lọc cột hằng số ở bước này (làm sau khi chia train/test, xem bước 3).
+5. Kết quả cache tại `outputs/results/tabular_raw_ALL4ARCH.parquet`.
 
 Kết quả: **1147 đặc trưng** (SAR 577, phần còn lại PCAP + STRACE). Danh sách đầy đủ: `outputs/results/feature_list.txt`.
 
 ### Bước 3. `preprocess.py`: chuẩn bị train/test
 
 - `drop_rare_classes`: bỏ lớp < 2 mẫu (nếu không, `stratify` sẽ crash).
+- Chia **80/20 stratified** (`train_test_split_df`) **trước** mọi bước học từ dữ liệu.
+- `fit_transform(train)`: nơi **duy nhất** học tiền xử lý, chỉ trên train: mean điền NaN/Inf, bỏ cột phương sai < 1e-6, danh sách nhãn. Kết quả là **contract**, lưu `outputs/models/feature_contract.json` (thứ tự cột, giá trị điền, nhãn) để chương trình C sau này tạo đúng vector đặc trưng.
+- `transform(df, contract)`: áp contract cho test/dữ liệu mới. Dùng chung cho `train_tree_models.py` và `cross_architecture_test.py`.
 - `sanitize_column_names`: đổi `[ ] < >` thành `_` (XGBoost không chấp nhận).
-- Chia **80/20 stratified**.
+- Kiểm tra: `python src/test_preprocess.py` (test không được làm đổi contract).
 - Hai chiến lược chống mất cân bằng (giống bài báo gốc):
   - **CW** (class weighting): `class_weight="balanced"` (RF, LGBM) hoặc `sample_weight` (XGBoost đa lớp).
   - **SM** (SMOTE): sinh mẫu tổng hợp **chỉ trên tập train**, `k_neighbors` tự giảm theo lớp nhỏ nhất.
@@ -155,18 +159,18 @@ Kết quả: **1147 đặc trưng** (SAR 577, phần còn lại PCAP + STRACE). 
 | XGBoost | 300 cây, lr 0.1, depth 8 |
 | LightGBM | 300 cây, lr 0.1, depth 8 |
 
-Lưu model `.joblib`, `label_encoder.joblib`, `X_test/y_test` dạng parquet, bảng `tree_models_comparison.csv`.
+Lưu model `.joblib` (tên file theo `cfg.TREE_MODEL_FILES`), `label_encoder.joblib`, `feature_contract.json`, `X_test/y_test` dạng parquet, bảng `tree_models_comparison.csv`.
 
 ### Bước 5. `train_lstm.py`: mô hình chuỗi thời gian
 
 - Chỉ dùng **STRACE**. Mỗi Hash lấy tối đa 30 cửa sổ đầu tiên → tensor `(n_mẫu, 30, n_syscall)`.
 - Hợp (union) cột `Call_*` qua 4 kiến trúc để cùng số chiều; thiếu = 0.
-- `StandardScaler` → `Masking → BiLSTM(64) → Dropout → Dense(64) → Softmax`, 20 epoch, class weight.
+- Chia train/test **theo Hash** trước, `StandardScaler` chỉ fit trên cửa sổ của train → `Masking → BiLSTM(64) → Dropout → Dense(64) → Softmax`, 20 epoch, class weight.
 - Nối kết quả vào cùng `tree_models_comparison.csv`.
 
 ### Bước 6. `select_and_test_attack.py`: chọn mô hình + test Mirai
 
-- Chọn dòng có **F1-macro** cao nhất (không dùng Accuracy vì dữ liệu lệch).
+- Chọn dòng có **F1-macro** cao nhất (`evaluate.select_best_model`, không dùng Accuracy vì dữ liệu lệch).
 - Load model, chạy trên `X_test`, in TP/FN/FP, **Recall** và **False Negative Rate** của Mirai (bỏ sót Mirai nguy hiểm hơn báo nhầm).
 
 ### Bước 7. Giải thích mô hình
@@ -180,7 +184,7 @@ Lưu model `.joblib`, `label_encoder.joblib`, `X_test/y_test` dạng parquet, b�
 
 Train LightGBM-CW trên 3 kiến trúc, test trên kiến trúc thứ 4 (lặp 4 lần). Mọi
 thứ "học từ dữ liệu" (mean điền NaN, cột NZV, LabelEncoder) đều fit **chỉ trên
-train** để tránh rò rỉ.
+train** qua cùng `fit_transform`/`transform` ở bước 3.
 
 ---
 
@@ -195,9 +199,9 @@ biểu đồ vào `outputs/`, rồi ghi số liệu vào đây.
 
 | # | Vấn đề | Ảnh hưởng | Cách sửa |
 |---|---|---|---|
-| 1 | Thư mục dữ liệu là `dataset/arm`, `mips`... (chữ thường) nhưng `ARCHITECTURES` viết hoa | Windows chạy được, **Linux/thiết bị IoT sẽ báo không tìm thấy file** | Đổi tên thư mục hoặc dùng `arch.lower()` trong `get_arch_paths` |
-| 2 | `fill_missing_global_mean` và lọc NZV tính trên **toàn bộ** dữ liệu trước khi chia train/test; `StandardScaler` của LSTM cũng vậy | Rò rỉ dữ liệu nhẹ, số liệu hold-out hơi lạc quan | Fit trên train như `cross_architecture_test.py` đã làm |
-| 3 | `src/README.md` nói `data/raw/` và `pip install -r ../requirements.txt` | Hướng dẫn sai đường dẫn | Dữ liệu ở `dataset/`, requirements ở `src/requirements.txt` |
+| 1 | Thư mục dữ liệu là `dataset/arm`, `mips`... (chữ thường) nhưng `ARCHITECTURES` viết hoa | Windows chạy được, **Linux/thiết bị IoT sẽ báo không tìm thấy file** | **Đã sửa** (2026-10-20): `arch.lower()` trong `get_arch_paths` |
+| 2 | `fill_missing_global_mean` và lọc NZV tính trên **toàn bộ** dữ liệu trước khi chia train/test; `StandardScaler` của LSTM cũng vậy | Rò rỉ dữ liệu nhẹ, số liệu hold-out hơi lạc quan | **Đã sửa** (2026-10-20): `preprocess.fit_transform` chỉ fit trên train; LSTM fit scaler trên train. Số liệu cũ (nếu có) cần train lại mới dùng được |
+| 3 | `src/README.md` nói `data/raw/` và `pip install -r ../requirements.txt` | Hướng dẫn sai đường dẫn | **Đã sửa** (2026-10-20): dữ liệu ở `dataset/`, requirements ở `src/requirements.txt` |
 | 4 | Python máy hiện tại là 3.14, chưa có `pyarrow` | Không đọc được parquet | Dùng Python 3.10–3.13 trong venv, `pip install -r src/requirements.txt` |
 
 ---

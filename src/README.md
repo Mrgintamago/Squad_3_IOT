@@ -10,7 +10,8 @@ tốt nhất → test riêng với tấn công Mirai → đánh giá.
 ├── src/                        # Toàn bộ code (.py)
 │   ├── config.py               # Cấu hình trung tâm - đường dẫn tự tính, KHÔNG cần sửa tay
 │   ├── data_loader.py          # Đọc + tiền xử lý + gộp dữ liệu
-│   ├── preprocess.py           # Mã hóa nhãn, chia train/test, SMOTE
+│   ├── preprocess.py           # Chia train/test, fit_transform/transform (contract đặc trưng), SMOTE
+│   ├── test_preprocess.py      # Kiểm tra: tập test không làm đổi contract
 │   ├── evaluate.py             # Bộ chỉ số đánh giá (Accuracy, F1, Kappa, MCC...)
 │   ├── train_tree_models.py    # Huấn luyện Random Forest + XGBoost + LightGBM
 │   ├── train_lstm.py           # Huấn luyện LSTM
@@ -18,22 +19,20 @@ tốt nhất → test riêng với tấn công Mirai → đánh giá.
 │   ├── shap_explain.py         # Giải thích mô hình bằng SHAP
 │   └── inspect_columns.py      # Công cụ kiểm tra nhanh cấu trúc file .parquet
 │
-├── data/
-│   └── raw/                    # Dữ liệu gốc (.parquet) - TỰ TẢI VÀ ĐẶT VÀO ĐÂY
-│       ├── ARM/
-│       │   ├── sar.parquet
-│       │   ├── strace.parquet
-│       │   └── pcap.parquet
-│       ├── MIPS/...
-│       ├── MIPSEL/...
-│       └── x86/...
+├── dataset/                    # Dữ liệu gốc (.parquet) - TỰ TẢI VÀ ĐẶT VÀO ĐÂY
+│   ├── arm/                    # tên thư mục chữ thường
+│   │   ├── sar.parquet
+│   │   ├── strace.parquet
+│   │   └── pcap.parquet
+│   ├── mips/...
+│   ├── mipsel/...
+│   └── x86/...
 │
 ├── outputs/                    # TỰ ĐỘNG được tạo ra khi chạy code, không cần tạo tay
 │   ├── models/                 # .joblib, .keras
 │   ├── results/                # .csv, .parquet (bảng kết quả, cache, tập test)
 │   └── figures/                # .png (biểu đồ SHAP...)
 │
-├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
@@ -42,7 +41,7 @@ tốt nhất → test riêng với tấn công Mirai → đánh giá.
 
 ```bash
 cd src
-pip install -r ../requirements.txt
+pip install -r requirements.txt
 ```
 
 Yêu cầu **Python 3.10–3.13** (TensorFlow chưa hỗ trợ 3.14).
@@ -51,7 +50,7 @@ Yêu cầu **Python 3.10–3.13** (TensorFlow chưa hỗ trợ 3.14).
 
 Tải 4 kiến trúc (ARM, MIPS, MIPSEL, x86) từ trang dataset chính thức, mỗi
 kiến trúc gồm 3 file `sar.parquet`, `strace.parquet`, `pcap.parquet`, đặt
-vào đúng `data/raw/<TÊN_KIẾN_TRÚC>/` như cấu trúc ở trên.
+vào đúng `dataset/<tên_kiến_trúc_chữ_thường>/` như cấu trúc ở trên.
 
 Nếu chỉ muốn chạy thử với 1 kiến trúc trước, sửa trong `src/config.py`:
 ```python
@@ -64,8 +63,11 @@ ARCHITECTURES = ["MIPS"]   # thay vì ["ARM", "MIPS", "MIPSEL", "x86"]
 cd src
 
 # 1. (Tùy chọn) Kiểm tra nhanh cấu trúc file đã tải
-python inspect_columns.py ../data/raw/MIPS/sar.parquet
-python inspect_columns.py ../data/raw/MIPS/strace.parquet --strace
+python inspect_columns.py ../dataset/mips/sar.parquet
+python inspect_columns.py ../dataset/mips/strace.parquet --strace
+
+# 1b. Kiểm tra tiền xử lý không rò rỉ dữ liệu test (in "OK")
+python test_preprocess.py
 
 # 2. Đọc + tổng hợp dữ liệu (tất cả kiến trúc trong ARCHITECTURES)
 python data_loader.py
@@ -91,8 +93,8 @@ Mọi đường dẫn trong `config.py` được tính TỰ ĐỘNG dựa trên 
 
 | Thư mục | Nội dung |
 |---|---|
-| `outputs/results/` | `tabular_merged_ALL4ARCH.parquet` (cache), `tree_models_comparison.csv`, `X_test_tabular.parquet`, `y_test_tabular.parquet` |
-| `outputs/models/` | `rf_cw_model.joblib`, `xgboost_cw_model.joblib`, `lightgbm_cw_model.joblib`, `rf_sm_model.joblib`, `xgboost_sm_model.joblib`, `lightgbm_sm_model.joblib`, `lstm_model.keras`, `label_encoder.joblib` |
+| `outputs/results/` | `tabular_raw_ALL4ARCH.parquet` (cache, chưa điền NaN), `tree_models_comparison.csv`, `X_test_tabular.parquet`, `y_test_tabular.parquet` |
+| `outputs/models/` | `rf_cw_model.joblib`, `xgboost_cw_model.joblib`, `lightgbm_cw_model.joblib`, `rf_sm_model.joblib`, `xgboost_sm_model.joblib`, `lightgbm_sm_model.joblib`, `lstm_model.keras`, `label_encoder.joblib`, `feature_contract.json` (thứ tự cột + giá trị điền NaN + nhãn, cho chương trình C) |
 | `outputs/figures/` | `shap_summary_*.png` |
 
 ## Lưu ý khi viết báo cáo
