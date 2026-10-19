@@ -3,6 +3,9 @@ Tiền xử lý: mã hóa nhãn, chia train/test, và 2 chiến lược xử lý
 lớp giống bài báo gốc (CW = class weighting, SM = SMOTE chỉ trên tập train).
 """
 
+import hashlib
+import json
+import os
 import re
 import numpy as np
 import pandas as pd
@@ -111,15 +114,47 @@ def label_encoder(contract: dict) -> LabelEncoder:
     return LabelEncoder().fit(contract["classes"])
 
 
-def train_test_split_df(df: pd.DataFrame):
-    """Chia hold-out test 20% theo HÀNG (giữ tỉ lệ lớp, giống bài báo gốc),
-    TRƯỚC mọi bước fit tiền xử lý."""
-    train_df, test_df = train_test_split(
-        df, test_size=cfg.TEST_SIZE, random_state=cfg.RANDOM_STATE,
-        stratify=df[cfg.COL_LABEL],
+def split_by_hash(df: pd.DataFrame) -> dict:
+    """
+    Chia hold-out test 20% THEO HASH (giữ tỉ lệ lớp, giống bài báo gốc),
+    TRƯỚC mọi bước fit tiền xử lý. Cùng 1 Hash (VD xuất hiện ở 2 kiến trúc)
+    luôn nằm trọn ở 1 phía. Lớp có < 2 Hash bị loại (stratify cần >= 2).
+    Trả về dict lưu JSON được: split_id, train, test (danh sách Hash).
+    split_id đổi khi danh sách test đổi -> biết 2 kết quả có cùng tập test không.
+    """
+    per_hash = drop_rare_classes(df.drop_duplicates(cfg.COL_HASH))
+    h_train, h_test = train_test_split(
+        per_hash[cfg.COL_HASH].tolist(), test_size=cfg.TEST_SIZE,
+        random_state=cfg.RANDOM_STATE, stratify=per_hash[cfg.COL_LABEL],
     )
-    print(f"[split] Train: {train_df.shape}, Test: {test_df.shape}")
-    return train_df, test_df
+    test = sorted(h_test)
+    split = {
+        "split_id": hashlib.sha1("\n".join(test).encode()).hexdigest()[:8],
+        "train": sorted(h_train),
+        "test": test,
+    }
+    print(f"[split_by_hash] {split['split_id']}: train {len(h_train):,} Hash, test {len(test):,} Hash")
+    return split
+
+
+def save_split(split: dict):
+    with open(cfg.SPLIT_PATH, "w", encoding="utf-8") as f:
+        json.dump(split, f, indent=1)
+
+
+def load_split() -> dict:
+    """Đọc split do train_tree_models.py ghi - LSTM (và mô hình theo cửa sổ)
+    phải dùng đúng danh sách Hash này để bảng so sánh công bằng."""
+    if not os.path.exists(cfg.SPLIT_PATH):
+        raise FileNotFoundError(f"Chưa có {cfg.SPLIT_PATH} - chạy train_tree_models.py trước")
+    with open(cfg.SPLIT_PATH, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def apply_split(df: pd.DataFrame, split: dict):
+    """Trả về (train_df, test_df) theo danh sách Hash trong split."""
+    return (df[df[cfg.COL_HASH].isin(set(split["train"]))],
+            df[df[cfg.COL_HASH].isin(set(split["test"]))])
 
 
 def get_class_weights(y_train) -> dict:

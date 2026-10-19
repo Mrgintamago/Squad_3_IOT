@@ -27,7 +27,7 @@ import shap
 import matplotlib.pyplot as plt
 
 import config as cfg
-from evaluate import select_best_model
+from models import select_best_model
 
 
 def compute_shap_values(model, X_test):
@@ -265,28 +265,25 @@ def write_text_summary(global_top, class_top, target_class: str):
 
 
 if __name__ == "__main__":
-    best_model_name = select_best_model(cfg.COMPARISON_CSV_PATH, metric="f1_macro")
+    # Luôn giải thích MÔ HÌNH CÂY tốt nhất (TreeExplainer không dùng được cho
+    # LSTM) - kể cả khi LSTM có F1 cao hơn, để T4/T5 luôn có SHAP
+    best_model_name = select_best_model(cfg.COMPARISON_CSV_PATH, metric="f1_macro",
+                                        candidates=cfg.TREE_MODEL_FILES)
+    model_path = f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES[best_model_name]}"
+    model = joblib.load(model_path)
+    le = joblib.load(cfg.LABEL_ENCODER_PATH)
+    X_test = pd.read_parquet(cfg.X_TEST_PATH)
+    feature_names = X_test.columns.tolist()
 
-    if best_model_name == cfg.LSTM_MODEL_NAME or best_model_name not in cfg.TREE_MODEL_FILES:
-        print(f"\n[shap_explain] Mô hình tốt nhất ('{best_model_name}') không phải "
-              f"mô hình dạng cây - SHAP TreeExplainer không áp dụng được cho LSTM. "
-              f"Hãy chỉ định thủ công 1 mô hình cây khác để giải thích.")
-    else:
-        model_path = f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES[best_model_name]}"
-        model = joblib.load(model_path)
-        le = joblib.load(cfg.LABEL_ENCODER_PATH)
-        X_test = pd.read_parquet(cfg.X_TEST_PATH)
-        feature_names = X_test.columns.tolist()
+    print(f"[shap_explain] Đang tính SHAP values cho mô hình: {best_model_name} "
+          f"(có thể mất vài phút với dữ liệu lớn)...")
+    shap_values = compute_shap_values(model, X_test)
 
-        print(f"[shap_explain] Đang tính SHAP values cho mô hình: {best_model_name} "
-              f"(có thể mất vài phút với dữ liệu lớn)...")
-        shap_values = compute_shap_values(model, X_test)
+    global_top = plot_global_importance(shap_values, feature_names, le, X_test)
+    plot_summary_beeswarm(shap_values, X_test, feature_names, le, cfg.TARGET_ATTACK)
+    class_top = plot_top_features_bar(shap_values, feature_names, le, X_test, cfg.TARGET_ATTACK)
+    plot_dependence(shap_values, X_test, feature_names, le, cfg.TARGET_ATTACK, top_n=2)
+    write_text_summary(global_top, class_top, cfg.TARGET_ATTACK)
 
-        global_top = plot_global_importance(shap_values, feature_names, le, X_test)
-        plot_summary_beeswarm(shap_values, X_test, feature_names, le, cfg.TARGET_ATTACK)
-        class_top = plot_top_features_bar(shap_values, feature_names, le, X_test, cfg.TARGET_ATTACK)
-        plot_dependence(shap_values, X_test, feature_names, le, cfg.TARGET_ATTACK, top_n=2)
-        write_text_summary(global_top, class_top, cfg.TARGET_ATTACK)
-
-        print(f"\n[shap_explain] Hoàn tất - toàn bộ biểu đồ đã lưu vào {cfg.FIGURES_DIR}/, "
-              f"tóm tắt văn bản tại {cfg.RESULTS_DIR}/shap_analysis.md")
+    print(f"\n[shap_explain] Hoàn tất - toàn bộ biểu đồ đã lưu vào {cfg.FIGURES_DIR}/, "
+          f"tóm tắt văn bản tại {cfg.RESULTS_DIR}/phan_tich_shap.md")

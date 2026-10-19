@@ -19,7 +19,8 @@ import numpy as np
 import pandas as pd
 
 import config as cfg
-from evaluate import evaluate_target_attack, print_full_report, select_best_model
+from evaluate import evaluate_target_attack, print_full_report
+from models import select_best_model
 
 def test_tree_model(model_name: str):
     """Load lại 1 mô hình cây (.joblib) + X_test/y_test dạng bảng đã lưu sẵn,

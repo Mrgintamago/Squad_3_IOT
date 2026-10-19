@@ -17,57 +17,16 @@ import json
 import os
 import joblib
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.class_weight import compute_sample_weight
-from xgboost import XGBClassifier
-from lightgbm import LGBMClassifier
 
 import config as cfg
 from data_loader import load_tabular_dataset
 from preprocess import (
-    drop_rare_classes, train_test_split_df, fit_transform, transform,
+    split_by_hash, save_split, apply_split, fit_transform, transform,
     label_encoder, get_class_weights, apply_smote,
 )
+from models import build_random_forest, build_xgboost, build_lightgbm
 from evaluate import evaluate_model, print_full_report, results_to_dataframe
-
-
-def build_random_forest(class_weight=None):
-    return RandomForestClassifier(
-        n_estimators=300,
-        max_depth=None,
-        class_weight=class_weight,
-        random_state=cfg.RANDOM_STATE,
-        n_jobs=-1,
-    )
-
-
-def build_xgboost():
-    """
-    LƯU Ý: scale_pos_weight của XGBoost chỉ có tác dụng với bài toán NHỊ
-    PHÂN (objective binary:logistic) - KHÔNG có tác dụng với bài toán đa
-    lớp (multi:softprob) mà đồ án đang giải quyết (5 lớp mã độc). Vì vậy,
-    với XGBoost đa lớp, việc xử lý mất cân bằng lớp theo chiến lược Class
-    Weighting được thực hiện bằng cách tính trọng số CHO TỪNG MẪU qua
-    compute_sample_weight(class_weight='balanced', y=y_train) rồi truyền
-    vào qua tham số sample_weight khi gọi .fit() - xem run_cw_strategy().
-    """
-    return XGBClassifier(
-        n_estimators=300, learning_rate=0.1, max_depth=8,
-        random_state=cfg.RANDOM_STATE, n_jobs=-1,
-        eval_metric="mlogloss",
-    )
-
-
-def build_lightgbm(class_weight_balanced=False):
-    """
-    Khác với XGBoost, LightGBM hỗ trợ class_weight='balanced' TRỰC TIẾP
-    cho bài toán đa lớp, không cần sample_weight thủ công.
-    """
-    return LGBMClassifier(
-        n_estimators=300, learning_rate=0.1, max_depth=8,
-        class_weight="balanced" if class_weight_balanced else None,
-        random_state=cfg.RANDOM_STATE, n_jobs=-1, verbose=-1,
-    )
 
 
 def run_cw_strategy(X_train, y_train, X_test, y_test, le):
@@ -147,8 +106,11 @@ if __name__ == "__main__":
         df = load_tabular_dataset()
         df.to_parquet(cached_path)
 
-    # Chia TRƯỚC, rồi mới fit tiền xử lý (mean điền NaN, lọc NZV) trên train
-    train_df, test_df = train_test_split_df(drop_rare_classes(df))
+    # Chia theo Hash TRƯỚC, rồi mới fit tiền xử lý (mean điền NaN, lọc NZV)
+    # trên train. split.json được train_lstm.py đọc lại để chấm cùng tập test.
+    split = split_by_hash(df)
+    save_split(split)
+    train_df, test_df = apply_split(df, split)
     X_train, y_train, contract = fit_transform(train_df)
     X_test, y_test = transform(test_df, contract)
     le = label_encoder(contract)
@@ -158,6 +120,8 @@ if __name__ == "__main__":
     sm_results = run_sm_strategy(X_train, y_train, X_test, y_test, le)
 
     all_results = results_to_dataframe(cw_results + sm_results)
+    all_results["split_id"] = split["split_id"]
+    all_results["n_test"] = len(y_test)
     print("\n=== BẢNG SO SÁNH TỔNG HỢP (Random Forest / XGBoost / LightGBM x CW/SM) ===")
     print(all_results.to_string(index=False))
     all_results.to_csv(cfg.COMPARISON_CSV_PATH, index=False)

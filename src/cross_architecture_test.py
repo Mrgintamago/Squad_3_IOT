@@ -22,11 +22,11 @@ test hoặc tính trên dữ liệu đã gộp cả train+test.
 
 import joblib
 import pandas as pd
-from lightgbm import LGBMClassifier
 
 import config as cfg
 from data_loader import load_tabular_dataset_single_arch
 from preprocess import drop_rare_classes, fit_transform, transform, label_encoder
+from models import build_lightgbm
 from evaluate import evaluate_model, print_full_report, evaluate_target_attack, results_to_dataframe
 
 
@@ -80,11 +80,7 @@ def run_cross_architecture_test(held_out_arch: str):
     kiến trúc bị giữ lại, đánh giá tổng thể + riêng lớp Mirai."""
     X_train, y_train, X_test, y_test, le = build_train_test_by_architecture(held_out_arch)
 
-    model = LGBMClassifier(
-        n_estimators=300, learning_rate=0.1, max_depth=8,
-        class_weight="balanced", random_state=cfg.RANDOM_STATE,
-        n_jobs=-1, verbose=-1,
-    )
+    model = build_lightgbm(class_weight_balanced=True)  # cùng siêu tham số với LightGBM_CW
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
 

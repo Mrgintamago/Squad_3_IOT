@@ -116,6 +116,8 @@ X_TEST_PATH = os.path.join(RESULTS_DIR, "X_test_tabular.parquet")
 Y_TEST_PATH = os.path.join(RESULTS_DIR, "y_test_tabular.parquet")
 COMPARISON_CSV_PATH = os.path.join(RESULTS_DIR, "tree_models_comparison.csv")
 LABEL_ENCODER_PATH = os.path.join(MODELS_DIR, "label_encoder.joblib")
+# Danh sách Hash train/test chia 1 LẦN, mọi mô hình trong bảng so sánh dùng chung
+SPLIT_PATH = os.path.join(RESULTS_DIR, "split.json")
 # Contract đặc trưng (thứ tự cột, giá trị điền NaN, danh sách nhãn) - Python
 # và chương trình C cùng đọc file này để tạo đúng vector đặc trưng
 FEATURE_CONTRACT_PATH = os.path.join(MODELS_DIR, "feature_contract.json")

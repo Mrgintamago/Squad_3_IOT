@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 from sklearn.inspection import permutation_importance
 
 import config as cfg
-from evaluate import select_best_model
+from models import select_best_model
 
 
 def get_builtin_importance(model, feature_names, max_display: int = 15):
@@ -93,29 +93,25 @@ def cross_check_with_shap(builtin_top, permutation_top):
 
 
 if __name__ == "__main__":
-    best_model_name = select_best_model(cfg.COMPARISON_CSV_PATH, metric="f1_macro")
+    # Luôn lấy MÔ HÌNH CÂY tốt nhất (cần feature_importances_ và X_test dạng bảng)
+    best_model_name = select_best_model(cfg.COMPARISON_CSV_PATH, metric="f1_macro",
+                                        candidates=cfg.TREE_MODEL_FILES)
+    model_path = f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES[best_model_name]}"
+    model = joblib.load(model_path)
+    X_test = pd.read_parquet(cfg.X_TEST_PATH)
+    y_test = pd.read_parquet(cfg.Y_TEST_PATH)["y_test"].to_numpy()
+    feature_names = X_test.columns.tolist()
 
-    if best_model_name == cfg.LSTM_MODEL_NAME or best_model_name not in cfg.TREE_MODEL_FILES:
-        print(f"\n[feature_importance_analysis] Mô hình tốt nhất ('{best_model_name}') "
-              f"không phải mô hình dạng cây - permutation importance vẫn áp dụng được "
-              f"(model-agnostic), nhưng feature_importances_ có sẵn thì không có cho LSTM.")
-    else:
-        model_path = f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES[best_model_name]}"
-        model = joblib.load(model_path)
-        X_test = pd.read_parquet(cfg.X_TEST_PATH)
-        y_test = pd.read_parquet(cfg.Y_TEST_PATH)["y_test"].to_numpy()
-        feature_names = X_test.columns.tolist()
+    builtin_top = get_builtin_importance(model, feature_names)
+    permutation_top = get_permutation_importance(model, X_test, y_test, feature_names)
 
-        builtin_top = get_builtin_importance(model, feature_names)
-        permutation_top = get_permutation_importance(model, X_test, y_test, feature_names)
+    print(f"\n=== TOP 15 - Feature Importance có sẵn ({best_model_name}) ===")
+    for name, val in builtin_top:
+        print(f"  {name}: {val:.5f}")
 
-        print(f"\n=== TOP 15 - Feature Importance có sẵn ({best_model_name}) ===")
-        for name, val in builtin_top:
-            print(f"  {name}: {val:.5f}")
+    print(f"\n=== TOP 15 - Permutation Importance ({best_model_name}) ===")
+    for name, val, std in permutation_top:
+        print(f"  {name}: {val:.5f} (±{std:.5f})")
 
-        print(f"\n=== TOP 15 - Permutation Importance ({best_model_name}) ===")
-        for name, val, std in permutation_top:
-            print(f"  {name}: {val:.5f} (±{std:.5f})")
-
-        plot_comparison(builtin_top, permutation_top, best_model_name)
-        cross_check_with_shap(builtin_top, permutation_top)
+    plot_comparison(builtin_top, permutation_top, best_model_name)
+    cross_check_with_shap(builtin_top, permutation_top)

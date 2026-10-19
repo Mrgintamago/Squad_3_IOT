@@ -8,7 +8,7 @@ phân tích SHAP.
 đã đưa vào mô hình, đã qua sanitize tên cột) - không suy đoán.
 
 Chạy SAU KHI đã có train_tree_models.py:
-    python export_feature_list.py
+    python export_feature.py
 """
 
 import re

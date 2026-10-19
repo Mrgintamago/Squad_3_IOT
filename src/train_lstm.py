@@ -21,7 +21,6 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 from sklearn.preprocessing import LabelEncoder, StandardScaler
-from sklearn.model_selection import train_test_split
 from sklearn.utils.class_weight import compute_class_weight
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Masking, LSTM, Bidirectional, Dense, Dropout
@@ -29,6 +28,7 @@ from tensorflow.keras.utils import to_categorical
 
 import config as cfg
 from evaluate import evaluate_model, print_full_report, evaluate_target_attack
+from preprocess import load_split
 
 
 def get_union_call_columns(paths: list) -> list:
@@ -127,37 +127,26 @@ def build_call_sequences_streaming(path: str, seq_max_len: int, call_cols: list,
 
 
 def sequences_to_arrays(sequences: dict, labels: dict, call_cols: list, seq_max_len: int,
-                          min_samples_per_class: int = 2):
+                          split: dict):
     """
-    Chia train/test theo Hash, rồi chuyển thành mảng 3D (n_samples,
-    seq_max_len, n_features) đã pad bằng 0. StandardScaler chỉ fit trên
-    cửa sổ của tập train. Trả về (X_train, X_test, y_train, y_test, le, scaler).
-
-    Tự động loại bỏ các Hash thuộc LỚP QUÁ HIẾM (dưới min_samples_per_class
-    mẫu) trước khi tạo mảng - lý do giống hệt drop_rare_classes() trong
-    preprocess.py: train_test_split(..., stratify=y) sẽ crash nếu có lớp
-    chỉ có 1 mẫu (không đủ chia vào cả train và test).
+    Dùng ĐÚNG danh sách Hash train/test trong split.json (do
+    train_tree_models.py ghi) để LSTM chấm cùng tập test với mô hình cây,
+    rồi chuyển thành mảng 3D (n_samples, seq_max_len, n_features) đã pad
+    bằng 0. StandardScaler chỉ fit trên cửa sổ của tập train.
+    Trả về (X_train, X_test, y_train, y_test, le, scaler).
     """
-    # Đếm số Hash theo từng nhãn, loại nhãn có quá ít mẫu
-    label_counts = pd.Series(list(labels.values())).value_counts()
-    rare_labels = label_counts[label_counts < min_samples_per_class].index.tolist()
-    if rare_labels:
-        print(f"\n[sequences_to_arrays] CẢNH BÁO: loại bỏ {len(rare_labels)} lớp có "
-              f"dưới {min_samples_per_class} mẫu:")
-        for c in rare_labels:
-            print(f"    - {c}: {label_counts[c]} mẫu")
-
-    hash_list = [h for h in sequences.keys() if labels[h] not in rare_labels]
+    h_train = [h for h in split["train"] if h in sequences]
+    h_test = [h for h in split["test"] if h in sequences]
+    missing = len(split["test"]) - len(h_test)
+    if missing:
+        print(f"[sequences_to_arrays] CẢNH BÁO: {missing} Hash test không có chuỗi "
+              f"STRACE - LSTM chấm trên {len(h_test)} thay vì {len(split['test'])} Hash")
     n_features = len(call_cols)
 
     label_encoder = LabelEncoder()
-    y = label_encoder.fit_transform([labels[h] for h in hash_list])
+    y_train = label_encoder.fit_transform([labels[h] for h in h_train])
+    y_test = label_encoder.transform([labels[h] for h in h_test])
 
-    # Chia train/test theo Hash TRƯỚC, rồi mới fit scaler CHỈ trên cửa sổ
-    # của Hash thuộc train - fit trên toàn bộ là rò rỉ phân phối tập test
-    h_train, h_test, y_train, y_test = train_test_split(
-        hash_list, y, test_size=cfg.TEST_SIZE, random_state=cfg.RANDOM_STATE, stratify=y
-    )
     scaler = StandardScaler()
     scaler.fit(np.concatenate([np.array(sequences[h]) for h in h_train], axis=0))
 
@@ -215,8 +204,9 @@ if __name__ == "__main__":
         except FileNotFoundError as e:
             print(f"[main] BỎ QUA kiến trúc {arch} - không tìm thấy file: {e}")
 
+    split = load_split()
     X_train, X_test, y_train, y_test, le, scaler = sequences_to_arrays(
-        sequences, labels, call_cols, cfg.SEQ_MAX_LEN)
+        sequences, labels, call_cols, cfg.SEQ_MAX_LEN, split)
     num_classes = len(le.classes_)
     num_features = len(call_cols)
     print(f"[main] X_train shape: {X_train.shape}, X_test shape: {X_test.shape}, "
@@ -254,6 +244,8 @@ if __name__ == "__main__":
     # thể xét cả 4 mô hình khi chọn mô hình tốt nhất.
     comparison_path = cfg.COMPARISON_CSV_PATH
     lstm_df = results_to_dataframe([lstm_result])
+    lstm_df["split_id"] = split["split_id"]
+    lstm_df["n_test"] = len(y_test)
 
     if os.path.exists(comparison_path):
         existing = pd.read_csv(comparison_path)
