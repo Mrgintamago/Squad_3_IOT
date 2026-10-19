@@ -10,8 +10,9 @@ tốt nhất → test riêng với tấn công Mirai → đánh giá.
 ├── src/                        # Toàn bộ code (.py)
 │   ├── config.py               # Cấu hình trung tâm - đường dẫn tự tính, KHÔNG cần sửa tay
 │   ├── data_loader.py          # Đọc + tiền xử lý + gộp dữ liệu
-│   ├── preprocess.py           # Chia train/test, fit_transform/transform (contract đặc trưng), SMOTE
-│   ├── test_preprocess.py      # Kiểm tra: tập test không làm đổi contract
+│   ├── preprocess.py           # Chia theo Hash (split.json), fit_transform/transform (contract), SMOTE
+│   ├── test_preprocess.py      # Kiểm tra: không rò rỉ test, không Hash nào ở cả train lẫn test
+│   ├── models.py               # Siêu tham số RF/XGBoost/LightGBM + chọn mô hình tốt nhất
 │   ├── evaluate.py             # Bộ chỉ số đánh giá (Accuracy, F1, Kappa, MCC...)
 │   ├── train_tree_models.py    # Huấn luyện Random Forest + XGBoost + LightGBM
 │   ├── train_lstm.py           # Huấn luyện LSTM
@@ -93,7 +94,7 @@ Mọi đường dẫn trong `config.py` được tính TỰ ĐỘNG dựa trên 
 
 | Thư mục | Nội dung |
 |---|---|
-| `outputs/results/` | `tabular_raw_ALL4ARCH.parquet` (cache, chưa điền NaN), `tree_models_comparison.csv`, `X_test_tabular.parquet`, `y_test_tabular.parquet` |
+| `outputs/results/` | `tabular_raw_ALL4ARCH.parquet` (cache, chưa điền NaN), `split.json` (Hash train/test dùng chung), `tree_models_comparison.csv`, `X_test_tabular.parquet`, `y_test_tabular.parquet` |
 | `outputs/models/` | `rf_cw_model.joblib`, `xgboost_cw_model.joblib`, `lightgbm_cw_model.joblib`, `rf_sm_model.joblib`, `xgboost_sm_model.joblib`, `lightgbm_sm_model.joblib`, `lstm_model.keras`, `label_encoder.joblib`, `feature_contract.json` (thứ tự cột + giá trị điền NaN + nhãn, cho chương trình C) |
 | `outputs/figures/` | `shap_summary_*.png` |
 

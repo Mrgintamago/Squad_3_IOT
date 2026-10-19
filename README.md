@@ -142,16 +142,18 @@ Kết quả: **1147 đặc trưng** (SAR 577, phần còn lại PCAP + STRACE). 
 ### Bước 3. `preprocess.py`: chuẩn bị train/test
 
 - `drop_rare_classes`: bỏ lớp < 2 mẫu (nếu không, `stratify` sẽ crash).
-- Chia **80/20 stratified** (`train_test_split_df`) **trước** mọi bước học từ dữ liệu.
+- Chia **80/20 stratified theo Hash** (`split_by_hash`) **một lần**, **trước** mọi bước học từ dữ liệu. Cùng 1 Hash luôn nằm trọn 1 phía. Danh sách Hash lưu `outputs/results/split.json` kèm `split_id`; LSTM đọc lại file này để mọi mô hình chấm **cùng tập test**.
 - `fit_transform(train)`: nơi **duy nhất** học tiền xử lý, chỉ trên train: mean điền NaN/Inf, bỏ cột phương sai < 1e-6, danh sách nhãn. Kết quả là **contract**, lưu `outputs/models/feature_contract.json` (thứ tự cột, giá trị điền, nhãn) để chương trình C sau này tạo đúng vector đặc trưng.
 - `transform(df, contract)`: áp contract cho test/dữ liệu mới. Dùng chung cho `train_tree_models.py` và `cross_architecture_test.py`.
 - `sanitize_column_names`: đổi `[ ] < >` thành `_` (XGBoost không chấp nhận).
-- Kiểm tra: `python src/test_preprocess.py` (test không được làm đổi contract).
+- Kiểm tra: `python src/test_preprocess.py` (test không làm đổi contract; không Hash nào ở cả train lẫn test).
 - Hai chiến lược chống mất cân bằng (giống bài báo gốc):
   - **CW** (class weighting): `class_weight="balanced"` (RF, LGBM) hoặc `sample_weight` (XGBoost đa lớp).
   - **SM** (SMOTE): sinh mẫu tổng hợp **chỉ trên tập train**, `k_neighbors` tự giảm theo lớp nhỏ nhất.
 
 ### Bước 4. `train_tree_models.py`: 3 mô hình cây × 2 chiến lược = 6 biến thể
+
+Siêu tham số khai báo **1 chỗ** trong `models.py` (`build_random_forest/xgboost/lightgbm`); `cross_architecture_test.py` dùng lại `build_lightgbm`.
 
 | Mô hình | Siêu tham số |
 |---|---|
@@ -159,23 +161,23 @@ Kết quả: **1147 đặc trưng** (SAR 577, phần còn lại PCAP + STRACE). 
 | XGBoost | 300 cây, lr 0.1, depth 8 |
 | LightGBM | 300 cây, lr 0.1, depth 8 |
 
-Lưu model `.joblib` (tên file theo `cfg.TREE_MODEL_FILES`), `label_encoder.joblib`, `feature_contract.json`, `X_test/y_test` dạng parquet, bảng `tree_models_comparison.csv`.
+Lưu model `.joblib` (tên file theo `cfg.TREE_MODEL_FILES`), `label_encoder.joblib`, `feature_contract.json`, `split.json`, `X_test/y_test` dạng parquet, bảng `tree_models_comparison.csv` (có cột `split_id`, `n_test`).
 
 ### Bước 5. `train_lstm.py`: mô hình chuỗi thời gian
 
-- Chỉ dùng **STRACE**. Mỗi Hash lấy tối đa 30 cửa sổ đầu tiên → tensor `(n_mẫu, 30, n_syscall)`.
+- Chỉ dùng **STRACE**. Mỗi Hash lấy tối đa 30 cửa sổ đầu tiên **theo thứ tự trong file** → tensor `(n_mẫu, 30, n_syscall)`. File không có cột thời gian; đã kiểm (MIPS) mỗi Hash nằm liền 1 khối, nhưng chưa chứng minh thứ tự trong khối là thứ tự thời gian.
 - Hợp (union) cột `Call_*` qua 4 kiến trúc để cùng số chiều; thiếu = 0.
-- Chia train/test **theo Hash** trước, `StandardScaler` chỉ fit trên cửa sổ của train → `Masking → BiLSTM(64) → Dropout → Dense(64) → Softmax`, 20 epoch, class weight.
-- Nối kết quả vào cùng `tree_models_comparison.csv`.
+- Dùng đúng train/test trong `split.json` (chạy `train_tree_models.py` trước), `StandardScaler` chỉ fit trên cửa sổ của train → `Masking → BiLSTM(64) → Dropout → Dense(64) → Softmax`, 20 epoch, class weight.
+- Nối kết quả vào cùng `tree_models_comparison.csv` (cùng `split_id` với mô hình cây).
 
 ### Bước 6. `select_and_test_attack.py`: chọn mô hình + test Mirai
 
-- Chọn dòng có **F1-macro** cao nhất (`evaluate.select_best_model`, không dùng Accuracy vì dữ liệu lệch).
+- Chọn dòng có **F1-macro** cao nhất (`models.select_best_model`, không dùng Accuracy vì dữ liệu lệch). Cảnh báo nếu các dòng khác `split_id`.
 - Load model, chạy trên `X_test`, in TP/FN/FP, **Recall** và **False Negative Rate** của Mirai (bỏ sót Mirai nguy hiểm hơn báo nhầm).
 
 ### Bước 7. Giải thích mô hình
 
-- `shap_explain.py`: SHAP TreeExplainer → importance toàn cục, beeswarm/top features/dependence cho Mirai, tóm tắt `phan_tich_shap.md`.
+- `shap_explain.py`: SHAP TreeExplainer cho **mô hình cây tốt nhất** (kể cả khi LSTM có F1 cao hơn) → importance toàn cục, beeswarm/top features/dependence cho Mirai, tóm tắt `phan_tich_shap.md`.
 - `feature_importance_analysis.py`: so sánh importance có sẵn với permutation importance (đo bằng F1-macro), kiểm chứng chéo với SHAP.
 - `visualize_results.py`: 4 biểu đồ so sánh mô hình (`outputs/figures/01..04_*.png`).
 - `export_feature.py`: xuất `feature_list.txt`.
@@ -203,6 +205,8 @@ biểu đồ vào `outputs/`, rồi ghi số liệu vào đây.
 | 2 | `fill_missing_global_mean` và lọc NZV tính trên **toàn bộ** dữ liệu trước khi chia train/test; `StandardScaler` của LSTM cũng vậy | Rò rỉ dữ liệu nhẹ, số liệu hold-out hơi lạc quan | **Đã sửa** (2026-10-20): `preprocess.fit_transform` chỉ fit trên train; LSTM fit scaler trên train. Số liệu cũ (nếu có) cần train lại mới dùng được |
 | 3 | `src/README.md` nói `data/raw/` và `pip install -r ../requirements.txt` | Hướng dẫn sai đường dẫn | **Đã sửa** (2026-10-20): dữ liệu ở `dataset/`, requirements ở `src/requirements.txt` |
 | 4 | Python máy hiện tại là 3.14, chưa có `pyarrow` | Không đọc được parquet | Dùng Python 3.10–3.13 trong venv, `pip install -r src/requirements.txt` |
+| 5 | LSTM và mô hình cây chia train/test riêng, chấm trên 2 tập test khác nhau | F1 trong bảng so sánh không so được với nhau | **Đã sửa** (2026-10-20): `split.json` dùng chung, bảng có `split_id`, `n_test` |
+| 6 | `shap_explain.py` dừng nếu LSTM thắng F1 | Không có SHAP cho T4/T5 | **Đã sửa** (2026-10-20): luôn giải thích mô hình cây tốt nhất |
 
 ---
 
