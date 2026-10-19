@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+# QEMU images
+emu/*.img
+emu/*.elf
+emu/*.gz
+
+# Dataset (tai tu UNB CIC) va ket qua sinh ra khi chay
+dataset/
+description.xlsx
+outputs/
