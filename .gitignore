@@ -25,3 +25,6 @@ emu/*.gz
 dataset/
 description.xlsx
 outputs/
+
+# Claude Code local rules
+CLAUDE.local.md

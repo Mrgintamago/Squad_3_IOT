@@ -1,0 +1,27 @@
+# Worklog — Squad_3_IOC
+
+> **Ghi gì:** việc đã làm, ngắn gọn, có link commit/file. Mỗi buổi làm việc 1 dòng.
+> **Không ghi:** suy nghĩ, lý do, bài học → để vào `docs/JOURNAL.md`.
+> Mục mới nhất ở **trên cùng**.
+
+## Mẫu
+
+```
+| YYYY-MM-DD | Tên | Việc đã làm | Kết quả / link | Giờ |
+```
+
+---
+
+## Tuần 2 (2026-10-19 → 2026-10-25)
+
+| Ngày | Người | Việc đã làm | Kết quả / link | Giờ |
+|------|-------|-------------|----------------|-----|
+| 2026-10-20 | Quang | Cập nhật `README.md` + `src/README.md` khớp code sau khi sửa theo REVIEW | Mục 3 (bước 1–8) mô tả `fit_transform`/contract, cache `tabular_raw_*`; mục 5 đánh dấu #1–#3 đã sửa; `src/README.md` sửa đường dẫn `dataset/`, `requirements.txt`, thêm `test_preprocess.py` | 0,2h |
+| 2026-10-20 | Quang | Sửa kiến trúc trong báo cáo tổng hợp cho khớp đủ các cản trở Tâm nêu | `reports/Báo cáo tổng hợp - Kiến trúc phát hiện mã độc IoT.md`: bảng cản trở → cách xử lý (mục 2), sơ đồ B1 host-assisted/B2 chỉ PCAP + vòng phản hồi, E3/E4 thành phải làm, mục 5a/5b, độ trễ toàn đường, bước 2b; sơ đồ render OK bằng mmdc | 0,5h |
+| 2026-10-20 | Quang | Sửa `src/` theo `docs/200lab/code-architecture/REVIEW.md` (#1–#4 + lỗi tên thư mục kiến trúc) | `preprocess.fit_transform/transform` + `feature_contract.json`; đường dẫn, `TREE_MODEL_FILES` vào `config.py`; test `src/test_preprocess.py` OK (chưa commit, chưa chạy lại trên dữ liệu thật) | 1h |
+
+## Tuần 1 (2026-10-12 → 2026-10-18)
+
+| Ngày | Người | Việc đã làm | Kết quả / link | Giờ |
+|------|-------|-------------|----------------|-----|
+| | | | | |
