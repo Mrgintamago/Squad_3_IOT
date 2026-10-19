@@ -19,39 +19,17 @@ import numpy as np
 import pandas as pd
 
 import config as cfg
-from evaluate import evaluate_target_attack, print_full_report
-
-# Ánh xạ tên biến thể (ghi trong bảng so sánh) -> tên file .joblib tương ứng
-# (phải khớp CHÍNH XÁC với tên file train_tree_models.py đã lưu)
-TREE_MODEL_FILES = {
-    "RandomForest_CW": "rf_cw_model.joblib",
-    "XGBoost_CW": "xgboost_cw_model.joblib",
-    "LightGBM_CW": "lightgbm_cw_model.joblib",
-    "RandomForest_SM": "rf_sm_model.joblib",
-    "XGBoost_SM": "xgboost_sm_model.joblib",
-    "LightGBM_SM": "lightgbm_sm_model.joblib",
-}
-LSTM_MODEL_NAME = "LSTM_call_window_sequence"
-
-
-def select_best_model(comparison_csv_path: str, metric: str = "f1_macro") -> str:
-    df = pd.read_csv(comparison_csv_path)
-    best_row = df.loc[df[metric].idxmax()]
-    print(f"\n=== MÔ HÌNH ĐƯỢC ĐỀ XUẤT ĐỂ TEST ===")
-    print(f"Tiêu chí lựa chọn: {metric} cao nhất")
-    print(best_row.to_string())
-    return best_row["model"]
-
+from evaluate import evaluate_target_attack, print_full_report, select_best_model
 
 def test_tree_model(model_name: str):
     """Load lại 1 mô hình cây (.joblib) + X_test/y_test dạng bảng đã lưu sẵn,
     chạy đánh giá riêng lớp Mirai."""
-    model_path = f"{cfg.MODELS_DIR}/{TREE_MODEL_FILES[model_name]}"
+    model_path = f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES[model_name]}"
     model = joblib.load(model_path)
-    le = joblib.load(f"{cfg.MODELS_DIR}/label_encoder.joblib")
+    le = joblib.load(cfg.LABEL_ENCODER_PATH)
 
-    X_test = pd.read_parquet(f"{cfg.RESULTS_DIR}/X_test_tabular.parquet")
-    y_test = pd.read_parquet(f"{cfg.RESULTS_DIR}/y_test_tabular.parquet")["y_test"].to_numpy()
+    X_test = pd.read_parquet(cfg.X_TEST_PATH)
+    y_test = pd.read_parquet(cfg.Y_TEST_PATH)["y_test"].to_numpy()
 
     y_pred = model.predict(X_test)
     print_full_report(y_test, y_pred, le, model_name)
@@ -77,13 +55,11 @@ def test_lstm_model():
 
 
 if __name__ == "__main__":
-    best_model_name = select_best_model(
-        f"{cfg.RESULTS_DIR}/tree_models_comparison.csv", metric="f1_macro"
-    )
+    best_model_name = select_best_model(cfg.COMPARISON_CSV_PATH, metric="f1_macro")
 
-    if best_model_name == LSTM_MODEL_NAME:
+    if best_model_name == cfg.LSTM_MODEL_NAME:
         test_lstm_model()
-    elif best_model_name in TREE_MODEL_FILES:
+    elif best_model_name in cfg.TREE_MODEL_FILES:
         test_tree_model(best_model_name)
     else:
         print(f"[select_and_test_attack] CẢNH BÁO: không nhận diện được mô hình "

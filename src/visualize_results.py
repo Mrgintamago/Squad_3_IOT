@@ -19,7 +19,7 @@ METRIC_COLORS = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B2", "#937860
 
 
 def load_comparison_table() -> pd.DataFrame:
-    path = f"{cfg.RESULTS_DIR}/tree_models_comparison.csv"
+    path = cfg.COMPARISON_CSV_PATH
     df = pd.read_csv(path)
     for col in METRICS:
         df[col] = df[col].round(6)

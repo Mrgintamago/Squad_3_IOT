@@ -1,6 +1,7 @@
 """
 Đọc + tiền xử lý dữ liệu .parquet: loại nhãn Unknown, tổng hợp SAR/PCAP/STRACE
-theo Hash (cả 3 nguồn đều có thể nhiều dòng/mẫu), điền NaN, loại cột hằng số.
+theo Hash (cả 3 nguồn đều có thể nhiều dòng/mẫu). Điền NaN / loại cột hằng
+số nằm ở preprocess.fit_transform (chỉ fit trên train).
 
 LƯU Ý QUAN TRỌNG (theo README.pdf chính thức của dataset):
 Nhóm tác giả cảnh báo file strace.parquet rất lớn, load toàn bộ vào RAM
@@ -155,51 +156,11 @@ def aggregate_by_hash(df: pd.DataFrame, feature_cols: list = None,
     return result
 
 
-def fill_missing_global_mean(df: pd.DataFrame, feature_cols: list) -> pd.DataFrame:
-    """
-    Điền giá trị thiếu (NaN/Inf) bằng TRUNG BÌNH TOÀN CỤC của từng cột -
-    đúng theo cách nhóm tác giả dataset xử lý trong script mẫu của họ
-    (KHÔNG điền bằng 0, vì 0 có thể là giá trị hợp lệ và sẽ làm lệch phân
-    phối dữ liệu thật).
-
-    LƯU Ý: dùng np.isinf + .where() thay vì df.replace([inf, -inf], NA) vì
-    .replace() bị lỗi nội bộ pandas (IndexError: pop index out of range)
-    trên DataFrame "phân mảnh" (nhiều cột sinh ra từ nhiều lần concat/merge
-    liên tiếp, như trường hợp ghép SAR+PCAP+STRACE ở đây). df.copy() giúp
-    "dồn lại" (defragment) bộ nhớ trong, vừa né được bug vừa tăng tốc các
-    thao tác tiếp theo trên DataFrame.
-    """
-    df = df.copy()  # defragment - bắt buộc để tránh bug pandas nêu trên
-    import numpy as np
-    values = df[feature_cols].to_numpy(dtype="float64", copy=True)
-    values[np.isinf(values)] = np.nan
-    df[feature_cols] = values
-    means = df[feature_cols].mean(numeric_only=True)
-    df[feature_cols] = df[feature_cols].fillna(means)
-    return df
-
-
-def drop_near_zero_variance(df: pd.DataFrame, feature_cols: list,
-                              threshold: float = 1e-6) -> list:
-    """
-    Loại các cột gần như hằng số (VD cpu-load[<number>].cpu được mô tả là
-    "is always fixed" trong description.xlsx) - không có giá trị phân biệt
-    cho mô hình, chỉ tốn tài nguyên tính toán.
-    Trả về danh sách tên cột NÊN GIỮ LẠI.
-    """
-    variances = df[feature_cols].var(numeric_only=True)
-    keep_cols = variances[variances > threshold].index.tolist()
-    dropped = len(feature_cols) - len(keep_cols)
-    print(f"[drop_near_zero_variance] Loại {dropped}/{len(feature_cols)} cột gần như hằng số")
-    return keep_cols
-
-
 def load_tabular_dataset_single_arch(arch: str, strace_batch_size: int = 200_000) -> pd.DataFrame:
     """
     Xử lý ĐẦY ĐỦ 1 kiến trúc: đọc SAR/PCAP/STRACE, loại Unknown, tổng hợp
     theo Hash, ghép 3 nguồn lại. KHÔNG điền NaN / loại NZV ở đây - hai bước
-    đó chỉ nên chạy 1 lần trên dữ liệu ĐÃ GỘP CẢ 4 KIẾN TRÚC (xem
-    load_tabular_dataset()) để đảm bảo tính nhất quán giữa các kiến trúc.
+    đó nằm ở preprocess.fit_transform, chỉ fit trên tập train.
     """
     paths = cfg.get_arch_paths(arch)
     print(f"\n{'='*60}\n[load_tabular_dataset_single_arch] Kiến trúc: {arch}\n{'='*60}")
@@ -228,8 +189,7 @@ def load_tabular_dataset_single_arch(arch: str, strace_batch_size: int = 200_000
     return full
 
 
-def load_tabular_dataset(strace_batch_size: int = 200_000,
-                          nzv_threshold: float = 1e-6) -> pd.DataFrame:
+def load_tabular_dataset(strace_batch_size: int = 200_000) -> pd.DataFrame:
     """
     Pipeline tiền xử lý đầy đủ, GỘP CẢ NHIỀU KIẾN TRÚC (cfg.ARCHITECTURES):
 
@@ -239,15 +199,15 @@ def load_tabular_dataset(strace_batch_size: int = 200_000,
        Dùng outer join (qua concat + reindex) để tự động xử lý trường hợp
        một số kiến trúc có tập cột hơi khác nhau (VD số core CPU khác nhau
        giữa các kiến trúc) - cột thiếu ở kiến trúc nào sẽ là NaN, được xử
-       lý tiếp ở bước 4.
-    3. Điền NaN bằng trung bình toàn cục TRÊN TOÀN BỘ dữ liệu đã gộp (không
-       phải tính riêng từng kiến trúc) để đảm bảo nhất quán.
-    4. Loại cột gần như hằng số TRÊN TOÀN BỘ dữ liệu đã gộp.
+       lý sau khi chia train/test.
+
+    KHÔNG điền NaN / lọc NZV ở đây: hai bước đó phải "học" CHỈ trên tập
+    train (preprocess.fit_transform), nếu làm trên toàn bộ dữ liệu sẽ rò
+    rỉ thông tin tập test vào lúc huấn luyện.
 
     Args:
         strace_batch_size: số dòng đọc mỗi batch khi xử lý STRACE. Giảm số
             này (VD 100_000) nếu máy vẫn báo lỗi memory.
-        nzv_threshold: ngưỡng phương sai tối thiểu để giữ lại 1 cột.
     """
     per_arch_tables = []
     for arch in cfg.ARCHITECTURES:
@@ -269,17 +229,6 @@ def load_tabular_dataset(strace_batch_size: int = 200_000,
     print(f"\n[load_tabular_dataset] Sau khi GỘP {len(per_arch_tables)} kiến trúc "
           f"({', '.join(cfg.ARCHITECTURES)}): {full.shape}")
 
-    # --- Điền NaN bằng trung bình toàn cục (trên dữ liệu đã gộp) ---
-    meta_cols = [c for c in [cfg.COL_HASH, cfg.COL_LABEL, cfg.COL_ARCH] if c in full.columns]
-    feature_cols = [c for c in full.select_dtypes(include="number").columns if c not in meta_cols]
-    full = fill_missing_global_mean(full, feature_cols)
-
-    # --- Loại cột gần như hằng số (trên dữ liệu đã gộp) ---
-    keep_cols = drop_near_zero_variance(full, feature_cols, threshold=nzv_threshold)
-    full = full[keep_cols + meta_cols]
-    print(f"[load_tabular_dataset] Kết quả cuối cùng (đã gộp {len(cfg.ARCHITECTURES)} "
-          f"kiến trúc): {full.shape}")
-
     return full
 
 
@@ -289,4 +238,4 @@ if __name__ == "__main__":
     if cfg.COL_ARCH in df.columns:
         print("\nPhân bố theo kiến trúc:")
         print(df[cfg.COL_ARCH].value_counts())
-    df.to_parquet(f"{cfg.RESULTS_DIR}/tabular_merged_{cfg.ARCHITECTURE_TAG}.parquet")
+    df.to_parquet(cfg.TABULAR_CACHE_PATH)

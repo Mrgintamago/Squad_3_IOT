@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 from sklearn.inspection import permutation_importance
 
 import config as cfg
-from select_and_test_attack import TREE_MODEL_FILES, LSTM_MODEL_NAME, select_best_model
+from evaluate import select_best_model
 
 
 def get_builtin_importance(model, feature_names, max_display: int = 15):
@@ -93,19 +93,17 @@ def cross_check_with_shap(builtin_top, permutation_top):
 
 
 if __name__ == "__main__":
-    best_model_name = select_best_model(
-        f"{cfg.RESULTS_DIR}/tree_models_comparison.csv", metric="f1_macro"
-    )
+    best_model_name = select_best_model(cfg.COMPARISON_CSV_PATH, metric="f1_macro")
 
-    if best_model_name == LSTM_MODEL_NAME or best_model_name not in TREE_MODEL_FILES:
+    if best_model_name == cfg.LSTM_MODEL_NAME or best_model_name not in cfg.TREE_MODEL_FILES:
         print(f"\n[feature_importance_analysis] Mô hình tốt nhất ('{best_model_name}') "
               f"không phải mô hình dạng cây - permutation importance vẫn áp dụng được "
               f"(model-agnostic), nhưng feature_importances_ có sẵn thì không có cho LSTM.")
     else:
-        model_path = f"{cfg.MODELS_DIR}/{TREE_MODEL_FILES[best_model_name]}"
+        model_path = f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES[best_model_name]}"
         model = joblib.load(model_path)
-        X_test = pd.read_parquet(f"{cfg.RESULTS_DIR}/X_test_tabular.parquet")
-        y_test = pd.read_parquet(f"{cfg.RESULTS_DIR}/y_test_tabular.parquet")["y_test"].to_numpy()
+        X_test = pd.read_parquet(cfg.X_TEST_PATH)
+        y_test = pd.read_parquet(cfg.Y_TEST_PATH)["y_test"].to_numpy()
         feature_names = X_test.columns.tolist()
 
         builtin_top = get_builtin_importance(model, feature_names)

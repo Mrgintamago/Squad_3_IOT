@@ -46,7 +46,8 @@ ARCHITECTURE_TAG = "ALL4ARCH" if len(ARCHITECTURES) > 1 else ARCHITECTURES[0]
 
 def get_arch_paths(arch: str) -> dict:
     """Trả về đường dẫn 3 file parquet (sar/strace/pcap) của 1 kiến trúc."""
-    arch_dir = os.path.join(DATASET_ROOT, arch)
+    # Thư mục thật là chữ thường (dataset/arm, mips...) - .lower() để chạy được trên Linux/WSL
+    arch_dir = os.path.join(DATASET_ROOT, arch.lower())
     return {
         "sar": os.path.join(arch_dir, "sar.parquet"),
         "strace": os.path.join(arch_dir, "strace.parquet"),
@@ -103,3 +104,30 @@ FIGURES_DIR = os.path.join(OUTPUT_DIR, "figures")            # .png
 
 for _d in (OUTPUT_DIR, MODELS_DIR, RESULTS_DIR, FIGURES_DIR):
     os.makedirs(_d, exist_ok=True)
+
+# ----------------------------------------------------------------------
+# 5. FILE TRUNG GIAN GIỮA CÁC BƯỚC - mỗi đường dẫn khai báo ĐÚNG 1 CHỖ ở đây
+# ----------------------------------------------------------------------
+# Cache bảng đã ghép SAR+PCAP+STRACE, CHƯA điền NaN/lọc NZV (việc đó làm sau
+# khi chia train/test, xem preprocess.fit_transform). Đổi tên so với bản cũ
+# (tabular_merged_*) để không vô tình dùng lại cache đã bị rò rỉ dữ liệu test.
+TABULAR_CACHE_PATH = os.path.join(RESULTS_DIR, f"tabular_raw_{ARCHITECTURE_TAG}.parquet")
+X_TEST_PATH = os.path.join(RESULTS_DIR, "X_test_tabular.parquet")
+Y_TEST_PATH = os.path.join(RESULTS_DIR, "y_test_tabular.parquet")
+COMPARISON_CSV_PATH = os.path.join(RESULTS_DIR, "tree_models_comparison.csv")
+LABEL_ENCODER_PATH = os.path.join(MODELS_DIR, "label_encoder.joblib")
+# Contract đặc trưng (thứ tự cột, giá trị điền NaN, danh sách nhãn) - Python
+# và chương trình C cùng đọc file này để tạo đúng vector đặc trưng
+FEATURE_CONTRACT_PATH = os.path.join(MODELS_DIR, "feature_contract.json")
+
+# Tên biến thể (ghi trong bảng so sánh) -> tên file .joblib.
+# train_tree_models.py lưu theo dict này, các script khác load theo dict này.
+TREE_MODEL_FILES = {
+    "RandomForest_CW": "rf_cw_model.joblib",
+    "XGBoost_CW": "xgboost_cw_model.joblib",
+    "LightGBM_CW": "lightgbm_cw_model.joblib",
+    "RandomForest_SM": "rf_sm_model.joblib",
+    "XGBoost_SM": "xgboost_sm_model.joblib",
+    "LightGBM_SM": "lightgbm_sm_model.joblib",
+}
+LSTM_MODEL_NAME = "LSTM_call_window_sequence"

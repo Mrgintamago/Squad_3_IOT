@@ -43,7 +43,7 @@ def classify_stat(col: str) -> str:
 
 
 def export_feature_list():
-    X_test = pd.read_parquet(f"{cfg.RESULTS_DIR}/X_test_tabular.parquet")
+    X_test = pd.read_parquet(cfg.X_TEST_PATH)
     columns = X_test.columns.tolist()
 
     by_source = defaultdict(list)

@@ -84,3 +84,12 @@ def evaluate_target_attack(y_true, y_pred, label_encoder, target_label: str, mod
 def results_to_dataframe(results_list) -> pd.DataFrame:
     """Gom kết quả nhiều mô hình thành 1 bảng để chèn vào báo cáo (giống Table 8)."""
     return pd.DataFrame(results_list)
+
+
+def select_best_model(comparison_csv_path: str, metric: str = "f1_macro") -> str:
+    df = pd.read_csv(comparison_csv_path)
+    best_row = df.loc[df[metric].idxmax()]
+    print(f"\n=== MÔ HÌNH ĐƯỢC ĐỀ XUẤT ĐỂ TEST ===")
+    print(f"Tiêu chí lựa chọn: {metric} cao nhất")
+    print(best_row.to_string())
+    return best_row["model"]

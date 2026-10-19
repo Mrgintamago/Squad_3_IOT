@@ -50,32 +50,76 @@ def drop_rare_classes(df: pd.DataFrame, min_samples: int = 2) -> pd.DataFrame:
     return df
 
 
-def prepare_features_labels(df: pd.DataFrame, min_samples_per_class: int = 2):
-    """Tách X (đặc trưng số) và y (nhãn đã encode). Tự động loại lớp quá hiếm."""
-    df = drop_rare_classes(df, min_samples=min_samples_per_class)
+def drop_near_zero_variance(df: pd.DataFrame, feature_cols: list,
+                              threshold: float = 1e-6) -> list:
+    """
+    Loại các cột gần như hằng số (VD cpu-load[<number>].cpu được mô tả là
+    "is always fixed" trong description.xlsx) - không có giá trị phân biệt
+    cho mô hình, chỉ tốn tài nguyên tính toán.
+    Trả về danh sách tên cột NÊN GIỮ LẠI.
+    """
+    variances = df[feature_cols].var(numeric_only=True)
+    keep_cols = variances[variances > threshold].index.tolist()
+    dropped = len(feature_cols) - len(keep_cols)
+    print(f"[drop_near_zero_variance] Loại {dropped}/{len(feature_cols)} cột gần như hằng số")
+    return keep_cols
 
-    drop_cols = [c for c in [cfg.COL_LABEL, cfg.COL_HASH, cfg.COL_ARCH] if c in df.columns]
-    X = df.drop(columns=drop_cols)
-    X = X.select_dtypes(include="number").fillna(0)  # giữ cột số, NaN -> 0
-    X.columns = sanitize_column_names(X.columns)  # né lỗi XGBoost với [, ], <
 
-    le = LabelEncoder()
-    y = le.fit_transform(df[cfg.COL_LABEL])
-    print(f"[prepare_features_labels] X: {X.shape}, số lớp: {len(le.classes_)}")
-    print(f"Nhãn: {dict(zip(le.classes_, range(len(le.classes_))))}")
-    return X, y, le
+META_COLS = [cfg.COL_HASH, cfg.COL_LABEL, cfg.COL_ARCH]
 
 
-def train_test_split_stratified(X, y):
-    """Chia hold-out test 20% (giữ nguyên tỉ lệ lớp, giống bài báo gốc)."""
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y,
-        test_size=cfg.TEST_SIZE,
-        random_state=cfg.RANDOM_STATE,
-        stratify=y,
+def _numeric_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Bỏ cột meta, giữ cột số, đổi Inf -> NaN."""
+    X = df.drop(columns=[c for c in META_COLS if c in df.columns]).select_dtypes(include="number")
+    # Dùng numpy thay vì df.replace([inf, -inf], ...): replace lỗi IndexError
+    # trên DataFrame phân mảnh (nhiều lần concat/merge, như SAR+PCAP+STRACE)
+    values = X.to_numpy(dtype="float64", copy=True)
+    values[np.isinf(values)] = np.nan
+    return pd.DataFrame(values, index=X.index, columns=X.columns)
+
+
+def fit_transform(train_df: pd.DataFrame, nzv_threshold: float = 1e-6):
+    """
+    NƠI DUY NHẤT "học" tiền xử lý - chỉ được gọi trên TẬP TRAIN:
+    giá trị điền NaN (mean), cột giữ lại (lọc NZV), danh sách nhãn.
+    Trả về (X_train, y_train, contract). contract là dict thuần (lưu JSON
+    được) để transform() và chương trình C tạo đúng vector đặc trưng.
+    """
+    X = _numeric_features(train_df)
+    fill_values = X.mean().fillna(0)  # cột toàn NaN trên train -> 0
+    X = X.fillna(fill_values)
+    keep_cols = drop_near_zero_variance(X, list(X.columns), nzv_threshold)
+    contract = {
+        "raw_columns": keep_cols,                              # tên cột gốc, đúng thứ tự
+        "columns": sanitize_column_names(keep_cols),           # tên sau khi sanitize (XGBoost)
+        "fill_values": [float(fill_values[c]) for c in keep_cols],
+        "classes": sorted(train_df[cfg.COL_LABEL].unique().tolist()),
+    }
+    return transform(train_df, contract) + (contract,)
+
+
+def transform(df: pd.DataFrame, contract: dict):
+    """Áp contract đã học lên bất kỳ tập nào (train/test/dữ liệu mới). Trả về (X, y)."""
+    X = _numeric_features(df).reindex(columns=contract["raw_columns"])
+    X = X.fillna(dict(zip(contract["raw_columns"], contract["fill_values"])))
+    X.columns = contract["columns"]
+    y = label_encoder(contract).transform(df[cfg.COL_LABEL])  # nhãn lạ -> ValueError
+    return X, y
+
+
+def label_encoder(contract: dict) -> LabelEncoder:
+    return LabelEncoder().fit(contract["classes"])
+
+
+def train_test_split_df(df: pd.DataFrame):
+    """Chia hold-out test 20% theo HÀNG (giữ tỉ lệ lớp, giống bài báo gốc),
+    TRƯỚC mọi bước fit tiền xử lý."""
+    train_df, test_df = train_test_split(
+        df, test_size=cfg.TEST_SIZE, random_state=cfg.RANDOM_STATE,
+        stratify=df[cfg.COL_LABEL],
     )
-    print(f"[split] Train: {X_train.shape}, Test: {X_test.shape}")
-    return X_train, X_test, y_train, y_test
+    print(f"[split] Train: {train_df.shape}, Test: {test_df.shape}")
+    return train_df, test_df
 
 
 def get_class_weights(y_train) -> dict:

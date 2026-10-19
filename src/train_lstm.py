@@ -129,10 +129,9 @@ def build_call_sequences_streaming(path: str, seq_max_len: int, call_cols: list,
 def sequences_to_arrays(sequences: dict, labels: dict, call_cols: list, seq_max_len: int,
                           min_samples_per_class: int = 2):
     """
-    Chuyển dict {Hash: list vector} thành mảng 3D (n_samples, seq_max_len,
-    n_features) đã pad bằng 0, cùng nhãn tương ứng. Đồng thời chuẩn hóa
-    (StandardScaler) trên toàn bộ giá trị đã giữ lại (kích thước nhỏ, an
-    toàn để fit trực tiếp trong RAM).
+    Chia train/test theo Hash, rồi chuyển thành mảng 3D (n_samples,
+    seq_max_len, n_features) đã pad bằng 0. StandardScaler chỉ fit trên
+    cửa sổ của tập train. Trả về (X_train, X_test, y_train, y_test, le, scaler).
 
     Tự động loại bỏ các Hash thuộc LỚP QUÁ HIẾM (dưới min_samples_per_class
     mẫu) trước khi tạo mảng - lý do giống hệt drop_rare_classes() trong
@@ -149,26 +148,28 @@ def sequences_to_arrays(sequences: dict, labels: dict, call_cols: list, seq_max_
             print(f"    - {c}: {label_counts[c]} mẫu")
 
     hash_list = [h for h in sequences.keys() if labels[h] not in rare_labels]
-    n_samples = len(hash_list)
     n_features = len(call_cols)
 
-    # Gom toàn bộ giá trị đã giữ lại (đã giới hạn seq_max_len/Hash) để fit scaler
-    all_rows = np.concatenate([np.array(sequences[h]) for h in hash_list], axis=0)
-    scaler = StandardScaler()
-    scaler.fit(all_rows)
-
-    X = np.zeros((n_samples, seq_max_len, n_features), dtype="float32")
-    for i, h in enumerate(hash_list):
-        seq = np.array(sequences[h])
-        seq_scaled = scaler.transform(seq)
-        length = min(len(seq_scaled), seq_max_len)
-        X[i, :length, :] = seq_scaled[:length]
-
-    y_raw = [labels[h] for h in hash_list]
     label_encoder = LabelEncoder()
-    y = label_encoder.fit_transform(y_raw)
+    y = label_encoder.fit_transform([labels[h] for h in hash_list])
 
-    return X, y, label_encoder, scaler
+    # Chia train/test theo Hash TRƯỚC, rồi mới fit scaler CHỈ trên cửa sổ
+    # của Hash thuộc train - fit trên toàn bộ là rò rỉ phân phối tập test
+    h_train, h_test, y_train, y_test = train_test_split(
+        hash_list, y, test_size=cfg.TEST_SIZE, random_state=cfg.RANDOM_STATE, stratify=y
+    )
+    scaler = StandardScaler()
+    scaler.fit(np.concatenate([np.array(sequences[h]) for h in h_train], axis=0))
+
+    def to_padded(hashes):
+        X = np.zeros((len(hashes), seq_max_len, n_features), dtype="float32")
+        for i, h in enumerate(hashes):
+            seq_scaled = scaler.transform(np.array(sequences[h]))
+            length = min(len(seq_scaled), seq_max_len)
+            X[i, :length, :] = seq_scaled[:length]
+        return X
+
+    return to_padded(h_train), to_padded(h_test), y_train, y_test, label_encoder, scaler
 
 
 def build_lstm_model(seq_max_len: int, num_features: int, num_classes: int):
@@ -214,14 +215,12 @@ if __name__ == "__main__":
         except FileNotFoundError as e:
             print(f"[main] BỎ QUA kiến trúc {arch} - không tìm thấy file: {e}")
 
-    X, y, le, scaler = sequences_to_arrays(sequences, labels, call_cols, cfg.SEQ_MAX_LEN)
+    X_train, X_test, y_train, y_test, le, scaler = sequences_to_arrays(
+        sequences, labels, call_cols, cfg.SEQ_MAX_LEN)
     num_classes = len(le.classes_)
     num_features = len(call_cols)
-    print(f"[main] X shape: {X.shape}, số lớp: {num_classes}")
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=cfg.TEST_SIZE, random_state=cfg.RANDOM_STATE, stratify=y
-    )
+    print(f"[main] X_train shape: {X_train.shape}, X_test shape: {X_test.shape}, "
+          f"số lớp: {num_classes}")
 
     class_weights = compute_keras_class_weights(y_train)
 
@@ -241,11 +240,11 @@ if __name__ == "__main__":
     y_pred_proba = model.predict(X_test)
     y_pred = np.argmax(y_pred_proba, axis=1)
 
-    lstm_result = evaluate_model(y_test, y_pred, "LSTM_call_window_sequence")
-    print_full_report(y_test, y_pred, le, "LSTM_call_window_sequence")
+    lstm_result = evaluate_model(y_test, y_pred, cfg.LSTM_MODEL_NAME)
+    print_full_report(y_test, y_pred, le, cfg.LSTM_MODEL_NAME)
 
     # Test riêng với tấn công mục tiêu (VD Mirai) - đúng yêu cầu đồ án
-    evaluate_target_attack(y_test, y_pred, le, cfg.TARGET_ATTACK, "LSTM_call_window_sequence")
+    evaluate_target_attack(y_test, y_pred, le, cfg.TARGET_ATTACK, cfg.LSTM_MODEL_NAME)
 
     model.save(f"{cfg.MODELS_DIR}/lstm_model.keras")
 
@@ -253,13 +252,13 @@ if __name__ == "__main__":
     # (RandomForest/XGBoost/LightGBM đã ghi vào file này khi chạy
     # train_tree_models.py trước đó) để bước select_and_test_attack.py có
     # thể xét cả 4 mô hình khi chọn mô hình tốt nhất.
-    comparison_path = f"{cfg.RESULTS_DIR}/tree_models_comparison.csv"
+    comparison_path = cfg.COMPARISON_CSV_PATH
     lstm_df = results_to_dataframe([lstm_result])
 
     if os.path.exists(comparison_path):
         existing = pd.read_csv(comparison_path)
         # Loại kết quả LSTM cũ (nếu chạy lại nhiều lần) trước khi nối thêm
-        existing = existing[existing["model"] != "LSTM_call_window_sequence"]
+        existing = existing[existing["model"] != cfg.LSTM_MODEL_NAME]
         combined = pd.concat([existing, lstm_df], ignore_index=True)
     else:
         print("[train_lstm] CHƯA có file so sánh từ train_tree_models.py - "

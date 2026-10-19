@@ -13,6 +13,7 @@ dạng đầu vào khác (chuỗi thời gian thô, không phải bảng đặc 
 tổng hợp) và dùng TensorFlow/Keras thay vì scikit-learn.
 """
 
+import json
 import os
 import joblib
 import pandas as pd
@@ -24,8 +25,8 @@ from lightgbm import LGBMClassifier
 import config as cfg
 from data_loader import load_tabular_dataset
 from preprocess import (
-    prepare_features_labels, train_test_split_stratified,
-    get_class_weights, apply_smote,
+    drop_rare_classes, train_test_split_df, fit_transform, transform,
+    label_encoder, get_class_weights, apply_smote,
 )
 from evaluate import evaluate_model, print_full_report, results_to_dataframe
 
@@ -81,7 +82,7 @@ def run_cw_strategy(X_train, y_train, X_test, y_test, le):
     y_pred = rf.predict(X_test)
     results.append(evaluate_model(y_test, y_pred, "RandomForest_CW"))
     print_full_report(y_test, y_pred, le, "RandomForest_CW")
-    joblib.dump(rf, f"{cfg.MODELS_DIR}/rf_cw_model.joblib")
+    joblib.dump(rf, f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES['RandomForest_CW']}")
     models["RandomForest_CW"] = rf
 
     # --- XGBoost (dùng sample_weight vì scale_pos_weight không hợp lệ với đa lớp) ---
@@ -91,7 +92,7 @@ def run_cw_strategy(X_train, y_train, X_test, y_test, le):
     y_pred = xgb.predict(X_test)
     results.append(evaluate_model(y_test, y_pred, "XGBoost_CW"))
     print_full_report(y_test, y_pred, le, "XGBoost_CW")
-    joblib.dump(xgb, f"{cfg.MODELS_DIR}/xgboost_cw_model.joblib")
+    joblib.dump(xgb, f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES['XGBoost_CW']}")
     models["XGBoost_CW"] = xgb
 
     # --- LightGBM (class_weight='balanced' dùng trực tiếp) ---
@@ -100,7 +101,7 @@ def run_cw_strategy(X_train, y_train, X_test, y_test, le):
     y_pred = lgbm.predict(X_test)
     results.append(evaluate_model(y_test, y_pred, "LightGBM_CW"))
     print_full_report(y_test, y_pred, le, "LightGBM_CW")
-    joblib.dump(lgbm, f"{cfg.MODELS_DIR}/lightgbm_cw_model.joblib")
+    joblib.dump(lgbm, f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES['LightGBM_CW']}")
     models["LightGBM_CW"] = lgbm
 
     return results, models
@@ -115,25 +116,25 @@ def run_sm_strategy(X_train, y_train, X_test, y_test, le):
     rf.fit(X_res, y_res)
     y_pred = rf.predict(X_test)
     results.append(evaluate_model(y_test, y_pred, "RandomForest_SM"))
-    joblib.dump(rf, f"{cfg.MODELS_DIR}/rf_sm_model.joblib")
+    joblib.dump(rf, f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES['RandomForest_SM']}")
 
     xgb = build_xgboost()
     xgb.fit(X_res, y_res)
     y_pred = xgb.predict(X_test)
     results.append(evaluate_model(y_test, y_pred, "XGBoost_SM"))
-    joblib.dump(xgb, f"{cfg.MODELS_DIR}/xgboost_sm_model.joblib")
+    joblib.dump(xgb, f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES['XGBoost_SM']}")
 
     lgbm = build_lightgbm(class_weight_balanced=False)
     lgbm.fit(X_res, y_res)
     y_pred = lgbm.predict(X_test)
     results.append(evaluate_model(y_test, y_pred, "LightGBM_SM"))
-    joblib.dump(lgbm, f"{cfg.MODELS_DIR}/lightgbm_sm_model.joblib")
+    joblib.dump(lgbm, f"{cfg.MODELS_DIR}/{cfg.TREE_MODEL_FILES['LightGBM_SM']}")
 
     return results
 
 
 if __name__ == "__main__":
-    cached_path = f"{cfg.RESULTS_DIR}/tabular_merged_{cfg.ARCHITECTURE_TAG}.parquet"
+    cached_path = cfg.TABULAR_CACHE_PATH
 
     if os.path.exists(cached_path):
         print(f"[train_tree_models] Tìm thấy file đã tổng hợp sẵn: {cached_path}")
@@ -146,8 +147,12 @@ if __name__ == "__main__":
         df = load_tabular_dataset()
         df.to_parquet(cached_path)
 
-    X, y, le = prepare_features_labels(df)
-    X_train, X_test, y_train, y_test = train_test_split_stratified(X, y)
+    # Chia TRƯỚC, rồi mới fit tiền xử lý (mean điền NaN, lọc NZV) trên train
+    train_df, test_df = train_test_split_df(drop_rare_classes(df))
+    X_train, y_train, contract = fit_transform(train_df)
+    X_test, y_test = transform(test_df, contract)
+    le = label_encoder(contract)
+    print(f"[train_tree_models] X_train: {X_train.shape}, số lớp: {len(le.classes_)}")
 
     cw_results, cw_models = run_cw_strategy(X_train, y_train, X_test, y_test, le)
     sm_results = run_sm_strategy(X_train, y_train, X_test, y_test, le)
@@ -155,13 +160,15 @@ if __name__ == "__main__":
     all_results = results_to_dataframe(cw_results + sm_results)
     print("\n=== BẢNG SO SÁNH TỔNG HỢP (Random Forest / XGBoost / LightGBM x CW/SM) ===")
     print(all_results.to_string(index=False))
-    all_results.to_csv(f"{cfg.RESULTS_DIR}/tree_models_comparison.csv", index=False)
+    all_results.to_csv(cfg.COMPARISON_CSV_PATH, index=False)
 
-    joblib.dump(le, f"{cfg.MODELS_DIR}/label_encoder.joblib")
+    joblib.dump(le, cfg.LABEL_ENCODER_PATH)
+    with open(cfg.FEATURE_CONTRACT_PATH, "w", encoding="utf-8") as f:
+        json.dump(contract, f, ensure_ascii=False, indent=1)
 
     # Lưu X_test/y_test để select_and_test_attack.py dùng lại trực tiếp,
     # không cần chạy lại toàn bộ pipeline (đặc biệt là đọc lại STRACE)
-    X_test.to_parquet(f"{cfg.RESULTS_DIR}/X_test_tabular.parquet")
-    pd.Series(y_test, name="y_test").to_frame().to_parquet(f"{cfg.RESULTS_DIR}/y_test_tabular.parquet")
-    print(f"\n[train_tree_models] Đã lưu X_test/y_test để dùng lại ở bước chọn "
-          f"mô hình và test Mirai (select_and_test_attack.py).")
+    X_test.to_parquet(cfg.X_TEST_PATH)
+    pd.Series(y_test, name="y_test").to_frame().to_parquet(cfg.Y_TEST_PATH)
+    print(f"\n[train_tree_models] Đã lưu X_test/y_test + {cfg.FEATURE_CONTRACT_PATH} "
+          f"để dùng lại ở bước chọn mô hình và test Mirai (select_and_test_attack.py).")
