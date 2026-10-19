@@ -1,49 +1,68 @@
-# Spec: bộ phát hiện Mirai bằng C chạy trên OpenWrt giả lập
+# Spec: phát hiện mã độc IoT (Mirai) bằng học máy kết hợp XAI, demo thời gian thực bằng C trên OpenWrt giả lập
 
-Theo skill 200Lab `system-design` v3 · 2026-10-19 · Trạng thái: **mới thiết kế xong, chưa build, chưa kiểm chứng**.
-Kiến trúc đã chọn: kiến trúc 3 (phát lại dữ liệu) trong [Sơ đồ kiến trúc.md](../../../reports/Sơ%20đồ%20kiến%20trúc.md).
+Theo skill 200Lab `system-design` v3 · cập nhật 2026-10-20 · Trạng thái: **mới thiết kế xong, chưa build, chưa kiểm chứng**.
+Yêu cầu chuẩn: `docs/req.png`. Kiến trúc và tư liệu: [Báo cáo tổng hợp - Kiến trúc phát hiện mã độc IoT.md](../../../reports/Báo%20cáo%20tổng%20hợp%20-%20Kiến%20trúc%20phát%20hiện%20mã%20độc%20IoT.md).
 
-Mỗi dòng trong spec có ghi nguồn: `200Lab` (lấy từ bài học đã đọc), `own` (do tôi đề xuất hoặc giả định), `external` (tài liệu ngoài).
+Mỗi dòng trong spec có ghi nguồn: `200Lab` (lấy từ bài học đã đọc), `req` (yêu cầu đề tài), `Tâm` (bản tóm tắt nghiên cứu triển khai), `own` (do tôi đề xuất hoặc giả định), `external` (tài liệu ngoài).
+
+**Thay đổi lần 2 (2026-10-20, sau review code lần 2):** thêm `split.json` và `models.py` theo [REVIEW.md](../code-architecture/REVIEW.md) mục "Thiết kế lại"; thêm điều kiện mọi mô hình chấm trên cùng tập test.
+
+**Thay đổi so với bản 2026-10-19:**
+- Thêm phần huấn luyện và đánh giá ngoại tuyến để có đủ T1–T6 của req.
+- Kết quả quay về feeder.
+- Sửa chỗ nói về endianness (image đang dùng là MIPSEL).
+- Mạng cô lập đã cấu hình trong `emu/run_malta.cmd`.
+- Thêm bước phản ứng ở dạng mở rộng.
 
 ---
 
 ## 1. Chọn ngôn ngữ: C, C++ hay C#?
 
+Req không yêu cầu ngôn ngữ cụ thể. C là lựa chọn của nhóm để đo được độ trễ trên chip IoT (`own`).
+
 | | **C** | C++ | C# |
 |---|---|---|---|
-| Chạy được trên OpenWrt MIPS/ARM | Có, toolchain OpenWrt hỗ trợ sẵn | Có, nhưng phải kéo theo `libstdc++` (khoảng 1–2 MB, `own`) | **Không**. .NET không có bản cho MIPS (`own`, đối chiếu lại danh sách RID trong tài liệu .NET) |
+| Chạy được trên OpenWrt MIPSEL/ARM | Có, toolchain OpenWrt hỗ trợ sẵn | Có, nhưng phải kéo theo `libstdcpp6` (khoảng 461 KB trên OpenWrt 22.03, `external`: [OpenWrt](https://openwrt.org/packages/pkgdata/libstdcpp6)) | **Không chạy trên MIPSEL**: RID của .NET chỉ có `linux-mips64` (`external`: [RID graph](https://github.com/dotnet/runtime/blob/main/src/libraries/Microsoft.NETCore.Platforms/src/PortableRuntimeIdentifierGraph.json)). ARM thì có `linux-musl-arm` |
 | TL2cgen sinh mã | **Ra mã C** | Gọi được mã C | Phải gọi qua P/Invoke |
-| Số dòng tự viết | ~200 dòng (`own`) | Tương đương | Không áp dụng |
-| Dùng vào việc gì | **Chương trình chạy trong thiết bị (`detectord`)** | Không cần | Chỉ hợp để làm bảng điều khiển trên máy chủ, nhưng việc này Python đã làm rồi |
+| Dùng vào việc gì | **`detectord` chạy trong thiết bị** | Không cần | Chỉ hợp làm bảng điều khiển, mà Python đã làm rồi |
 
-**Quyết định (`own`):** chỉ dùng **C** cho phần chạy trên thiết bị. Không thêm C++ hay C#, vì không có số liệu nào cho thấy cần đến chúng.
-**Khi nào nên đổi:** nếu thầy bắt buộc dùng C#, thì viết bảng điều khiển trên máy chủ bằng C# (ASP.NET), còn phần trên thiết bị vẫn giữ C.
+**Quyết định (`own`):** chỉ dùng C trên thiết bị. Mọi phần còn lại dùng Python.
 
 ---
 
 ## 2. Yêu cầu
 
-### Chức năng
+### Chức năng (theo req)
 
-1. `detectord` nhận từng cửa sổ đặc trưng qua TCP, chấm điểm bằng mô hình C, rồi trả về nhãn, xác suất và thời gian xử lý.
-2. Báo động khi có k cửa sổ khả nghi trong m cửa sổ gần nhất của **cùng một mẫu** (cùng Hash).
-3. Máy chủ tính SHAP **chỉ cho cửa sổ bị báo động**.
+| # | Yêu cầu | Thành phần | Nguồn |
+|---|---|---|---|
+| T1 | Lựa chọn và tiền xử lý bộ dữ liệu | `prepare.py`: chia theo Hash **một lần** (ghi `split.json`), fit chỉ trên train, ghi `contract.json` | req |
+| T2 | Lựa chọn đặc trưng | `select_features.py`: top-K, chỉ trên train | req |
+| T3 | So sánh các mô hình | `models.py` (một nơi cho `build_*`, `select_best_model`); `train_tree_models.py`, `train_lstm.py`, `train_window.py` đều đọc `split.json` | req |
+| T4 | SHAP/LIME giải thích kết quả phát hiện | `explain_alert.py`: SHAP **chỉ cho cửa sổ bị báo động**; LIME để đối chứng | req, 200Lab không có bài, `own` |
+| T5 | Phân tích mức ảnh hưởng của đặc trưng | `shap_explain.py`: SHAP toàn cục theo kiến trúc | req |
+| T6 | Đánh giá Accuracy, Precision, Recall, F1 | `evaluate.py`: theo từng lớp, thêm macro-F1, MCC | req, Tâm |
+| T7 | Phát hiện ít nhất 1 loại mã độc theo thời gian thực | **Mirai**. `detectord` nhận cửa sổ qua TCP, chấm bằng mô hình C, trả nhãn, xác suất, thời gian xử lý. Báo động khi có k trong m cửa sổ khả nghi **của cùng một mẫu** | req |
+| Mở rộng | Phản ứng sau cảnh báo | Độ tin cậy cao → in ra luật `iptables` chặn 23/2323, không chặn thật | Tâm (ngoài req) |
 
-### Phi chức năng (con số đầy đủ cần đo ở Bước 0)
+### Phi chức năng (con số đầy đủ đo ở Bước 0)
 
 | Yêu cầu | Ngưỡng đạt | Nguồn |
 |---|---|---|
-| C khớp Python | 100% nhãn trùng nhau, sai lệch xác suất ≤ 1e-5 | own |
-| Độ trễ chấm 1 cửa sổ trong QEMU (thời gian xử lý, không tính thời gian chờ) | p99 nhỏ hơn khoảng cách giữa 2 cửa sổ liên tiếp lúc thu dữ liệu thật | own |
-| Tốc độ xử lý | ≥ 2 lần tốc độ cửa sổ đến (chừa dư theo khuyến nghị 2x) | own, theo `scale-tiers` của skill |
+| C khớp Python | 100% nhãn trùng, sai lệch xác suất ≤ 1e-5 | own |
+| Độ trễ chấm 1 cửa sổ trong QEMU (thời gian xử lý, không tính chờ) | p99 nhỏ hơn khoảng cách giữa 2 cửa sổ lúc thu dữ liệu thật | own |
+| Tốc độ xử lý | ≥ 2 lần tốc độ cửa sổ đến | own, theo `scale-tiers` của skill |
 | Báo cáo độ trễ | p50, p95, p99. **Không dùng số trung bình** | 200Lab, bài sd1-23 |
-| Mirai recall và thời gian đến khi phát hiện (TTD) | Tính **riêng trên các cửa sổ Mirai**, không tính chung trên toàn bộ cửa sổ | 200Lab, bài sd1-23 (chọn mẫu số) |
+| Mirai recall, TTD | Tính **riêng trên các mẫu Mirai**. TTD báo cáo trung vị và p90, theo số cửa sổ (và số giây nếu còn timestamp) | 200Lab, bài sd1-23 (chọn mẫu số); Tâm |
+| Báo động giả | FPR theo mẫu lành tính ≤ 1%, ngưỡng (k, m, τ) chọn trên validation | own, theo realtime_syscall_detection |
+| Mô hình rút gọn | Báo cáo số đặc trưng, KB file nhị phân, RSS đỉnh, kèm F1 tương ứng | Tâm |
+| Ghi nhãn số đo | Mọi thời gian đo trong QEMU ghi là "số đo trên giả lập", chỉ so sánh tương đối | Tâm, điểm hiệu chỉnh 3 |
 
 **Bước 0: đo tải trước khi chốt con số.**
 - Tốc độ cửa sổ đến = (số dòng strace của 1 mẫu ÷ 20) ÷ số giây mẫu đó chạy. Đo trên 10 mẫu Mirai, lấy giá trị lớn nhất.
-- Ước tính của tôi (`own`, chưa đo): LightGBM với khoảng 100 cây, mỗi cây sâu khoảng 8 tầng, tức khoảng 800 phép so sánh cho 1 cửa sổ. Trên x86 mất vài micro giây, trong QEMU chậm hơn khoảng 10 lần nhưng vẫn dưới 1 ms. Tải rất nhỏ, nên **một tiến trình đơn luồng là đủ**.
+- Ước tính (`own`, chưa đo): mô hình nhị phân Mirai khoảng 100 cây sâu 8 tầng, tức khoảng 800 phép so sánh mỗi cửa sổ. Trong QEMU vẫn dưới 1 ms. **Một tiến trình đơn luồng là đủ.**
 
-> **Bài học áp dụng:** bài [Đọc p99, throughput, error rate và saturation](https://learn.200lab.io/courses/thiet-ke-he-thong-uoc-luong-tai-load-balancer-cache-queue-replication-va-partitioning/lessons/sd1-23) chỉ ra rằng số trung bình che mất nhóm chậm nhất, và tỉ lệ lỗi phụ thuộc vào việc chia cho mẫu số nào. Repo này đang gặp đúng chuyện đó: **accuracy 0,994 trông rất tốt, nhưng F1-macro chỉ 0,697**. Accuracy cao vì chia trên toàn bộ mẫu, trong đó lớp đông mẫu chiếm phần lớn, nên lớp hiếm làm sai nhiều cũng không thấy. Vì vậy báo cáo phải có số liệu theo từng lớp, riêng cho Mirai.
+> **Bài học áp dụng:** bài [Đọc p99, throughput, error rate và saturation](https://learn.200lab.io/courses/thiet-ke-he-thong-uoc-luong-tai-load-balancer-cache-queue-replication-va-partitioning/lessons/sd1-23) chỉ ra rằng số trung bình che mất nhóm chậm nhất, và tỉ lệ lỗi phụ thuộc vào việc chia cho mẫu số nào. Repo đang gặp đúng chuyện đó: **accuracy 0,994 nhưng F1-macro chỉ 0,697**. Vì vậy T6 phải báo cáo theo từng lớp, riêng cho Mirai.
 
 ---
 
@@ -51,40 +70,46 @@ Mỗi dòng trong spec có ghi nguồn: `200Lab` (lấy từ bài học đã đ�
 
 ```mermaid
 flowchart LR
-  subgraph TRAIN["Máy chủ · huấn luyện (Python)"]
+  subgraph TRAIN["Máy chủ · ngoại tuyến (Python): T1–T6"]
     direction TB
-    P["prepare.py<br/>fit_transform 1 nơi"]
-    T["train_window.py<br/>LightGBM"]
+    P["prepare.py<br/>T1, split.json + fit_transform"]
+    S["select_features.py<br/>T2"]
+    T["models.py + train_*.py<br/>T3, cùng split.json"]
+    V["evaluate.py + shap_explain.py<br/>T5, T6"]
     E["export_c.py<br/>TL2cgen"]
-    P --> T --> E
+    P --> S --> T --> V --> E
   end
   subgraph ART["Kết quả huấn luyện (có hash)"]
     direction TB
     C1["contract.json"]
     C2["model.c / model.h"]
   end
-  subgraph VM["OpenWrt QEMU ARM / MIPS"]
-    D["detectord (C)<br/>đơn luồng"]
+  subgraph VM["OpenWrt QEMU ARM / MIPSEL"]
+    D["detectord (C)<br/>đơn luồng, T7"]
   end
   subgraph HOST["Máy chủ · demo (Python)"]
     direction TB
     F["replay_feeder.py"]
-    X["explain_alert.py<br/>SHAP"]
+    X["explain_alert.py<br/>T4 SHAP"]
+    R["phản ứng giả lập<br/>(mở rộng)"]
   end
   P --> C1
   E --> C2
   C1 --> D
   C2 --> D
   C1 --> F
-  F -->|"khung nhị phân qua TCP"| D
-  D -->|"kết quả"| F
+  F -->|"khung nhị phân qua TCP :9000"| D
+  D -->|"nhãn, prob, service_us"| F
   F --> X
+  X -.-> R
   classDef host fill:#dcfce7,stroke:#166534,color:#0f172a
   classDef dev fill:#dbeafe,stroke:#1e40af,color:#0f172a
   classDef data fill:#f3e8ff,stroke:#6b21a8,color:#0f172a
-  class P,T,E,F,X host
+  classDef act fill:#fee2e2,stroke:#991b1b,color:#0f172a
+  class P,S,T,V,E,F,X host
   class D dev
   class C1,C2 data
+  class R act
   style TRAIN fill:#FAFAFA,stroke:#BDBDBD
   style ART fill:#FAFAFA,stroke:#BDBDBD
   style VM fill:#FAFAFA,stroke:#BDBDBD
@@ -93,30 +118,35 @@ flowchart LR
 
 | Thành phần | Lý do cần có |
 |---|---|
-| `prepare.py` | Sửa vấn đề #1 trong [REVIEW.md](../code-architecture/REVIEW.md): gom tiền xử lý về một nơi, rồi ghi ra `contract.json` |
-| `contract.json` | **Nguồn duy nhất** cho thứ tự cột, giá trị điền chỗ trống, danh sách nhãn và hash của mô hình. Cả Python lẫn C đều đọc file này |
-| `detectord` | Yêu cầu của đề: C chạy trên thiết bị IoT giả lập |
-| `replay_feeder.py` | Thay cho việc chạy mã độc thật |
-| `explain_alert.py` | Yêu cầu SHAP. Chạy trên máy chủ vì SHAP cần Python |
+| `prepare.py` | Sửa vấn đề #1 trong [REVIEW.md](../code-architecture/REVIEW.md): gom tiền xử lý về một nơi, ghi `contract.json` (T1) |
+| `select_features.py` | T2. Đồng thời làm mô hình C nhỏ hơn |
+| `split.json` | Danh sách Hash train/val/test dùng chung. Sửa vấn đề #2 trong REVIEW.md: hiện LSTM và mô hình cây chấm trên hai tập test khác nhau |
+| `models.py` | Một nơi cho cấu hình mô hình và chọn mô hình tốt nhất (vấn đề #4, #5). Cần để báo cáo đúng kích thước mô hình C |
+| `train_*.py`, `evaluate.py`, `shap_explain.py` | T3, T5, T6. Phần lớn đã có trong repo |
+| `contract.json` | **Nguồn duy nhất** cho thứ tự cột, giá trị điền, danh sách nhãn, hash mô hình. Python và C cùng đọc |
+| `detectord` | T7 chạy trên thiết bị IoT giả lập |
+| `replay_feeder.py` | Thay cho việc chạy mã độc thật. Gửi cửa sổ **đúng thứ tự thời gian** |
+| `explain_alert.py` | T4. Chạy trên máy chủ vì SHAP cần Python |
+| Phản ứng giả lập | Mở rộng (Tâm). Chỉ in ra lệnh, không đổi luật mạng thật |
 
-**Không thêm:** hàng đợi (queue), cơ sở dữ liệu, nhiều luồng, nhiều tiến trình. Lý do: tải nhỏ hơn 1 ms mỗi cửa sổ (ước tính ở Bước 0). Chỉ thêm khi đo thấy thời gian chờ chiếm phần lớn độ trễ.
+**Không thêm:** hàng đợi, cơ sở dữ liệu, nhiều luồng, nhiều tiến trình. Lý do: tải nhỏ hơn 1 ms mỗi cửa sổ (Bước 0). Chỉ thêm khi đo thấy thời gian chờ chiếm phần lớn độ trễ.
 
 ---
 
 ## 4. Định dạng dữ liệu gửi qua TCP
 
-Mỗi khung gồm header cố định 24 byte, theo sau là `n × float32`. **Mọi số đều little-endian**, vì MIPS là big-endian nên `detectord` phải tự chuyển byte.
+Mỗi khung gồm header cố định 24 byte, theo sau là `n × float32`. **Mọi số đều little-endian.** Image hiện có (`malta-le` MIPSEL) và ARM đều là little-endian nên không cần chuyển byte. Chỉ khi thêm image MIPS big-endian (`malta-be`) thì `detectord` mới phải tự chuyển byte.
 
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
 | `magic` | u32 | `0x4D495241` |
 | `version` | u16 | Tăng khi đổi định dạng |
 | `n_features` | u16 | **Phải bằng** `contract.n_features`, nếu khác thì đóng kết nối |
-| `sample_id` | u64 | Số thứ tự của Hash |
-| `window_idx` | u32 | |
-| `contract_crc` | u32 | Nếu khác contract của mô hình đang chạy thì từ chối khung |
+| `sample_id` | u64 | Số thứ tự của Hash (chỉ có trong sandbox; gateway thật không biết Hash, theo Tâm) |
+| `window_idx` | u32 | Tăng dần theo thời gian |
+| `contract_crc` | u32 | Khác contract của mô hình đang chạy thì từ chối khung |
 
-Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (f32), `service_us` (u32, là thời gian từ khi đọc xong khung đến khi chấm xong, đo bằng `CLOCK_MONOTONIC`).
+Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (f32), `alert` (u8, kết quả luật k trong m), `service_us` (u32, từ lúc đọc xong khung đến lúc chấm xong, đo bằng `CLOCK_MONOTONIC`).
 
 ---
 
@@ -124,29 +154,30 @@ Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (
 
 | Tình huống | Cách xử lý | Nguồn |
 |---|---|---|
-| Feeder gửi nhanh hơn tốc độ `detectord` xử lý (phát lại ×N) | `detectord` đọc từng khung một và không có hàng đợi trong RAM. Bộ đệm TCP sẽ đầy và tự chặn feeder lại, nên hàng chờ có giới hạn | 200Lab, bài sd3-02 |
-| Độ trễ tăng mà không rõ do chờ hay do tính chậm | Đo tách riêng: `service_us` đo trong thiết bị, còn tổng thời gian (từ lúc gửi đến lúc nhận kết quả) đo ở feeder. Chờ = tổng − xử lý. **Không trừ trực tiếp đồng hồ của máy chủ với đồng hồ của máy ảo**, vì hai đồng hồ lệch nhau | 200Lab, bài sd3-02 + own |
-| Khung sai (độ dài lạ, `n_features` sai, CRC sai) | Ghi log, đóng kết nối, không bị crash | own |
-| Mô hình C và contract lệch phiên bản | `detectord` kiểm tra `contract_crc` khi khởi động và với từng khung | own |
-| `detectord` bị crash | procd tự khởi động lại (`respawn`). Feeder kết nối lại rồi gửi tiếp từ `window_idx` cuối cùng đã nhận kết quả | own |
+| Feeder gửi nhanh hơn tốc độ `detectord` xử lý (phát lại ×N) | `detectord` đọc từng khung, không có hàng đợi trong RAM. Bộ đệm TCP đầy sẽ tự chặn feeder, nên hàng chờ có giới hạn | 200Lab, bài sd3-02 |
+| Độ trễ tăng mà không rõ do chờ hay do tính | `service_us` đo trong thiết bị, tổng thời gian đo ở feeder. Chờ = tổng − xử lý. **Không trừ trực tiếp đồng hồ máy chủ với đồng hồ máy ảo** | 200Lab, bài sd3-02 + own |
+| Khung sai (độ dài lạ, `n_features` sai, CRC sai) | Ghi log, đóng kết nối, không crash | own |
+| Mô hình C và contract lệch phiên bản | Kiểm tra `contract_crc` lúc khởi động và với từng khung | own |
+| `detectord` crash | procd tự khởi động lại (`respawn`). Feeder kết nối lại, gửi tiếp từ `window_idx` cuối cùng đã nhận kết quả | own |
+| SHAP chậm | SHAP chạy sau khi đã có kết quả, không chặn đường chấm điểm. Báo cáo riêng độ trễ giải thích | Tâm |
 
-> **Bài học áp dụng:** bài [Vì sao p99 tăng vọt khi service chạy gần hết capacity](https://learn.200lab.io/courses/thiet-ke-he-thong-chiu-tai-cao-rate-limiting-load-shedding-va-circuit-breaker/lessons/sd3-02) có một ví dụ trace: request mất 800 ms nhưng 760 ms là xếp hàng chờ, chỉ 40 ms là tính. Hàng chờ không giới hạn làm p99 tăng mãi. Áp vào đây: khi chạy phát lại ×10 trong QEMU, phải biết độ trễ đến từ **chờ** hay từ **tính**, nếu không sẽ kết luận sai rằng "C chậm".
+> **Bài học áp dụng:** bài [Vì sao p99 tăng vọt khi service chạy gần hết capacity](https://learn.200lab.io/courses/thiet-ke-he-thong-chiu-tai-cao-rate-limiting-load-shedding-va-circuit-breaker/lessons/sd3-02) có một trace: request mất 800 ms nhưng 760 ms là xếp hàng, chỉ 40 ms là tính. Khi phát lại ×10 trong QEMU, phải biết độ trễ đến từ **chờ** hay **tính**, nếu không sẽ kết luận sai rằng "C chậm".
 
 ---
 
 ## 6. Quy mô hệ thống
 
-**Mức: PoC.** Dấu hiệu: chỉ là bản demo trước hội đồng, dữ liệu dùng xong có thể bỏ, không có người dùng thật và không có dữ liệu cá nhân.
+**Mức: PoC.** Dấu hiệu: demo trước hội đồng, dữ liệu dùng xong có thể bỏ, không có người dùng thật, không có dữ liệu cá nhân.
 
 | Mức PoC bắt buộc có | Cách làm ở đây |
 |---|---|
 | Một gói chạy được | 1 file `detectord` biên dịch tĩnh cho mỗi kiến trúc chip |
-| Có tiêu chí "xong" ghi rõ ràng | Mục 8 |
-| Có cách đưa về trạng thái ban đầu | Snapshot của QEMU, chạy lại `run_openwrt.sh` |
+| Tiêu chí "xong" rõ ràng | Mục 8 |
+| Cách đưa về trạng thái ban đầu | Giữ bản sao `openwrt-25.12.6-malta-le-rootfs-ext4.img` sạch, chép đè rồi chạy lại `emu/run_malta.cmd` |
 
 Những chỗ đơn giản hóa có chủ đích (`own`):
-- Không xác thực kết nối TCP. **Điều kiện để bỏ cách này:** khi `detectord` mở cổng ra mạng không cô lập.
-- Đồng hồ trong QEMU chậm hơn máy thật, nên chỉ so sánh tương đối (C so với Python, ARM so với MIPS). **Điều kiện để bỏ:** khi có thiết bị thật.
+- Không xác thực kết nối TCP. **Điều kiện để bỏ:** khi `detectord` mở cổng ra mạng không cô lập.
+- Đồng hồ QEMU chậm hơn máy thật, nên chỉ so sánh tương đối (C với Python, ARM với MIPSEL). **Điều kiện để bỏ:** khi có thiết bị thật.
 
 ---
 
@@ -154,11 +185,11 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 
 | Mảng | Quyết định | Nguồn |
 |---|---|---|
-| Xác thực và phân quyền | Không có. Bù lại, mạng host-only với `-netdev user,restrict=on` nên máy ảo không ra được Internet | own |
-| Bí mật (mật khẩu, khóa) | Không có bí mật nào | own |
+| Xác thực và phân quyền | Không có. Bù lại, `emu/run_malta.cmd` dùng `-netdev user,restrict=on`, máy ảo không ra được Internet; chỉ chuyển tiếp cổng 2222 (SSH) và 9000 (`detectord`) về localhost | own |
+| Bí mật | Không có bí mật nào | own |
 | Bảo vệ dữ liệu | Máy demo không chứa file mã độc nào, chỉ có parquet đặc trưng | own |
-| Lạm dụng và đầu vào xấu | `detectord` là điểm nhận dữ liệu từ bên ngoài: kiểm tra độ dài khung, `n_features` và CRC trước khi đọc mảng, không dùng `memcpy` khi độ dài chưa được kiểm tra | own |
-| Chuỗi cung ứng (thư viện, công cụ) | Ghim phiên bản `tl2cgen`, `lightgbm`, SDK của OpenWrt trong `requirements.txt` và `build_cross.sh`. Ghi SHA256 của `model.c` vào `contract.json` | own |
+| Lạm dụng và đầu vào xấu | `detectord` là điểm nhận dữ liệu từ bên ngoài: kiểm tra độ dài khung, `n_features` và CRC trước khi đọc mảng, không `memcpy` khi độ dài chưa được kiểm tra | own |
+| Chuỗi cung ứng | Ghim phiên bản `tl2cgen`, `lightgbm`, SDK OpenWrt trong `requirements.txt` và `build_cross.sh`. Ghi SHA256 của `model.c` vào `contract.json` | own |
 
 ---
 
@@ -166,11 +197,16 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 
 | Yêu cầu | Lệnh kiểm tra | Đạt khi |
 |---|---|---|
-| Không rò rỉ dữ liệu | `pytest tests/test_no_leak.py` | Giá trị điền chỗ trống chỉ tính từ tập train, và không Hash nào nằm ở cả train lẫn test |
-| C khớp Python | `make parity` (chạy x86, sau đó chạy trong QEMU ARM và MIPS) | 100% nhãn trùng, sai lệch xác suất ≤ 1e-5 |
+| T1 · Không rò rỉ | `pytest tests/test_no_leak.py` | Giá trị điền và lọc đặc trưng chỉ tính từ train; không Hash nào ở cả train lẫn test |
+| T2 · Chọn đặc trưng | `python src/select_features.py --k 20,50,100,200,all` | Có bảng F1 theo K, việc chọn chỉ dùng train |
+| T3 · So sánh mô hình | `pytest tests/test_same_split.py`, `python src/evaluate.py --compare` | Mọi dòng trong bảng có cùng `split_id` và `n_test`; có bảng RF/XGBoost/LightGBM/LSTM |
+| T4, T5 · Giải thích | `python src/shap_explain.py`, `python src/explain_alert.py` | Có SHAP toàn cục theo kiến trúc, SHAP cho từng cảnh báo, LIME cho ít nhất 3 ca nhầm |
+| T6 · Chỉ số | `python src/evaluate.py` | Acc/P/R/F1 theo từng lớp, macro-F1, MCC, ma trận nhầm lẫn |
+| T7 · C khớp Python | `make parity` (x86, sau đó trong QEMU ARM và MIPSEL) | 100% nhãn trùng, Δ ≤ 1e-5 |
+| T7 · Độ trễ | `replay_feeder.py --speed 1,10` | p99 `service_us` thấp hơn ngưỡng ở Bước 0, có p50/p95/p99 |
+| T7 · Mirai | Báo cáo theo lớp | Mirai recall, TTD trung vị/p90 (số cửa sổ và số giây), Mirai ngủ báo cáo riêng |
 | Khung sai không làm crash | `python emu/fuzz_frames.py` gửi 1.000 khung ngẫu nhiên | `detectord` vẫn chạy, log ghi đủ 1.000 lần từ chối |
-| Độ trễ | `replay_feeder.py --speed 1,10` | p99 `service_us` thấp hơn ngưỡng ở Bước 0, có báo cáo p50/p95/p99 |
-| Mirai | Báo cáo theo từng lớp | Có Mirai recall và TTD (đo bằng số cửa sổ và số giây) |
+| Mạng cô lập | Trong máy ảo: `wget -T 5 http://example.com` | Thất bại |
 
 ---
 
@@ -178,14 +214,15 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 
 | Thuật ngữ | Nghĩa | Ví dụ đời thường |
 |---|---|---|
-| **PoC** | Bản chạy thử để chứng minh ý tưởng làm được, chưa dùng thật | Mô hình nhà trưng bày |
-| **Đơn luồng** | Chương trình làm từng việc một, lần lượt | Một quầy thu ngân |
-| **Bộ đệm TCP tự chặn** | Bên nhận chưa đọc thì bên gửi phải đứng chờ, không gửi tràn được | Băng chuyền đầy thì dừng lại |
-| **Little-endian / big-endian** | Hai cách xếp thứ tự byte của một con số. x86 và ARM dùng little-endian, MIPS dùng big-endian | Viết ngày theo kiểu 19/10 hay 10/19 |
-| **CRC** | Mã kiểm tra ngắn để biết hai bên có đang dùng cùng một phiên bản dữ liệu không | Số seri khớp với hóa đơn |
-| **Thời gian xử lý / thời gian chờ** | Thời gian thật sự tính toán / thời gian xếp hàng trước khi đến lượt | Thời gian cắt tóc / thời gian ngồi đợi |
-| **Biên dịch tĩnh** | Gói hết thư viện vào trong một file chạy, không cần cài thêm gì | Hộp cơm có sẵn đũa |
-| **Fuzz** | Gửi dữ liệu rác ngẫu nhiên để thử xem chương trình có bị crash không | Thử khóa bằng chìa sai |
+| **PoC** | Bản chạy thử để chứng minh ý tưởng làm được | Mô hình nhà trưng bày |
+| **Đơn luồng** | Chương trình làm từng việc một | Một quầy thu ngân |
+| **Bộ đệm TCP tự chặn** | Bên nhận chưa đọc thì bên gửi phải chờ | Băng chuyền đầy thì dừng |
+| **Little-endian / big-endian** | Hai cách xếp thứ tự byte. x86, ARM, MIPSEL dùng little-endian; MIPS (malta-be) dùng big-endian | Viết ngày 20/10 hay 10/20 |
+| **CRC** | Mã kiểm tra ngắn để biết hai bên dùng cùng phiên bản dữ liệu | Số seri khớp hóa đơn |
+| **Thời gian xử lý / thời gian chờ** | Thời gian thật sự tính / thời gian xếp hàng | Cắt tóc / ngồi đợi |
+| **Biên dịch tĩnh** | Gói hết thư viện vào một file chạy | Hộp cơm có sẵn đũa |
+| **Fuzz** | Gửi dữ liệu rác để thử xem có crash không | Thử khóa bằng chìa sai |
+| **restrict=on** | Tùy chọn QEMU cắt đường ra Internet của máy ảo | Phòng thí nghiệm khóa cửa ngoài |
 
 ---
 200Lab cung cấp kiến thức và hướng dẫn; việc áp dụng vào dự án cụ thể do bạn tự quyết định và chịu trách nhiệm.
