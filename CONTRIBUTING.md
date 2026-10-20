@@ -12,10 +12,12 @@ python -m venv .venv
 pip install -r src/requirements.txt
 ```
 
-Dataset và ảnh QEMU **không có trên git** (xem `.gitignore`). Tải về và đặt đúng chỗ:
+Dataset `dataset/<arch>/{pcap,sar,strace}.parquet` (CIC-YNU-IoTMal 2026) và `description.xlsx`
+**đã có sẵn trên git**, clone về là dùng được.
 
-- `dataset/<arch>/{pcap,sar,strace}.parquet` — tải từ UNB CIC (CIC-YNU-IoTMal 2026)
-- `emu/*.img`, `emu/*.elf` — ảnh OpenWrt Malta, xin từ nhóm
+Ảnh QEMU **không có trên git** (xem `.gitignore`), xin từ nhóm:
+
+- `emu/*.img`, `emu/*.elf` — ảnh OpenWrt Malta
 
 ## 2. Mỗi lần bắt đầu làm việc
 
@@ -40,10 +42,10 @@ Tiền tố nhánh:
 
 - Code Python đặt trong `src/`. Hằng số, đường dẫn để trong `src/config.py`, không hard-code.
 - Thêm thư viện mới → thêm vào `src/requirements.txt` trong cùng commit.
-- Kết quả sinh ra (model, hình, csv) ghi vào `outputs/` — thư mục này bị ignore, không commit.
+- Kết quả sinh ra ghi vào `outputs/`. `outputs/results/` và `outputs/figures/` có trên git; `outputs/models/` bị ignore, không commit.
 - Ghi chú nghiên cứu: `research_notes/<chủ đề>/`. Báo cáo chính thức: `reports/`.
 - Tên file mới: không dấu, `snake_case` (vd `tom_tat_nghien_cuu.md`).
-- File > 50 MB (dataset, ảnh, model) **không đưa lên git**. Thêm vào `.gitignore` nếu cần.
+- File > 50 MB (ảnh, model) **không đưa lên git** (dataset hiện có là ngoại lệ, mỗi file < 50 MB). Thêm vào `.gitignore` nếu cần.
 
 ## 4. Commit
 
