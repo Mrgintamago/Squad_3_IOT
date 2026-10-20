@@ -16,6 +16,7 @@
 
 | Ngày | Người | Việc đã làm | Kết quả / link | Giờ |
 |------|-------|-------------|----------------|-----|
+| 2026-10-20 | zantumm | Pipeline offline (không cần máy ảo): phần nền + 5/8 thí nghiệm | `src/offline/` (features DuckDB, splits theo Hash, zoo, metrics), `src/run_offline.py`; đã chạy audit, benchmark, modality, early, crossarch; select/explain/response CHƯA viết (đặc tả ở `docs/offline_pipeline_specs.md`); chưa phản biện độc lập | 3h |
 | 2026-10-20 | zantumm | Thêm giao diện xem dataset chạy local | `src/dataset_viewer.py` (Streamlit + DuckDB, 4 tab: tổng quan, dữ liệu theo Hash, diễn biến, so sánh kiến trúc), `.streamlit/config.toml` (chỉ localhost). Đã chạy thử đủ 4 kiến trúc × 3 nguồn, không lỗi; trang STRACE 30 triệu dòng mở trong < 1 giây | 0,7h |
 | 2026-10-20 | zantumm | Lưu review "Early, Explainable IoT Malware Detection at the Edge" và đối chiếu với `src/` | `docs/research_notes/Tổng quan tài liệu/early_explainable_edge_review.md` (nguyên văn + phụ lục A: 10 lỗ hổng code chưa xử lý, 4 chỗ cần sửa báo cáo tổng hợp). Không sửa code, chưa chạy trên dữ liệu thật | 0,5h |
 | 2026-10-20 | Quang | Sửa tiếp `src/` theo REVIEW lần 2 (#2, #4, SHAP, docstring, test) | `split.json` chia theo Hash dùng chung cho cây + LSTM, bảng so sánh có `split_id`/`n_test`; `models.py` gom `build_*` + `select_best_model`; SHAP luôn lấy mô hình cây tốt nhất; `test_preprocess.py` thêm test chia Hash, OK; README cập nhật. Chưa train lại | 1h |
