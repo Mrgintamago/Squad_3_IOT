@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cài môi trường giả lập giống CIC cho Linux và WSL2 (Ubuntu/Debian):
 # QEMU + trình biên dịch chéo 4 kiến trúc + toolchain OpenWrt cho MIPS/MIPSEL
-# + giải nén image CIC từ emu/cic_images/. Chi tiết và lý do: emu/README.md.
+# + giải nén image CIC từ emu/cic_images/. Hướng dẫn: emu/README.md; chi tiết kỹ thuật: docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md.
 #
 # Chạy:  bash emu/setup_env.sh                    (chạy bằng user thường, script tự xin sudo khi cần)
 #        bash emu/setup_env.sh --platform wsl2    (bỏ qua menu; setup_windows.ps1 gọi kiểu này)
@@ -32,7 +32,7 @@ declare -A IMG_SHA=(
 ARCHS=(ARM MIPS MIPSEL x86)
 
 # Ubuntu 24.04 đã thử. Cài QEMU KÈM gói khuyến nghị: thiếu seabios/ipxe-qemu
-# thì QEMU báo "failed to find romfile" (xem emu/README.md, Q5).
+# thì QEMU báo "failed to find romfile" (xem docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md, Q5).
 APT_PKGS=(
   qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils qemu-user-static
   gcc-arm-linux-gnueabihf gcc-i686-linux-gnu
@@ -694,7 +694,7 @@ Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức nh
 | \`emu/toolchains/\` | Trình biên dịch cho MIPS/MIPSEL |
 | \`emu/env.sh\` | Biến \`CC_*\`, \`RUN_*\` |
 | \`emu/setup_env.log\` | Log chi tiết lần cài (gửi file này khi báo lỗi) |
-| \`emu/README.md\` | Ghi chép kỹ thuật về môi trường CIC |
+| \`emu/README.md\` | Ngữ cảnh và việc cần làm; chi tiết kỹ thuật ở \`docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md\` |
 
 ## 6. Chạy lại, cài lại, khởi động lại
 

@@ -185,7 +185,7 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 
 | Mảng | Quyết định | Nguồn |
 |---|---|---|
-| Xác thực và phân quyền | Không có. Máy ảo nối với laptop qua `tap0` (`192.168.40.0/24`, NAT ra Internet giống CIC, xem `emu/README.md` mục 2.7); từ ngoài laptop không gọi vào được máy ảo, nên cổng `detectord` chỉ laptop truy cập | own |
+| Xác thực và phân quyền | Không có. Máy ảo nối với laptop qua `tap0` (`192.168.40.0/24`, NAT ra Internet giống CIC, xem `docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md` mục 2.6); từ ngoài laptop không gọi vào được máy ảo, nên cổng `detectord` chỉ laptop truy cập | own |
 | Bí mật | Không có bí mật nào | own |
 | Bảo vệ dữ liệu | Máy demo không chứa file mã độc nào, chỉ có parquet đặc trưng | own |
 | Lạm dụng và đầu vào xấu | `detectord` là điểm nhận dữ liệu từ bên ngoài: kiểm tra độ dài khung, `n_features` và CRC trước khi đọc mảng, không `memcpy` khi độ dài chưa được kiểm tra | own |

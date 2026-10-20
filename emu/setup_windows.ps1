@@ -1,6 +1,6 @@
 ﻿# Cài môi trường giả lập trên Windows: WSL2 + Ubuntu 24.04, rồi chạy emu/setup_env.sh
 # bên trong Ubuntu (QEMU, toolchain, image CIC, tuỳ chọn Docker Engine trong WSL2).
-# Chi tiết: emu/README.md, mục "Cài trên Windows".
+# Hướng dẫn: emu/README.md.
 #
 # Chạy trong PowerShell (không cần mở bằng Administrator, script sẽ hỏi khi cần):
 #   powershell -ExecutionPolicy Bypass -File emu\setup_windows.ps1
