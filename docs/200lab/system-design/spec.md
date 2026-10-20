@@ -1,9 +1,15 @@
-# Spec: phát hiện mã độc IoT (Mirai) bằng học máy kết hợp XAI, demo thời gian thực bằng C trên OpenWrt giả lập
+# Spec: phát hiện mã độc IoT (Mirai) bằng học máy kết hợp XAI, demo thời gian thực bằng C trên máy biên OpenWrt giả lập
 
 Theo skill 200Lab `system-design` v3 · cập nhật 2026-10-20 · Trạng thái: **mới thiết kế xong, chưa build, chưa kiểm chứng**.
 Yêu cầu chuẩn: `docs/req.png`. Kiến trúc và tư liệu: [Báo cáo tổng hợp - Kiến trúc phát hiện mã độc IoT.md](../../../reports/Báo%20cáo%20tổng%20hợp%20-%20Kiến%20trúc%20phát%20hiện%20mã%20độc%20IoT.md).
 
 Mỗi dòng trong spec có ghi nguồn: `200Lab` (lấy từ bài học đã đọc), `req` (yêu cầu đề tài), `Tâm` (bản tóm tắt nghiên cứu triển khai), `own` (do tôi đề xuất hoặc giả định), `external` (tài liệu ngoài).
+
+**Thay đổi lần 3 (2026-10-20, thống nhất với kiến trúc 3 tầng của Tâm):**
+- Máy ảo OpenWrt QEMU đóng vai **máy biên (gateway, router)**, không phải thiết bị IoT. Thiết bị IoT chỉ là cảm biến và nằm ngoài phạm vi (Tâm). Xem mục "Phạm vi triển khai" bên dưới.
+- Đặc trưng `strace`/`sar` là dữ liệu **thiết bị gửi lên** (host-assisted): máy biên thụ động không tự thu được. `replay_feeder.py` đóng vai thiết bị gửi dữ liệu.
+- Thêm mô hình chỉ dùng `pcap` (mở rộng), vì đây là phần máy biên tự quan sát được.
+- `emu/run_malta.cmd` đã bỏ, thay bằng `emu/setup_env.sh` (image gốc của CIC, 4 kiến trúc).
 
 **Thay đổi lần 2 (2026-10-20, sau review code lần 2):** thêm `split.json` và `models.py` theo [REVIEW.md](../code-architecture/REVIEW.md) mục "Thiết kế lại"; thêm điều kiện mọi mô hình chấm trên cùng tập test.
 
@@ -11,26 +17,40 @@ Mỗi dòng trong spec có ghi nguồn: `200Lab` (lấy từ bài học đã đ�
 - Thêm phần huấn luyện và đánh giá ngoại tuyến để có đủ T1–T6 của req.
 - Kết quả quay về feeder.
 - Sửa chỗ nói về endianness (image đang dùng là MIPSEL).
-- Mạng cô lập đã cấu hình trong `emu/run_malta.cmd`.
+- Mạng cô lập đã cấu hình trong `emu/run_malta.cmd` (file này đã bỏ ở lần 3).
 - Thêm bước phản ứng ở dạng mở rộng.
 
 ---
 
 ## 1. Chọn ngôn ngữ: C, C++ hay C#?
 
-Req không yêu cầu ngôn ngữ cụ thể. C là lựa chọn của nhóm để đo được độ trễ trên chip IoT (`own`).
+Req không yêu cầu ngôn ngữ cụ thể. C là lựa chọn của nhóm để đo được độ trễ trên chip của router, tức máy biên (`own`).
 
 | | **C** | C++ | C# |
 |---|---|---|---|
 | Chạy được trên OpenWrt MIPSEL/ARM | Có, toolchain OpenWrt hỗ trợ sẵn | Có, nhưng phải kéo theo `libstdcpp6` (khoảng 461 KB trên OpenWrt 22.03, `external`: [OpenWrt](https://openwrt.org/packages/pkgdata/libstdcpp6)) | **Không chạy trên MIPSEL**: RID của .NET chỉ có `linux-mips64` (`external`: [RID graph](https://github.com/dotnet/runtime/blob/main/src/libraries/Microsoft.NETCore.Platforms/src/PortableRuntimeIdentifierGraph.json)). ARM thì có `linux-musl-arm` |
 | TL2cgen sinh mã | **Ra mã C** | Gọi được mã C | Phải gọi qua P/Invoke |
-| Dùng vào việc gì | **`detectord` chạy trong thiết bị** | Không cần | Chỉ hợp làm bảng điều khiển, mà Python đã làm rồi |
+| Dùng vào việc gì | **`detectord` chạy trong máy biên** | Không cần | Chỉ hợp làm bảng điều khiển, mà Python đã làm rồi |
 
-**Quyết định (`own`):** chỉ dùng C trên thiết bị. Mọi phần còn lại dùng Python.
+**Quyết định (`own`):** chỉ dùng C trên máy biên. Mọi phần còn lại (huấn luyện, SHAP, feeder) dùng Python trên máy chủ.
 
 ---
 
 ## 2. Yêu cầu
+
+### Phạm vi triển khai (kiến trúc 3 tầng, theo Tâm)
+
+Req chỉ yêu cầu "phát hiện mã độc (ít nhất 1 loại) đáp ứng thời gian thực", không quy định chạy ở đâu (`req`). Theo Tâm, không nhận là "chạy trực tiếp trên thiết bị IoT" vì dễ bị phản biện: `strace` dùng `ptrace` làm chậm tiến trình, mã độc có thể chống theo dõi, và thiết bị chỉ có 32–64 MB RAM.
+
+| Tầng | Vai trò | Trong đồ án | Thành phần |
+|---|---|---|---|
+| Thiết bị IoT | Cảm biến: gửi dữ liệu đo nhẹ, sinh lưu lượng mạng | **Ngoài phạm vi** (hướng phát triển). Trong demo, `replay_feeder.py` đóng vai này | `replay_feeder.py` |
+| **Máy biên (router OpenWrt)** | Nhận cửa sổ đặc trưng, suy luận bằng mô hình rút gọn, cảnh báo | **Trong phạm vi, có đo đạc** | `detectord` trong QEMU ARM / MIPSEL |
+| Máy chủ | Huấn luyện, SHAP, phản ứng | Trong phạm vi | Python trên laptop |
+
+Hệ quả (`Tâm`):
+- Máy biên thụ động chỉ tự thấy được lưu lượng mạng. Mô hình dùng `strace`/`sar` phải ghi rõ là **có thiết bị hỗ trợ** (host-assisted). Mô hình chỉ dùng `pcap` là phương án triển khai thực tế nhất, làm ở dạng mở rộng.
+- QEMU không mô phỏng đúng chu kỳ xung nhịp: thời gian đo trong QEMU chỉ dùng để so sánh tương đối, không đại diện cho router hay Raspberry Pi thật.
 
 ### Chức năng (theo req)
 
@@ -43,6 +63,7 @@ Req không yêu cầu ngôn ngữ cụ thể. C là lựa chọn của nhóm đ�
 | T5 | Phân tích mức ảnh hưởng của đặc trưng | `shap_explain.py`: SHAP toàn cục theo kiến trúc | req |
 | T6 | Đánh giá Accuracy, Precision, Recall, F1 | `evaluate.py`: theo từng lớp, thêm macro-F1, MCC | req, Tâm |
 | T7 | Phát hiện ít nhất 1 loại mã độc theo thời gian thực | **Mirai**. `detectord` nhận cửa sổ qua TCP, chấm bằng mô hình C, trả nhãn, xác suất, thời gian xử lý. Báo động khi có k trong m cửa sổ khả nghi **của cùng một mẫu** | req |
+| Mở rộng | Mô hình chỉ dùng `pcap` | Huấn luyện lại chỉ với đặc trưng `pcap_*`, so F1 với mô hình đầy đủ. Đây là phần máy biên tự quan sát được, không cần thiết bị hỗ trợ | Tâm (ngoài req) |
 | Mở rộng | Phản ứng sau cảnh báo | Độ tin cậy cao → in ra luật `iptables` chặn 23/2323, không chặn thật | Tâm (ngoài req) |
 
 ### Phi chức năng (con số đầy đủ đo ở Bước 0)
@@ -84,12 +105,12 @@ flowchart LR
     C1["contract.json"]
     C2["model.c / model.h"]
   end
-  subgraph VM["OpenWrt QEMU ARM / MIPSEL"]
+  subgraph VM["Máy biên giả lập · OpenWrt QEMU ARM / MIPSEL"]
     D["detectord (C)<br/>đơn luồng, T7"]
   end
   subgraph HOST["Máy chủ · demo (Python)"]
     direction TB
-    F["replay_feeder.py"]
+    F["replay_feeder.py<br/>đóng vai thiết bị IoT"]
     X["explain_alert.py<br/>T4 SHAP"]
     R["phản ứng giả lập<br/>(mở rộng)"]
   end
@@ -124,8 +145,8 @@ flowchart LR
 | `models.py` | Một nơi cho cấu hình mô hình và chọn mô hình tốt nhất (vấn đề #4, #5). Cần để báo cáo đúng kích thước mô hình C |
 | `train_*.py`, `evaluate.py`, `shap_explain.py` | T3, T5, T6. Phần lớn đã có trong repo |
 | `contract.json` | **Nguồn duy nhất** cho thứ tự cột, giá trị điền, danh sách nhãn, hash mô hình. Python và C cùng đọc |
-| `detectord` | T7 chạy trên thiết bị IoT giả lập |
-| `replay_feeder.py` | Thay cho việc chạy mã độc thật. Gửi cửa sổ **đúng thứ tự thời gian** |
+| `detectord` | T7 chạy trên máy biên giả lập (router OpenWrt trong QEMU) |
+| `replay_feeder.py` | Đóng vai thiết bị IoT gửi dữ liệu lên máy biên, thay cho việc chạy mã độc thật. Gửi cửa sổ **đúng thứ tự thời gian** |
 | `explain_alert.py` | T4. Chạy trên máy chủ vì SHAP cần Python |
 | Phản ứng giả lập | Mở rộng (Tâm). Chỉ in ra lệnh, không đổi luật mạng thật |
 
@@ -155,7 +176,7 @@ Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (
 | Tình huống | Cách xử lý | Nguồn |
 |---|---|---|
 | Feeder gửi nhanh hơn tốc độ `detectord` xử lý (phát lại ×N) | `detectord` đọc từng khung, không có hàng đợi trong RAM. Bộ đệm TCP đầy sẽ tự chặn feeder, nên hàng chờ có giới hạn | 200Lab, bài sd3-02 |
-| Độ trễ tăng mà không rõ do chờ hay do tính | `service_us` đo trong thiết bị, tổng thời gian đo ở feeder. Chờ = tổng − xử lý. **Không trừ trực tiếp đồng hồ máy chủ với đồng hồ máy ảo** | 200Lab, bài sd3-02 + own |
+| Độ trễ tăng mà không rõ do chờ hay do tính | `service_us` đo trong máy biên (máy ảo), tổng thời gian đo ở feeder. Chờ = tổng − xử lý. **Không trừ trực tiếp đồng hồ máy chủ với đồng hồ máy ảo** | 200Lab, bài sd3-02 + own |
 | Khung sai (độ dài lạ, `n_features` sai, CRC sai) | Ghi log, đóng kết nối, không crash | own |
 | Mô hình C và contract lệch phiên bản | Kiểm tra `contract_crc` lúc khởi động và với từng khung | own |
 | `detectord` crash | procd tự khởi động lại (`respawn`). Feeder kết nối lại, gửi tiếp từ `window_idx` cuối cùng đã nhận kết quả | own |
@@ -177,7 +198,7 @@ Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (
 
 Những chỗ đơn giản hóa có chủ đích (`own`):
 - Không xác thực kết nối TCP. **Điều kiện để bỏ:** khi `detectord` mở cổng ra mạng không cô lập.
-- Đồng hồ QEMU chậm hơn máy thật, nên chỉ so sánh tương đối (C với Python, ARM với MIPSEL). **Điều kiện để bỏ:** khi có thiết bị thật.
+- Đồng hồ QEMU chậm hơn máy thật, nên chỉ so sánh tương đối (C với Python, ARM với MIPSEL). **Điều kiện để bỏ:** khi có router hoặc Raspberry Pi thật.
 
 ---
 
@@ -206,7 +227,7 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 | T7 · Độ trễ | `replay_feeder.py --speed 1,10` | p99 `service_us` thấp hơn ngưỡng ở Bước 0, có p50/p95/p99 |
 | T7 · Mirai | Báo cáo theo lớp | Mirai recall, TTD trung vị/p90 (số cửa sổ và số giây), Mirai ngủ báo cáo riêng |
 | Khung sai không làm crash | `python emu/fuzz_frames.py` gửi 1.000 khung ngẫu nhiên | `detectord` vẫn chạy, log ghi đủ 1.000 lần từ chối |
-| Mạng cô lập | Trong máy ảo: `wget -T 5 http://example.com` | Thất bại |
+| Mạng cô lập | Bật máy ảo ở chế độ không NAT (chưa có trong `emu/setup_env.sh`, xem `emu/README.md` mục "Việc còn lại"), trong máy ảo: `wget -T 5 http://example.com` | Thất bại |
 
 ---
 
