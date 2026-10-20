@@ -356,7 +356,7 @@ Mẫu lành tính của CIC-YNU sinh bằng LLM, nên FPR đo được **không*
 | Docker `--platform` | ARM chạy ngay | Không có MIPS 32-bit |
 | Firmadyne / FirmAE | Giả lập firmware router thật | Quá nặng, chỉ trích làm tổng quan |
 
-- **Hiện trạng repo:** `emu/run_malta.cmd` chạy OpenWrt 25.12.6 `malta-le` (MIPSEL), `-m 64`, SSH qua cổng 2222. Đã thêm `restrict=on` để máy ảo không ra Internet, và cổng 9000 cho `detectord`.
+- **Hiện trạng repo:** `emu/cic_images/` chứa image QEMU đúng của CIC cho 4 kiến trúc; `emu/setup_env.sh` (Linux/WSL2) và `emu/setup_windows.ps1` cài môi trường, mạng `tap0` + NAT giống CIC. Chi tiết: `emu/README.md`. (`emu/run_malta.cmd` với OpenWrt 25.12.6 đã bỏ.)
 - ARM: target `armsr` (đổi tên từ OpenWrt 23) ([OpenWrt QEMU](https://openwrt.org/docs/guide-user/virtualization/qemu)).
 - Biên dịch chéo phải làm trong WSL, vì MinGW chỉ sinh file .exe. Ubuntu 24.04 có sẵn `gcc-arm-linux-gnueabihf`, `gcc-mipsel-linux-gnu` **[chưa kiểm chứng]**.
 - QEMU TCG chậm khoảng 10 lần so với chạy thật ([Linaro](https://www.linaro.org/blog/qemu-a-tale-of-performance-analysis/)). QEMU kiểm chứng được thứ tự byte, kích thước file, RAM khi giới hạn `-m 64`. Muốn số đo thiết bị thật thì cần một Raspberry Pi hoặc router MIPS cũ.

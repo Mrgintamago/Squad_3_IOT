@@ -173,7 +173,7 @@ Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (
 |---|---|
 | Một gói chạy được | 1 file `detectord` biên dịch tĩnh cho mỗi kiến trúc chip |
 | Tiêu chí "xong" rõ ràng | Mục 8 |
-| Cách đưa về trạng thái ban đầu | Giữ bản sao `openwrt-25.12.6-malta-le-rootfs-ext4.img` sạch, chép đè rồi chạy lại `emu/run_malta.cmd` |
+| Cách đưa về trạng thái ban đầu | Ổ đĩa gốc `emu/vm/<ARCH>/image/root.ext4` để chỉ đọc; mỗi lần chạy chép bản sao vào `emu/run/<ARCH>/` rồi khởi động (lệnh trong `emu/setup_summary.md`, sinh bởi `emu/setup_env.sh`) |
 
 Những chỗ đơn giản hóa có chủ đích (`own`):
 - Không xác thực kết nối TCP. **Điều kiện để bỏ:** khi `detectord` mở cổng ra mạng không cô lập.
@@ -185,7 +185,7 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 
 | Mảng | Quyết định | Nguồn |
 |---|---|---|
-| Xác thực và phân quyền | Không có. Bù lại, `emu/run_malta.cmd` dùng `-netdev user,restrict=on`, máy ảo không ra được Internet; chỉ chuyển tiếp cổng 2222 (SSH) và 9000 (`detectord`) về localhost | own |
+| Xác thực và phân quyền | Không có. Máy ảo nối với laptop qua `tap0` (`192.168.40.0/24`, NAT ra Internet giống CIC, xem `emu/README.md` mục 2.7); từ ngoài laptop không gọi vào được máy ảo, nên cổng `detectord` chỉ laptop truy cập | own |
 | Bí mật | Không có bí mật nào | own |
 | Bảo vệ dữ liệu | Máy demo không chứa file mã độc nào, chỉ có parquet đặc trưng | own |
 | Lạm dụng và đầu vào xấu | `detectord` là điểm nhận dữ liệu từ bên ngoài: kiểm tra độ dài khung, `n_features` và CRC trước khi đọc mảng, không `memcpy` khi độ dài chưa được kiểm tra | own |

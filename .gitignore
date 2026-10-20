@@ -16,7 +16,7 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
-# QEMU images
+# Image OpenWrt tu tai (cu), tranh commit nham file lon
 emu/*.img
 emu/*.elf
 emu/*.gz

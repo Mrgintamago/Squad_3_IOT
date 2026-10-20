@@ -316,7 +316,7 @@ flowchart LR
 ├── description.xlsx           # Tài liệu mô tả các trường dữ liệu gốc (có sẵn trên Git)
 ├── dataset/<arch>/            # Dữ liệu arm, mips, mipsel, x86: sar/pcap/strace .parquet (có sẵn trên Git)
 ├── src/                       # Toàn bộ mã nguồn Python của pipeline (xem chi tiết tại src/WALKTHROUGH.md)
-├── emu/                       # Giả lập thiết bị: image QEMU của CIC (cic_images/, có trên Git), run_malta.cmd; xem emu/README.md
+├── emu/                       # Giả lập thiết bị: image QEMU của CIC (cic_images/, có trên Git), script cài setup_env.sh / setup_windows.ps1; xem emu/README.md
 ├── reports/                   # Báo cáo kỹ thuật chính thức
 ├── docs/                      # research_notes/, 200lab/, WORKLOG.md, JOURNAL.md
 └── outputs/

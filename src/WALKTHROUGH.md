@@ -42,7 +42,7 @@ chéo kiến trúc.
 │   ├── results/                # .csv, .parquet, .txt, .md - có trên git
 │   └── figures/                # .png - có trên git
 │
-├── emu/                        # Giả lập thiết bị: image QEMU của CIC (cic_images/), run_malta.cmd - xem emu/README.md
+├── emu/                        # Giả lập thiết bị: image QEMU của CIC (cic_images/), script cài setup_env.sh / setup_windows.ps1 - xem emu/README.md
 ├── docs/                       # research_notes/, 200lab/, WORKLOG.md, JOURNAL.md
 ├── reports/                    # Báo cáo chính thức
 ├── CONTRIBUTING.md             # Quy trình làm việc chung

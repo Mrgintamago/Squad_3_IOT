@@ -17,10 +17,10 @@ Có sẵn trên git, clone về là dùng được:
 - `dataset/<arch>/{pcap,sar,strace}.parquet` + `description.xlsx`: dataset CIC-YNU-IoTMal 2026
 - `emu/cic_images/<ARCH>/image.zip`: image máy ảo QEMU đúng của CIC (ARM, MIPS, MIPSEL, x86). Cách chạy: `emu/README.md`
 
-Không có trên git (xem `.gitignore`), xin từ nhóm:
+Không có trên git (xem `.gitignore`), tự sinh khi chạy:
 
-- `emu/*.img`, `emu/*.elf`: OpenWrt 25.12.6 malta-le cho `emu/run_malta.cmd`
-- `outputs/models/`: model `.joblib`/`.keras`, tự sinh khi chạy `src/`
+- `outputs/models/`: model `.joblib`/`.keras`, sinh khi chạy `src/`
+- `emu/vm/`, `emu/toolchains/`, `emu/run/`, `emu/env.sh`: sinh khi chạy `bash emu/setup_env.sh`
 
 ## 2. Mỗi lần bắt đầu làm việc
 
