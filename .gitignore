@@ -26,3 +26,6 @@ outputs/models/
 
 # Claude Code local rules
 CLAUDE.local.md
+
+# Bang dac trung trung gian cua pipeline offline (co the vai tram MB)
+outputs/cache/
