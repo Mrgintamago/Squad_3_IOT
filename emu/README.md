@@ -122,10 +122,41 @@ trên một lệnh lành tính (`ls`, `wget` tới máy chủ, `sleep`) khoảng
 
 Bốn điều cần biết khi viết script:
 
-1. **MIPS/MIPSEL: gcc của Ubuntu không dùng được cho file chạy trên image CIC.** CPU là 24Kc, không có FPU, còn glibc của Ubuntu bản MIPS là hard-float (thêm `-msoft-float` thì ld báo lệch ABI với `crt1.o`). Cùng file đó chạy được bằng `qemu-mipsel-static -cpu 24Kf` nhưng chết với `-cpu 24Kc`. Một file soft-float không dùng libc chạy được trên cả hai image. → Phải dùng **toolchain soft-float**: OpenWrt SDK đúng target `malta/be`, `malta/le`, hoặc toolchain musl soft-float **[chưa thử]**. ARM (hard-float `vfpv4`) và x86 dùng gcc Ubuntu được.
+1. **MIPS/MIPSEL: gcc của Ubuntu không dùng được cho file chạy trên image CIC.** CPU là 24Kc, không có FPU, còn glibc của Ubuntu bản MIPS là hard-float (thêm `-msoft-float` thì ld báo lệch ABI với `crt1.o`). Cùng file đó chạy được bằng `qemu-mipsel-static -cpu 24Kf` nhưng chết với `-cpu 24Kc`. → **Đã giải quyết bằng toolchain của OpenWrt** (mục 2.6). ARM (hard-float `vfpv4`) và x86 dùng gcc Ubuntu được.
 2. **`root.ext4` của MIPS, MIPSEL, x86 có cờ `needs_recovery`** (đóng máy chưa sạch). Nếu ghi file vào đĩa bằng `debugfs` mà chưa chạy `e2fsck -fy` trên bản sao, kernel phát lại journal khi boot và **xoá mất file vừa ghi** (đã gặp với x86). Luôn chạy `e2fsck -fy root.ext4` trên bản sao trước.
 3. **Phải chờ mạng lên rồi mới đặt IP**, đúng như CIC chờ dòng `entered forwarding state`: MIPSEL tạo `br-lan` ở giây thứ ~29, x86 bật link ở giây ~27. Đặt IP sớm hơn sẽ báo `can't find device 'br-lan'`. Với `-netdev user`, x86 tự nhận `10.0.2.15` qua DHCP; MIPS/MIPSEL phải đặt tay `ip addr add 10.0.2.15/24 brd + dev br-lan` và `route add default gw 10.0.2.2`.
 4. `filter-dump` ghi được pcap mà không cần `tap0`/`tshark`, nên là cách bắt gói dùng chung được cho Windows **[mới thử trên Linux]**.
+
+### 2.6 Toolchain cho MIPS/MIPSEL: OpenWrt 24.10.8 **[đã chạy thử]**
+
+Dùng toolchain chính thức của OpenWrt cho đúng target `malta` (gcc 13.3.0 + musl,
+soft-float, `-march=24kc` mặc định). Chọn dòng 24.10 vì cùng kernel 6.6 với image CIC.
+Không đưa vào git (38–44 MB mỗi file), tải trực tiếp:
+
+| Target | File (thư mục `https://downloads.openwrt.org/releases/24.10.8/targets/malta/<le\|be>/`) | SHA-256 |
+|---|---|---|
+| MIPSEL | `openwrt-toolchain-24.10.8-malta-le_gcc-13.3.0_musl.Linux-x86_64.tar.zst` (37,8 MB) | `a78ef1e62ef38a504ba6566cc93acb33aacfc63813a947f1ee2d0a74ffc5f2a9` |
+| MIPS | `openwrt-toolchain-24.10.8-malta-be_gcc-13.3.0_musl.Linux-x86_64.tar.zst` (44,4 MB) | `6c61707645a0c1a49a6e4e3263d1c169273286c6b6d931e2dd11eef739bb1b2a` |
+
+```bash
+tar --zstd -xf openwrt-toolchain-24.10.8-malta-le_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+export STAGING_DIR=$PWD/openwrt-toolchain-24.10.8-malta-le_gcc-13.3.0_musl.Linux-x86_64/toolchain-mipsel_24kc_gcc-13.3.0_musl
+$STAGING_DIR/bin/mipsel-openwrt-linux-musl-gcc -static -O2 det.c -o det_mipsel -lm
+qemu-mipsel-static -cpu 24Kc ./det_mipsel        # thử nhanh, PHẢI có -cpu 24Kc
+```
+
+Kết quả với một chương trình thử tính softmax 7 lớp bằng `exp()` (giống bước cuối của LightGBM):
+
+| Đích | Trình biên dịch | Tĩnh | Động | Trong image CIC | Kết quả softmax |
+|---|---|---|---|---|---|
+| MIPSEL | OpenWrt 24.10.8 musl | 244 KB | 8,8 KB | tĩnh và động đều chạy | khớp từng bit với x86 |
+| MIPS | OpenWrt 24.10.8 musl | 245 KB | 8,8 KB | tĩnh và động đều chạy | khớp từng bit với x86 |
+| ARM | gcc 13.2 Ubuntu (`arm-linux-gnueabihf`) | ~420 KB | — | chạy (chương trình hello) | khớp (qemu-user `-cpu cortex-a15`) |
+| x86 | gcc 13.2 Ubuntu (`i686-linux-gnu`) | ~710 KB | — | chạy | khớp (qemu-user) |
+
+- Bản động nhỏ vì dùng musl có sẵn trong image (`/lib/ld-musl-*`). Bản tĩnh an toàn hơn khi đổi sang thiết bị khác.
+- Kết quả số thực giống hệt giữa 4 kiến trúc trên phép thử này. Khi xuất mô hình thật vẫn phải so C với Python trên toàn bộ `X_test` (xem `tree_model_to_c.md` Q8).
+- Toolchain OpenWrt cũng có cho ARM (`armsr`) và x86, nhưng image ARM của CIC là OpenWrt 18.06 (musl cũ), nên với ARM giữ bản glibc tĩnh của Ubuntu.
 
 ## 3. Rà soát 6 câu hỏi theo môi trường
 
@@ -149,7 +180,7 @@ cho Windows chạy thẳng; **WSL2** = Ubuntu 24.04 trong WSL2; **Docker** = con
 
 | | Win | WSL2 / Linux | Docker |
 |---|---|---|---|
-| Có trình biên dịch chéo | **Không**: MinGW chỉ sinh file `.exe` | `apt install gcc-arm-linux-gnueabihf gcc-mips-linux-gnu gcc-mipsel-linux-gnu gcc-i686-linux-gnu` **[đã chạy thử]** | Được, dùng image Ubuntu 24.04 cài như WSL2 |
+| Có trình biên dịch chéo | **Không**: MinGW chỉ sinh file `.exe` | ARM, x86: `apt install gcc-arm-linux-gnueabihf gcc-i686-linux-gnu`. MIPS, MIPSEL: toolchain OpenWrt 24.10.8 (mục 2.6) **[đã chạy thử]** | Được, dùng image Ubuntu 24.04 cài như WSL2 |
 
 Kết quả chạy thử (`-static -O2`, chương trình C nhỏ in pid và thứ tự byte):
 
@@ -161,7 +192,7 @@ Kết quả chạy thử (`-static -O2`, chương trình C nhỏ in pid và th�
 | x86 | 13.2.0 | 711 KB | ELF 32-bit LSB, Intel 80386 | OK, little-endian |
 
 - Trong image CIC **[đã chạy thử, mục 2.5]**: file glibc tĩnh chạy được trên **ARM và x86**, nhưng **MIPS/MIPSEL báo `Illegal instruction`** vì CPU 24Kc không có FPU còn glibc Ubuntu là hard-float. qemu-user mặc định giả lập CPU có FPU nên không phát hiện ra lỗi này; muốn thử đúng thì chạy `qemu-mipsel-static -cpu 24Kc`.
-- → Với MIPS/MIPSEL cần **toolchain soft-float**: OpenWrt SDK đúng target (`malta/be`, `malta/le`) hoặc toolchain musl soft-float **[chưa thử]**. Cách này cũng cho file nhỏ hơn.
+- → Với MIPS/MIPSEL dùng **toolchain OpenWrt 24.10.8** (soft-float, musl): chạy được trong image, file nhỏ hơn (244 KB tĩnh, 8,8 KB động). Chi tiết mục 2.6.
 
 ### Q3. Image: OpenWrt, Buildroot hay Debian
 
@@ -171,7 +202,7 @@ OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị 
 
 | | Win | WSL2 / Linux | Docker |
 |---|---|---|---|
-| Boot image CIC | Dự kiến được (cùng lệnh, đổi `-netdev tap` thành `-netdev user`) **[chưa kiểm chứng trên Windows]** | **Được cả 4 kiến trúc**, 7–15 s **[đã chạy thử, mục 2.5]** | Đúng cách CIC chạy **[chưa kiểm chứng trên Docker Desktop]** |
+| Boot image CIC | Dự kiến được (cùng lệnh, đổi `-netdev tap` thành `-netdev user`) **[chưa kiểm chứng trên Windows]** | **Được cả 4 kiến trúc**, 7–15 s **[đã chạy thử, mục 2.5]** | **Được**: container `ubuntu:24.04 --privileged`, boot MIPSEL với `tap0` **[đã chạy thử trên Docker Linux; chưa thử Docker Desktop]** |
 | Đưa file vào máy ảo | `scp -P 2222` qua `hostfwd` | `scp`, hoặc ghi thẳng vào bản sao `root.ext4` trước khi boot: `e2fsck -fy root.ext4` rồi `debugfs -w -R "write det /det" root.ext4` **[đã chạy thử; bỏ `e2fsck` thì mất file, mục 2.5]** | như Linux |
 | Lấy log ra | `scp` | `scp`, hoặc tắt máy rồi `debugfs -R "dump /strace.log strace.log" root.ext4` **[đã chạy thử `dump`]** | như Linux |
 
@@ -192,10 +223,12 @@ OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị 
 
 | | Win | WSL2 / Linux | Docker |
 |---|---|---|---|
-| `tap0` + bridge như CIC | Khó: cần driver TAP-Windows và quyền admin | Được: `/dev/net/tun` có sẵn, `ip tuntap add dev tap0 mode tap` **[đã chạy thử]** | Được với container `privileged` (cách CIC làm) |
+| `tap0` + bridge như CIC | Khó: cần driver TAP-Windows và quyền admin | Được: `/dev/net/tun` có sẵn, `ip tuntap add dev tap0 mode tap` **[đã chạy thử]** | Được với container `--privileged`: tạo `tap0`, máy ảo ping được máy chủ, `tshark -i tap0` bắt được ARP/ICMP **[đã chạy thử]** |
 | Bắt gói | `tshark` không thấy được mạng `-netdev user`. Thay bằng QEMU tự ghi: `-object filter-dump,id=d0,netdev=n0,file=network.pcap` **[chạy được trên Linux; chưa thử trên Windows]** | `tshark -i tap0 -w network.pcap` (tshark 4.2.2) **[đã cài và mở được tap thử]**, hoặc `filter-dump` **[đã chạy thử, có TCP]** | `tshark` trong container |
 | strace, sar trong máy ảo | Có sẵn trong image CIC | Chạy đúng lệnh CIC cả 4 kiến trúc **[đã chạy thử]** | như WSL2 / Linux |
 | Chặn Internet | `-netdev user,restrict=on` | `restrict=on`, hoặc tap không nối ra ngoài | `ALLOW_VM_INTERNET=false` |
+
+Lưu ý cài gói trong container: `apt-get install --no-install-recommends qemu-system-mips` (như Dockerfile của CIC) trên Ubuntu 24.04 **thiếu ROM**, QEMU báo `failed to find romfile "vgabios-cirrus.bin"` rồi `"efi-pcnet.rom"`. Cài bình thường (có gói khuyến nghị) thì chạy **[đã gặp và sửa khi chạy thử]**.
 
 ### Q6. Số đo thời gian trên QEMU
 
@@ -223,7 +256,8 @@ router OpenWrt MIPS cho MIPS/MIPSEL).
 | 2 | Kiểm tra `filter-dump` ghi được pcap trên Windows và Linux | **Xong trên Linux**; chưa thử trên Windows |
 | 3 | Chạy `strace`/`sar` đúng lệnh CIC bên trong image, lấy log ra | **Xong** (mục 2.5) |
 | 4 | Chạy file C biên dịch chéo bên trong image | **Xong**: ARM, x86 chạy được; MIPS/MIPSEL cần toolchain soft-float |
-| 4b | Dựng toolchain soft-float cho MIPS/MIPSEL (OpenWrt SDK `malta` hoặc musl) và thử lại trong image | Chưa |
+| 4b | Dựng toolchain soft-float cho MIPS/MIPSEL và thử lại trong image | **Xong**: OpenWrt 24.10.8 (mục 2.6) |
+| 4c | Chạy trong Docker như CIC (`--privileged`, `tap0`, `tshark`) | **Xong trên Docker Linux**; chưa thử Docker Desktop trên Windows |
 | 5 | Script `setup_wsl.sh`: cài QEMU, gcc chéo, tshark, giải nén `cic_images/` | Chưa viết |
 | 6 | Script chạy 4 máy ảo (`run_cic.sh` cho WSL2/Linux, `run_cic.cmd` cho Windows) | Chưa viết |
 | 7 | Trích đặc trưng từ `strace.log`/`sar.out`/`network.pcap` cho giống parquet | Chưa: CIC không công bố code |
