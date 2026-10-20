@@ -21,10 +21,8 @@ emu/*.img
 emu/*.elf
 emu/*.gz
 
-# Dataset (tai tu UNB CIC) va ket qua sinh ra khi chay
-dataset/
-description.xlsx
-outputs/
+# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
+outputs/models/
 
 # Claude Code local rules
 CLAUDE.local.md

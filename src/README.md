@@ -20,7 +20,7 @@ tốt nhất → test riêng với tấn công Mirai → đánh giá.
 │   ├── shap_explain.py         # Giải thích mô hình bằng SHAP
 │   └── inspect_columns.py      # Công cụ kiểm tra nhanh cấu trúc file .parquet
 │
-├── dataset/                    # Dữ liệu gốc (.parquet) - TỰ TẢI VÀ ĐẶT VÀO ĐÂY
+├── dataset/                    # Dữ liệu gốc (.parquet) - đã có sẵn trong repo
 │   ├── arm/                    # tên thư mục chữ thường
 │   │   ├── sar.parquet
 │   │   ├── strace.parquet
@@ -49,9 +49,9 @@ Yêu cầu **Python 3.10–3.13** (TensorFlow chưa hỗ trợ 3.14).
 
 ## Đặt dữ liệu vào đúng chỗ
 
-Tải 4 kiến trúc (ARM, MIPS, MIPSEL, x86) từ trang dataset chính thức, mỗi
-kiến trúc gồm 3 file `sar.parquet`, `strace.parquet`, `pcap.parquet`, đặt
-vào đúng `dataset/<tên_kiến_trúc_chữ_thường>/` như cấu trúc ở trên.
+Dataset đã có sẵn trong repo (`dataset/<tên_kiến_trúc_chữ_thường>/`), mỗi
+kiến trúc gồm 3 file `sar.parquet`, `strace.parquet`, `pcap.parquet`. Clone
+về là chạy được, không cần tải thêm.
 
 Nếu chỉ muốn chạy thử với 1 kiến trúc trước, sửa trong `src/config.py`:
 ```python
