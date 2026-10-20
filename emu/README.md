@@ -1,27 +1,24 @@
-# emu/ — Máy ảo OpenWrt giả lập (máy biên / thiết bị IoT)
+# emu/ — Thiết bị biên giả lập (OpenWrt trên QEMU)
 
-## Ngữ cảnh
+## Tổng quan setup môi trường
 
-Dataset CIC-YNU-IoTMal 2026 được tạo bằng cách chạy từng mẫu trong máy ảo QEMU cài OpenWrt (hệ điều hành
-của router), mỗi loại chip một máy ảo: ARM, MIPS, MIPSEL, x86 (ứng với `dataset/arm, mips, mipsel, x86`),
-và ghi hành vi bằng `strace`, `sar`, `tshark`.
+**Thiết bị biên.** Mô hình ML chạy trên thiết bị biên được ảo hóa: một máy ảo OpenWrt (hệ điều hành router) trên
+QEMU. Máy ảo dùng đúng image mà CIC đã dùng để tạo dataset CIC-YNU-IoTMal 2026 (`cic_images/`, mỗi chip một
+image: ARM, MIPS, MIPSEL, x86; thiết bị biên chính là ARM). Laptop đóng vai thiết bị IoT và máy chủ: `replay_feeder.py` phát lại các cửa sổ
+đặc trưng từ `dataset/*.parquet` qua TCP cổng 9000, thiết bị biên chấm điểm và trả kết quả về. Thiết bị biên thụ
+động không tự thu được `strace`/`sar` của thiết bị khác, nên mô hình dùng 2 nguồn này được ghi là có thiết bị hỗ
+trợ (host-assisted). Thiết kế chi tiết: `docs/200lab/system-design/spec.md`.
 
-Thư mục này dựng lại **đúng các máy ảo đó** (image gốc của CIC, cùng lệnh QEMU, cùng cách nối mạng), để
-nhóm chạy thử chương trình trên chip ARM/MIPS và ghi hành vi giống cách CIC đã ghi.
+**Dùng Python.** Đề tài không dùng C/C++/C#. Trong máy ảo, mô hình chạy bằng Python của OpenWrt (ARM: 3.6; MIPS,
+MIPSEL, x86: 3.11). Python này chỉ có thư viện chuẩn, không có numpy hay lightgbm, nên mô hình LightGBM được xuất
+sang mã Python thuần (ví dụ `m2cgen.export_to_python`). Đã chạy thử trên ARM và MIPSEL với mô hình 100 cây, 50 đặc
+trưng: kết quả khớp với laptop, khoảng 1 ms mỗi cửa sổ, dưới 20 MB RAM. MIPS và x86 chưa chạy thử Python.
 
-## Máy ảo đóng vai gì
+**Giống dataset.** Image OpenWrt là file gốc của CIC (kiểm tra SHA-256), lệnh QEMU trùng với lệnh CIC, và dữ liệu
+đưa vào thiết bị biên lấy trực tiếp từ parquet của dataset. Phần thu dữ liệu theo cách CIC (mục "Thu dữ liệu giống
+CIC" bên dưới) dùng thêm mạng tap như sandbox CIC và đúng các lệnh `strace`, `sar`, `tshark` của CIC.
 
-Theo kiến trúc 3 tầng của Tâm (`docs/research_notes/Tâm/tom_tat_nghien_cuu_trien_khai.md`) và
-`docs/200lab/system-design/spec.md`, cùng một image OpenWrt (hệ điều hành của router) dùng cho 2 vai:
-
-| Vai | Khi nào | Chạy gì trong máy ảo |
-|---|---|---|
-| **Máy biên (router/gateway)**, vai chính của đồ án | Demo T7: `replay_feeder.py` trên laptop đóng vai thiết bị IoT, gửi cửa sổ đặc trưng qua TCP | `detectord` (C) chấm điểm bằng mô hình rút gọn |
-| Thiết bị IoT (giống CIC) | Chỉ khi cần thu thêm dữ liệu hoặc kiểm tra đặc trưng | Chương trình lành tính, ghi bằng `strace`, `sar`, `tshark` |
-
-Máy biên thụ động không tự thu được `strace`/`sar` của thiết bị khác, nên mô hình dùng 2 nguồn này được ghi là
-có thiết bị hỗ trợ (host-assisted); mô hình chỉ dùng `pcap` là phần máy biên tự quan sát được. Spec dùng ARM và
-MIPSEL làm máy biên; x86 để thử nhanh, MIPS (big-endian) là tuỳ chọn.
+Thời gian đo trong QEMU **không phải** thời gian trên thiết bị thật; chỉ dùng để so sánh trên cùng laptop.
 
 ## Có gì
 
@@ -29,14 +26,14 @@ MIPSEL làm máy biên; x86 để thử nhanh, MIPS (big-endian) là tuỳ chọ
 emu/
 ├── setup_env.sh        # cài trên Linux / WSL2
 ├── setup_windows.ps1   # Windows: cài WSL2 + Ubuntu 24.04 rồi chạy setup_env.sh trong đó
-├── run_vm.sh           # bật 1 máy ảo trên bản sao ổ đĩa: bash emu/run_vm.sh <ARCH> <prepare|tap|dump>
-└── cic_images/         # image máy ảo gốc của CIC (4 kiến trúc, Apache-2.0), không sửa
+├── run_vm.sh           # tạo bản sao ổ đĩa và bật 1 máy ảo
+└── cic_images/         # image máy ảo gốc của CIC (4 chip, Apache-2.0), không sửa
 ```
 
-Sau khi cài, script sinh thêm (không lên git): `vm/` (image đã giải nén), `toolchains/` (trình biên dịch
-cho MIPS/MIPSEL), `run/` (dữ liệu các lần chạy), `env.sh`, `setup_env.log` và **`setup_summary.md`**.
+Sau khi cài, script sinh thêm (không lên git): `vm/` (image đã giải nén), `pkgs/` (gói Python của OpenWrt cho
+máy ảo), `run/` (bản sao ổ đĩa của các lần chạy), `setup_env.log` và **`setup_summary.md`**.
 
-## Cần làm
+## Cài đặt
 
 | Máy | Làm gì |
 |---|---|
@@ -44,32 +41,54 @@ cho MIPS/MIPSEL), `run/` (dữ liệu các lần chạy), `env.sh`, `setup_env.l
 | Windows đã có WSL2 + Ubuntu | Mở Ubuntu, clone repo vào `~` (không để ở `/mnt/c`), `bash emu/setup_env.sh`, chọn **2** |
 | Windows chưa có WSL2 | PowerShell: `powershell -ExecutionPolicy Bypass -File emu\setup_windows.ps1`, chọn **1** (kiểm tra máy), **2** (cài WSL2 + Ubuntu), **3** (cài môi trường trong Ubuntu) |
 
+- Script hỏi cài máy ảo nào. ARM là thiết bị biên chính (mặc định có); MIPSEL, MIPS, x86 là mở rộng để so sánh
+  nhiều chip (mặc định không). Bỏ qua câu hỏi hoặc cài thêm sau: `bash emu/setup_env.sh --archs MIPSEL`.
 - Script hỏi trước mỗi lựa chọn và báo việc nào cần `sudo` / Administrator rồi mới xin quyền.
-- Cần khoảng 2,5 GB trống và mạng để tải gói.
+- Cần khoảng 0,6 GB trống cho ARM (mỗi máy ảo mở rộng thêm khoảng 0,15 GB), và mạng để tải gói.
 - Repo đang riêng tư: trên Windows chưa có repo thì tải `emu/setup_windows.ps1` từ trang GitHub (nút
   **Download raw file**); khi `git clone` trong Ubuntu, dùng Personal Access Token thay mật khẩu.
 
-**Cài xong đọc `emu/setup_summary.md`**: cách biên dịch, bật từng máy ảo, ghi strace/sar/gói tin và cách
-đọc các kết quả đó, viết riêng cho máy vừa cài.
+**Cài xong đọc `emu/setup_summary.md`**: các lệnh viết riêng cho máy vừa cài.
 
-## Cần biết
+## Chạy mô hình trên thiết bị biên
 
-- **MIPS, MIPSEL** phải biên dịch bằng `$CC_MIPS`, `$CC_MIPSEL` (toolchain OpenWrt trong `emu/toolchains/`).
-  Chip của 2 máy ảo này không có bộ tính số thực; gcc thường của Ubuntu sinh file báo `Illegal instruction`.
-- Máy ảo ghi vào ổ đĩa khi chạy: luôn chạy trên bản sao trong `emu/run/` (`run_vm.sh` tự làm), bản gốc trong
-  `emu/vm/` để chỉ đọc.
-- Vai máy biên: firewall OpenWrt chặn cổng 9000 của `detectord`, phải mở riêng cổng này trong máy ảo
-  (`setup_summary.md` mục 3.5). Đã thử trên ARM và MIPSEL.
-- Thời gian đo trong QEMU **không phải** thời gian trên thiết bị thật; chỉ dùng để so sánh trên cùng máy.
-- Máy ảo ra được Internet giống CIC. Chỉ chạy chương trình lành tính; ai chạy mẫu mã độc thật thì phải
-  ngắt mạng máy ảo (bỏ bước NAT).
+```bash
+bash emu/run_vm.sh ARM prepare-edge      # bản sao ổ đĩa mới + gói Python vào /root/py/
+# chép detector.py, model.py vào bằng debugfs (setup_summary.md mục 3.1)
+bash emu/run_vm.sh ARM qemu              # bật máy ảo, mạng có sẵn của QEMU, không cần sudo
+```
+
+Trong máy ảo: đặt IP, chạy `sh /root/py/install.sh` để cài Python, mở cổng 9000 trên firewall OpenWrt, chạy
+`python3 detector.py` (đủ lệnh ở `setup_summary.md` mục 3.3). Laptop kết nối tới `127.0.0.1:9000`.
+
+- `run_vm.sh` luôn chạy máy ảo trên bản sao ổ đĩa trong `emu/run/`; bản gốc trong `emu/vm/` để chỉ đọc.
+- Firewall OpenWrt chặn cổng 9000 từ ngoài vào, phải mở riêng cổng này trong máy ảo. Đã thử trên ARM và MIPSEL.
+
+## Thu dữ liệu giống CIC (dùng nếu muốn thu thêm dữ liệu)
+
+Đề tài không bắt buộc phần này. Phần này dựng lại đúng cách CIC đã ghi dataset: chạy một chương trình trong máy
+ảo, ghi hành vi bằng `strace`, `sar`, `tshark`. Để dữ liệu đối chiếu được với dataset, dùng bản sao từ `prepare`
+(nguyên trạng image CIC, không có Python) và mạng tap (card `tap0` + NAT trên laptop như sandbox CIC, cần sudo):
+
+```bash
+bash emu/run_vm.sh ARM prepare           # bản sao ổ đĩa nguyên trạng image CIC
+bash emu/run_vm.sh ARM tap               # bật máy ảo với mạng tap (tạo tap0 trước)
+bash emu/run_vm.sh ARM tap --print       # in lệnh QEMU đầy đủ, trùng với lệnh CIC
+```
+
+Cách tạo `tap0`, các lệnh ghi và cách đọc `strace.log`, `sar.out`, gói tin: `setup_summary.md` mục 4.
+
+Máy ảo ra được Internet giống CIC. Chỉ chạy chương trình lành tính; ai chạy mẫu mã độc thật thì phải ngắt mạng
+máy ảo (bỏ bước NAT).
 
 ## Việc còn lại
 
 | Việc | Ai / khi nào |
 |---|---|
-| Chạy `setup_windows.ps1` và `setup_env.sh` trên Windows + WSL2 thật lần đầu, báo lại lỗi nếu có | Người có máy Windows. Đã chạy thử trên Linux; Windows mới kiểm tra cú pháp |
+| Viết `detector.py`, `replay_feeder.py` và bước xuất mô hình sang Python thuần | Theo spec |
+| Chạy `setup_windows.ps1` và `setup_env.sh` trên Windows + WSL2 thật, báo lại lỗi nếu có | Người có máy Windows. Đã chạy thử trên Linux; Windows mới kiểm tra cú pháp |
 | Thử Docker Desktop trên Windows (nếu nhóm dùng) | Chưa thử; Docker Engine trong WSL2 / Linux đã chạy được |
+| Chạy thử Python trên MIPS và x86 | Khi cần dùng 2 máy ảo này |
 | Code chuyển `strace.log`, `sar.out`, pcap thành đặc trưng giống file parquet | Chỉ cần nếu muốn thu dữ liệu mới; CIC không công bố code này |
 
 ## Chi tiết kỹ thuật

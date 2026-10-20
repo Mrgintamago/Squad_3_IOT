@@ -1,5 +1,5 @@
 ﻿# Cài môi trường giả lập trên Windows: WSL2 + Ubuntu 24.04, rồi chạy emu/setup_env.sh
-# bên trong Ubuntu (QEMU, toolchain, image CIC, tuỳ chọn Docker Engine trong WSL2).
+# bên trong Ubuntu (QEMU, chọn máy ảo CIC, gói Python cho máy ảo, tuỳ chọn Docker Engine trong WSL2).
 # Hướng dẫn: emu/README.md.
 #
 # Chạy trong PowerShell (không cần mở bằng Administrator, script sẽ hỏi khi cần):
@@ -166,7 +166,8 @@ function Run-SetupEnv {
 Sẽ làm BÊN TRONG $Distro (không cần quyền Administrator của Windows):
   - Clone repo vào ~/$RepoDir (ổ Linux, nhanh hơn nhiều so với /mnt/c), hoặc 'git pull' nếu đã có
   - Chạy 'bash emu/setup_env.sh --platform wsl2' (tự chọn WSL2), script hỏi mật khẩu sudo của user Linux,
-    cài QEMU, toolchain, giải nén image CIC và hỏi có cài Docker Engine trong WSL2 không.
+    hỏi cài máy ảo nào (ARM mặc định; MIPSEL, MIPS, x86 tuỳ chọn), cài QEMU, giải nén image CIC, tải gói
+    Python cho máy ảo và hỏi có cài Docker Engine trong WSL2 không.
 Repo riêng tư thì git sẽ hỏi đăng nhập GitHub (dùng Personal Access Token thay mật khẩu).
 "@
     if (-not (Ask-YN 'Tiếp tục?' 'y')) { return }
@@ -201,7 +202,7 @@ Cài môi trường giả lập IoT trên Windows (WSL2 + Ubuntu 24.04)
   0) Thoát
   1) Kiểm tra hiện trạng (Windows, ảo hoá, WSL, Docker)
   2) Cài WSL2 + $Distro           (bước bật WSL cần Administrator)
-  3) Clone repo vào Ubuntu và chạy emu/setup_env.sh (QEMU, toolchain, image, Docker trong WSL2)
+  3) Clone repo vào Ubuntu và chạy emu/setup_env.sh (QEMU, máy ảo, Python, Docker trong WSL2)
   4) Giải thích 2 cách dùng Docker trên Windows
 "@
     $c = Read-Host 'Chọn 0-4'

@@ -1,28 +1,22 @@
 #!/usr/bin/env bash
-# Cài môi trường giả lập giống CIC cho Linux và WSL2 (Ubuntu/Debian):
-# QEMU + trình biên dịch chéo 4 kiến trúc + toolchain OpenWrt cho MIPS/MIPSEL
-# + giải nén image CIC từ emu/cic_images/. Hướng dẫn: emu/README.md; chi tiết kỹ thuật: docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md.
+# Cài môi trường giả lập giống CIC cho Linux và WSL2 (Ubuntu/Debian): QEMU + image OpenWrt của CIC
+# (chọn máy ảo cần cài) + gói Python của OpenWrt để chạy mô hình ML trong máy ảo (thiết bị biên).
+# Hướng dẫn: emu/README.md; chi tiết kỹ thuật: docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md.
 #
 # Chạy:  bash emu/setup_env.sh                    (chạy bằng user thường, script tự xin sudo khi cần)
 #        bash emu/setup_env.sh --platform wsl2    (bỏ qua menu; setup_windows.ps1 gọi kiểu này)
+#        bash emu/setup_env.sh --archs MIPS,x86   (bỏ qua câu hỏi chọn máy ảo; dùng để cài thêm máy ảo sau)
 set -euo pipefail
 
 EMU_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMG_SRC="$EMU_DIR/cic_images"   # image.zip của CIC (có trên git)
 VM_DIR="$EMU_DIR/vm"            # image đã giải nén (không lên git)
-TC_DIR="$EMU_DIR/toolchains"    # toolchain OpenWrt (không lên git)
-ENV_FILE="$EMU_DIR/env.sh"      # biến môi trường sinh ra sau khi cài
-RUN_DIR="$EMU_DIR/run"          # bản sao root.ext4 + pcap mỗi lần chạy máy ảo (không lên git)
+PKG_DIR="$EMU_DIR/pkgs"          # gói Python cho từng máy ảo (không lên git)
+RUN_DIR="$EMU_DIR/run"            # bản sao root.ext4 + pcap mỗi lần chạy máy ảo (không lên git)
 SUMMARY_FILE="$EMU_DIR/setup_summary.md"  # hướng dẫn riêng cho máy này, sinh sau khi cài
 LOG_FILE="$EMU_DIR/setup_env.log"
-NEED_FREE_MB=2500               # ~600 MB image + ~500 MB toolchain + gói apt + dư
+NEED_FREE_MB=0                    # tính theo máy ảo đã chọn, ở check_disk
 
-OWRT_VER="24.10.8"
-OWRT_URL="https://downloads.openwrt.org/releases/$OWRT_VER/targets/malta"
-declare -A TC_SHA=(
-  [le]="a78ef1e62ef38a504ba6566cc93acb33aacfc63813a947f1ee2d0a74ffc5f2a9"
-  [be]="6c61707645a0c1a49a6e4e3263d1c169273286c6b6d931e2dd11eef739bb1b2a"
-)
 declare -A IMG_SHA=(
   [ARM]="1775e3285b3975dd6fe12ab17047fb2270b65a0876037028e3975917d66d7095"
   [MIPS]="0aa4928e2c35dcf986443cfe58bd48525f0a68fde8d2366ebdf7d6eaaa6733a6"
@@ -30,14 +24,53 @@ declare -A IMG_SHA=(
   [x86]="cea13867521ba8dd2ab916c1c9434f7d25a9ac33fac8a687dd15eaddbffa0055"
 )
 ARCHS=(ARM MIPS MIPSEL x86)
+# Cả 4 đều là OpenWrt của CIC, chỉ khác chip. Đồ án cần 1 thiết bị biên chạy mô hình ML: ARM (theo Tâm: 1 thiết
+# bị biên ARM, không có phần cứng thật thì dùng QEMU). MIPSEL, MIPS, x86 là mở rộng để so sánh nhiều chip.
+declare -A ARCH_DEFAULT=([ARM]=y [MIPSEL]=n [MIPS]=n [x86]=n)
+declare -A ARCH_NOTE=(
+  [ARM]="thiết bị biên chính, OpenWrt 18.06.1, Python 3.6"
+  [MIPSEL]="mở rộng, tuỳ chọn: so sánh chip, Python 3.11 (đã chạy thử)"
+  [MIPS]="mở rộng, tuỳ chọn: MIPS big-endian, Python chưa chạy thử"
+  [x86]="mở rộng, tuỳ chọn: so sánh với chip PC, Python chưa chạy thử"
+)
+declare -A ARCH_MB=([ARM]=270 [MIPS]=135 [MIPSEL]=135 [x86]=130)   # image giải nén + gói Python
+SEL_ARCHS=()                      # máy ảo cài lần này: hỏi ở ask_archs, hoặc --archs
+
+# Gói Python của OpenWrt cho từng máy ảo: python3-light và thư viện image chưa có. Không có numpy/lightgbm,
+# nên mô hình phải xuất sang Python thuần (chỉ dùng thư viện chuẩn). ARM là OpenWrt 18.06.1, cài bằng opkg.
+# 3 image kia là bản SNAPSHOT dùng apk và kho SNAPSHOT đã đổi, nên lấy gói OpenWrt 24.10.8 (cùng musl 1.2.5
+# với image) và giải nén thẳng vào máy ảo. Đã chạy thử ARM và MIPSEL: chấm mô hình LightGBM 100 cây khớp
+# kết quả trên laptop.
+declare -A PY_FEED=(
+  [ARM]="https://downloads.openwrt.org/releases/18.06.1/packages/arm_cortex-a15_neon-vfpv4"
+  [MIPS]="https://downloads.openwrt.org/releases/24.10.8/packages/mips_24kc"
+  [MIPSEL]="https://downloads.openwrt.org/releases/24.10.8/packages/mipsel_24kc"
+  [x86]="https://downloads.openwrt.org/releases/24.10.8/packages/i386_pentium4"
+)
+declare -A PY_PKGS=(
+  [ARM]="packages/python3-light_3.6.12-2_arm_cortex-a15_neon-vfpv4.ipk bc98f74bb57ea1e97dd6506adeda0d4b5a3d1ab07de7d927a33b010ed7d787c1
+packages/python3-base_3.6.12-2_arm_cortex-a15_neon-vfpv4.ipk 5873529b62bfd320560dc58f341eedf366b5af639d5f24d9e9b01c1424700cfd
+packages/libffi_3.2.1-3_arm_cortex-a15_neon-vfpv4.ipk 6cf08599ccc0574d35f22355446aa8b1d4c78960d14a9a6c82a50fea470218a4
+base/libbz2_1.0.6-5_arm_cortex-a15_neon-vfpv4.ipk 7b50797562caf55689d4fa3f1c52412d7cb4e89c6615479491c410ff7c121102
+base/zlib_1.2.11-2_arm_cortex-a15_neon-vfpv4.ipk 2ca84ccd9073b4d7bb0ffa3c455b786cbf13970c238048c5e4849e848a3884dc"
+  [MIPS]="packages/python3-light_3.11.16-r1_mips_24kc.ipk 3328fa6cd19d3392a36aa673d41809b256d5c7765ecb63750d46b70353beb3fb
+packages/python3-base_3.11.16-r1_mips_24kc.ipk 74fae7ee6ca317f5c54a2b007bf2458a7669ec21c6c1b4459e4fe317df1a94e4
+packages/libpython3-3.11_3.11.16-r1_mips_24kc.ipk 9ca93626a03f4acd84a230a26af51c64d49c023a777d5b87a2023ba60b0d0ce4
+base/libbz2-1.0_1.0.8-r1_mips_24kc.ipk 755f639915f14551fab69d10825a071e66aeef6e36440ee467422efa8f9b438e"
+  [MIPSEL]="packages/python3-light_3.11.16-r1_mipsel_24kc.ipk fa5e0d30faee012d2e0b26164ddc100d508f4d028ac224ca676cd9489b214b06
+packages/python3-base_3.11.16-r1_mipsel_24kc.ipk b4fadf583fdf516afe25a200483df0911e6e3616521820017396d767cdb62293
+packages/libpython3-3.11_3.11.16-r1_mipsel_24kc.ipk 286b1f206d74b28cb263a02e793ea19361af8cbb04fecb7bcb9f4b056d4c9ff2
+base/libbz2-1.0_1.0.8-r1_mipsel_24kc.ipk b75141b3d017386081b7c2e6367675c144987276dae2c200ee5372f1fea8d61d"
+  [x86]="packages/python3-light_3.11.16-r1_i386_pentium4.ipk 06aecd32fdc0d52454ce31a3a03e266aaa70368e8a04337e5a976017a0cef971
+packages/python3-base_3.11.16-r1_i386_pentium4.ipk 0a9e45e2419c6816c6576ce5733b240705ecda4b83de7f6a9e1277f9bcb55ba9
+packages/libpython3-3.11_3.11.16-r1_i386_pentium4.ipk 78eedb6a9ca5836600e1752d3c9fac71a169c4859713f7eececac87bd52b5b90
+base/libbz2-1.0_1.0.8-r1_i386_pentium4.ipk 040381eff6b78057c86ba3d92009f6cca370be59b411e8b1b0ba80bc08c0e257"
+)
 
 # Ubuntu 24.04 đã thử. Cài QEMU KÈM gói khuyến nghị: thiếu seabios/ipxe-qemu
 # thì QEMU báo "failed to find romfile" (xem docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md, Q5).
-APT_PKGS=(
-  qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils qemu-user-static
-  gcc-arm-linux-gnueabihf gcc-i686-linux-gnu
-  tshark iproute2 iptables e2fsprogs file unzip zstd curl ca-certificates
-)
+APT_BASE=(qemu-utils tshark iproute2 iptables e2fsprogs file unzip curl ca-certificates)
+APT_PKGS=()                       # APT_BASE + QEMU của máy ảo đã chọn (set_apt_pkgs)
 
 SUDO=""
 PLATFORM=""       # linux | wsl2
@@ -45,7 +78,7 @@ TSHARK_NONROOT="false"
 DO_BOOT_TEST="no"
 DO_DOCKER="no"          # cài Docker Engine (gói docker.io của Ubuntu)
 DOCKER_GROUP="no"       # thêm user vào nhóm docker
-SELFTEST_RESULT=""      # ghi vào setup_summary.md
+PY_RESULT=""            # ghi vào setup_summary.md
 BOOT_RESULT=""
 
 # ---------------------------------------------------------------- tiện ích
@@ -100,7 +133,7 @@ check_privileges() {
   step "Kiểm tra quyền"
   if [ "$EUID" -eq 0 ]; then
     if [ -n "${SUDO_USER:-}" ]; then
-      warn "Script đang chạy bằng sudo. File giải nén (vm/, toolchains/) sẽ thuộc root, user $SUDO_USER sau này sửa/xoá phải dùng sudo. Nên thoát rồi chạy lại KHÔNG có sudo: bash emu/setup_env.sh"
+      warn "Script đang chạy bằng sudo. File giải nén (vm/, pkgs/) sẽ thuộc root, user $SUDO_USER sau này sửa/xoá phải dùng sudo. Nên thoát rồi chạy lại KHÔNG có sudo: bash emu/setup_env.sh"
       confirm_or_exit "Vẫn chạy bằng root?"
     else
       say "Đang chạy bằng root, không cần sudo."
@@ -117,7 +150,7 @@ Cách xử lý: nhờ admin cài các gói trên, hoặc chạy 'su -' rồi ch�
   [ "$DOCKER_GROUP" = "yes" ] && why="$why, thêm user vào nhóm docker"
   [ "$DO_DOCKER" = "yes" ] && [ "$PLATFORM" = "wsl2" ] && [ "$(ps -p 1 -o comm= 2>/dev/null)" != "systemd" ] && why="$why, bật systemd trong /etc/wsl.conf"
   say "Cần quyền sudo cho các việc: $why."
-  say "Những việc khác (tải toolchain, giải nén image, chạy thử) chạy bằng user $(id -un), không cần sudo."
+  say "Những việc khác (giải nén image, tải gói Python cho máy ảo, khởi động thử) chạy bằng user $(id -un), không cần sudo."
   if sudo -n true 2>/dev/null; then
     say "sudo dùng được không cần mật khẩu."
   elif ! id -nG | grep -qw -E 'sudo|admin|wheel'; then
@@ -151,10 +184,6 @@ check_platform() {
     warn "Script mới được thử trên Ubuntu 24.04. Bản khác có thể khác tên gói hoặc phiên bản QEMU."
     confirm_or_exit "Cài trên ${PRETTY_NAME:-bản này}?"
   fi
-  if [ "$(uname -m)" != "x86_64" ]; then
-    warn "Toolchain OpenWrt chỉ có bản cho máy x86_64; máy này là $(uname -m). Bước toolchain MIPS/MIPSEL sẽ không chạy được."
-    confirm_or_exit "Cài phần còn lại?"
-  fi
 }
 
 check_wsl2() {
@@ -171,7 +200,7 @@ Nên clone repo vào thư mục Linux, ví dụ: cd ~ && git clone https://githu
       ;;
   esac
   if [ ! -e /dev/net/tun ]; then
-    warn "Không thấy /dev/net/tun. Cài đặt vẫn xong, nhưng sau này không tạo được card tap0 như CIC; dùng mạng '-netdev user' + filter-dump thay thế."
+    warn "Không thấy /dev/net/tun. Cài đặt vẫn xong, nhưng sau này không tạo được card tap0 như CIC; chỉ ảnh hưởng phần thu dữ liệu giống CIC; chạy mô hình trên thiết bị biên dùng mạng QEMU, không cần tap0."
   fi
   if [ "$(ps -p 1 -o comm= 2>/dev/null)" != "systemd" ]; then
     warn "WSL2 đang chạy không có systemd. Nếu chọn cài Docker Engine, script sẽ bật systemd trong /etc/wsl.conf; cần 'wsl --shutdown' rồi mở lại Ubuntu."
@@ -181,13 +210,15 @@ Nên clone repo vào thư mục Linux, ví dụ: cd ~ && git clone https://githu
 check_linux() {
   step "Lưu ý riêng cho Linux"
   if [ ! -e /dev/net/tun ]; then
-    warn "Không thấy /dev/net/tun (module tun chưa nạp?). Cần cho card tap0 như CIC, không cần cho cài đặt. Thử: sudo modprobe tun"
+    warn "Không thấy /dev/net/tun (module tun chưa nạp?). Chỉ cần cho card tap0 khi thu dữ liệu giống CIC, không cần cho cài đặt và chạy mô hình. Thử: sudo modprobe tun"
   fi
   say "Không cần KVM: QEMU giả lập ARM/MIPS bằng phần mềm (TCG) dù máy có KVM hay không."
 }
 
 check_disk() {
-  local free_mb
+  local free_mb a
+  NEED_FREE_MB=300   # gói apt + dư
+  for a in "${SEL_ARCHS[@]}"; do NEED_FREE_MB=$(( NEED_FREE_MB + ARCH_MB[$a] )); done
   free_mb=$(df -Pm "$EMU_DIR" | awk 'NR==2 {print $4}')
   say "Dung lượng trống tại $EMU_DIR: ${free_mb} MB (cần khoảng ${NEED_FREE_MB} MB)."
   if [ "${free_mb:-0}" -lt "$NEED_FREE_MB" ]; then
@@ -238,14 +269,64 @@ Cài thêm Docker Engine trong distro sẽ thành 2 Docker chạy song song, d�
   fi
 }
 
+# Gói apt theo máy ảo đã chọn (QEMU của chip đó).
+set_apt_pkgs() {
+  local a
+  APT_PKGS=("${APT_BASE[@]}")
+  for a in "${SEL_ARCHS[@]}"; do
+    case "$a" in
+      ARM) APT_PKGS+=(qemu-system-arm) ;;
+      MIPS|MIPSEL) [[ " ${APT_PKGS[*]} " == *" qemu-system-mips "* ]] || APT_PKGS+=(qemu-system-mips) ;;
+      x86) APT_PKGS+=(qemu-system-x86) ;;
+    esac
+  done
+}
+
+ask_archs() {
+  step "Chọn máy ảo"
+  say "Cả 4 máy ảo đều là OpenWrt (hệ điều hành router) của CIC, chỉ khác chip. Đồ án chỉ cần 1 máy làm"
+  say "thiết bị biên chạy mô hình ML (Python); laptop đóng vai thiết bị IoT (replay_feeder.py) và máy chủ."
+  local a
+  for a in "${ARCHS[@]}"; do printf '  %-7s ~%3s MB  %s\n' "$a" "${ARCH_MB[$a]}" "${ARCH_NOTE[$a]}" | tee -a "$LOG_FILE"; done
+  say "MIPSEL, MIPS, x86 chỉ cài khi muốn thêm (so sánh nhiều chip, thu thêm dữ liệu giống CIC)."
+  say "Cài thêm sau được: bash emu/setup_env.sh --archs MIPSEL"
+  while true; do
+    SEL_ARCHS=()
+    for a in "${ARCHS[@]}"; do
+      if ask_yn "Cài máy ảo $a?" "${ARCH_DEFAULT[$a]}"; then SEL_ARCHS+=("$a"); fi
+    done
+    [ "${#SEL_ARCHS[@]}" -gt 0 ] && break
+    warn "Cần ít nhất 1 máy ảo làm thiết bị biên (nên chọn ARM)."
+  done
+  say "Máy ảo sẽ cài: ${SEL_ARCHS[*]}"
+}
+
+# --archs ARM,MIPSEL -> SEL_ARCHS
+parse_archs() {
+  local a item
+  local -a items
+  SEL_ARCHS=()
+  IFS=',' read -r -a items <<< "$1"
+  for item in "${items[@]}"; do
+    for a in "${ARCHS[@]}"; do
+      if [ "${item,,}" = "${a,,}" ]; then SEL_ARCHS+=("$a"); continue 2; fi
+    done
+    die "--archs chỉ nhận ARM, MIPS, MIPSEL, x86 (cách nhau bằng dấu phẩy), không nhận: $item"
+  done
+  [ "${#SEL_ARCHS[@]}" -gt 0 ] || die "--archs cần ít nhất 1 máy ảo."
+  say "Máy ảo chọn sẵn: ${SEL_ARCHS[*]}"
+}
+
 ask_options() {
+  [ "${#SEL_ARCHS[@]}" -gt 0 ] || ask_archs
+  set_apt_pkgs
   step "Các lựa chọn trước khi cài"
-  say "tshark (bắt gói như CIC) mặc định chỉ root bắt gói được."
+  say "tshark (bắt gói như CIC, chỉ cần khi thu dữ liệu giống CIC) mặc định chỉ root bắt gói được."
   if ask_yn "Cho user $(id -un) bắt gói không cần sudo (thêm vào nhóm wireshark, cần đăng nhập lại)?" "n"; then
     TSHARK_NONROOT="true"
   fi
-  say "Sau khi cài có thể khởi động thử 4 image CIC (khoảng 2-4 phút)."
-  if ask_yn "Khởi động thử 4 image sau khi cài?" "y"; then DO_BOOT_TEST="yes"; fi
+  say "Sau khi cài có thể khởi động thử ${#SEL_ARCHS[@]} máy ảo vừa chọn (mỗi máy khoảng 10 giây - 2 phút)."
+  if ask_yn "Khởi động thử máy ảo sau khi cài?" "y"; then DO_BOOT_TEST="yes"; fi
   ask_docker
 }
 
@@ -253,14 +334,14 @@ show_plan() {
   step "Kế hoạch cài đặt"
   cat <<EOF | tee -a "$LOG_FILE"
 Nền tảng          : $PLATFORM
+Máy ảo            : ${SEL_ARCHS[*]} (cần khoảng $NEED_FREE_MB MB)
 1. Gói apt        : ${APT_PKGS[*]}
-2. Image CIC      : kiểm SHA-256 4 file emu/cic_images/*/image.zip, giải nén vào emu/vm/ (~600 MB)
-3. Toolchain      : tải OpenWrt $OWRT_VER malta-le và malta-be từ downloads.openwrt.org (~82 MB),
-                    kiểm SHA-256, giải nén vào emu/toolchains/ (~500 MB)
-4. Chạy thử       : biên dịch 1 chương trình C cho 4 kiến trúc, chạy bằng qemu-user
-5. Khởi động thử  : $DO_BOOT_TEST
+2. Image CIC      : kiểm SHA-256 và giải nén emu/cic_images/<máy ảo>/image.zip vào emu/vm/
+3. Python         : tải gói python3-light của OpenWrt cho từng máy ảo (~3-5 MB mỗi máy), kiểm SHA-256,
+                    để vào emu/pkgs/ (run_vm.sh chép vào máy ảo)
+4. Khởi động thử  : $DO_BOOT_TEST
    Docker Engine  : $DO_DOCKER (thêm vào nhóm docker: $DOCKER_GROUP)
-6. Ghi            : emu/env.sh (biến CC_ARM, CC_MIPS, CC_MIPSEL, CC_X86...), log ở emu/setup_env.log
+5. Ghi            : emu/setup_summary.md (hướng dẫn cho máy này), log ở emu/setup_env.log
 tshark không cần sudo: $TSHARK_NONROOT
 EOF
   confirm_or_exit "Bắt đầu cài?" "y"
@@ -268,7 +349,7 @@ EOF
 
 # ---------------------------------------------------------------- cài đặt
 install_apt() {
-  step "1/6 Cài gói apt"
+  step "1/5 Cài gói apt"
   local nonroot="$TSHARK_NONROOT"
   echo "wireshark-common wireshark-common/install-setuid boolean $nonroot" | $SUDO debconf-set-selections
   $SUDO env DEBIAN_FRONTEND=noninteractive apt-get update -qq
@@ -278,13 +359,13 @@ install_apt() {
     $SUDO usermod -aG wireshark "$(id -un)"
     warn "Đã thêm $(id -un) vào nhóm wireshark. Cần đăng nhập lại (WSL2: chạy 'wsl --shutdown' trong PowerShell rồi mở lại) mới có hiệu lực."
   fi
-  say "QEMU: $(qemu-system-mipsel --version | head -1)"
+  say "QEMU: $(qemu-img --version | head -1)"
 }
 
 extract_images() {
-  step "2/6 Kiểm tra và giải nén image CIC"
+  step "2/5 Kiểm tra và giải nén image CIC"
   local a zip got
-  for a in "${ARCHS[@]}"; do
+  for a in "${SEL_ARCHS[@]}"; do
     zip="$IMG_SRC/$a/image.zip"
     [ -f "$zip" ] || die "Thiếu $zip. Chạy 'git pull' để lấy emu/cic_images/."
     got=$(sha256sum "$zip" | awk '{print $1}')
@@ -301,93 +382,46 @@ extract_images() {
   done
 }
 
-install_toolchains() {
-  step "3/6 Toolchain OpenWrt $OWRT_VER cho MIPS/MIPSEL"
-  if [ "$(uname -m)" != "x86_64" ]; then warn "Bỏ qua (máy không phải x86_64)."; return; fi
-  mkdir -p "$TC_DIR/download"
-  local e f got
-  for e in le be; do
-    f="openwrt-toolchain-$OWRT_VER-malta-${e}_gcc-13.3.0_musl.Linux-x86_64"
-    if [ -d "$TC_DIR/$f" ]; then say "malta-$e: đã có, bỏ qua."; continue; fi
-    if [ ! -f "$TC_DIR/download/$f.tar.zst" ]; then
-      say "Tải $f.tar.zst ..."
-      curl -fL --retry 3 --progress-bar -o "$TC_DIR/download/$f.tar.zst.part" "$OWRT_URL/$e/$f.tar.zst" \
-        || die "Tải lỗi. Kiểm tra mạng tới downloads.openwrt.org."
-      mv "$TC_DIR/download/$f.tar.zst.part" "$TC_DIR/download/$f.tar.zst"
+# Tải gói Python của OpenWrt cho từng máy ảo vào emu/pkgs/<ARCH>/, kèm install.sh để chạy trong máy ảo.
+# ARM: giữ nguyên .ipk, cài bằng opkg. Máy ảo dùng apk: giải nén sẵn thành python.tgz, trong máy ảo chỉ cần tar.
+install_python_pkgs() {
+  step "3/5 Gói Python của OpenWrt cho máy ảo"
+  local a dir path sha f got tmp done_list=""
+  for a in "${SEL_ARCHS[@]}"; do
+    dir="$PKG_DIR/$a"
+    if [ -f "$dir/.ok" ]; then
+      say "$a: đã có, bỏ qua."; done_list="$done_list $a"; continue
     fi
-    got=$(sha256sum "$TC_DIR/download/$f.tar.zst" | awk '{print $1}')
-    if [ "$got" != "${TC_SHA[$e]}" ]; then
-      rm -f "$TC_DIR/download/$f.tar.zst"
-      die "SHA-256 toolchain malta-$e không khớp, đã xoá file tải về. Chạy lại script."
+    rm -rf "$dir"; mkdir -p "$dir"
+    while read -r path sha; do
+      [ -n "$path" ] || continue
+      f="$dir/${path##*/}"
+      curl -fsSL --retry 3 -o "$f" "${PY_FEED[$a]}/$path" \
+        || die "Tải lỗi: ${PY_FEED[$a]}/$path. Kiểm tra mạng tới downloads.openwrt.org."
+      got=$(sha256sum "$f" | awk '{print $1}')
+      [ "$got" = "$sha" ] || die "SHA-256 của ${path##*/} không khớp (file hỏng hoặc kho gói đã đổi). Chạy lại script."
+    done <<< "${PY_PKGS[$a]}"
+    if [ "$a" != "ARM" ]; then
+      tmp=$(mktemp -d); mkdir -p "$tmp/root"
+      for f in "$dir"/*.ipk; do
+        tar -xzf "$f" -C "$tmp" ./data.tar.gz
+        tar -xzf "$tmp/data.tar.gz" -C "$tmp/root"
+      done
+      tar -czf "$dir/python.tgz" -C "$tmp/root" .
+      rm -rf "$tmp" "$dir"/*.ipk
     fi
-    tar --zstd -xf "$TC_DIR/download/$f.tar.zst" -C "$TC_DIR"
-    say "malta-$e: OK"
-  done
-}
-
-write_env() {
-  local le be
-  le=$(ls -d "$TC_DIR"/openwrt-toolchain-*-malta-le_*/toolchain-mipsel_24kc_* 2>/dev/null | head -1 || true)
-  be=$(ls -d "$TC_DIR"/openwrt-toolchain-*-malta-be_*/toolchain-mips_24kc_* 2>/dev/null | head -1 || true)
-  cat > "$ENV_FILE" <<EOF
-# Sinh bởi emu/setup_env.sh. Dùng: source emu/env.sh
-export EMU_VM_DIR="$VM_DIR"
-# Toolchain OpenWrt cần STAGING_DIR, không có thì in cảnh báo (vẫn biên dịch được).
-export STAGING_DIR="$TC_DIR"
-export CC_ARM="arm-linux-gnueabihf-gcc"
-export CC_X86="i686-linux-gnu-gcc"
-export CC_MIPS="${be:+$be/bin/}mips-openwrt-linux-musl-gcc"
-export CC_MIPSEL="${le:+$le/bin/}mipsel-openwrt-linux-musl-gcc"
-# Chạy thử nhanh bằng qemu-user. MIPS PHẢI có -cpu 24Kc (CPU của image CIC, không FPU).
-export RUN_ARM="qemu-arm-static -cpu cortex-a15"
-export RUN_X86="qemu-i386-static"
-export RUN_MIPS="qemu-mips-static -cpu 24Kc"
-export RUN_MIPSEL="qemu-mipsel-static -cpu 24Kc"
+    cat > "$dir/install.sh" <<'EOF'
+#!/bin/sh
+# Chạy TRONG máy ảo: sh /root/py/install.sh. Cài Python của OpenWrt từ gói đã chép sẵn (không cần Internet).
+cd "$(dirname "$0")" || exit 1
+if [ -f python.tgz ]; then tar -xzf python.tgz -C / ; else opkg install ./*.ipk ; fi
+python3 --version
 EOF
-  say "Đã ghi $ENV_FILE"
-}
-
-self_test() {
-  step "4/6 Chạy thử biên dịch chéo + qemu-user"
-  write_env
-  # shellcheck disable=SC1090
-  . "$ENV_FILE"
-  local tmp a cc run out ref ok=0
-  tmp=$(mktemp -d)
-  cat > "$tmp/t.c" <<'EOF'
-#include <stdio.h>
-#include <math.h>
-int main(void){ /* softmax 7 lớp, giống bước cuối của LightGBM */
-  double z[7]={2.5,-1.0,0.3,4.2,-3.3,1.1,0.0}, m=z[0], s=0, p[7]; int i, b=0; unsigned x=1;
-  for(i=1;i<7;i++) if(z[i]>m) m=z[i];
-  for(i=0;i<7;i++){ p[i]=exp(z[i]-m); s+=p[i]; }
-  for(i=0;i<7;i++){ p[i]/=s; if(p[i]>p[b]) b=i; }
-  printf("%s argmax=%d p=%.17g\n", *(unsigned char*)&x ? "LE" : "BE", b, p[b]);
-  return 0; }
-EOF
-  ref=$(cc -O2 "$tmp/t.c" -o "$tmp/host" -lm 2>/dev/null && "$tmp/host" | cut -d' ' -f2- || echo "")
-  printf '%-7s %-9s %s\n' "Arch" "Size" "Kết quả" | tee -a "$LOG_FILE"
-  for a in ARM MIPS MIPSEL X86; do
-    cc="CC_$a"; run="RUN_$a"
-    if ! command -v "${!cc}" >/dev/null 2>&1; then
-      printf '%-7s %-9s %s\n' "$a" "-" "THIẾU trình biên dịch ${!cc}" | tee -a "$LOG_FILE"; ok=1; continue
-    fi
-    if ! "${!cc}" -static -O2 "$tmp/t.c" -o "$tmp/t_$a" -lm >>"$LOG_FILE" 2>&1; then
-      printf '%-7s %-9s %s\n' "$a" "-" "LỖI biên dịch (xem log)" | tee -a "$LOG_FILE"; ok=1; continue
-    fi
-    # shellcheck disable=SC2086
-    out=$(${!run} "$tmp/t_$a" 2>&1 || true)
-    printf '%-7s %-9s %s\n' "$a" "$(( $(stat -c %s "$tmp/t_$a") / 1024 )) KB" "$out" | tee -a "$LOG_FILE"
-    if [ -n "$ref" ] && [ "$(echo "$out" | cut -d' ' -f2-)" != "$ref" ]; then ok=1; fi
+    touch "$dir/.ok"
+    say "$a: OK -> $dir/"
+    done_list="$done_list $a"
   done
-  rm -rf "$tmp"
-  if [ "$ok" -eq 0 ]; then
-    SELFTEST_RESULT="OK: ARM, MIPS, MIPSEL, x86 cho cùng kết quả softmax với laptop"
-    say "Chạy thử OK: 4 kiến trúc cho cùng kết quả với máy chủ."
-  else
-    SELFTEST_RESULT="CÓ LỖI, xem emu/setup_env.log"
-    warn "Có kiến trúc lỗi hoặc kết quả khác máy chủ, xem $LOG_FILE."
-  fi
+  PY_RESULT="đã tải cho${done_list}"
 }
 
 # Khởi động image tới dấu nhắc console rồi tắt (chỉ kiểm tra khởi động).
@@ -426,10 +460,10 @@ boot_one() {
 }
 
 boot_test() {
-  step "5/6 Khởi động thử 4 image CIC"
+  step "4/5 Khởi động thử máy ảo"
   if [ "$DO_BOOT_TEST" != "yes" ]; then say "Bỏ qua theo lựa chọn."; return; fi
   local a
-  for a in "${ARCHS[@]}"; do boot_one "$a"; done
+  for a in "${SEL_ARCHS[@]}"; do boot_one "$a"; done
 }
 
 install_docker() {
@@ -458,78 +492,126 @@ ver() { "$@" 2>/dev/null | head -1 || echo "không có"; }
 
 # Sinh emu/setup_summary.md cho máy này: cài để làm gì, dùng thế nào, đọc kết quả ra sao.
 write_summary() {
-  local repo commit a os tun_ok
+  local repo commit a os tun_ok installed=""
   repo="$(cd "$EMU_DIR/.." && pwd)"
   commit=$(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo "không rõ")
   os=$(. /etc/os-release && echo "$PRETTY_NAME")
   tun_ok="không"
   [ -r /dev/net/tun ] && [ -w /dev/net/tun ] && tun_ok="có"
-  # shellcheck disable=SC1090
-  [ -f "$ENV_FILE" ] && . "$ENV_FILE"
+  for a in "${ARCHS[@]}"; do [ -f "$VM_DIR/$a/image/root.ext4" ] && installed="$installed $a"; done
   {
     cat <<MD
-# Môi trường giả lập OpenWrt (máy biên / thiết bị IoT) trên máy này
+# Môi trường giả lập thiết bị biên (OpenWrt) trên máy này
 
 Sinh tự động bởi \`emu/setup_env.sh\` lúc $(date '+%Y-%m-%d %H:%M:%S'), repo \`$repo\` (commit \`$commit\`).
 File riêng cho máy này, không đưa lên git; chạy lại script thì file được ghi lại.
 
-## 1. Cài để làm gì
+## 1. Tổng quan
 
-4 máy ảo giống hệt máy ảo nhóm CIC dùng để tạo dataset CIC-YNU-IoTMal 2026: cùng hệ điều hành OpenWrt
-(của router), cùng 4 loại chip ARM, MIPS, MIPSEL, x86 (ứng với 4 thư mục \`dataset/arm, mips, mipsel, x86\`),
-cùng lệnh QEMU, cùng cách nối mạng. Cùng một máy ảo dùng cho 2 vai (xem \`emu/README.md\`):
+Mô hình ML chạy trên thiết bị biên được ảo hóa: máy ảo OpenWrt (hệ điều hành router) trên QEMU, dùng đúng image
+CIC đã dùng để tạo dataset CIC-YNU-IoTMal 2026. Laptop đóng vai thiết bị IoT: \`replay_feeder.py\` phát lại các
+cửa sổ đặc trưng từ \`dataset/*.parquet\` qua cổng 9000, thiết bị biên chấm điểm và trả kết quả về.
+Máy này đã cài: **${installed:+${installed# }}${installed:-chưa có}**.
 
-- **máy biên (router)**, vai chính của đồ án: chạy \`detectord\` (C), nhận dữ liệu từ \`replay_feeder.py\`
-  trên laptop qua cổng 9000 (mục 3.5); đo thời gian chạy trên đúng loại chip ARM/MIPS;
-- **thiết bị IoT giống CIC**, khi cần thu thêm dữ liệu: ghi hành vi của một chương trình bằng đúng 3 công cụ CIC
-  đã dùng: \`strace\` (lệnh gọi hệ điều hành), \`sar\` (CPU, RAM, ổ đĩa, mạng mỗi giây), \`tshark\` (gói tin
-  mạng). 3 thứ này là nguồn của \`strace.parquet\`, \`sar.parquet\`, \`pcap.parquet\` trong \`dataset/\`.
+Mô hình chạy bằng Python của OpenWrt (ARM: 3.6; MIPS, MIPSEL, x86: 3.11), không dùng C/C++/C#. Python này chỉ
+có thư viện chuẩn, không có numpy hay lightgbm, nên mô hình LightGBM phải xuất sang mã Python thuần (ví dụ
+\`m2cgen.export_to_python\`). Thiết bị biên chính là ARM; MIPSEL, MIPS, x86 là mở rộng. Đã chạy thử Python trên
+ARM và MIPSEL; MIPS và x86 chưa chạy thử.
 
-## 2. Đã cài gì, kết quả kiểm tra lúc cài
+Môi trường giống lúc tạo dataset ở: image OpenWrt gốc của CIC (kiểm tra SHA-256), lệnh QEMU của CIC, và dữ liệu
+đưa vào thiết bị biên lấy trực tiếp từ parquet. Muốn thu thêm dữ liệu theo đúng cách CIC thì xem mục 4.
 
-| Thứ | Ở đâu | Kết quả kiểm tra |
+## 2. Đã cài gì
+
+| Thứ | Ở đâu | Kết quả |
 |---|---|---|
-| QEMU (giả lập máy) | gói hệ thống | $(ver qemu-system-mipsel --version) |
-| 4 máy ảo của CIC | \`emu/vm/<ARCH>/image/\` | Khởi động thử: ${BOOT_RESULT:-không chạy} |
-| Trình biên dịch cho 4 chip | ARM, x86: gcc Ubuntu; MIPS, MIPSEL: \`emu/toolchains/\` (OpenWrt $OWRT_VER) | ${SELFTEST_RESULT:-chưa chạy} |
-| tshark (ghi gói tin) | gói hệ thống | $(ver tshark --version) |
+| QEMU (giả lập máy) | gói hệ thống | $(ver qemu-img --version) |
+| Máy ảo của CIC | \`emu/vm/<ARCH>/image/\` | Đã cài:${installed:- chưa có}. Khởi động thử: ${BOOT_RESULT:-không chạy} |
+| Python cho máy ảo | \`emu/pkgs/<ARCH>/\` (gói của OpenWrt) | ${PY_RESULT:-chưa tải} |
+| tshark (chỉ cần cho mục 4) | gói hệ thống | $(ver tshark --version) |
 | Docker | gói hệ thống | $(ver docker --version) |
-| Quyền mở \`/dev/net/tun\` (cần cho mạng cách A, mục 3.2) | | $tun_ok |
+| Quyền mở \`/dev/net/tun\` (chỉ cần cho mục 4) | | $tun_ok |
 
 Nền tảng: $PLATFORM$(is_wsl && echo " (distro WSL: ${WSL_DISTRO_NAME:-không rõ})"), $os.
 
-MIPS và MIPSEL phải dùng trình biên dịch riêng trong \`emu/toolchains/\`: chip 24Kc của 2 máy ảo này không có
-bộ tính số thực, file biên dịch bằng gcc thường của Ubuntu chạy sẽ báo \`Illegal instruction\`.
+"ARM OK (8s)" nghĩa là máy ảo khởi động tới dấu nhắc trong 8 giây; "LỖI" thì xem 20 dòng cuối trong
+\`emu/setup_env.log\`. Cài thêm máy ảo: \`bash emu/setup_env.sh --archs MIPSEL\`.
 
-## 3. Dùng thế nào
+## 3. Chạy mô hình trên thiết bị biên
 
-### 3.1 Biên dịch một chương trình C và chạy thử nhanh (không cần bật máy ảo)
+### 3.1 Chuẩn bị ổ đĩa máy ảo
+
+Máy ảo ghi vào ổ đĩa, nên luôn chạy trên bản sao trong \`emu/run/<ARCH>/\`; bản gốc trong \`emu/vm/\` để chỉ đọc.
+\`prepare-edge\` tạo bản sao mới và chép gói Python vào \`/root/py/\`. Sau đó chép chương trình và mô hình vào
+(làm khi máy ảo đang **tắt**; chép lúc máy ảo đang chạy sẽ hỏng ổ đĩa):
 
 \`\`\`bash
 cd $repo
-source emu/env.sh                                    # mỗi terminal mới chạy 1 lần
-\$CC_MIPSEL -static -O2 prog.c -o prog_mipsel -lm      # biên dịch cho chip MIPSEL
-\$RUN_MIPSEL ./prog_mipsel                              # chạy thử ngay trên laptop
-# Chip khác: \$CC_ARM/\$RUN_ARM, \$CC_MIPS/\$RUN_MIPS, \$CC_X86/\$RUN_X86
+bash emu/run_vm.sh ARM prepare-edge
+debugfs -w -R "write detector.py /root/detector.py" $RUN_DIR/ARM/root.ext4
+debugfs -w -R "write model.py /root/model.py" $RUN_DIR/ARM/root.ext4
+# Máy ảo khác: thay ARM bằng MIPSEL, MIPS, x86
 \`\`\`
 
-Cách này chỉ để biết file chạy đúng chưa. Muốn đo thời gian hoặc ghi hành vi thì bật máy ảo (3.2).
+\`detector.py\` (nhận cửa sổ qua cổng 9000, chấm điểm, trả kết quả) và \`model.py\` (mô hình đã xuất sang Python
+thuần) theo \`docs/200lab/system-design/spec.md\`, chưa viết.
 
 ### 3.2 Bật máy ảo
 
-Mạng giống CIC: máy ảo ra được Internet qua NAT (bên CIC là NAT của container Docker, ở đây là NAT của
-laptop), IP trong dải \`192.168.40.0/24\`, DNS \`8.8.8.8\`. Chỉ chạy chương trình lành tính; nếu ai chạy mẫu mã
-độc thật thì phải bỏ bước NAT để máy ảo không ra ngoài.
+\`\`\`bash
+bash emu/run_vm.sh ARM qemu
+\`\`\`
 
-2 cách nối mạng, khác nhau ở cách ghi gói tin:
+Máy ảo dùng mạng có sẵn của QEMU, không cần sudo. Cổng 9000 trên laptop được chuyển vào cổng 9000 của máy ảo,
+nên mỗi lúc chỉ bật được 1 máy ảo. Xem lệnh QEMU đầy đủ: \`bash emu/run_vm.sh ARM qemu --print\`.
 
-- **Cách A, giống CIC**: card mạng ảo \`tap0\` + NAT + \`tshark\`. Cần sudo để tạo.
-- **Cách B, dự phòng** (không có sudo, hoặc mục 2 ghi "không" ở dòng \`/dev/net/tun\`): mạng NAT có sẵn của QEMU,
-  QEMU tự ghi gói tin. Gói tin nhỏ bị đệm lên 60 byte nên kích thước gói lệch nhẹ so với dataset; \`ping\` ra
-  ngoài không chạy (TCP/UDP vẫn chạy). Cổng 9000 của laptop được chuyển vào máy ảo cho \`detectord\` (mục 3.5),
-  nên mỗi lúc chỉ bật được 1 máy ảo cách B.
+### 3.3 Trong máy ảo
 
-Cách A, làm 1 lần sau mỗi lần khởi động lại máy (WSL2: sau mỗi \`wsl --shutdown\`):
+\`\`\`sh
+# 1. Thấy "Please press Enter to activate this console." thì bấm Enter, chờ khoảng 30 giây cho mạng lên.
+# 2. ARM: eth1 tự nhận IP 10.0.2.15, bỏ qua bước này. Máy ảo khác: đặt IP như dưới
+#    (báo "File exists" là máy ảo đã tự nhận IP):
+ip addr add 10.0.2.15/24 brd + dev br-lan
+# 3. Cài Python, 1 lần cho mỗi bản sao ổ đĩa, không cần Internet. In ra "Python 3.x" là xong:
+sh /root/py/install.sh
+# 4. Mở cổng 9000. Firewall OpenWrt chặn cổng này từ ngoài vào; ARM dùng iptables, các máy khác dùng nft.
+#    Mở riêng cổng 9000, không tắt cả firewall. Luật mất khi khởi động lại máy ảo.
+iptables -I INPUT -p tcp --dport 9000 -j ACCEPT 2>/dev/null || nft insert rule inet fw4 input tcp dport 9000 accept
+# 5. Chạy mô hình. Nạp mô hình mất vài giây (lần chạy đầu lâu hơn); thấy dòng LISTEN
+#    ở lệnh netstat thì laptop mới bắt đầu gửi dữ liệu:
+cd /root && python3 detector.py &
+netstat -ltn | grep 9000
+# Tắt máy ảo: poweroff. Máy ảo treo: bấm Ctrl+A rồi X.
+\`\`\`
+
+Trên laptop, \`replay_feeder.py\` kết nối tới \`127.0.0.1:9000\`. Kết nối này luôn báo thành công vì QEMU nhận
+kết nối thay máy ảo, kể cả khi firewall chặn hoặc \`detector.py\` chưa chạy (khi đó kết nối bị đóng ngay, không
+có trả lời). Phải gửi một khung và nhận được kết quả mới chắc chắn thông.
+
+### 3.4 Lấy file ra và thời gian đo
+
+Sau khi tắt máy ảo, lấy file ra bằng \`debugfs\`:
+
+\`\`\`bash
+debugfs -R "dump /root/<file> <file>" $RUN_DIR/ARM/root.ext4
+\`\`\`
+
+QEMU giả lập chip bằng phần mềm, nên thời gian đo trong máy ảo **không phải** thời gian trên thiết bị thật. Chỉ
+dùng để so sánh trên cùng laptop, cùng máy ảo, và ghi kèm CPU laptop, phiên bản QEMU khi báo cáo.
+
+## 4. Thu dữ liệu giống CIC (dùng nếu muốn thu thêm dữ liệu)
+
+Đề tài không bắt buộc phần này. Phần này dựng lại đúng cách CIC đã ghi dataset: chạy một chương trình trong máy
+ảo và ghi hành vi bằng \`strace\` (lệnh gọi hệ điều hành), \`sar\` (CPU, RAM, ổ đĩa, mạng mỗi giây) và \`tshark\`
+(gói tin mạng), là nguồn của \`strace.parquet\`, \`sar.parquet\`, \`pcap.parquet\`. Để dữ liệu đối chiếu được
+với dataset, phải dùng bản sao từ \`prepare\` (nguyên trạng image CIC, không có Python) và mạng tap.
+
+Chỉ chạy chương trình lành tính. Nếu chạy mẫu mã độc thật thì bỏ bước NAT để máy ảo không ra được Internet.
+
+### 4.1 Tạo mạng tap (giống CIC)
+
+Card mạng ảo \`tap0\` trên laptop, laptop làm router cho máy ảo ra Internet (NAT), \`tshark\` ghi gói tin trên
+\`tap0\`. Cần sudo, làm 1 lần sau mỗi lần khởi động lại máy (WSL2: sau mỗi \`wsl --shutdown\`):
 
 \`\`\`bash
 sudo ip tuntap add dev tap0 mode tap user \$(id -un)   # card mạng ảo tap0, thuộc user này
@@ -539,114 +621,51 @@ sudo sysctl -w net.ipv4.ip_forward=1                   # cho máy ảo ra Intern
 sudo iptables -t nat -A POSTROUTING -s 192.168.40.0/24 ! -o tap0 -j MASQUERADE
 sudo iptables -I FORWARD -i tap0 -j ACCEPT
 sudo iptables -I FORWARD -o tap0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
-# Terminal thứ 2, bật trước khi bật máy ảo, ghi gói tin (như CIC):
-sudo tshark -i tap0 -w $RUN_DIR/<ARCH>/network.pcapng
 \`\`\`
 
 Gỡ: \`sudo iptables -t nat -D POSTROUTING -s 192.168.40.0/24 ! -o tap0 -j MASQUERADE\`,
 \`sudo iptables -D FORWARD -i tap0 -j ACCEPT\`,
 \`sudo iptables -D FORWARD -o tap0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\`, \`sudo ip link del tap0\`.
 
-Bật máy ảo bằng \`emu/run_vm.sh\`. Máy ảo ghi vào ổ đĩa nên script chạy trên bản sao trong \`emu/run/<ARCH>/\`
-(bản gốc trong \`emu/vm/\` để chỉ đọc) và tự sửa cờ "chưa tắt sạch" có sẵn trong 3 image:
+### 4.2 Chép chương trình vào và bật máy ảo
 
 \`\`\`bash
-bash emu/run_vm.sh MIPSEL prepare        # tạo bản sao ổ đĩa sạch (xoá bản cũ), làm khi muốn về trạng thái ban đầu
-bash emu/run_vm.sh MIPSEL tap            # cách A (tạo tap0 trước)
-bash emu/run_vm.sh MIPSEL dump           # cách B, gói tin ghi vào emu/run/MIPSEL/network.pcap
-bash emu/run_vm.sh MIPSEL tap --print    # chỉ in lệnh QEMU đầy đủ (giống lệnh CIC), không chạy
-# Chip khác: ARM, MIPS, x86
+bash emu/run_vm.sh ARM prepare                                                    # bản sao nguyên trạng
+debugfs -w -R "write prog_arm /prog" $RUN_DIR/ARM/root.ext4                       # chép chương trình vào
+debugfs -w -R "set_inode_field /prog mode 0100755" $RUN_DIR/ARM/root.ext4         # cho phép chạy
+# Terminal thứ 2, bật trước khi bật máy ảo, ghi gói tin như CIC:
+sudo tshark -i tap0 -w $RUN_DIR/ARM/network.pcapng
+# Terminal thứ nhất:
+bash emu/run_vm.sh ARM tap
 \`\`\`
 
-\`tap\`/\`dump\` dùng bản sao đang có (giữ file đã chép vào ở mục 3.4); chưa có thì tự tạo.
+\`bash emu/run_vm.sh ARM tap --print\` in lệnh QEMU đầy đủ, trùng với lệnh CIC dùng.
 
-### 3.3 Trong máy ảo
+### 4.3 Ghi hành vi trong máy ảo
 
 \`\`\`sh
-# 1. Thấy "Please press Enter to activate this console." thì bấm Enter.
-# 2. Chờ ~30 giây cho mạng lên, đặt IP như CIC (ARM: thay br-lan bằng eth1;
-#    ARM cách B: eth1 tự nhận 10.0.2.15 qua DHCP nên lệnh ip addr báo "File exists", bỏ qua):
-ip addr add 192.168.40.2/24 brd + dev br-lan     # cách B: 10.0.2.15/24
-route add default gw 192.168.40.1                 # cách B: 10.0.2.2
+# 1. Thấy "Please press Enter to activate this console." thì bấm Enter, chờ khoảng 30 giây cho mạng lên.
+# 2. Đặt IP như CIC (máy ảo khác ARM: thay eth1 bằng br-lan):
+ip addr add 192.168.40.2/24 brd + dev eth1
+route add default gw 192.168.40.1
 echo "nameserver 8.8.8.8" > /etc/resolv.conf
-# 3. Ghi hành vi một chương trình, đúng lệnh CIC:
+# 3. Ghi hành vi, đúng lệnh CIC:
 cd /
 sar -o /sar.out 1 >/dev/null 2>&1 &               # ghi CPU/RAM/ổ đĩa/mạng mỗi giây
-strace -f -tt -T -y -yy -s 2048 -o /strace.log <chương trình>
+strace -f -tt -T -y -yy -s 2048 -o /strace.log /prog
 kill %1                                           # dừng sar
-# 4. Đo thời gian chạy:
-time <chương trình>
-# 5. Tắt máy ảo:
+# 4. Tắt máy ảo:
 poweroff
 \`\`\`
 
-Máy ảo treo: bấm **Ctrl+A** rồi **X**.
-
-### 3.4 Đưa file vào máy ảo, lấy kết quả ra
-
-Làm khi máy ảo đang **tắt**, trên bản sao ổ đĩa (ví dụ MIPSEL):
+Lấy kết quả ra sau khi máy ảo tắt:
 
 \`\`\`bash
-debugfs -w -R "write prog_mipsel /prog" $RUN_DIR/MIPSEL/root.ext4                 # chép file vào
-debugfs -w -R "set_inode_field /prog mode 0100755" $RUN_DIR/MIPSEL/root.ext4      # cho phép chạy
-debugfs -R "dump /strace.log strace.log" $RUN_DIR/MIPSEL/root.ext4               # lấy strace.log ra
+debugfs -R "dump /strace.log strace.log" $RUN_DIR/ARM/root.ext4
+debugfs -R "dump /sar.out sar.out" $RUN_DIR/ARM/root.ext4
 \`\`\`
 
-Lưu ý: chép file vào xong mới bật máy ảo; chép trong lúc máy ảo đang chạy sẽ hỏng ổ đĩa. Bản sao phải có trước
-(\`bash emu/run_vm.sh MIPSEL prepare\`).
-
-### 3.5 Chạy \`detectord\` (vai máy biên)
-
-Máy ảo đóng vai router: \`detectord\` trong máy ảo nghe cổng 9000, \`replay_feeder.py\` trên laptop đóng vai thiết
-bị IoT gửi cửa sổ đặc trưng tới (\`docs/200lab/system-design/spec.md\`). Tên file và tham số dưới đây theo spec;
-\`detectord\` chưa viết.
-
-\`\`\`bash
-source emu/env.sh
-\$CC_MIPSEL -static -O2 detectord.c model.c -o detectord_mipsel -lm     # ARM: \$CC_ARM
-bash emu/run_vm.sh MIPSEL prepare
-debugfs -w -R "write detectord_mipsel /detectord" $RUN_DIR/MIPSEL/root.ext4
-debugfs -w -R "set_inode_field /detectord mode 0100755" $RUN_DIR/MIPSEL/root.ext4
-bash emu/run_vm.sh MIPSEL dump                                          # hoặc tap
-\`\`\`
-
-Trong máy ảo, sau bước 2 của mục 3.3:
-
-\`\`\`sh
-# Firewall OpenWrt chặn cổng 9000 từ ngoài vào (đã thử trên image ARM và MIPSEL). Mở riêng cổng này,
-# không tắt cả firewall. ARM (OpenWrt 18.06) dùng iptables, các image còn lại dùng nft. Mất khi khởi động lại.
-iptables -I INPUT -p tcp --dport 9000 -j ACCEPT 2>/dev/null || nft insert rule inet fw4 input tcp dport 9000 accept
-/detectord &
-\`\`\`
-
-Feeder trên laptop kết nối tới: cách A \`192.168.40.2:9000\`, cách B \`127.0.0.1:9000\`.
-
-Lưu ý cách B: kết nối tới \`127.0.0.1:9000\` **luôn báo thành công** (QEMU nhận kết nối thay máy ảo), kể cả khi
-firewall chặn hoặc \`detectord\` chưa chạy; khi đó kết nối bị đóng ngay mà không có trả lời. Phải gửi một khung và
-nhận được kết quả mới chắc chắn thông.
-
-## 4. Đọc kết quả
-
-### 4.1 Kết quả kiểm tra lúc cài (mục 2)
-
-- "OK: ARM, MIPS, MIPSEL, x86 cho cùng kết quả": một chương trình thử tính softmax 7 lớp (bước cuối của
-  LightGBM) được biên dịch cho 4 chip, chạy ra **cùng số** với laptop đến 17 chữ số. Nghĩa là biên dịch và tính
-  số thực trên cả 4 chip đều đúng. Nếu ghi "CÓ LỖI" thì xem \`emu/setup_env.log\`.
-- "ARM OK (8s)": máy ảo khởi động tới dấu nhắc trong 8 giây. "LỖI": không khởi động được, log có 20 dòng cuối.
-
-### 4.2 \`time <chương trình>\` (thời gian chạy)
-
-\`\`\`
-real  0m 0.04s    <- thời gian thật từ lúc bắt đầu đến lúc xong
-user  0m 0.00s    <- thời gian CPU chạy code của chương trình
-sys   0m 0.01s    <- thời gian CPU chạy trong nhân hệ điều hành cho chương trình
-\`\`\`
-
-QEMU giả lập chip bằng phần mềm nên số này **không phải** thời gian trên thiết bị thật (có thể chậm hoặc nhanh
-hơn vài lần). Chỉ dùng để so sánh trên cùng máy, cùng máy ảo (ví dụ chương trình A với chương trình B). Ghi
-kèm CPU laptop và phiên bản QEMU khi báo cáo.
-
-### 4.3 \`strace.log\` (lệnh gọi hệ điều hành)
+### 4.4 Đọc \`strace.log\` (lệnh gọi hệ điều hành)
 
 \`\`\`
 869   04:57:39.235474 execve("/bin/sh", ["sh", "-c", "..."], ...) = 0 <0.008037>
@@ -666,7 +685,7 @@ awk '{print \$3}' strace.log | cut -d'(' -f1 | sort | uniq -c | sort -rn | head
 Trong \`dataset/<arch>/strace.parquet\`, mỗi dòng là một cửa sổ 20 syscall liên tiếp, cột \`Call_<tên>\` là số lần
 gọi syscall đó trong cửa sổ (ví dụ \`Call_send\`, cột quan trọng nhất cho Mirai theo SHAP).
 
-### 4.4 \`sar.out\` (tài nguyên mỗi giây)
+### 4.5 Đọc \`sar.out\` (tài nguyên mỗi giây)
 
 File nhị phân, đọc **trong máy ảo** (sysstat của máy ảo là 12.7.5, laptop có thể khác phiên bản nên không đọc được):
 
@@ -680,10 +699,10 @@ File nhị phân, đọc **trong máy ảo** (sysstat của máy ảo là 12.7.5
 Cột \`sar_*\` trong \`dataset/<arch>/sar.parquet\` lấy từ các con số này (ví dụ \`sar_disk_0_.avgqu-sz_mean\` là trung
 bình \`aqu-sz\` của ổ đĩa đầu tiên; sysstat bản cũ gọi cột này là \`avgqu-sz\`).
 
-### 4.5 \`network.pcapng\` / \`network.pcap\` (gói tin mạng)
+### 4.6 Đọc \`network.pcapng\` (gói tin mạng)
 
 \`\`\`bash
-tshark -r $RUN_DIR/MIPSEL/network.pcapng                  # mỗi dòng 1 gói
+tshark -r $RUN_DIR/ARM/network.pcapng                  # mỗi dòng 1 gói
 #   4  0.316  192.168.40.2 → 192.168.40.1  ICMP  98  Echo (ping) request
 #   │  │      │               │             │     │   └ mô tả
 #   │  │      │               │             │     └ độ dài gói (byte)
@@ -691,8 +710,8 @@ tshark -r $RUN_DIR/MIPSEL/network.pcapng                  # mỗi dòng 1 gói
 #   │  │      └ máy gửi → máy nhận
 #   │  └ giây tính từ gói đầu tiên
 #   └ số thứ tự gói
-tshark -r $RUN_DIR/MIPSEL/network.pcapng -q -z io,phs     # tỷ lệ các giao thức
-tshark -r $RUN_DIR/MIPSEL/network.pcapng -q -z conv,tcp   # thống kê từng kết nối TCP
+tshark -r $RUN_DIR/ARM/network.pcapng -q -z io,phs     # tỷ lệ các giao thức
+tshark -r $RUN_DIR/ARM/network.pcapng -q -z conv,tcp   # thống kê từng kết nối TCP
 \`\`\`
 
 Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức như Telnet, kích thước gói...) tính từ các gói này.
@@ -703,10 +722,9 @@ Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức nh
 |---|---|
 | \`emu/cic_images/\` | Image gốc của CIC (có trên git, không sửa) |
 | \`emu/vm/<ARCH>/image/\` | Image đã giải nén, bản gốc chỉ đọc |
+| \`emu/pkgs/<ARCH>/\` | Gói Python của OpenWrt cho máy ảo và \`install.sh\` |
 | \`emu/run/<ARCH>/\` | Bản sao ổ đĩa và file gói tin của các lần chạy (xoá thoải mái) |
-| \`emu/toolchains/\` | Trình biên dịch cho MIPS/MIPSEL |
-| \`emu/env.sh\` | Biến \`CC_*\`, \`RUN_*\` |
-| \`emu/run_vm.sh\` | Bật máy ảo trên bản sao ổ đĩa (mục 3.2) |
+| \`emu/run_vm.sh\` | Tạo bản sao ổ đĩa và bật máy ảo |
 | \`emu/setup_env.log\` | Log chi tiết lần cài (gửi file này khi báo lỗi) |
 | \`emu/README.md\` | Ngữ cảnh và việc cần làm; chi tiết kỹ thuật ở \`docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md\` |
 
@@ -715,7 +733,8 @@ Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức nh
 | Việc | Lệnh |
 |---|---|
 | Chạy lại script cài (bước đã xong được bỏ qua) | \`bash emu/setup_env.sh\` |
-| Cài lại image / toolchain từ đầu | \`rm -rf emu/vm\` / \`rm -rf emu/toolchains\` rồi chạy lại script |
+| Cài thêm máy ảo | \`bash emu/setup_env.sh --archs MIPS,x86\` |
+| Cài lại image / gói Python từ đầu | \`rm -rf emu/vm\` / \`rm -rf emu/pkgs\` rồi chạy lại script |
 | Xoá dữ liệu các lần chạy | \`rm -rf emu/run\` |
 MD
     if [ "$PLATFORM" = "wsl2" ]; then
@@ -733,11 +752,10 @@ MD
 }
 
 summary() {
-  step "6/6 Xong"
+  step "5/5 Xong"
   write_summary
   cat <<EOF | tee -a "$LOG_FILE"
 - Hướng dẫn cho máy này  : $SUMMARY_FILE   (thư mục, lệnh chạy lại, khởi động máy ảo)
-- Biến môi trường        : source $ENV_FILE
 - Log cài đặt            : $LOG_FILE
 EOF
   if [ "$PLATFORM" = "wsl2" ]; then
@@ -748,25 +766,28 @@ EOF
 main() {
   : > "$LOG_FILE"
   say "setup_env.sh $(date '+%Y-%m-%d %H:%M:%S')"
-  case "${1:-}" in
-    "") choose_platform ;;
-    --platform)
-      case "${2:-}" in
-        linux|wsl2) PLATFORM="$2"; say "Nền tảng chọn sẵn: $PLATFORM" ;;
-        *) die "--platform chỉ nhận linux hoặc wsl2." ;;
-      esac ;;
-    *) die "Tham số không hợp lệ: $1. Dùng: bash emu/setup_env.sh [--platform linux|wsl2]" ;;
-  esac
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --platform)
+        case "${2:-}" in
+          linux|wsl2) PLATFORM="$2"; say "Nền tảng chọn sẵn: $PLATFORM" ;;
+          *) die "--platform chỉ nhận linux hoặc wsl2." ;;
+        esac
+        shift 2 ;;
+      --archs) parse_archs "${2:-}"; shift 2 ;;
+      *) die "Tham số không hợp lệ: $1. Dùng: bash emu/setup_env.sh [--platform linux|wsl2] [--archs ARM,MIPSEL,MIPS,x86]" ;;
+    esac
+  done
+  [ -n "$PLATFORM" ] || choose_platform
   check_platform
   if [ "$PLATFORM" = "wsl2" ]; then check_wsl2; else check_linux; fi
-  check_disk
   ask_options
+  check_disk
   check_privileges
   show_plan
   install_apt
   extract_images
-  install_toolchains
-  self_test
+  install_python_pkgs
   boot_test
   install_docker
   summary

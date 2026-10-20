@@ -22,6 +22,7 @@ emu/*.elf
 emu/*.gz
 # Sinh ra boi emu/setup_env.sh
 emu/vm/
+emu/pkgs/
 emu/toolchains/
 emu/env.sh
 emu/setup_env.log

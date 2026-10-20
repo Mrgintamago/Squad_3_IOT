@@ -20,7 +20,7 @@ Có sẵn trên git, clone về là dùng được:
 Không có trên git (xem `.gitignore`), tự sinh khi chạy:
 
 - `outputs/models/`: model `.joblib`/`.keras`, sinh khi chạy `src/`
-- `emu/vm/`, `emu/toolchains/`, `emu/run/`, `emu/env.sh`: sinh khi chạy `bash emu/setup_env.sh`
+- `emu/vm/`, `emu/pkgs/`, `emu/run/`: sinh khi chạy `bash emu/setup_env.sh`
 
 ## 2. Mỗi lần bắt đầu làm việc
 
