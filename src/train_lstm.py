@@ -1,5 +1,5 @@
 """
-Mô hình 3: LSTM trên CHUỖI CÁC CỬA SỔ Call_* liên tiếp theo thời gian
+Mô hình 4: LSTM trên CHUỖI CÁC CỬA SỔ Call_* liên tiếp theo thời gian
 (điểm mới so với bài báo gốc - bài gốc chỉ tổng hợp thống kê rồi dùng ML
 cổ điển, chưa khai thác thứ tự thời gian giữa các cửa sổ).
 

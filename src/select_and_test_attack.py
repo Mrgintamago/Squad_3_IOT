@@ -2,7 +2,7 @@
 Bước "đề xuất mô hình test" + "test với 1 loại tấn công" theo yêu cầu đồ án.
 
 Chạy SAU KHI đã có kết quả từ train_tree_models.py và train_lstm.py (cả 2
-script đều ghi kết quả vào chung file outputs/tree_models_comparison.csv).
+script đều ghi kết quả vào chung file outputs/results/tree_models_comparison.csv).
 
 Script này:
   1. Đọc bảng so sánh kết quả cả 7 biến thể (3 mô hình cây x 2 chiến lược + LSTM).
