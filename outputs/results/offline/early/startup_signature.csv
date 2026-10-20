@@ -1,0 +1,66 @@
+signature,label,arch,n
+brk+execve,Mirai,ARM,1143
+brk+execve,Mirai,MIPS,5
+brk+execve,Mirai,MIPSEL,5
+brk+execve,Mirai,x86,12
+brk+execve,Mã độc khác,ARM,4
+brk+execve,Mã độc khác,MIPSEL,1
+execve+fork,Mirai,MIPSEL,1
+execve+fork,Mirai,x86,1
+execve+getpid,Mirai,MIPS,13
+execve+getpid,Mirai,MIPSEL,7
+execve+getpid,Mirai,x86,9
+execve+getpid,Mã độc khác,ARM,6
+execve+getpid,Mã độc khác,MIPS,10
+execve+getpid,Mã độc khác,MIPSEL,8
+execve+getpid,Mã độc khác,x86,6
+execve+ioctl,Mirai,ARM,14
+execve+ioctl,Mirai,MIPS,540
+execve+ioctl,Mirai,MIPSEL,529
+execve+ioctl,Mirai,x86,430
+execve+ioctl,Mã độc khác,MIPS,1
+execve+ioctl,Mã độc khác,MIPSEL,2
+execve+ioctl,Mã độc khác,x86,2
+execve+mmap,Mirai,ARM,932
+execve+mmap,Mirai,MIPS,484
+execve+mmap,Mirai,MIPSEL,471
+execve+mmap,Mirai,x86,583
+execve+mmap,Mã độc khác,ARM,22
+execve+mmap,Mã độc khác,MIPS,2
+execve+mmap,Mã độc khác,MIPSEL,1
+execve+mmap,Mã độc khác,x86,2
+execve+open,Mirai,ARM,65
+execve+open,Mirai,MIPS,19
+execve+open,Mirai,MIPSEL,21
+execve+open,Mirai,x86,96
+execve+open,Mã độc khác,ARM,93
+execve+open,Mã độc khác,MIPS,43
+execve+open,Mã độc khác,MIPSEL,43
+execve+open,Mã độc khác,x86,60
+execve+prctl,Mirai,MIPS,2
+execve+prctl,Mirai,MIPSEL,3
+execve+set_thread_area,Benign,ARM,1945
+execve+set_thread_area,Benign,MIPS,2433
+execve+set_thread_area,Benign,MIPSEL,2375
+execve+set_thread_area,Benign,x86,2570
+execve+set_thread_area,Mirai,ARM,22
+execve+set_thread_area,Mirai,MIPS,15
+execve+set_thread_area,Mirai,MIPSEL,4
+execve+set_thread_area,Mirai,x86,8
+execve+sigprocmask,Mirai,MIPS,402
+execve+sigprocmask,Mirai,MIPSEL,387
+execve+sigprocmask,Mirai,x86,407
+execve+sigprocmask,Mã độc khác,MIPS,12
+execve+sigprocmask,Mã độc khác,MIPSEL,11
+execve+sigprocmask,Mã độc khác,x86,2
+execve+socket,Mirai,MIPS,6
+execve+socket,Mirai,MIPSEL,5
+execve+socket,Mirai,x86,1
+execve+unlink,Mirai,MIPS,53
+execve+unlink,Mirai,MIPSEL,46
+execve+unlink,Mirai,x86,71
+execve+write,Mirai,MIPS,5
+execve+write,Mirai,MIPSEL,4
+execve+write,Mirai,x86,2
+execve+writev,Mirai,ARM,545
+execve+writev,Mã độc khác,ARM,1

@@ -41,7 +41,13 @@ def run_step(step: str, rebuild: bool) -> dict:
     if step == "features":
         full = features.build_all(force=rebuild)
         return {"n_hash": int(len(full)), "n_columns": int(full.shape[1])}
-    module = importlib.import_module(f"offline.exp_{step}")
+    try:
+        module = importlib.import_module(f"offline.exp_{step}")
+    except ModuleNotFoundError as e:
+        if e.name != f"offline.exp_{step}":
+            raise
+        print(f"[run_offline] Bỏ qua {step}: chưa có src/offline/exp_{step}.py (xem docs/offline_pipeline_specs.md)")
+        return {"skipped": "chưa có module"}
     return module.run()
 
 
