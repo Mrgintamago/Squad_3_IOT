@@ -1,0 +1,24 @@
+call,n_hash_gt0,n_benign,n_malware,archs
+Call_cloc,1,1,0,ARM
+Call_fc,1,0,1,x86
+Call_g,2,0,2,"ARM, x86"
+Call_ge,2,0,2,ARM
+Call_get,2,0,2,ARM
+Call_getd,1,0,1,x86
+Call_gett,2,0,2,ARM
+Call_getti,1,0,1,ARM
+Call_gettime,1,0,1,ARM
+Call_ioct,1,0,1,x86
+Call_na,1,0,1,ARM
+Call_r,1,0,1,x86
+Call_re,1,0,1,x86
+Call_readlin,0,0,0,
+Call_rt_,1,0,1,ARM
+Call_rt_si,1,0,1,MIPS
+Call_rt_sig,1,0,1,x86
+Call_rt_sigact,1,0,1,ARM
+Call_s,1,0,1,x86
+Call_setso,1,1,0,MIPS
+Call_socke,1,0,1,ARM
+Call_tim,2,0,2,x86
+Call_wri,1,0,1,MIPS

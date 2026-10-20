@@ -1,0 +1,199 @@
+{
+ "split_id": "12c71c5d",
+ "fset": "all",
+ "test": {
+  "family": {
+   "majority": {
+    "macro_f1": 0.1416,
+    "mcc": 0.0
+   },
+   "logreg": {
+    "macro_f1": 0.6634,
+    "mcc": 0.9653
+   },
+   "tree": {
+    "macro_f1": 0.6369,
+    "mcc": 0.8913
+   },
+   "rf": {
+    "macro_f1": 0.725,
+    "mcc": 0.9817
+   },
+   "xgb": {
+    "macro_f1": 0.8274,
+    "mcc": 0.9885
+   },
+   "lgbm": {
+    "macro_f1": 0.7951,
+    "mcc": 0.9868
+   }
+  },
+  "binary": {
+   "majority": {
+    "macro_f1": 0.3539,
+    "mcc": 0.0
+   },
+   "logreg": {
+    "macro_f1": 1.0,
+    "mcc": 1.0
+   },
+   "tree": {
+    "macro_f1": 1.0,
+    "mcc": 1.0
+   },
+   "rf": {
+    "macro_f1": 0.9997,
+    "mcc": 0.9994
+   },
+   "xgb": {
+    "macro_f1": 1.0,
+    "mcc": 1.0
+   },
+   "lgbm": {
+    "macro_f1": 0.9997,
+    "mcc": 0.9994
+   }
+  },
+  "mirai": {
+   "majority": {
+    "macro_f1": 0.3584,
+    "mcc": 0.0
+   },
+   "logreg": {
+    "macro_f1": 1.0,
+    "mcc": 1.0
+   },
+   "tree": {
+    "macro_f1": 1.0,
+    "mcc": 1.0
+   },
+   "rf": {
+    "macro_f1": 0.9997,
+    "mcc": 0.9994
+   },
+   "xgb": {
+    "macro_f1": 1.0,
+    "mcc": 1.0
+   },
+   "lgbm": {
+    "macro_f1": 0.9997,
+    "mcc": 0.9994
+   }
+  },
+  "malfam": {
+   "majority": {
+    "macro_f1": 0.2445,
+    "mcc": 0.0
+   },
+   "logreg": {
+    "macro_f1": 0.6093,
+    "mcc": 0.6396
+   },
+   "tree": {
+    "macro_f1": 0.6358,
+    "mcc": 0.6104
+   },
+   "rf": {
+    "macro_f1": 0.6654,
+    "mcc": 0.721
+   },
+   "xgb": {
+    "macro_f1": 0.8364,
+    "mcc": 0.866
+   },
+   "lgbm": {
+    "macro_f1": 0.746,
+    "mcc": 0.8208
+   }
+  }
+ },
+ "mirai_breakdown_lgbm": {
+  "family": {
+   "tp": 1464,
+   "fn": 10,
+   "fp_benign": 0,
+   "fp_other_family": 13
+  },
+  "mirai": {
+   "tp": 1473,
+   "fn": 1,
+   "fp_benign": 0,
+   "fp_other_family": 0
+  },
+  "malfam": {
+   "tp": 1466,
+   "fn": 8,
+   "fp_benign": 0,
+   "fp_other_family": 14
+  }
+ },
+ "best_by_val": {
+  "family": [
+   "xgb"
+  ],
+  "binary": [
+   "rf",
+   "xgb",
+   "lgbm"
+  ],
+  "mirai": [
+   "tree",
+   "rf",
+   "xgb",
+   "lgbm"
+  ],
+  "malfam": [
+   "xgb"
+  ]
+ },
+ "lgbm_family_ci": [
+  0.6844,
+  0.8699
+ ],
+ "lgbm_family_repo": {
+  "macro_f1": 0.7535,
+  "mcc": 0.9874
+ },
+ "dedup_lgbm_family": {
+  "n_removed": 781,
+  "n_test_dedup": 2624,
+  "macro_f1_dedup": 0.7961,
+  "mcc_dedup": 0.9849
+ },
+ "dedup_removed_by_arch": {
+  "ARM": {
+   "Benign": 363,
+   "DarkNexus": 14,
+   "Mirai": 305
+  },
+  "MIPS": {
+   "Benign": 0,
+   "DarkNexus": 0,
+   "Mirai": 20
+  },
+  "MIPSEL": {
+   "Benign": 0,
+   "DarkNexus": 0,
+   "Mirai": 20
+  },
+  "x86": {
+   "Benign": 0,
+   "DarkNexus": 0,
+   "Mirai": 59
+  }
+ },
+ "old_lightgbm_cw_macro_f1": 0.6969026259311444,
+ "logreg_not_converged": [],
+ "seconds": 426.4,
+ "figures": [
+  "/home/user/Squad_3_IOT/outputs/figures/offline/benchmark/macro_f1_ci.png",
+  "/home/user/Squad_3_IOT/outputs/figures/offline/benchmark/confusion_lgbm_family.png",
+  "/home/user/Squad_3_IOT/outputs/figures/offline/benchmark/dedup.png",
+  "/home/user/Squad_3_IOT/outputs/figures/offline/benchmark/cost.png"
+ ],
+ "notes": {
+  "cost": "Python trên máy trạm (n_jobs=2), KHÔNG phải thiết bị IoT",
+  "hyperparams": "cấu hình mặc định của zoo, không tinh chỉnh",
+  "vs_old": "pipeline cũ điền mean trên toàn bộ dữ liệu trước khi chia, split chỉ phân tầng theo nhãn, có 7 lớp (gồm Agent, Tsunami); tập test khác split chính."
+ }
+}

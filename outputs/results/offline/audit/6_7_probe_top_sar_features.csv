@@ -1,0 +1,31 @@
+probe,rank,feature,gain_share
+tháng | Cả 4 kiến trúc,1,sar_filesystems_0_Iused_max_1,0.5673
+tháng | Cả 4 kiến trúc,2,sar_interrupts_19_all_mean,0.0415
+tháng | Cả 4 kiến trúc,3,sar_filesystems_0_MBfsfree_max,0.0300
+tháng | Cả 4 kiến trúc,4,sar_interrupts_55_all_max,0.0246
+tháng | Cả 4 kiến trúc,5,sar_memory_pgtbl_max,0.0203
+tháng | Cả 4 kiến trúc,6,sar_network_net_sock6_raw6sck_mean,0.0092
+tháng | Cả 4 kiến trúc,7,sar_cpu_load_0_idle_mean,0.0064
+tháng | Cả 4 kiến trúc,8,sar_interrupts_65_all_mean,0.0060
+tháng | Cả 4 kiến trúc,9,sar_process_and_context_switch_proc_std,0.0058
+tháng | Cả 4 kiến trúc,10,sar_network_net_dev_3_txkB_mean,0.0055
+tháng | Chỉ ARM,1,sar_cpu_load_0_idle_mean,0.0325
+tháng | Chỉ ARM,2,sar_process_and_context_switch_proc_mean,0.0186
+tháng | Chỉ ARM,3,sar_process_and_context_switch_proc_std,0.0169
+tháng | Chỉ ARM,4,sar_interrupts_19_all_std,0.0162
+tháng | Chỉ ARM,5,sar_disk_0_avgrq_sz_mean,0.0162
+tháng | Chỉ ARM,6,sar_interrupts_0_all_mean,0.0156
+tháng | Chỉ ARM,7,sar_queue_runq_sz_std,0.0153
+tháng | Chỉ ARM,8,sar_queue_ldavg_1_std,0.0153
+tháng | Chỉ ARM,9,sar_network_net_dev_1_rxkB_std,0.0146
+tháng | Chỉ ARM,10,sar_interrupts_19_all_mean,0.0136
+kiến trúc | sar,1,sar_interrupts_3_intr_mean,0.5004
+kiến trúc | sar,2,sar_memory_memused_mean,0.2423
+kiến trúc | sar,3,sar_memory_memused_percent_max,0.2078
+kiến trúc | sar,4,sar_memory_memfree_max,0.0174
+kiến trúc | sar,5,sar_memory_memfree_mean,0.0105
+kiến trúc | sar,6,sar_memory_avail_max,0.0093
+kiến trúc | sar,7,sar_memory_memused_percent_mean,0.0048
+kiến trúc | sar,8,sar_memory_slab_mean,0.0034
+kiến trúc | sar,9,sar_memory_slab_max,0.0023
+kiến trúc | sar,10,sar_memory_commit_percent_mean,0.0009
