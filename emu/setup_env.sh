@@ -36,7 +36,7 @@ ARCHS=(ARM MIPS MIPSEL x86)
 APT_PKGS=(
   qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils qemu-user-static
   gcc-arm-linux-gnueabihf gcc-i686-linux-gnu
-  tshark iproute2 e2fsprogs file unzip zstd curl ca-certificates
+  tshark iproute2 iptables e2fsprogs file unzip zstd curl ca-certificates
 )
 
 SUDO=""
@@ -244,7 +244,7 @@ ask_options() {
   if ask_yn "Cho user $(id -un) bắt gói không cần sudo (thêm vào nhóm wireshark, cần đăng nhập lại)?" "n"; then
     TSHARK_NONROOT="true"
   fi
-  say "Sau khi cài có thể khởi động thử 4 image CIC (khoảng 2-4 phút, máy ảo bị chặn Internet)."
+  say "Sau khi cài có thể khởi động thử 4 image CIC (khoảng 2-4 phút)."
   if ask_yn "Khởi động thử 4 image sau khi cài?" "y"; then DO_BOOT_TEST="yes"; fi
   ask_docker
 }
@@ -390,13 +390,13 @@ EOF
   fi
 }
 
-# Khởi động image tới dấu nhắc console rồi tắt. Mạng user + restrict=on: không ra Internet.
+# Khởi động image tới dấu nhắc console rồi tắt (chỉ kiểm tra khởi động).
 boot_one() {
   local a="$1" dir="$VM_DIR/$1/image" tmp log k r cmd t0 waited=0 pid
   tmp=$(mktemp -d); log="$tmp/console.log"; r="$tmp/root.ext4"
   cp "$dir/root.ext4" "$r"; chmod u+w "$r"
   e2fsck -fy "$r" >/dev/null 2>&1 || true   # 3 image có cờ needs_recovery
-  local net="-netdev user,id=n0,restrict=on" out="-display none -monitor none -serial file:$log"
+  local net="-netdev user,id=n0" out="-display none -monitor none -serial file:$log"
   case "$a" in
     ARM)    k="$dir/zImage"
             cmd="qemu-system-arm -M virt-2.9 -kernel $k -no-reboot $out -device virtio-net-pci $net -device virtio-net-pci,netdev=n0 -drive file=$r,if=virtio,format=raw -append root=/dev/vda" ;;
@@ -455,13 +455,13 @@ install_docker() {
 }
 
 # Lệnh QEMU cho chạy tay (console trong terminal). Giống boot_one nhưng -nographic.
-# $2 = tap: card tap0 + tshark như CIC; dump: -netdev user + filter-dump (dự phòng).
+# $2 = tap: card tap0 (+ NAT, tshark) như CIC; dump: NAT có sẵn của QEMU + filter-dump (dự phòng).
 vm_cmd() {
   local a="$1" d="$VM_DIR/$1/image" r="$RUN_DIR/$1/root.ext4" net
   if [ "$2" = "tap" ]; then
     net="-netdev tap,id=n0,ifname=tap0,script=no,downscript=no"
   else
-    net="-netdev user,id=n0,restrict=on -object filter-dump,id=d0,netdev=n0,file=$RUN_DIR/$1/network.pcap"
+    net="-netdev user,id=n0 -object filter-dump,id=d0,netdev=n0,file=$RUN_DIR/$1/network.pcap"
   fi
   case "$a" in
     ARM)    echo "qemu-system-arm -M virt-2.9 -kernel $d/zImage -no-reboot -nographic -device virtio-net-pci $net -device virtio-net-pci,netdev=n0 -drive file=$r,if=virtio,format=raw -append \"root=/dev/vda\"" ;;
@@ -473,8 +473,7 @@ vm_cmd() {
 
 ver() { "$@" 2>/dev/null | head -1 || echo "không có"; }
 
-# Sinh emu/setup_summary.md: môi trường này để làm gì (theo docs/req.png), từng thứ đã cài là gì,
-# thư mục nào chứa gì, lệnh chạy lại / khởi động máy ảo / cài lại cho máy này.
+# Sinh emu/setup_summary.md cho máy này: cài để làm gì, dùng thế nào, đọc kết quả ra sao.
 write_summary() {
   local repo commit a os tun_ok
   repo="$(cd "$EMU_DIR/.." && pwd)"
@@ -488,104 +487,83 @@ write_summary() {
     cat <<MD
 # Môi trường giả lập thiết bị IoT trên máy này
 
-Sinh tự động bởi \`emu/setup_env.sh\` lúc $(date '+%Y-%m-%d %H:%M:%S'). File riêng cho máy này, không đưa lên git;
-chạy lại script thì file được ghi lại. Repo: \`$repo\` (commit \`$commit\`).
+Sinh tự động bởi \`emu/setup_env.sh\` lúc $(date '+%Y-%m-%d %H:%M:%S'), repo \`$repo\` (commit \`$commit\`).
+File riêng cho máy này, không đưa lên git; chạy lại script thì file được ghi lại.
 
-## 1. Môi trường này dùng vào việc gì
+## 1. Cài để làm gì
 
-Đề tài (\`docs/req.png\`): *Nghiên cứu phát hiện mã độc IoT bằng học máy kết hợp AI giải thích được*.
+4 máy ảo giống hệt máy ảo nhóm CIC dùng để tạo dataset CIC-YNU-IoTMal 2026: cùng hệ điều hành OpenWrt
+(của router), cùng 4 loại chip ARM, MIPS, MIPSEL, x86 (ứng với 4 thư mục \`dataset/arm, mips, mipsel, x86\`),
+cùng lệnh QEMU, cùng cách nối mạng. Dùng để:
 
-| Yêu cầu trong req | Repo làm ở đâu |
-|---|---|
-| Chọn, tiền xử lý dataset; phân tích, chọn đặc trưng | \`dataset/\`, \`src/data_loader.py\`, \`src/preprocess.py\` |
-| So sánh mô hình; đánh giá Accuracy, Precision, Recall, F1 | \`src/train_tree_models.py\`, \`src/train_lstm.py\`, \`src/evaluate.py\` |
-| Giải thích bằng SHAP/LIME | \`src/shap_explain.py\` |
-| Mô hình phát hiện mã độc (ít nhất 1 loại) **đáp ứng thời gian thực** | Phần học máy chạy trên máy tính bình thường. **Thư mục \`emu/\` (môi trường này)** chuẩn bị chỗ chạy thử trên loại thiết bị IoT |
+- chạy thử chương trình trên đúng loại chip của thiết bị IoT và đo thời gian chạy;
+- ghi hành vi của một chương trình bằng đúng 3 công cụ CIC đã dùng: \`strace\` (lệnh gọi hệ điều hành),
+  \`sar\` (CPU, RAM, ổ đĩa, mạng mỗi giây), \`tshark\` (gói tin mạng). 3 thứ này là nguồn của
+  \`strace.parquet\`, \`sar.parquet\`, \`pcap.parquet\` trong \`dataset/\`.
 
-Thiết bị IoT thật (router, camera) dùng chip ARM hoặc MIPS, yếu hơn laptop nhiều. Muốn biết mô hình có kịp
-"thời gian thực" trên loại chip đó không thì phải chạy thử trên chip đó. Môi trường này cho 4 máy ảo **giống
-hệt** máy ảo mà nhóm CIC dùng để tạo dataset (cùng hệ điều hành, cùng loại chip giả lập). Hiện repo **chưa có**
-chương trình phát hiện chạy trong máy ảo; đây là phần chuẩn bị để làm việc đó.
+## 2. Đã cài gì, kết quả kiểm tra lúc cài
 
-## 2. Từng thứ đã cài là gì, vì sao cần
-
-| Thứ | Là gì (nói đơn giản) | Vì sao cần |
+| Thứ | Ở đâu | Kết quả kiểm tra |
 |---|---|---|
-| **QEMU** | Phần mềm giả lập máy tính. Giả được chip ARM, MIPS ngay trên laptop | Không cần mua router/camera thật |
-| **4 image của CIC** | "Ổ cứng + nhân hệ điều hành" của 4 máy ảo, chạy OpenWrt (hệ điều hành của router) | Đúng bản CIC dùng, nên giống nơi sinh ra dataset |
-| **4 kiến trúc** ARM, MIPS, MIPSEL, x86 | 4 loại chip | \`dataset/\` cũng chia 4 thư mục \`arm/ mips/ mipsel/ x86/\`: mã độc được biên dịch riêng cho từng loại chip. Mỗi máy ảo ứng với 1 thư mục dataset |
-| **Trình biên dịch chéo** (\`CC_*\`) | Biên dịch chương trình C trên laptop ra file chạy được trên chip ARM/MIPS | Laptop là x86, không chạy thẳng file của chip khác |
-| **Toolchain OpenWrt** (MIPS, MIPSEL) | Trình biên dịch chéo riêng của OpenWrt | Chip 24Kc trong 2 máy ảo này không có bộ tính số thực; gcc thường của Ubuntu sinh file bị lỗi \`Illegal instruction\` |
-| **qemu-user** (\`RUN_*\`) | Chạy thử 1 file ARM/MIPS ngay trên laptop, không cần bật máy ảo | Nhanh, để kiểm tra file biên dịch đúng chưa. Không thay được máy ảo vì không có \`strace\`/\`sar\` |
-| **strace, sar** (có sẵn trong máy ảo) | strace ghi các lệnh chương trình gọi hệ điều hành; sar ghi CPU, RAM, ổ đĩa mỗi giây | CIC dùng đúng 2 công cụ này để tạo \`strace.parquet\`, \`sar.parquet\` |
-| **tshark** | Ghi gói tin mạng ra file \`.pcapng\` | CIC dùng để tạo \`pcap.parquet\` |
-| **Docker** (nếu chọn cài) | Chạy chương trình trong container | Không bắt buộc. Dùng khi muốn chạy nguyên sandbox của CIC |
+| QEMU (giả lập máy) | gói hệ thống | $(ver qemu-system-mipsel --version) |
+| 4 máy ảo của CIC | \`emu/vm/<ARCH>/image/\` | Khởi động thử: ${BOOT_RESULT:-không chạy} |
+| Trình biên dịch cho 4 chip | ARM, x86: gcc Ubuntu; MIPS, MIPSEL: \`emu/toolchains/\` (OpenWrt $OWRT_VER) | ${SELFTEST_RESULT:-chưa chạy} |
+| tshark (ghi gói tin) | gói hệ thống | $(ver tshark --version) |
+| Docker | gói hệ thống | $(ver docker --version) |
+| Quyền mở \`/dev/net/tun\` (cần cho mạng cách A, mục 3.2) | | $tun_ok |
 
-## 3. Kết quả kiểm tra lúc cài
+Nền tảng: $PLATFORM$(is_wsl && echo " (distro WSL: ${WSL_DISTRO_NAME:-không rõ})"), $os.
 
-| Mục | Kết quả |
-|---|---|
-| Nền tảng | $PLATFORM$(is_wsl && echo " (distro WSL: ${WSL_DISTRO_NAME:-không rõ})"), $os, kernel $(uname -r) |
-| Biên dịch chéo + chạy thử 4 chip | ${SELFTEST_RESULT:-chưa chạy} |
-| Khởi động thử 4 máy ảo | ${BOOT_RESULT:-không chạy} |
-| QEMU | $(ver qemu-system-mipsel --version) |
-| gcc ARM / x86 | $(ver arm-linux-gnueabihf-gcc --version) / $(ver i686-linux-gnu-gcc --version) |
-| Toolchain MIPS/MIPSEL | OpenWrt $OWRT_VER, $(ver "${CC_MIPSEL:-none}" --version) |
-| tshark | $(ver tshark --version) |
-| Docker | $(ver docker --version) |
-| User mở được \`/dev/net/tun\` (cần cho cách A, mục 5) | $tun_ok |
+MIPS và MIPSEL phải dùng trình biên dịch riêng trong \`emu/toolchains/\`: chip 24Kc của 2 máy ảo này không có
+bộ tính số thực, file biên dịch bằng gcc thường của Ubuntu chạy sẽ báo \`Illegal instruction\`.
 
-## 4. Thư mục và file
+## 3. Dùng thế nào
 
-| Đường dẫn | Chứa gì | Ghi chú |
-|---|---|---|
-| \`emu/cic_images/<ARCH>/image.zip\` | Image gốc của CIC, có trên git | Không sửa |
-| \`emu/vm/<ARCH>/image/\` | Image đã giải nén: nhân (\`zImage\`/\`vmlinux\`) + ổ đĩa \`root.ext4\` | Ổ đĩa để chỉ đọc. Máy ảo ghi vào ổ đĩa khi chạy, nên luôn chạy trên bản sao |
-| \`emu/run/<ARCH>/\` | Bản sao ổ đĩa + file gói tin của mỗi lần chạy | Xoá thoải mái, lần sau chép lại |
-| \`emu/toolchains/\` | Toolchain OpenWrt (tải về, ~500 MB) | Thư mục \`download/\` bên trong xoá được |
-| \`emu/env.sh\` | Đường dẫn trình biên dịch (\`CC_*\`) và lệnh chạy thử (\`RUN_*\`) | \`source emu/env.sh\` trước khi dùng |
-| \`emu/setup_env.log\` | Log chi tiết lần cài gần nhất | Gửi file này khi báo lỗi |
-| \`emu/setup_summary.md\` | File này | |
-| \`emu/README.md\` | Ghi chép kỹ thuật: image CIC, lệnh QEMU gốc, so sánh các cách | |
-
-Các đường dẫn trên tính từ thư mục repo \`$repo\`.
-
-## 5. Lệnh thường dùng
-
-### 5.1 Biên dịch một chương trình C và chạy thử nhanh (không cần bật máy ảo)
+### 3.1 Biên dịch một chương trình C và chạy thử nhanh (không cần bật máy ảo)
 
 \`\`\`bash
 cd $repo
-source emu/env.sh        # mỗi terminal mới chạy 1 lần
+source emu/env.sh                                    # mỗi terminal mới chạy 1 lần
 \$CC_MIPSEL -static -O2 prog.c -o prog_mipsel -lm      # biên dịch cho chip MIPSEL
-\$RUN_MIPSEL ./prog_mipsel                              # chạy thử bằng qemu-user
-# Tương tự với ARM, MIPS, X86: \$CC_ARM / \$RUN_ARM, \$CC_MIPS / \$RUN_MIPS, \$CC_X86 / \$RUN_X86
+\$RUN_MIPSEL ./prog_mipsel                              # chạy thử ngay trên laptop
+# Chip khác: \$CC_ARM/\$RUN_ARM, \$CC_MIPS/\$RUN_MIPS, \$CC_X86/\$RUN_X86
 \`\`\`
 
-### 5.2 Bật máy ảo
+Cách này chỉ để biết file chạy đúng chưa. Muốn đo thời gian hoặc ghi hành vi thì bật máy ảo (3.2).
 
-Máy ảo không được ra Internet ở cả 2 cách. Chọn cách ghi gói tin mạng:
+### 3.2 Bật máy ảo
 
-- **Cách A, giống CIC**: card mạng ảo \`tap0\` + \`tshark\`. File gói tin giống cách CIC tạo dataset. Cần sudo để tạo \`tap0\`.
-- **Cách B, dự phòng**: QEMU tự ghi gói tin (\`filter-dump\`). Không cần sudo, không cần \`tap0\`, nhưng gói tin nhỏ
-  bị đệm lên 60 byte nên số liệu kích thước gói lệch nhẹ so với dataset.
+Mạng giống CIC: máy ảo ra được Internet qua NAT (bên CIC là NAT của container Docker, ở đây là NAT của
+laptop), IP trong dải \`192.168.40.0/24\`, DNS \`8.8.8.8\`. Chỉ chạy chương trình lành tính; nếu ai chạy mẫu mã
+độc thật thì phải bỏ bước NAT để máy ảo không ra ngoài.
+
+2 cách nối mạng, khác nhau ở cách ghi gói tin:
+
+- **Cách A, giống CIC**: card mạng ảo \`tap0\` + NAT + \`tshark\`. Cần sudo để tạo.
+- **Cách B, dự phòng** (không có sudo, hoặc mục 2 ghi "không" ở dòng \`/dev/net/tun\`): mạng NAT có sẵn của QEMU,
+  QEMU tự ghi gói tin. Gói tin nhỏ bị đệm lên 60 byte nên kích thước gói lệch nhẹ so với dataset; \`ping\` ra
+  ngoài không chạy (TCP/UDP vẫn chạy).
 
 Cách A, làm 1 lần sau mỗi lần khởi động lại máy (WSL2: sau mỗi \`wsl --shutdown\`):
 
 \`\`\`bash
-sudo ip tuntap add dev tap0 mode tap user \$(id -un)   # tạo card mạng ảo tap0 cho user này
-sudo ip addr add 192.168.40.1/24 dev tap0              # dải 192.168.40.0/24 như CIC
+sudo ip tuntap add dev tap0 mode tap user \$(id -un)   # card mạng ảo tap0, thuộc user này
+sudo ip addr add 192.168.40.1/24 dev tap0              # laptop là 192.168.40.1 (gateway của máy ảo)
 sudo ip link set tap0 up
-# Terminal thứ 2, bật trước khi bật máy ảo, ghi gói tin vào file:
+sudo sysctl -w net.ipv4.ip_forward=1                   # cho máy ảo ra Internet qua laptop (NAT)
+sudo iptables -t nat -A POSTROUTING -s 192.168.40.0/24 ! -o tap0 -j MASQUERADE
+sudo iptables -I FORWARD -i tap0 -j ACCEPT
+sudo iptables -I FORWARD -o tap0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+# Terminal thứ 2, bật trước khi bật máy ảo, ghi gói tin (như CIC):
 sudo tshark -i tap0 -w $RUN_DIR/<ARCH>/network.pcapng
-# Xoá tap0 khi không dùng: sudo ip link del tap0
 \`\`\`
 
-\`tap0\` chỉ nối máy ảo với laptop, không nối ra mạng thật. (CIC thì nối ra mạng thật và mặc định cho
-máy ảo ra Internet; ở đây cố ý chặn để an toàn.) Nếu mục 3 ghi "không" ở dòng \`/dev/net/tun\` thì
-QEMU cách A phải chạy bằng \`sudo\`.
+Gỡ: \`sudo iptables -t nat -D POSTROUTING -s 192.168.40.0/24 ! -o tap0 -j MASQUERADE\`,
+\`sudo iptables -D FORWARD -i tap0 -j ACCEPT\`,
+\`sudo iptables -D FORWARD -o tap0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\`, \`sudo ip link del tap0\`.
 
-Lệnh bật từng máy ảo: dòng 1 tạo bản sao ổ đĩa sạch, dòng sau là cách A hoặc cách B (chạy 1 trong 2).
+Lệnh bật từng máy ảo. Dòng đầu tạo bản sao ổ đĩa sạch (máy ảo ghi vào ổ đĩa, bản gốc trong \`emu/vm/\` để
+chỉ đọc) và sửa cờ "chưa tắt sạch" có sẵn trong 3 image. Sau đó chạy **1 trong 2** lệnh cách A hoặc cách B.
 
 MD
     for a in "${ARCHS[@]}"; do
@@ -594,65 +572,148 @@ MD
 
 \`\`\`bash
 mkdir -p $RUN_DIR/$a && cp $VM_DIR/$a/image/root.ext4 $RUN_DIR/$a/ && chmod u+w $RUN_DIR/$a/root.ext4 && e2fsck -fy $RUN_DIR/$a/root.ext4
-# Cách A:
-$(vm_cmd "$a" tap)
-# Cách B:
-$(vm_cmd "$a" dump)
+$(vm_cmd "$a" tap)    # cách A
+$(vm_cmd "$a" dump)    # cách B
 \`\`\`
 
 MD
     done
     cat <<MD
-\`e2fsck\` sửa cờ "ổ đĩa chưa tắt sạch" có sẵn trong 3 image của CIC; không có bước này thì file chép vào ổ đĩa có thể bị mất.
-
-### 5.3 Trong máy ảo
+### 3.3 Trong máy ảo
 
 \`\`\`sh
-# 1. Thấy dòng "Please press Enter to activate this console." thì bấm Enter.
-# 2. Chờ ~30 giây cho mạng lên, rồi đặt địa chỉ IP (ARM: thay br-lan bằng eth1):
+# 1. Thấy "Please press Enter to activate this console." thì bấm Enter.
+# 2. Chờ ~30 giây cho mạng lên, đặt IP như CIC (ARM: thay br-lan bằng eth1):
 ip addr add 192.168.40.2/24 brd + dev br-lan     # cách B: 10.0.2.15/24
 route add default gw 192.168.40.1                 # cách B: 10.0.2.2
-# 3. Ghi hành vi một chương trình đúng như CIC (chỉ chạy chương trình lành tính):
-cd / && sar -o sar.out 1 >/dev/null 2>&1 &
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+# 3. Ghi hành vi một chương trình, đúng lệnh CIC:
+cd /
+sar -o /sar.out 1 >/dev/null 2>&1 &               # ghi CPU/RAM/ổ đĩa/mạng mỗi giây
 strace -f -tt -T -y -yy -s 2048 -o /strace.log <chương trình>
-# 4. Tắt máy ảo:
+kill %1                                           # dừng sar
+# 4. Đo thời gian chạy:
+time <chương trình>
+# 5. Tắt máy ảo:
 poweroff
 \`\`\`
 
-Máy ảo treo: bấm **Ctrl+A** rồi bấm **X** để thoát.
+Máy ảo treo: bấm **Ctrl+A** rồi **X**.
 
-### 5.4 Đưa file vào máy ảo, lấy kết quả ra
+### 3.4 Đưa file vào máy ảo, lấy kết quả ra
 
 Làm khi máy ảo đang **tắt**, trên bản sao ổ đĩa (ví dụ MIPSEL):
 
 \`\`\`bash
-debugfs -w -R "write prog_mipsel /prog" $RUN_DIR/MIPSEL/root.ext4                 # chép file vào (sau e2fsck)
+debugfs -w -R "write prog_mipsel /prog" $RUN_DIR/MIPSEL/root.ext4                 # chép file vào
 debugfs -w -R "set_inode_field /prog mode 0100755" $RUN_DIR/MIPSEL/root.ext4      # cho phép chạy
-debugfs -R "dump /strace.log strace.log" $RUN_DIR/MIPSEL/root.ext4               # lấy log ra sau khi tắt
-tshark -r $RUN_DIR/MIPSEL/network.pcapng                                          # xem gói tin (cách B: network.pcap)
+debugfs -R "dump /strace.log strace.log" $RUN_DIR/MIPSEL/root.ext4               # lấy strace.log ra
 \`\`\`
+
+Lưu ý: chép file vào xong mới bật máy ảo; chép trong lúc máy ảo đang chạy sẽ hỏng ổ đĩa.
+
+## 4. Đọc kết quả
+
+### 4.1 Kết quả kiểm tra lúc cài (mục 2)
+
+- "OK: ARM, MIPS, MIPSEL, x86 cho cùng kết quả": một chương trình thử tính softmax 7 lớp (bước cuối của
+  LightGBM) được biên dịch cho 4 chip, chạy ra **cùng số** với laptop đến 17 chữ số. Nghĩa là biên dịch và tính
+  số thực trên cả 4 chip đều đúng. Nếu ghi "CÓ LỖI" thì xem \`emu/setup_env.log\`.
+- "ARM OK (8s)": máy ảo khởi động tới dấu nhắc trong 8 giây. "LỖI": không khởi động được, log có 20 dòng cuối.
+
+### 4.2 \`time <chương trình>\` (thời gian chạy)
+
+\`\`\`
+real  0m 0.04s    <- thời gian thật từ lúc bắt đầu đến lúc xong
+user  0m 0.00s    <- thời gian CPU chạy code của chương trình
+sys   0m 0.01s    <- thời gian CPU chạy trong nhân hệ điều hành cho chương trình
+\`\`\`
+
+QEMU giả lập chip bằng phần mềm nên số này **không phải** thời gian trên thiết bị thật (có thể chậm hoặc nhanh
+hơn vài lần). Chỉ dùng để so sánh trên cùng máy, cùng máy ảo (ví dụ chương trình A với chương trình B). Ghi
+kèm CPU laptop và phiên bản QEMU khi báo cáo.
+
+### 4.3 \`strace.log\` (lệnh gọi hệ điều hành)
+
+\`\`\`
+869   04:57:39.235474 execve("/bin/sh", ["sh", "-c", "..."], ...) = 0 <0.008037>
+│     │               │                                           │   └ -T: lệnh mất bao lâu (giây)
+│     │               │                                           └ kết quả trả về (-1 kèm mã lỗi nếu lỗi)
+│     │               └ tên lệnh gọi hệ điều hành (syscall) và tham số
+│     └ -tt: giờ, chính xác tới micro giây
+└ -f: số tiến trình (theo cả tiến trình con)
+\`\`\`
+
+\`-y -yy\` in kèm đường dẫn file và địa chỉ socket thay cho số. Đếm số lần gọi mỗi syscall:
+
+\`\`\`bash
+awk '{print \$3}' strace.log | cut -d'(' -f1 | sort | uniq -c | sort -rn | head
+\`\`\`
+
+Trong \`dataset/<arch>/strace.parquet\`, mỗi dòng là một cửa sổ 20 syscall liên tiếp, cột \`Call_<tên>\` là số lần
+gọi syscall đó trong cửa sổ (ví dụ \`Call_send\`, cột quan trọng nhất cho Mirai theo SHAP).
+
+### 4.4 \`sar.out\` (tài nguyên mỗi giây)
+
+File nhị phân, đọc **trong máy ảo** (sysstat của máy ảo là 12.7.5, laptop có thể khác phiên bản nên không đọc được):
+
+| Lệnh | Xem gì | Cột chính |
+|---|---|---|
+| \`sar -f /sar.out\` | CPU | \`%user\` chương trình, \`%system\` nhân hệ điều hành, \`%iowait\` chờ ổ đĩa, \`%idle\` rảnh |
+| \`sar -r -f /sar.out\` | RAM | \`kbmemfree\` còn trống, \`kbmemused\`, \`%memused\` đã dùng (KB) |
+| \`sar -d -f /sar.out\` | Ổ đĩa | \`tps\` số lần đọc/ghi mỗi giây, \`rkB/s\` \`wkB/s\` tốc độ đọc/ghi, \`aqu-sz\` số yêu cầu đang xếp hàng, \`await\` thời gian chờ (ms) |
+| \`sar -n DEV -f /sar.out\` | Mạng | \`rxpck/s\` \`txpck/s\` gói nhận/gửi mỗi giây, \`rxkB/s\` \`txkB/s\` |
+
+Cột \`sar_*\` trong \`dataset/<arch>/sar.parquet\` lấy từ các con số này (ví dụ \`sar_disk_0_.avgqu-sz_mean\` là trung
+bình \`aqu-sz\` của ổ đĩa đầu tiên; sysstat bản cũ gọi cột này là \`avgqu-sz\`).
+
+### 4.5 \`network.pcapng\` / \`network.pcap\` (gói tin mạng)
+
+\`\`\`bash
+tshark -r $RUN_DIR/MIPSEL/network.pcapng                  # mỗi dòng 1 gói
+#   4  0.316  192.168.40.2 → 192.168.40.1  ICMP  98  Echo (ping) request
+#   │  │      │               │             │     │   └ mô tả
+#   │  │      │               │             │     └ độ dài gói (byte)
+#   │  │      │               │             └ giao thức
+#   │  │      └ máy gửi → máy nhận
+#   │  └ giây tính từ gói đầu tiên
+#   └ số thứ tự gói
+tshark -r $RUN_DIR/MIPSEL/network.pcapng -q -z io,phs     # tỷ lệ các giao thức
+tshark -r $RUN_DIR/MIPSEL/network.pcapng -q -z conv,tcp   # thống kê từng kết nối TCP
+\`\`\`
+
+Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức như Telnet, kích thước gói...) tính từ các gói này.
+
+## 5. Thư mục
+
+| Đường dẫn (trong repo) | Chứa gì |
+|---|---|
+| \`emu/cic_images/\` | Image gốc của CIC (có trên git, không sửa) |
+| \`emu/vm/<ARCH>/image/\` | Image đã giải nén, bản gốc chỉ đọc |
+| \`emu/run/<ARCH>/\` | Bản sao ổ đĩa và file gói tin của các lần chạy (xoá thoải mái) |
+| \`emu/toolchains/\` | Trình biên dịch cho MIPS/MIPSEL |
+| \`emu/env.sh\` | Biến \`CC_*\`, \`RUN_*\` |
+| \`emu/setup_env.log\` | Log chi tiết lần cài (gửi file này khi báo lỗi) |
+| \`emu/README.md\` | Ghi chép kỹ thuật về môi trường CIC |
 
 ## 6. Chạy lại, cài lại, khởi động lại
 
 | Việc | Lệnh |
 |---|---|
 | Chạy lại script cài (bước đã xong được bỏ qua) | \`bash emu/setup_env.sh\` |
-| Cài lại image từ đầu | \`rm -rf emu/vm\` rồi chạy lại script |
-| Cài lại toolchain từ đầu | \`rm -rf emu/toolchains\` rồi chạy lại script |
-| Xoá dữ liệu các lần chạy máy ảo | \`rm -rf emu/run\` |
+| Cài lại image / toolchain từ đầu | \`rm -rf emu/vm\` / \`rm -rf emu/toolchains\` rồi chạy lại script |
+| Xoá dữ liệu các lần chạy | \`rm -rf emu/run\` |
 MD
     if [ "$PLATFORM" = "wsl2" ]; then
       cat <<MD
-| Khởi động lại WSL2 (sau khi thêm nhóm, bật systemd) | Trong **PowerShell** trên Windows: \`wsl --shutdown\`, rồi mở lại Ubuntu |
+| Khởi động lại WSL2 | Trong **PowerShell** trên Windows: \`wsl --shutdown\`, rồi mở lại Ubuntu |
 | Mở đúng distro | PowerShell: \`wsl -d ${WSL_DISTRO_NAME:-Ubuntu-24.04}\` |
-| Mở thư mục repo bằng Explorer | Trong Ubuntu: \`explorer.exe .\` |
 MD
     else
       echo "| Áp dụng nhóm mới (wireshark, docker) | Đăng xuất rồi đăng nhập lại |"
     fi
     cat <<MD
-| Bật / tắt / xem Docker (máy có systemd) | \`sudo systemctl start docker\` / \`sudo systemctl stop docker\` / \`sudo systemctl status docker\` |
-| Bật Docker khi không có systemd | \`sudo service docker start\` |
+| Bật / tắt Docker | \`sudo systemctl start docker\` / \`sudo systemctl stop docker\` (không có systemd: \`sudo service docker start\`) |
 MD
   } > "$SUMMARY_FILE"
 }

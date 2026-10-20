@@ -158,7 +158,7 @@ máy `virt-2.9` và `malta` **[đã chạy thử `-M help`]**.
 | Mạng | `tap0` + bridge, có Internet mặc định | `-netdev user,restrict=on` (chặn Internet), SSH 2222, cổng 9000 |
 | Bắt gói | `tshark -i tap0` trên máy chủ | chưa có |
 
-→ Đổi sang image CIC và `-m 512` là đủ để khớp phần máy ảo. Giữ `restrict=on` (an toàn hơn CIC).
+→ Đổi sang image CIC và `-m 512` là đủ để khớp phần máy ảo. Mạng: `setup_env.sh` dựng giống CIC (`tap0` + NAT, ra được Internet), xem mục 2.7.
 
 ### 2.5 Kết quả boot thử image CIC **[đã chạy thử]**
 
@@ -215,6 +215,23 @@ Kết quả với một chương trình thử tính softmax 7 lớp bằng `exp(
 - Bản động nhỏ vì dùng musl có sẵn trong image (`/lib/ld-musl-*`). Bản tĩnh an toàn hơn khi đổi sang thiết bị khác.
 - Kết quả số thực giống hệt giữa 4 kiến trúc trên phép thử này. Khi xuất mô hình thật vẫn phải so C với Python trên toàn bộ `X_test` (xem `tree_model_to_c.md` Q8).
 - Toolchain OpenWrt cũng có cho ARM (`armsr`) và x86, nhưng image ARM của CIC là OpenWrt 18.06 (musl cũ), nên với ARM giữ bản glibc tĩnh của Ubuntu.
+
+### 2.7 Mạng giống CIC: `tap0` + NAT **[đã chạy thử]**
+
+CIC nối `tap0` vào mạng của container Docker (container ra Internet qua NAT của Docker), máy ảo có IP trong
+`192.168.40.0/24`, gateway `.1`, DNS `8.8.8.8`. Trên máy nhóm, `setup_summary.md` (sinh bởi `setup_env.sh`)
+dựng tương đương mà không cần bridge card mạng thật: `tap0` có IP `192.168.40.1`, bật `net.ipv4.ip_forward`,
+`iptables -t nat ... MASQUERADE` cho `192.168.40.0/24`, và 2 luật `FORWARD` (cần khi máy có Docker, vì Docker
+đặt `FORWARD` mặc định là DROP). Bắt gói bằng `tshark -i tap0` như CIC.
+
+Chạy thử trên máy cloud: máy ảo MIPSEL hỏi DNS `8.8.8.8`, gói rời máy chủ qua `eth0` với IP của máy chủ (đã
+NAT) và có phản hồi quay về; bộ đếm các luật NAT/FORWARD đều tăng. Máy cloud không ra Internet trực tiếp nên
+chưa thử tải trang web thật. QEMU chạy bằng user thường được nếu user mở được `/dev/net/tun` (Ubuntu mặc định
+`crw-rw-rw-`); không thì chạy QEMU bằng `sudo`.
+
+So `tshark -i tap0` với `filter-dump` trên cùng máy ảo (25 gói): cùng số gói, cùng nội dung; khác ở 3 gói từ
+máy chủ vào máy ảo ngắn hơn 60 byte (`filter-dump` đệm lên 60 byte), thời gian lệch cố định ~0,24 s, định dạng
+pcap thay vì pcapng. Vì vậy `filter-dump` chỉ là cách dự phòng.
 
 ## 3. Rà soát 6 câu hỏi theo môi trường
 
@@ -284,7 +301,7 @@ OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị 
 | `tap0` + bridge như CIC | Khó: cần driver TAP-Windows và quyền admin | Được: `/dev/net/tun` có sẵn, `ip tuntap add dev tap0 mode tap` **[đã chạy thử]** | Được với container `--privileged`: tạo `tap0`, máy ảo ping được máy chủ, `tshark -i tap0` bắt được ARP/ICMP **[đã chạy thử]** |
 | Bắt gói | `tshark` không thấy được mạng `-netdev user`. Thay bằng QEMU tự ghi: `-object filter-dump,id=d0,netdev=n0,file=network.pcap` **[chạy được trên Linux; chưa thử trên Windows]** | `tshark -i tap0 -w network.pcap` (tshark 4.2.2) **[đã cài và mở được tap thử]**, hoặc `filter-dump` **[đã chạy thử, có TCP]** | `tshark` trong container |
 | strace, sar trong máy ảo | Có sẵn trong image CIC | Chạy đúng lệnh CIC cả 4 kiến trúc **[đã chạy thử]** | như WSL2 / Linux |
-| Chặn Internet | `-netdev user,restrict=on` | `restrict=on`, hoặc tap không nối ra ngoài | `ALLOW_VM_INTERNET=false` |
+| Ra Internet như CIC | `-netdev user` (NAT có sẵn của QEMU) | `tap0` + NAT `iptables MASQUERADE` **[đã chạy thử, mục 2.7]**, hoặc `-netdev user` | Mặc định của CIC (`ALLOW_VM_INTERNET=true`) |
 
 Lưu ý cài gói trong container: `apt-get install --no-install-recommends qemu-system-mips` (như Dockerfile của CIC) trên Ubuntu 24.04 **thiếu ROM**, QEMU báo `failed to find romfile "vgabios-cirrus.bin"` rồi `"efi-pcnet.rom"`. Cài bình thường (có gói khuyến nghị) thì chạy **[đã gặp và sửa khi chạy thử]**.
 
@@ -303,7 +320,7 @@ router OpenWrt MIPS cho MIPS/MIPSEL).
 | Biên dịch chéo chương trình chạy trong máy ảo | **WSL2** (hoặc Linux) |
 | Thử nhanh file C trên 4 kiến trúc | **WSL2**, `qemu-<arch>-static` |
 | Chạy máy ảo giống CIC, thu strace/sar/pcap | **WSL2 / Linux** (tap + tshark giống hệt CIC). Windows được nhưng phải dùng `filter-dump` thay tshark |
-| Chạy nguyên sandbox CIC (`docker compose`) | **Linux** (hoặc Docker trên WSL2). Bắt buộc `ALLOW_VM_INTERNET=false` |
+| Chạy nguyên sandbox CIC (`docker compose`) | **Linux** (hoặc Docker trên WSL2). Chạy mẫu mã độc thật thì đặt `ALLOW_VM_INTERNET=false` |
 | Demo cho người xem | Windows QEMU hoặc WSL2 đều được |
 
 ## 5. Việc còn thiếu (đầu vào cho script cài môi trường)
@@ -322,5 +339,5 @@ router OpenWrt MIPS cho MIPS/MIPSEL).
 
 ## 6. An toàn
 
-- **Không chạy mẫu mã độc thật** trên máy cá nhân hay máy của trường. Chỉ chạy chương trình phát hiện của nhóm, chương trình lành tính, hoặc phát lại dữ liệu từ `dataset/`.
-- Luôn chặn Internet cho máy ảo (`restrict=on` hoặc `ALLOW_VM_INTERNET=false`). Mặc định của CIC là **cho phép** Internet.
+- `docs/req.png` không yêu cầu chặn mạng, và đồ án không chạy mẫu mã độc thật, nên máy ảo được cho ra Internet giống CIC.
+- **Nếu có ai chạy mẫu mã độc thật**: bỏ bước NAT (cách A) hoặc thêm `restrict=on` (cách B), không nối máy ảo ra mạng thật. Sandbox CIC thì đặt `ALLOW_VM_INTERNET=false`.
