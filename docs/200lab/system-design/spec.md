@@ -220,6 +220,12 @@ Mức tiếp theo (chưa làm, ghi lại): nhiều thiết bị IoT gửi cùng 
   bài toán nhiều lớp, `external`, chưa bình duyệt). Train mô hình chỉ pcap cho Mirai so với lành tính và đo F1, Mirai
   recall **trước khi** build demo; nếu quá thấp thì dừng lại để chọn lại mô hình.
 - **QEMU không đo đúng thời gian thật** (Tâm): mọi số đo ghi "số đo trên giả lập".
+- **Console máy ảo không được lưu.** Sự kiện `detector.py` in ra mất khi tiến trình dừng hoặc tắt máy ảo; số đo
+  không mất vì đã ở máy chủ, chỉ mất phần gỡ lỗi. Cần giữ thì ghi cả console ra máy chủ:
+  `script -c "bash emu/run_vm.sh ARM qemu" outputs/results/demo/console.log` (`script` có sẵn trên Ubuntu và WSL2).
+- **RAM đỉnh chỉ tính cho tiến trình cuối.** `VmHWM` tính từ lúc tiến trình khởi động; `detector.py` dừng rồi chạy lại
+  thì mức đỉnh trước đó mất. Lần chạy có kết nối lại (ghi trong `run_meta.json`) không dùng cho R16.
+- **Thiết bị biên tự báo `service_us`.** Chấp nhận được trong sandbox; trên thiết bị thật cần đo đối chiếu.
 - MIPSEL, MIPS, x86 là mở rộng; MIPS và x86 chưa chạy thử Python.
 
 ## Done-check
