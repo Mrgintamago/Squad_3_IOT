@@ -38,8 +38,8 @@ tương đối (Tâm).
 | R13 | Báo cáo độ trễ | p50, p95, p99; tách thời gian chờ khỏi thời gian xử lý; **không dùng số trung bình** | 200Lab sd1-23, sd3-02 |
 | R14 | Mirai recall và thời gian đến khi phát hiện (TTD) | Tính **riêng trên các mẫu Mirai**; TTD báo cáo trung vị và p90 theo số cửa sổ (và số giây nếu còn timestamp) | Tâm, 200Lab sd1-23 (chọn đúng mẫu số) |
 | R15 | Báo động giả | FPR trên các mẫu lành tính ≤ 1%; ngưỡng (k, m, τ) chọn trên validation | own |
-| R16 | Mô hình rút gọn | Báo cáo số đặc trưng, KB file mô hình, thời gian nạp mô hình, RAM đỉnh trong máy ảo, kèm F1 tương ứng | Tâm, đo |
-| R17 | Khung dữ liệu sai không làm `detector.py` dừng | 1.000 khung ngẫu nhiên: `detector.py` vẫn chạy, log đủ 1.000 lần từ chối | own |
+| R16 | Mô hình rút gọn | Báo cáo số đặc trưng, KB file mô hình, thời gian nạp mô hình, RAM đỉnh trong máy ảo (lấy qua khung chào, ghi ở máy chủ), kèm F1 tương ứng | Tâm, đo |
+| R17 | Khung dữ liệu sai không làm `detector.py` dừng | 1.000 khung sai: sau đó vẫn kết nối được và `rejected_total` trong khung chào tăng đúng 1.000 | own |
 
 ## Design
 
@@ -126,8 +126,31 @@ Mỗi khung gồm header cố định 24 byte (`struct` của Python, định d�
 Kết quả trả về: `sample_id`, `window_idx`, `label` (u16), `prob` (f32), `alert` (u8, kết quả luật k trong m),
 `service_us` (u32, từ lúc đọc xong khung đến lúc chấm xong, đo bằng `time.monotonic()` trong máy ảo).
 
-Khi kết nối, `detector.py` gửi trước một khung chào gồm `contract_crc` và tên mô hình. `detector.py` chỉ
-mở cổng sau khi đã nạp xong mô hình, nên feeder chưa nhận khung chào thì chưa gửi dữ liệu.
+Khi kết nối, `detector.py` gửi trước một khung chào gồm `contract_crc`, tên mô hình, `load_ms` (thời gian nạp
+mô hình), `rss_peak_kb` (`VmHWM` trong `/proc/self/status`, đọc lúc gửi) và `rejected_total` (số khung đã từ chối
+từ lúc khởi động). `detector.py` chỉ mở cổng sau khi đã nạp xong mô hình, nên feeder chưa nhận khung chào thì chưa
+gửi dữ liệu.
+
+### Log và số đo: đều ghi ở máy chủ
+
+Mọi số dùng để tính (R7, R11–R17) đi về máy chủ qua TCP, trong kết quả từng cửa sổ hoặc khung chào. Không phải lấy
+file ra khỏi máy ảo, nên Linux và Windows làm giống nhau. Trên Windows, feeder chạy trong Ubuntu của WSL2 như các
+lệnh khác trong `emu/`; file nằm trong repo ở WSL, mở từ Windows qua `\\wsl.localhost\Ubuntu-24.04\home\<user>\Squad_3_IOT`.
+
+File ghi theo nếp của `outputs/results/` (CSV bằng pandas, `index=False`, dấu chấm thập phân):
+
+| File | Ghi bởi | Nội dung | Dùng để tính |
+|---|---|---|---|
+| `outputs/results/demo/<run_id>/windows.csv` | `replay_feeder.py` | Mỗi cửa sổ một dòng: `sample_id, hash, family, arch, window_idx, label, prob, alert, service_us, rtt_us, wait_us, retries` (`wait_us = rtt_us − service_us`) | R11–R13 (p50/p95/p99), R14 (Mirai recall, TTD), R15 (FPR), T6 trên demo; `explain_alert.py` đọc các dòng `alert = 1` (R4, R10) |
+| `outputs/results/demo/<run_id>/run_meta.json` | `replay_feeder.py` | `run_id`, nền tảng (`linux` hoặc `wsl2`), kiến trúc máy ảo, tốc độ phát lại, tên mô hình, SHA-256 `model.py`, `contract_crc`, (k, m, τ), commit git, khung chào lúc đầu và lúc cuối (feeder kết nối lại một lần khi xong để lấy RAM đỉnh) | R16; biết số đo thuộc máy và lần chạy nào |
+| `outputs/results/demo_summary.csv` | `replay_feeder.py --report` | Mỗi lần chạy một dòng: `run_id`, nền tảng, tốc độ, p50/p95/p99 của `service_us` và `wait_us`, Mirai recall, TTD trung vị và p90, FPR, `load_ms`, `rss_peak_kb` | Bảng đưa vào báo cáo, giống `tree_models_comparison.csv` |
+
+`run_id` = `<YYYYmmdd-HHMMSS>_<ARCH>_x<tốc độ>`. Nhãn thật (`family`) chỉ có ở phía feeder; thiết bị biên không biết
+nhãn. Số đo trên WSL2 và trên Linux không gộp chung một dòng so sánh (QEMU trong WSL2 chạy chậm hơn).
+
+`detector.py` chỉ in sự kiện ra console của máy ảo, mỗi sự kiện một dòng JSON (`start`, `connect`, `reject` kèm lý
+do, `alert`, `state_lost`), để người xem lúc demo và để gỡ lỗi. Không ghi file trong máy ảo, không dùng để tính. Việc
+in nằm ngoài đoạn đo `service_us`. Python của OpenWrt không có module `logging`, nên dùng `json` + `print`.
 
 ### Các tình huống lỗi
 
@@ -136,9 +159,9 @@ mở cổng sau khi đã nạp xong mô hình, nên feeder chưa nhận khung ch
 | Feeder gửi nhanh hơn tốc độ xử lý (phát lại ×N) | `detector.py` đọc từng khung, không có hàng đợi trong RAM. Bộ đệm TCP đầy sẽ tự chặn feeder, nên hàng chờ có giới hạn | 200Lab sd3-02 |
 | Độ trễ tăng mà không rõ do chờ hay do xử lý | `service_us` đo trong máy ảo, tổng thời gian đo ở feeder. Thời gian chờ = tổng − xử lý. **Không trừ trực tiếp đồng hồ máy chủ với đồng hồ máy ảo** | 200Lab sd3-02, own |
 | Feeder hết thời gian chờ một kết quả | Hết thời gian chờ không cho biết khung đã được chấm hay chưa. Feeder gửi lại đúng khung đó; `detector.py` giữ trạng thái k trong m theo cặp (`sample_id`, `window_idx`) và bỏ qua khung trùng, nên gửi lại không đếm một cửa sổ hai lần | 200Lab sd2-00, own |
-| Khung sai (độ dài lạ, `n_features` sai, CRC sai) | Ghi log, đóng kết nối, không dừng tiến trình | own |
+| Khung sai (độ dài lạ, `n_features` sai, CRC sai) | Tăng `rejected_total`, in sự kiện `reject` ra console, đóng kết nối, không dừng tiến trình | own |
 | Mô hình và contract lệch phiên bản | Kiểm `contract_crc` lúc khởi động và với từng khung | own |
-| `detector.py` dừng | Khởi động lại bằng tay (hoặc init script của OpenWrt, mở rộng). Feeder kết nối lại, gửi tiếp từ `window_idx` cuối cùng đã nhận kết quả. Trạng thái k trong m của mẫu đang dở bị mất và đếm lại từ đầu, ghi vào log | own |
+| `detector.py` dừng | Khởi động lại bằng tay (hoặc init script của OpenWrt, mở rộng). Feeder kết nối lại, gửi tiếp từ `window_idx` cuối cùng đã nhận kết quả. Trạng thái k trong m của mẫu đang dở bị mất và đếm lại từ đầu; feeder ghi lần kết nối lại vào `run_meta.json` | own |
 | Nạp mô hình chậm (lần nạp đầu trên MIPSEL khoảng 7 giây với mô hình thử) | Cổng chỉ mở sau khi nạp xong; thời gian nạp báo cáo riêng (R16) | đo |
 | Firewall OpenWrt chặn cổng 9000 | Mở riêng cổng 9000 trong máy ảo, không tắt cả firewall (lệnh trong `emu/setup_summary.md` mục 3.3) | đo |
 | SHAP chậm | Chạy sau khi đã có cảnh báo, không chặn đường chấm điểm; báo cáo riêng độ trễ giải thích | Tâm |
@@ -210,14 +233,14 @@ Trạng thái hiện tại: **design done** (spec đã duyệt 2026-10-20); chư
 | R3 | `select_best_model` không cảnh báo lệch `split_id`; `python src/evaluate.py --compare` | Mọi dòng có cùng `split_id` và `n_test`; có bảng RF/XGBoost/LightGBM/LSTM |
 | R4, R5 | `python src/shap_explain.py`, `python src/explain_alert.py` | Có SHAP toàn cục theo kiến trúc, SHAP cho từng cảnh báo, LIME cho ít nhất 3 ca nhầm |
 | R6 | `python src/evaluate.py` | Acc/P/R/F1 theo từng lớp, macro-F1, MCC, ma trận nhầm lẫn |
-| R7 | `python src/replay_feeder.py` với `detector.py` (mô hình chỉ pcap) trong máy ảo ARM | Log cảnh báo; Mirai recall và TTD |
+| R7 | `python src/replay_feeder.py` với `detector.py` (mô hình chỉ pcap) trong máy ảo ARM | `windows.csv` có các dòng `alert = 1`; Mirai recall và TTD |
 | R8 | `python src/evaluate.py --compare-pcap-full` | Bảng F1, Mirai recall ở mức mẫu (Hash) của mô hình chỉ pcap và mô hình đầy đủ |
 | R9 | `python src/export_model.py --check` trên máy chủ, rồi `python3 check_parity.py` trong máy ảo ARM | 100% nhãn trùng, chênh xác suất ≤ 1e-6 |
 | R11, R12, R13 | `python src/replay_feeder.py --speed 1,10` | p50/p95/p99 của `service_us` và thời gian chờ; p99 dưới ngưỡng Bước 0; tải ×1 dưới 60–70% capacity |
-| R14, R15 | Báo cáo theo lớp từ log feeder | Mirai recall, TTD trung vị và p90; FPR mẫu lành tính ≤ 1% |
-| R16 | Log nạp mô hình và `/proc/self/status` trong máy ảo | Có bảng số đặc trưng, KB, thời gian nạp, RAM đỉnh, F1 |
-| R17 | `python emu/fuzz_frames.py` gửi 1.000 khung ngẫu nhiên | `detector.py` vẫn chạy, log ghi đủ 1.000 lần từ chối |
-| R10 | Demo với mẫu Mirai độ tin cậy cao | Log có luật `iptables` in ra, không áp dụng thật |
+| R14, R15 | `python src/replay_feeder.py --report` (đọc `windows.csv`) | Mirai recall, TTD trung vị và p90; FPR mẫu lành tính ≤ 1% |
+| R16 | `run_meta.json` (khung chào lúc đầu và lúc cuối) | Có bảng số đặc trưng, KB, thời gian nạp, RAM đỉnh, F1 |
+| R17 | `python emu/fuzz_frames.py --count 1000` | Kết nối hợp lệ sau đó vẫn nhận khung chào, `rejected_total` tăng đúng 1.000 |
+| R10 | `python src/explain_alert.py --log <windows.csv> --respond` | In luật `iptables` cho cảnh báo độ tin cậy cao, không áp dụng thật |
 
 ## Sources
 
