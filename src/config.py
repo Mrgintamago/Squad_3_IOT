@@ -55,6 +55,9 @@ def get_arch_paths(arch: str) -> dict:
     }
 
 
+# Mô tả cột chính thức của dataset (sheet 'sar', 'pcap', 'strace')
+DESCRIPTION_XLSX_PATH = os.path.join(PROJECT_ROOT, "description.xlsx")
+
 # Giữ lại 3 biến này để tương thích ngược với code cũ chỉ chạy 1 kiến trúc
 # (mặc định trỏ tới kiến trúc ĐẦU TIÊN trong ARCHITECTURES)
 _first_arch_paths = get_arch_paths(ARCHITECTURES[0])

@@ -10,3 +10,5 @@ matplotlib
 joblib
 pyarrow
 openpyxl
+streamlit>=1.50
+duckdb

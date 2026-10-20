@@ -18,7 +18,8 @@ tốt nhất → test riêng với tấn công Mirai → đánh giá.
 │   ├── train_lstm.py           # Huấn luyện LSTM
 │   ├── select_and_test_attack.py  # Chọn mô hình tốt nhất + test riêng Mirai
 │   ├── shap_explain.py         # Giải thích mô hình bằng SHAP
-│   └── inspect_columns.py      # Công cụ kiểm tra nhanh cấu trúc file .parquet
+│   ├── inspect_columns.py      # Công cụ kiểm tra nhanh cấu trúc file .parquet
+│   └── dataset_viewer.py       # Giao diện xem dataset (Streamlit, chạy local)
 │
 ├── dataset/                    # Dữ liệu gốc (.parquet) - đã có sẵn trong repo
 │   ├── arm/                    # tên thư mục chữ thường
@@ -85,6 +86,18 @@ python select_and_test_attack.py
 # 6. (Tùy chọn) Giải thích bằng SHAP
 python shap_explain.py
 ```
+
+## Xem dữ liệu bằng giao diện (chạy local)
+
+```bash
+# đứng ở thư mục GỐC repo (để đọc được .streamlit/config.toml)
+streamlit run src/dataset_viewer.py
+```
+
+Mở <http://localhost:8501>. Trang chỉ nghe trên `localhost`, chỉ đọc file
+trong `dataset/`, không ghi gì. Gồm 4 tab: tổng quan file (số Hash, số dòng
+theo họ), dữ liệu theo từng Hash (phân trang, ẩn cột toàn 0, mô tả cột từ
+`description.xlsx`), diễn biến theo Hash (biểu đồ), so sánh 4 kiến trúc.
 
 Mọi đường dẫn trong `config.py` được tính TỰ ĐỘNG dựa trên vị trí file
 `config.py` (qua `__file__`), nên các lệnh trên chạy đúng dù bạn đứng ở
