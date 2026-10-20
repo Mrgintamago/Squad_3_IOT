@@ -1,4 +1,4 @@
-# Squad_3_IOC — Phân loại mã độc IoT (CIC-YNU-IoTMal 2026)
+# Squad_3_IOT — Phân loại mã độc IoT (CIC-YNU-IoTMal 2026)
 
 Phát hiện và phân loại họ mã độc IoT (Mirai, Gafgyt, DarkNexus, Tsunami...)
 từ hành vi của mẫu khi chạy trên 4 kiến trúc CPU (ARM, MIPS, MIPSEL, x86).
