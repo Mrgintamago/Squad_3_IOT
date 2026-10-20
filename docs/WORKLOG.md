@@ -16,6 +16,7 @@
 
 | Ngày | Người | Việc đã làm | Kết quả / link | Giờ |
 |------|-------|-------------|----------------|-----|
+| 2026-10-20 | zantumm | Thêm giao diện xem dataset chạy local | `src/dataset_viewer.py` (Streamlit + DuckDB, 4 tab: tổng quan, dữ liệu theo Hash, diễn biến, so sánh kiến trúc), `.streamlit/config.toml` (chỉ localhost). Đã chạy thử đủ 4 kiến trúc × 3 nguồn, không lỗi; trang STRACE 30 triệu dòng mở trong < 1 giây | 0,7h |
 | 2026-10-20 | zantumm | Lưu review "Early, Explainable IoT Malware Detection at the Edge" và đối chiếu với `src/` | `docs/research_notes/Tổng quan tài liệu/early_explainable_edge_review.md` (nguyên văn + phụ lục A: 10 lỗ hổng code chưa xử lý, 4 chỗ cần sửa báo cáo tổng hợp). Không sửa code, chưa chạy trên dữ liệu thật | 0,5h |
 | 2026-10-20 | Quang | Sửa tiếp `src/` theo REVIEW lần 2 (#2, #4, SHAP, docstring, test) | `split.json` chia theo Hash dùng chung cho cây + LSTM, bảng so sánh có `split_id`/`n_test`; `models.py` gom `build_*` + `select_best_model`; SHAP luôn lấy mô hình cây tốt nhất; `test_preprocess.py` thêm test chia Hash, OK; README cập nhật. Chưa train lại | 1h |
 | 2026-10-20 | Quang | Cập nhật `README.md` + `src/README.md` khớp code sau khi sửa theo REVIEW | Mục 3 (bước 1–8) mô tả `fit_transform`/contract, cache `tabular_raw_*`; mục 5 đánh dấu #1–#3 đã sửa; `src/README.md` sửa đường dẫn `dataset/`, `requirements.txt`, thêm `test_preprocess.py` | 0,2h |

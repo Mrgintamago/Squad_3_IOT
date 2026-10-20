@@ -1,0 +1,10 @@
+# Dùng cho src/dataset_viewer.py - chỉ mở trên chính máy đang chạy, không gửi thống kê sử dụng
+[server]
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Ẩn nút Deploy và menu nhà phát triển - app chỉ dùng nội bộ trên máy
+toolbarMode = "viewer"
