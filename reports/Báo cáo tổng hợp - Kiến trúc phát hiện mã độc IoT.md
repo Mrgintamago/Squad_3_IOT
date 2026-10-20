@@ -144,7 +144,7 @@ flowchart TB
     X["T4 SHAP cho<br/>cửa sổ bị báo"]
     UI["Bảng điều khiển<br/>cảnh báo + top SHAP<br/>p50/p95/p99 · TTD"]
     R["Phản ứng giả lập<br/>in luật iptables + lệnh gỡ<br/>kịch bản theo họ (mở rộng)"]
-    F -->|"TCP, mạng cô lập"| RCV
+    F -->|"TCP :9000"| RCV
     D -->|"nhãn, prob, service_us"| F
     F --> X --> UI
     UI -.->|"vượt ngưỡng chọn trên validation"| R
@@ -188,7 +188,7 @@ flowchart TB
 | Ghi rõ OpenWrt "đóng vai gateway" | Theo ba tầng của Tâm: gateway là tầng trong phạm vi |
 | Ghi "giữ thứ tự" ở dữ liệu test | TTD chỉ có nghĩa khi cửa sổ đúng thứ tự thời gian (Tâm, điểm 5) |
 | Thêm node phản ứng, nét đứt | Tâm đề xuất. Không thuộc req nên đánh dấu là mở rộng |
-| Mạng "cô lập" | `emu/run_malta.cmd` đã thêm `restrict=on` (trước đây máy ảo vẫn ra được Internet) |
+| Bỏ "mạng cô lập" | Demo chỉ phát lại đặc trưng, không chạy mã độc, nên máy ảo dùng mạng giống CIC (`tap0` + NAT, `emu/setup_env.sh`). `run_malta.cmd` với `restrict=on` đã bỏ. Firewall OpenWrt chặn cổng 9000, phải mở riêng (`emu/setup_summary.md` mục 3.5) |
 | Tách mô hình thành B1 host-assisted và B2 chỉ PCAP | Tâm, điểm 2: gateway thụ động không thấy strace/SAR |
 | Thêm E3, E4 vào node T3, T6 | Tâm xếp hai thực nghiệm này vào nhóm chính |
 | Phản ứng có lệnh gỡ, ngưỡng chọn trên validation | Tâm: độ tin cậy cao chưa đủ, phải đo tỉ lệ chặn nhầm và có khôi phục |
