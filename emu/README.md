@@ -67,7 +67,6 @@ emu/
 ├── README.md              # file này
 ├── setup_env.sh           # cài môi trường cho Linux / WSL2 (mục 0)
 ├── setup_windows.ps1      # Windows: cài WSL2 + Ubuntu 24.04 rồi gọi setup_env.sh (mục 0)
-├── run_malta.cmd          # Windows: OpenWrt 25.12.6 malta-le tự tải (image KHÔNG có trên git)
 ├── cic_images/            # image máy ảo CHÍNH XÁC của CIC (có trên git, ~39 MB)
     ├── LICENSE            # Apache-2.0, giấy phép của repo gốc
     ├── ARM/image.zip      # image/zImage + image/root.ext4
@@ -147,7 +146,7 @@ máy `virt-2.9` và `malta` **[đã chạy thử `-M help`]**.
 5. Đầu ra mỗi mẫu: `strace.log`, `sar.out`, `network.pcap`, `qemu.log`.
 6. **Không có trong repo CIC**: code biến các file log này thành `sar/pcap/strace.parquet` (cửa sổ 20 syscall, cột `Call_*`, 40 đặc trưng pcap). Nhóm phải tự viết nếu muốn thu dữ liệu mới.
 
-### 2.4 So với máy ảo nhóm đang chạy (`run_malta.cmd`)
+### 2.4 So với máy ảo nhóm dùng trước đây (`run_malta.cmd`, đã bỏ)
 
 | | CIC (MIPSEL) | `run_malta.cmd` |
 |---|---|---|
