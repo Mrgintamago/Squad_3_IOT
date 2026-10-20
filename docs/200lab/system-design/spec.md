@@ -47,7 +47,7 @@ Req chỉ yêu cầu "phát hiện mã độc (ít nhất 1 loại) đáp ứng 
 | Tầng | Vai trò | Trong đồ án | Thành phần |
 |---|---|---|---|
 | Thiết bị IoT | Cảm biến: gửi dữ liệu đo nhẹ, sinh lưu lượng mạng | **Ngoài phạm vi** (hướng phát triển). Trong demo, `replay_feeder.py` đóng vai này | `replay_feeder.py` |
-| **Máy biên (router OpenWrt)** | Nhận cửa sổ đặc trưng, suy luận bằng mô hình rút gọn, cảnh báo | **Trong phạm vi, có đo đạc** | `detectord` trong QEMU ARM / MIPSEL |
+| **Máy biên (router OpenWrt)** | Nhận cửa sổ đặc trưng, suy luận bằng mô hình rút gọn, cảnh báo | **Trong phạm vi, có đo đạc** | `detectord` trong QEMU ARM (MIPSEL là mở rộng) |
 | Máy chủ | Huấn luyện, SHAP, phản ứng | Trong phạm vi | Python trên laptop |
 
 Hệ quả (`Tâm`):
@@ -107,7 +107,7 @@ flowchart LR
     C1["contract.json"]
     C2["model.c / model.h"]
   end
-  subgraph VM["Máy biên giả lập · OpenWrt QEMU ARM / MIPSEL"]
+  subgraph VM["Máy biên giả lập · OpenWrt QEMU ARM"]
     D["detectord (C)<br/>đơn luồng, T7"]
   end
   subgraph HOST["Máy chủ · demo (Python)"]
@@ -200,7 +200,7 @@ Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (
 
 Những chỗ đơn giản hóa có chủ đích (`own`):
 - Không xác thực kết nối TCP. **Điều kiện để bỏ:** khi `detectord` mở cổng ra mạng không cô lập.
-- Đồng hồ QEMU chậm hơn máy thật, nên chỉ so sánh tương đối (C với Python, ARM với MIPSEL). **Điều kiện để bỏ:** khi có router hoặc Raspberry Pi thật.
+- Đồng hồ QEMU chậm hơn máy thật, nên chỉ so sánh tương đối (giữa các lần chạy, hoặc ARM với MIPSEL nếu làm phần mở rộng). **Điều kiện để bỏ:** khi có router hoặc Raspberry Pi thật.
 
 ---
 
@@ -226,7 +226,7 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 | T3 · So sánh mô hình | `pytest tests/test_same_split.py`, `python src/evaluate.py --compare` | Mọi dòng trong bảng có cùng `split_id` và `n_test`; có bảng RF/XGBoost/LightGBM/LSTM |
 | T4, T5 · Giải thích | `python src/shap_explain.py`, `python src/explain_alert.py` | Có SHAP toàn cục theo kiến trúc, SHAP cho từng cảnh báo, LIME cho ít nhất 3 ca nhầm |
 | T6 · Chỉ số | `python src/evaluate.py` | Acc/P/R/F1 theo từng lớp, macro-F1, MCC, ma trận nhầm lẫn |
-| T7 · C khớp Python | `make parity` (x86, sau đó trong QEMU ARM và MIPSEL) | 100% nhãn trùng, Δ ≤ 1e-5 |
+| T7 · C khớp Python | `make parity` (x86, sau đó trong QEMU ARM; MIPSEL nếu làm phần mở rộng) | 100% nhãn trùng, Δ ≤ 1e-5 |
 | T7 · Độ trễ | `replay_feeder.py --speed 1,10` | p99 `service_us` thấp hơn ngưỡng ở Bước 0, có p50/p95/p99 |
 | T7 · Mirai | Báo cáo theo lớp | Mirai recall, TTD trung vị/p90 (số cửa sổ và số giây), Mirai ngủ báo cáo riêng |
 | Khung sai không làm crash | `python emu/fuzz_frames.py` gửi 1.000 khung ngẫu nhiên | `detectord` vẫn chạy, log ghi đủ 1.000 lần từ chối |
