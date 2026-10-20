@@ -65,7 +65,7 @@ cea13867521ba8dd2ab916c1c9434f7d25a9ac33fac8a687dd15eaddbffa0055  x86/image.zip
 | x86 | `qemu-system-i386 -m 512 -kernel vmlinux -hda root.ext4 -append "root=/dev/sda" -nographic -no-reboot -device pcnet,netdev=net0` | `br-lan` | 20 s |
 
 Phần mạng của mọi kiến trúc: `-netdev tap,id=net0,ifname=tap0,script=no,downscript=no`.
-ARM và MIPS không ghi `-m` nên dùng RAM mặc định của QEMU **[chưa kiểm chứng con số]**.
+ARM và MIPS không ghi `-m` nên dùng RAM mặc định của QEMU là 128 MB (`free` trong máy ảo báo 120 MB và 115 MB) **[đã chạy thử]**.
 Worker CIC build từ `ubuntu:22.04` (QEMU 6.2); Ubuntu 24.04 có QEMU 8.2.2 và vẫn có
 máy `virt-2.9` và `malta` **[đã chạy thử `-M help`]**.
 
@@ -95,11 +95,37 @@ máy `virt-2.9` và `malta` **[đã chạy thử `-M help`]**.
 |---|---|---|
 | OpenWrt | SNAPSHOT r30200, kernel 6.6.94 | 25.12.6 |
 | RAM | 512 MB | 64 MB |
+| CPU | MIPS 24Kc, **không có FPU** | như CIC (cùng `-M malta`) |
 | strace / sar | có sẵn | phải tự cài |
 | Mạng | `tap0` + bridge, có Internet mặc định | `-netdev user,restrict=on` (chặn Internet), SSH 2222, cổng 9000 |
 | Bắt gói | `tshark -i tap0` trên máy chủ | chưa có |
 
 → Đổi sang image CIC và `-m 512` là đủ để khớp phần máy ảo. Giữ `restrict=on` (an toàn hơn CIC).
+
+### 2.5 Kết quả boot thử image CIC **[đã chạy thử]**
+
+Chạy trên Ubuntu 24.04, QEMU 8.2.2, đúng lệnh mục 2.2 nhưng đổi mạng `tap0` thành
+`-netdev user,id=n0,restrict=on -object filter-dump,id=d0,netdev=n0,file=network.pcap`
+(chặn Internet, QEMU tự ghi pcap). Trong máy ảo chạy đúng lệnh `strace`/`sar` của CIC
+trên một lệnh lành tính (`ls`, `wget` tới máy chủ, `sleep`) khoảng 8 giây.
+
+| | ARM | MIPS | MIPSEL | x86 |
+|---|---|---|---|---|
+| Boot tới dấu nhắc console | 7 s | 10 s | 10 s | 15 s |
+| CPU trong máy ảo | ARMv7 rev 0 (v7l) | MIPS 24Kc | MIPS 24Kc | QEMU Virtual CPU 2.5+, có FPU |
+| RAM thấy được | 120 MB | 115 MB | 477 MB | 491 MB |
+| `strace -f -tt -T -y -yy` ghi `/strace.log` | OK (246 dòng) | OK (452) | OK (457) | OK (478) |
+| `sar -o sar.out 1` | OK | OK | OK | OK |
+| pcap qua `filter-dump` | OK | OK | OK (có TCP khi đặt IP) | OK (có TCP) |
+| Lấy `strace.log` ra sau `poweroff` bằng `debugfs dump` | OK | OK | OK | OK |
+| File C tĩnh build bằng gcc Ubuntu (glibc) | **chạy được** | **`Illegal instruction`** | **`Illegal instruction`** | **chạy được** |
+
+Bốn điều cần biết khi viết script:
+
+1. **MIPS/MIPSEL: gcc của Ubuntu không dùng được cho file chạy trên image CIC.** CPU là 24Kc, không có FPU, còn glibc của Ubuntu bản MIPS là hard-float (thêm `-msoft-float` thì ld báo lệch ABI với `crt1.o`). Cùng file đó chạy được bằng `qemu-mipsel-static -cpu 24Kf` nhưng chết với `-cpu 24Kc`. Một file soft-float không dùng libc chạy được trên cả hai image. → Phải dùng **toolchain soft-float**: OpenWrt SDK đúng target `malta/be`, `malta/le`, hoặc toolchain musl soft-float **[chưa thử]**. ARM (hard-float `vfpv4`) và x86 dùng gcc Ubuntu được.
+2. **`root.ext4` của MIPS, MIPSEL, x86 có cờ `needs_recovery`** (đóng máy chưa sạch). Nếu ghi file vào đĩa bằng `debugfs` mà chưa chạy `e2fsck -fy` trên bản sao, kernel phát lại journal khi boot và **xoá mất file vừa ghi** (đã gặp với x86). Luôn chạy `e2fsck -fy root.ext4` trên bản sao trước.
+3. **Phải chờ mạng lên rồi mới đặt IP**, đúng như CIC chờ dòng `entered forwarding state`: MIPSEL tạo `br-lan` ở giây thứ ~29, x86 bật link ở giây ~27. Đặt IP sớm hơn sẽ báo `can't find device 'br-lan'`. Với `-netdev user`, x86 tự nhận `10.0.2.15` qua DHCP; MIPS/MIPSEL phải đặt tay `ip addr add 10.0.2.15/24 brd + dev br-lan` và `route add default gw 10.0.2.2`.
+4. `filter-dump` ghi được pcap mà không cần `tap0`/`tshark`, nên là cách bắt gói dùng chung được cho Windows **[mới thử trên Linux]**.
 
 ## 3. Rà soát 6 câu hỏi theo môi trường
 
@@ -113,7 +139,7 @@ cho Windows chạy thẳng; **WSL2** = Ubuntu 24.04 trong WSL2; **Docker** = con
 | | Win | WSL2 / Linux | Docker |
 |---|---|---|---|
 | User mode (`qemu-mipsel-static ./file`) | **Không có**: user mode của QEMU chỉ chạy trên máy chủ Linux | **Được** cả 4 kiến trúc **[đã chạy thử]** | Linux: được qua binfmt; image `tonistiigi/binfmt` không có MIPS 32-bit (xem Q1 gốc) |
-| Full-system (`qemu-system-*`) | **Được**: nhóm đã chạy `qemu-system-mipsel` | Được: `apt install qemu-system-arm qemu-system-mips qemu-system-x86` **[đã cài thử]** | Được: đúng cách CIC chạy (container `privileged`) |
+| Full-system (`qemu-system-*`) | **Được**: nhóm đã chạy `qemu-system-mipsel` | Được: `apt install qemu-system-arm qemu-system-mips qemu-system-x86`, boot cả 4 image CIC **[đã chạy thử, mục 2.5]** | Được: đúng cách CIC chạy (container `privileged`) |
 
 - User mode chỉ để thử nhanh file C. Nó **không chạy được `strace` thật** (thiếu ptrace). QEMU có `-strace` riêng nhưng định dạng khác strace (không có `-tt -T`, không có `-y`) **[đã chạy thử]**, nên **không dùng để tạo đặc trưng giống dataset**.
 - Muốn giống CIC thì bắt buộc **full-system + image CIC**.
@@ -134,9 +160,8 @@ Kết quả chạy thử (`-static -O2`, chương trình C nhỏ in pid và th�
 | MIPSEL | 12.2.0 | 678 KB | ELF 32-bit LSB, MIPS32 rel2 | OK, little-endian |
 | x86 | 13.2.0 | 711 KB | ELF 32-bit LSB, Intel 80386 | OK, little-endian |
 
-- File tĩnh glibc chạy trên OpenWrt (musl) được vì không gọi trình nạp động. **[chưa chạy thử bên trong image CIC]**
-- Lưu ý ABI: image ARM của CIC là `cortex-a15_neon-vfpv4` (hard-float), khớp `arm-linux-gnueabihf`. MIPS/MIPSEL là `24kc`; gcc Debian sinh MIPS32 rel2, chạy được trên 24kc **[chưa chạy thử trong image]**.
-- Muốn file nhỏ hơn: toolchain musl hoặc OpenWrt SDK đúng target **[chưa thử]**.
+- Trong image CIC **[đã chạy thử, mục 2.5]**: file glibc tĩnh chạy được trên **ARM và x86**, nhưng **MIPS/MIPSEL báo `Illegal instruction`** vì CPU 24Kc không có FPU còn glibc Ubuntu là hard-float. qemu-user mặc định giả lập CPU có FPU nên không phát hiện ra lỗi này; muốn thử đúng thì chạy `qemu-mipsel-static -cpu 24Kc`.
+- → Với MIPS/MIPSEL cần **toolchain soft-float**: OpenWrt SDK đúng target (`malta/be`, `malta/le`) hoặc toolchain musl soft-float **[chưa thử]**. Cách này cũng cho file nhỏ hơn.
 
 ### Q3. Image: OpenWrt, Buildroot hay Debian
 
@@ -146,8 +171,8 @@ OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị 
 
 | | Win | WSL2 / Linux | Docker |
 |---|---|---|---|
-| Boot image CIC | Dự kiến được (cùng lệnh, đổi `-netdev tap` thành `-netdev user`) **[chưa kiểm chứng]** | **[chưa kiểm chứng]**: lệnh boot bị chặn trong phiên rà soát này, cần chạy lại | Đúng cách CIC chạy **[chưa kiểm chứng trên Docker Desktop]** |
-| Đưa file vào máy ảo | `scp -P 2222` qua `hostfwd` | `scp`, hoặc ghi thẳng vào bản sao `root.ext4` trước khi boot: `debugfs -w -R "write det /det" root.ext4` **[đã chạy thử: ghi rồi đọc lại khớp từng byte]** | như Linux |
+| Boot image CIC | Dự kiến được (cùng lệnh, đổi `-netdev tap` thành `-netdev user`) **[chưa kiểm chứng trên Windows]** | **Được cả 4 kiến trúc**, 7–15 s **[đã chạy thử, mục 2.5]** | Đúng cách CIC chạy **[chưa kiểm chứng trên Docker Desktop]** |
+| Đưa file vào máy ảo | `scp -P 2222` qua `hostfwd` | `scp`, hoặc ghi thẳng vào bản sao `root.ext4` trước khi boot: `e2fsck -fy root.ext4` rồi `debugfs -w -R "write det /det" root.ext4` **[đã chạy thử; bỏ `e2fsck` thì mất file, mục 2.5]** | như Linux |
 | Lấy log ra | `scp` | `scp`, hoặc tắt máy rồi `debugfs -R "dump /strace.log strace.log" root.ext4` **[đã chạy thử `dump`]** | như Linux |
 
 ### Q4. Framework giả lập firmware (Firmadyne, FirmAE, EMUX, Greenhouse): **tại sao không dùng**
@@ -168,8 +193,8 @@ OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị 
 | | Win | WSL2 / Linux | Docker |
 |---|---|---|---|
 | `tap0` + bridge như CIC | Khó: cần driver TAP-Windows và quyền admin | Được: `/dev/net/tun` có sẵn, `ip tuntap add dev tap0 mode tap` **[đã chạy thử]** | Được với container `privileged` (cách CIC làm) |
-| Bắt gói | `tshark` không thấy được mạng `-netdev user`. Thay bằng QEMU tự ghi: `-object filter-dump,id=d0,netdev=n0,file=network.pcap` **[chưa kiểm chứng]** | `tshark -i tap0 -w network.pcap` (tshark 4.2.2) **[đã cài và mở được tap thử]**, hoặc `filter-dump` | `tshark` trong container |
-| strace, sar trong máy ảo | Có sẵn trong image CIC | như Win | như Win |
+| Bắt gói | `tshark` không thấy được mạng `-netdev user`. Thay bằng QEMU tự ghi: `-object filter-dump,id=d0,netdev=n0,file=network.pcap` **[chạy được trên Linux; chưa thử trên Windows]** | `tshark -i tap0 -w network.pcap` (tshark 4.2.2) **[đã cài và mở được tap thử]**, hoặc `filter-dump` **[đã chạy thử, có TCP]** | `tshark` trong container |
+| strace, sar trong máy ảo | Có sẵn trong image CIC | Chạy đúng lệnh CIC cả 4 kiến trúc **[đã chạy thử]** | như WSL2 / Linux |
 | Chặn Internet | `-netdev user,restrict=on` | `restrict=on`, hoặc tap không nối ra ngoài | `ALLOW_VM_INTERNET=false` |
 
 ### Q6. Số đo thời gian trên QEMU
@@ -194,10 +219,11 @@ router OpenWrt MIPS cho MIPS/MIPSEL).
 
 | # | Việc | Trạng thái |
 |---|---|---|
-| 1 | Boot thử 4 image CIC bằng lệnh mục 2.2 (đổi mạng sang `-netdev user,restrict=on`), ghi thời gian boot | Chưa: bị chặn trong phiên rà soát, cần chạy trên máy nhóm hoặc khi được cho phép |
-| 2 | Kiểm tra `filter-dump` ghi được pcap trên Windows và Linux | Chưa |
-| 3 | Chạy `strace`/`sar` đúng lệnh CIC bên trong image, lấy log ra | Chưa |
-| 4 | Chạy file C biên dịch chéo bên trong image (xác nhận glibc tĩnh chạy trên musl) | Chưa |
+| 1 | Boot thử 4 image CIC bằng lệnh mục 2.2 (đổi mạng sang `-netdev user,restrict=on`), ghi thời gian boot | **Xong trên Linux** (mục 2.5); chưa thử trên Windows |
+| 2 | Kiểm tra `filter-dump` ghi được pcap trên Windows và Linux | **Xong trên Linux**; chưa thử trên Windows |
+| 3 | Chạy `strace`/`sar` đúng lệnh CIC bên trong image, lấy log ra | **Xong** (mục 2.5) |
+| 4 | Chạy file C biên dịch chéo bên trong image | **Xong**: ARM, x86 chạy được; MIPS/MIPSEL cần toolchain soft-float |
+| 4b | Dựng toolchain soft-float cho MIPS/MIPSEL (OpenWrt SDK `malta` hoặc musl) và thử lại trong image | Chưa |
 | 5 | Script `setup_wsl.sh`: cài QEMU, gcc chéo, tshark, giải nén `cic_images/` | Chưa viết |
 | 6 | Script chạy 4 máy ảo (`run_cic.sh` cho WSL2/Linux, `run_cic.cmd` cho Windows) | Chưa viết |
 | 7 | Trích đặc trưng từ `strace.log`/`sar.out`/`network.pcap` cho giống parquet | Chưa: CIC không công bố code |
