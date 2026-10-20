@@ -29,6 +29,7 @@ MIPSEL làm máy biên; x86 để thử nhanh, MIPS (big-endian) là tuỳ chọ
 emu/
 ├── setup_env.sh        # cài trên Linux / WSL2
 ├── setup_windows.ps1   # Windows: cài WSL2 + Ubuntu 24.04 rồi chạy setup_env.sh trong đó
+├── run_vm.sh           # bật 1 máy ảo trên bản sao ổ đĩa: bash emu/run_vm.sh <ARCH> <prepare|tap|dump>
 └── cic_images/         # image máy ảo gốc của CIC (4 kiến trúc, Apache-2.0), không sửa
 ```
 
@@ -55,7 +56,10 @@ cho MIPS/MIPSEL), `run/` (dữ liệu các lần chạy), `env.sh`, `setup_env.l
 
 - **MIPS, MIPSEL** phải biên dịch bằng `$CC_MIPS`, `$CC_MIPSEL` (toolchain OpenWrt trong `emu/toolchains/`).
   Chip của 2 máy ảo này không có bộ tính số thực; gcc thường của Ubuntu sinh file báo `Illegal instruction`.
-- Máy ảo ghi vào ổ đĩa khi chạy: luôn chạy trên bản sao trong `emu/run/`, bản gốc trong `emu/vm/` để chỉ đọc.
+- Máy ảo ghi vào ổ đĩa khi chạy: luôn chạy trên bản sao trong `emu/run/` (`run_vm.sh` tự làm), bản gốc trong
+  `emu/vm/` để chỉ đọc.
+- Vai máy biên: firewall OpenWrt chặn cổng 9000 của `detectord`, phải mở riêng cổng này trong máy ảo
+  (`setup_summary.md` mục 3.5). Đã thử trên ARM và MIPSEL.
 - Thời gian đo trong QEMU **không phải** thời gian trên thiết bị thật; chỉ dùng để so sánh trên cùng máy.
 - Máy ảo ra được Internet giống CIC. Chỉ chạy chương trình lành tính; ai chạy mẫu mã độc thật thì phải
   ngắt mạng máy ảo (bỏ bước NAT).
@@ -67,7 +71,6 @@ cho MIPS/MIPSEL), `run/` (dữ liệu các lần chạy), `env.sh`, `setup_env.l
 | Chạy `setup_windows.ps1` và `setup_env.sh` trên Windows + WSL2 thật lần đầu, báo lại lỗi nếu có | Người có máy Windows. Đã chạy thử trên Linux; Windows mới kiểm tra cú pháp |
 | Thử Docker Desktop trên Windows (nếu nhóm dùng) | Chưa thử; Docker Engine trong WSL2 / Linux đã chạy được |
 | Code chuyển `strace.log`, `sar.out`, pcap thành đặc trưng giống file parquet | Chỉ cần nếu muốn thu dữ liệu mới; CIC không công bố code này |
-| Sửa `setup_env.sh` cho vai máy biên: chế độ mạng cô lập (không NAT) + mở cổng 9000 cho `detectord`, hướng dẫn chạy `detectord` trong `setup_summary.md` | Đang chuẩn bị (spec mục 8 cần kiểm tra "Mạng cô lập") |
 
 ## Chi tiết kỹ thuật
 

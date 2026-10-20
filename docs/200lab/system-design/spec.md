@@ -9,7 +9,9 @@ Mỗi dòng trong spec có ghi nguồn: `200Lab` (lấy từ bài học đã đ�
 - Máy ảo OpenWrt QEMU đóng vai **máy biên (gateway, router)**, không phải thiết bị IoT. Thiết bị IoT chỉ là cảm biến và nằm ngoài phạm vi (Tâm). Xem mục "Phạm vi triển khai" bên dưới.
 - Đặc trưng `strace`/`sar` là dữ liệu **thiết bị gửi lên** (host-assisted): máy biên thụ động không tự thu được. `replay_feeder.py` đóng vai thiết bị gửi dữ liệu.
 - Thêm mô hình chỉ dùng `pcap` (mở rộng), vì đây là phần máy biên tự quan sát được.
-- `emu/run_malta.cmd` đã bỏ, thay bằng `emu/setup_env.sh` (image gốc của CIC, 4 kiến trúc).
+- `emu/run_malta.cmd` đã bỏ, thay bằng `emu/setup_env.sh` (image gốc của CIC, 4 kiến trúc) và `emu/run_vm.sh`.
+- Bỏ kiểm tra "Mạng cô lập": demo chỉ phát lại đặc trưng từ parquet, không chạy mã độc, nên máy ảo dùng mạng giống CIC (`tap0` + NAT). Chỉ phải ngắt mạng khi có người chạy mẫu thật (`emu/README.md`).
+- Firewall OpenWrt chặn cổng 9000 (đã thử trên image ARM và MIPSEL): mở riêng cổng này, xem mục 7.
 
 **Thay đổi lần 2 (2026-10-20, sau review code lần 2):** thêm `split.json` và `models.py` theo [REVIEW.md](../code-architecture/REVIEW.md) mục "Thiết kế lại"; thêm điều kiện mọi mô hình chấm trên cùng tập test.
 
@@ -194,7 +196,7 @@ Kết quả trả về gồm: `sample_id`, `window_idx`, `label` (u16), `prob` (
 |---|---|
 | Một gói chạy được | 1 file `detectord` biên dịch tĩnh cho mỗi kiến trúc chip |
 | Tiêu chí "xong" rõ ràng | Mục 8 |
-| Cách đưa về trạng thái ban đầu | Ổ đĩa gốc `emu/vm/<ARCH>/image/root.ext4` để chỉ đọc; mỗi lần chạy chép bản sao vào `emu/run/<ARCH>/` rồi khởi động (lệnh trong `emu/setup_summary.md`, sinh bởi `emu/setup_env.sh`) |
+| Cách đưa về trạng thái ban đầu | Ổ đĩa gốc `emu/vm/<ARCH>/image/root.ext4` để chỉ đọc; `bash emu/run_vm.sh <ARCH> prepare` tạo bản sao sạch trong `emu/run/<ARCH>/`, `bash emu/run_vm.sh <ARCH> tap` (hoặc `dump`) khởi động (hướng dẫn trong `emu/setup_summary.md`, sinh bởi `emu/setup_env.sh`) |
 
 Những chỗ đơn giản hóa có chủ đích (`own`):
 - Không xác thực kết nối TCP. **Điều kiện để bỏ:** khi `detectord` mở cổng ra mạng không cô lập.
@@ -207,6 +209,7 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 | Mảng | Quyết định | Nguồn |
 |---|---|---|
 | Xác thực và phân quyền | Không có. Máy ảo nối với laptop qua `tap0` (`192.168.40.0/24`, NAT ra Internet giống CIC, xem `docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md` mục 2.6); từ ngoài laptop không gọi vào được máy ảo, nên cổng `detectord` chỉ laptop truy cập | own |
+| Firewall máy biên | Firewall OpenWrt chặn cổng 9000 từ ngoài vào (đã thử trên image ARM và MIPSEL). Chỉ mở riêng cổng 9000, không tắt cả firewall (lệnh trong `emu/setup_summary.md` mục 3.5) | own |
 | Bí mật | Không có bí mật nào | own |
 | Bảo vệ dữ liệu | Máy demo không chứa file mã độc nào, chỉ có parquet đặc trưng | own |
 | Lạm dụng và đầu vào xấu | `detectord` là điểm nhận dữ liệu từ bên ngoài: kiểm tra độ dài khung, `n_features` và CRC trước khi đọc mảng, không `memcpy` khi độ dài chưa được kiểm tra | own |
@@ -227,7 +230,6 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 | T7 · Độ trễ | `replay_feeder.py --speed 1,10` | p99 `service_us` thấp hơn ngưỡng ở Bước 0, có p50/p95/p99 |
 | T7 · Mirai | Báo cáo theo lớp | Mirai recall, TTD trung vị/p90 (số cửa sổ và số giây), Mirai ngủ báo cáo riêng |
 | Khung sai không làm crash | `python emu/fuzz_frames.py` gửi 1.000 khung ngẫu nhiên | `detectord` vẫn chạy, log ghi đủ 1.000 lần từ chối |
-| Mạng cô lập | Bật máy ảo ở chế độ không NAT (chưa có trong `emu/setup_env.sh`, xem `emu/README.md` mục "Việc còn lại"), trong máy ảo: `wget -T 5 http://example.com` | Thất bại |
 
 ---
 
@@ -243,7 +245,6 @@ Những chỗ đơn giản hóa có chủ đích (`own`):
 | **Thời gian xử lý / thời gian chờ** | Thời gian thật sự tính / thời gian xếp hàng | Cắt tóc / ngồi đợi |
 | **Biên dịch tĩnh** | Gói hết thư viện vào một file chạy | Hộp cơm có sẵn đũa |
 | **Fuzz** | Gửi dữ liệu rác để thử xem có crash không | Thử khóa bằng chìa sai |
-| **restrict=on** | Tùy chọn QEMU cắt đường ra Internet của máy ảo | Phòng thí nghiệm khóa cửa ngoài |
 
 ---
 200Lab cung cấp kiến thức và hướng dẫn; việc áp dụng vào dự án cụ thể do bạn tự quyết định và chịu trách nhiệm.

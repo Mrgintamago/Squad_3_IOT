@@ -454,23 +454,6 @@ install_docker() {
   say "Docker: $(docker --version 2>/dev/null || echo 'đã cài, mở terminal mới để dùng')"
 }
 
-# Lệnh QEMU cho chạy tay (console trong terminal). Giống boot_one nhưng -nographic.
-# $2 = tap: card tap0 (+ NAT, tshark) như CIC; dump: NAT có sẵn của QEMU + filter-dump (dự phòng).
-vm_cmd() {
-  local a="$1" d="$VM_DIR/$1/image" r="$RUN_DIR/$1/root.ext4" net
-  if [ "$2" = "tap" ]; then
-    net="-netdev tap,id=n0,ifname=tap0,script=no,downscript=no"
-  else
-    net="-netdev user,id=n0 -object filter-dump,id=d0,netdev=n0,file=$RUN_DIR/$1/network.pcap"
-  fi
-  case "$a" in
-    ARM)    echo "qemu-system-arm -M virt-2.9 -kernel $d/zImage -no-reboot -nographic -device virtio-net-pci $net -device virtio-net-pci,netdev=n0 -drive file=$r,if=virtio,format=raw -append \"root=/dev/vda\"" ;;
-    MIPS)   echo "qemu-system-mips -M malta -kernel $d/vmlinux -hda $r -append \"root=/dev/sda\" -nographic -no-reboot -device pcnet,netdev=n0 $net" ;;
-    MIPSEL) echo "qemu-system-mipsel -m 512 -kernel $d/vmlinux -hda $r -append \"root=/dev/sda\" -nographic -no-reboot -device pcnet,netdev=n0 $net" ;;
-    x86)    echo "qemu-system-i386 -m 512 -kernel $d/vmlinux -hda $r -append \"root=/dev/sda\" -nographic -no-reboot -device pcnet,netdev=n0 $net" ;;
-  esac
-}
-
 ver() { "$@" 2>/dev/null | head -1 || echo "không có"; }
 
 # Sinh emu/setup_summary.md cho máy này: cài để làm gì, dùng thế nào, đọc kết quả ra sao.
@@ -485,7 +468,7 @@ write_summary() {
   [ -f "$ENV_FILE" ] && . "$ENV_FILE"
   {
     cat <<MD
-# Môi trường giả lập thiết bị IoT trên máy này
+# Môi trường giả lập OpenWrt (máy biên / thiết bị IoT) trên máy này
 
 Sinh tự động bởi \`emu/setup_env.sh\` lúc $(date '+%Y-%m-%d %H:%M:%S'), repo \`$repo\` (commit \`$commit\`).
 File riêng cho máy này, không đưa lên git; chạy lại script thì file được ghi lại.
@@ -494,12 +477,13 @@ File riêng cho máy này, không đưa lên git; chạy lại script thì file 
 
 4 máy ảo giống hệt máy ảo nhóm CIC dùng để tạo dataset CIC-YNU-IoTMal 2026: cùng hệ điều hành OpenWrt
 (của router), cùng 4 loại chip ARM, MIPS, MIPSEL, x86 (ứng với 4 thư mục \`dataset/arm, mips, mipsel, x86\`),
-cùng lệnh QEMU, cùng cách nối mạng. Dùng để:
+cùng lệnh QEMU, cùng cách nối mạng. Cùng một máy ảo dùng cho 2 vai (xem \`emu/README.md\`):
 
-- chạy thử chương trình trên đúng loại chip của thiết bị IoT và đo thời gian chạy;
-- ghi hành vi của một chương trình bằng đúng 3 công cụ CIC đã dùng: \`strace\` (lệnh gọi hệ điều hành),
-  \`sar\` (CPU, RAM, ổ đĩa, mạng mỗi giây), \`tshark\` (gói tin mạng). 3 thứ này là nguồn của
-  \`strace.parquet\`, \`sar.parquet\`, \`pcap.parquet\` trong \`dataset/\`.
+- **máy biên (router)**, vai chính của đồ án: chạy \`detectord\` (C), nhận dữ liệu từ \`replay_feeder.py\`
+  trên laptop qua cổng 9000 (mục 3.5); đo thời gian chạy trên đúng loại chip ARM/MIPS;
+- **thiết bị IoT giống CIC**, khi cần thu thêm dữ liệu: ghi hành vi của một chương trình bằng đúng 3 công cụ CIC
+  đã dùng: \`strace\` (lệnh gọi hệ điều hành), \`sar\` (CPU, RAM, ổ đĩa, mạng mỗi giây), \`tshark\` (gói tin
+  mạng). 3 thứ này là nguồn của \`strace.parquet\`, \`sar.parquet\`, \`pcap.parquet\` trong \`dataset/\`.
 
 ## 2. Đã cài gì, kết quả kiểm tra lúc cài
 
@@ -542,7 +526,8 @@ laptop), IP trong dải \`192.168.40.0/24\`, DNS \`8.8.8.8\`. Chỉ chạy chư�
 - **Cách A, giống CIC**: card mạng ảo \`tap0\` + NAT + \`tshark\`. Cần sudo để tạo.
 - **Cách B, dự phòng** (không có sudo, hoặc mục 2 ghi "không" ở dòng \`/dev/net/tun\`): mạng NAT có sẵn của QEMU,
   QEMU tự ghi gói tin. Gói tin nhỏ bị đệm lên 60 byte nên kích thước gói lệch nhẹ so với dataset; \`ping\` ra
-  ngoài không chạy (TCP/UDP vẫn chạy).
+  ngoài không chạy (TCP/UDP vẫn chạy). Cổng 9000 của laptop được chuyển vào máy ảo cho \`detectord\` (mục 3.5),
+  nên mỗi lúc chỉ bật được 1 máy ảo cách B.
 
 Cách A, làm 1 lần sau mỗi lần khởi động lại máy (WSL2: sau mỗi \`wsl --shutdown\`):
 
@@ -562,28 +547,25 @@ Gỡ: \`sudo iptables -t nat -D POSTROUTING -s 192.168.40.0/24 ! -o tap0 -j MASQ
 \`sudo iptables -D FORWARD -i tap0 -j ACCEPT\`,
 \`sudo iptables -D FORWARD -o tap0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\`, \`sudo ip link del tap0\`.
 
-Lệnh bật từng máy ảo. Dòng đầu tạo bản sao ổ đĩa sạch (máy ảo ghi vào ổ đĩa, bản gốc trong \`emu/vm/\` để
-chỉ đọc) và sửa cờ "chưa tắt sạch" có sẵn trong 3 image. Sau đó chạy **1 trong 2** lệnh cách A hoặc cách B.
-
-MD
-    for a in "${ARCHS[@]}"; do
-      cat <<MD
-#### $a
+Bật máy ảo bằng \`emu/run_vm.sh\`. Máy ảo ghi vào ổ đĩa nên script chạy trên bản sao trong \`emu/run/<ARCH>/\`
+(bản gốc trong \`emu/vm/\` để chỉ đọc) và tự sửa cờ "chưa tắt sạch" có sẵn trong 3 image:
 
 \`\`\`bash
-mkdir -p $RUN_DIR/$a && cp $VM_DIR/$a/image/root.ext4 $RUN_DIR/$a/ && chmod u+w $RUN_DIR/$a/root.ext4 && e2fsck -fy $RUN_DIR/$a/root.ext4
-$(vm_cmd "$a" tap)    # cách A
-$(vm_cmd "$a" dump)    # cách B
+bash emu/run_vm.sh MIPSEL prepare        # tạo bản sao ổ đĩa sạch (xoá bản cũ), làm khi muốn về trạng thái ban đầu
+bash emu/run_vm.sh MIPSEL tap            # cách A (tạo tap0 trước)
+bash emu/run_vm.sh MIPSEL dump           # cách B, gói tin ghi vào emu/run/MIPSEL/network.pcap
+bash emu/run_vm.sh MIPSEL tap --print    # chỉ in lệnh QEMU đầy đủ (giống lệnh CIC), không chạy
+# Chip khác: ARM, MIPS, x86
 \`\`\`
 
-MD
-    done
-    cat <<MD
+\`tap\`/\`dump\` dùng bản sao đang có (giữ file đã chép vào ở mục 3.4); chưa có thì tự tạo.
+
 ### 3.3 Trong máy ảo
 
 \`\`\`sh
 # 1. Thấy "Please press Enter to activate this console." thì bấm Enter.
-# 2. Chờ ~30 giây cho mạng lên, đặt IP như CIC (ARM: thay br-lan bằng eth1):
+# 2. Chờ ~30 giây cho mạng lên, đặt IP như CIC (ARM: thay br-lan bằng eth1;
+#    ARM cách B: eth1 tự nhận 10.0.2.15 qua DHCP nên lệnh ip addr báo "File exists", bỏ qua):
 ip addr add 192.168.40.2/24 brd + dev br-lan     # cách B: 10.0.2.15/24
 route add default gw 192.168.40.1                 # cách B: 10.0.2.2
 echo "nameserver 8.8.8.8" > /etc/resolv.conf
@@ -610,7 +592,38 @@ debugfs -w -R "set_inode_field /prog mode 0100755" $RUN_DIR/MIPSEL/root.ext4    
 debugfs -R "dump /strace.log strace.log" $RUN_DIR/MIPSEL/root.ext4               # lấy strace.log ra
 \`\`\`
 
-Lưu ý: chép file vào xong mới bật máy ảo; chép trong lúc máy ảo đang chạy sẽ hỏng ổ đĩa.
+Lưu ý: chép file vào xong mới bật máy ảo; chép trong lúc máy ảo đang chạy sẽ hỏng ổ đĩa. Bản sao phải có trước
+(\`bash emu/run_vm.sh MIPSEL prepare\`).
+
+### 3.5 Chạy \`detectord\` (vai máy biên)
+
+Máy ảo đóng vai router: \`detectord\` trong máy ảo nghe cổng 9000, \`replay_feeder.py\` trên laptop đóng vai thiết
+bị IoT gửi cửa sổ đặc trưng tới (\`docs/200lab/system-design/spec.md\`). Tên file và tham số dưới đây theo spec;
+\`detectord\` chưa viết.
+
+\`\`\`bash
+source emu/env.sh
+\$CC_MIPSEL -static -O2 detectord.c model.c -o detectord_mipsel -lm     # ARM: \$CC_ARM
+bash emu/run_vm.sh MIPSEL prepare
+debugfs -w -R "write detectord_mipsel /detectord" $RUN_DIR/MIPSEL/root.ext4
+debugfs -w -R "set_inode_field /detectord mode 0100755" $RUN_DIR/MIPSEL/root.ext4
+bash emu/run_vm.sh MIPSEL dump                                          # hoặc tap
+\`\`\`
+
+Trong máy ảo, sau bước 2 của mục 3.3:
+
+\`\`\`sh
+# Firewall OpenWrt chặn cổng 9000 từ ngoài vào (đã thử trên image ARM và MIPSEL). Mở riêng cổng này,
+# không tắt cả firewall. ARM (OpenWrt 18.06) dùng iptables, các image còn lại dùng nft. Mất khi khởi động lại.
+iptables -I INPUT -p tcp --dport 9000 -j ACCEPT 2>/dev/null || nft insert rule inet fw4 input tcp dport 9000 accept
+/detectord &
+\`\`\`
+
+Feeder trên laptop kết nối tới: cách A \`192.168.40.2:9000\`, cách B \`127.0.0.1:9000\`.
+
+Lưu ý cách B: kết nối tới \`127.0.0.1:9000\` **luôn báo thành công** (QEMU nhận kết nối thay máy ảo), kể cả khi
+firewall chặn hoặc \`detectord\` chưa chạy; khi đó kết nối bị đóng ngay mà không có trả lời. Phải gửi một khung và
+nhận được kết quả mới chắc chắn thông.
 
 ## 4. Đọc kết quả
 
@@ -693,6 +706,7 @@ Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức nh
 | \`emu/run/<ARCH>/\` | Bản sao ổ đĩa và file gói tin của các lần chạy (xoá thoải mái) |
 | \`emu/toolchains/\` | Trình biên dịch cho MIPS/MIPSEL |
 | \`emu/env.sh\` | Biến \`CC_*\`, \`RUN_*\` |
+| \`emu/run_vm.sh\` | Bật máy ảo trên bản sao ổ đĩa (mục 3.2) |
 | \`emu/setup_env.log\` | Log chi tiết lần cài (gửi file này khi báo lỗi) |
 | \`emu/README.md\` | Ngữ cảnh và việc cần làm; chi tiết kỹ thuật ở \`docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md\` |
 
