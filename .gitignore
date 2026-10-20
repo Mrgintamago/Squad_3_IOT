@@ -20,6 +20,13 @@ Thumbs.db
 emu/*.img
 emu/*.elf
 emu/*.gz
+# Sinh ra boi emu/setup_env.sh
+emu/vm/
+emu/toolchains/
+emu/env.sh
+emu/setup_env.log
+emu/setup_summary.md
+emu/run/
 
 # Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
 outputs/models/
