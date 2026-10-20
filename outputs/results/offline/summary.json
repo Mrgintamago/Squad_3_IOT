@@ -1,0 +1,628 @@
+{
+ "crossarch": {
+  "status": "ok",
+  "seconds": 1277.7,
+  "result": {
+   "model": {
+    "name": "lgbm",
+    "n_estimators": 150,
+    "learning_rate": 0.2
+   },
+   "loao_macro_f1": {
+    "family": {
+     "repo": {
+      "ARM": 0.2325,
+      "MIPS": 0.7421,
+      "MIPSEL": 0.7564,
+      "x86": 0.5321
+     },
+     "all:common": {
+      "ARM": 0.2926,
+      "MIPS": 0.7486,
+      "MIPSEL": 0.7483,
+      "x86": 0.5686
+     }
+    },
+    "mirai": {
+     "repo": {
+      "ARM": 0.9464,
+      "MIPS": 1.0,
+      "MIPSEL": 0.9997,
+      "x86": 1.0
+     },
+     "all:common": {
+      "ARM": 0.987,
+      "MIPS": 1.0,
+      "MIPSEL": 0.9997,
+      "x86": 0.9992
+     }
+    }
+   },
+   "loao_macro_f1_ci_family": {
+    "repo": {
+     "ARM": [
+      0.2145,
+      0.2522
+     ],
+     "MIPS": [
+      0.7081,
+      0.7683
+     ],
+     "MIPSEL": [
+      0.7272,
+      0.7775
+     ],
+     "x86": [
+      0.5028,
+      0.5551
+     ]
+    },
+    "all:common": {
+     "ARM": [
+      0.2801,
+      0.3072
+     ],
+     "MIPS": [
+      0.7152,
+      0.7738
+     ],
+     "MIPSEL": [
+      0.713,
+      0.7737
+     ],
+     "x86": [
+      0.55,
+      0.5833
+     ]
+    }
+   },
+   "loao_mcc": {
+    "family": {
+     "repo": {
+      "ARM": 0.0862,
+      "MIPS": 0.991,
+      "MIPSEL": 0.9917,
+      "x86": 0.9771
+     },
+     "all:common": {
+      "ARM": 0.1371,
+      "MIPS": 0.9925,
+      "MIPSEL": 0.9912,
+      "x86": 0.9823
+     }
+    },
+    "mirai": {
+     "repo": {
+      "ARM": 0.8982,
+      "MIPS": 1.0,
+      "MIPSEL": 0.9995,
+      "x86": 1.0
+     },
+     "all:common": {
+      "ARM": 0.9744,
+      "MIPS": 1.0,
+      "MIPSEL": 0.9995,
+      "x86": 0.9985
+     }
+    }
+   },
+   "loao_family_all_fsets": {
+    "repo": {
+     "ARM": 0.2325,
+     "MIPS": 0.7421,
+     "MIPSEL": 0.7564,
+     "x86": 0.5321
+    },
+    "all": {
+     "ARM": 0.312,
+     "MIPS": 0.7542,
+     "MIPSEL": 0.7527,
+     "x86": 0.5647
+    },
+    "all:common": {
+     "ARM": 0.2926,
+     "MIPS": 0.7486,
+     "MIPSEL": 0.7483,
+     "x86": 0.5686
+    },
+    "strace:common": {
+     "ARM": 0.5063,
+     "MIPS": 0.7467,
+     "MIPSEL": 0.7744,
+     "x86": 0.7218
+    },
+    "pcap": {
+     "ARM": 0.2352,
+     "MIPS": 0.4109,
+     "MIPSEL": 0.442,
+     "x86": 0.4609
+    },
+    "sar:common": {
+     "ARM": 0.145,
+     "MIPS": 0.6601,
+     "MIPSEL": 0.6546,
+     "x86": 0.3955
+    }
+   },
+   "loao_family_det_fpr_argmax": {
+    "repo": {
+     "ARM": 0.9897,
+     "MIPS": 0.0,
+     "MIPSEL": 0.0,
+     "x86": 0.0
+    },
+    "all": {
+     "ARM": 0.9825,
+     "MIPS": 0.0,
+     "MIPSEL": 0.0,
+     "x86": 0.0
+    },
+    "all:common": {
+     "ARM": 0.9938,
+     "MIPS": 0.0,
+     "MIPSEL": 0.0,
+     "x86": 0.0
+    },
+    "strace:common": {
+     "ARM": 0.0,
+     "MIPS": 0.0,
+     "MIPSEL": 0.0,
+     "x86": 0.0
+    },
+    "pcap": {
+     "ARM": 0.8643,
+     "MIPS": 0.0004,
+     "MIPSEL": 0.0,
+     "x86": 0.0035
+    },
+    "sar:common": {
+     "ARM": 0.9995,
+     "MIPS": 0.0004,
+     "MIPSEL": 0.0004,
+     "x86": 0.0004
+    }
+   },
+   "loao_malfam_all_common": {
+    "ARM": 0.4023,
+    "MIPS": 0.6891,
+    "MIPSEL": 0.6854,
+    "x86": 0.4184
+   },
+   "loao_binary_all_common": {
+    "ARM": 0.9871,
+    "MIPS": 0.9997,
+    "MIPSEL": 0.9979,
+    "x86": 0.9993
+   },
+   "loao_family_uniq": {
+    "repo": {
+     "ARM": 0.3055,
+     "MIPS": 0.7416,
+     "MIPSEL": 0.7555,
+     "x86": 0.5098
+    },
+    "all:common": {
+     "ARM": 0.2914,
+     "MIPS": 0.7482,
+     "MIPSEL": 0.7475,
+     "x86": 0.5611
+    }
+   },
+   "loao_mirai_tpr_fpr_all_common": {
+    "det": {
+     "ARM": [
+      0.9783,
+      0.0
+     ],
+     "MIPS": [
+      1.0,
+      0.0
+     ],
+     "MIPSEL": [
+      1.0,
+      0.0004
+     ],
+     "x86": [
+      1.0,
+      0.0012
+     ]
+    },
+    "thr": {
+     "ARM": [
+      0.9783,
+      0.0
+     ],
+     "MIPS": [
+      1.0,
+      0.0284
+     ],
+     "MIPSEL": [
+      1.0,
+      0.0008
+     ],
+     "x86": [
+      1.0,
+      0.0012
+     ]
+    },
+    "thrmin": {
+     "ARM": [
+      1.0,
+      0.9995
+     ],
+     "MIPS": [
+      1.0,
+      0.993
+     ],
+     "MIPSEL": [
+      1.0,
+      0.0101
+     ],
+     "x86": [
+      1.0,
+      0.0568
+     ]
+    }
+   },
+   "mirai_fp_family": {
+    "repo": {
+     "ARM": {
+      "fp_benign": 1925,
+      "fp_other_family": 87
+     },
+     "MIPS": {
+      "fp_benign": 0,
+      "fp_other_family": 12
+     },
+     "MIPSEL": {
+      "fp_benign": 0,
+      "fp_other_family": 9
+     },
+     "x86": {
+      "fp_benign": 0,
+      "fp_other_family": 45
+     }
+    },
+    "all:common": {
+     "ARM": {
+      "fp_benign": 1930,
+      "fp_other_family": 42
+     },
+     "MIPS": {
+      "fp_benign": 0,
+      "fp_other_family": 13
+     },
+     "MIPSEL": {
+      "fp_benign": 0,
+      "fp_other_family": 10
+     },
+     "x86": {
+      "fp_benign": 0,
+      "fp_other_family": 28
+     }
+    }
+   },
+   "reference_family": {
+    "repo": {
+     "ARM": 0.6452,
+     "MIPS": 0.749,
+     "MIPSEL": 0.7382,
+     "x86": 0.5886,
+     "Tất cả": 0.7524
+    },
+    "all:common": {
+     "ARM": 0.6783,
+     "MIPS": 0.713,
+     "MIPSEL": 0.7382,
+     "x86": 0.7886,
+     "Tất cả": 0.79
+    }
+   },
+   "few_shot": {
+    "family": {
+     "ARM": {
+      "0.000": {
+       "macro_f1": 0.2926,
+       "std": null,
+       "uniq_macro_f1": 0.2914,
+       "tpr": 0.9979,
+       "fpr": 0.9938
+      },
+      "0.005": {
+       "macro_f1": 0.4814,
+       "std": 0.0782,
+       "uniq_macro_f1": 0.4528,
+       "tpr": 0.9914,
+       "fpr": 0.0017
+      },
+      "0.010": {
+       "macro_f1": 0.5089,
+       "std": 0.0488,
+       "uniq_macro_f1": 0.5122,
+       "tpr": 0.9982,
+       "fpr": 0.0038
+      },
+      "0.050": {
+       "macro_f1": 0.5432,
+       "std": 0.0094,
+       "uniq_macro_f1": 0.4995,
+       "tpr": 0.9933,
+       "fpr": 0.0014
+      }
+     },
+     "MIPS": {
+      "0.000": {
+       "macro_f1": 0.7486,
+       "std": null,
+       "uniq_macro_f1": 0.7482,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.005": {
+       "macro_f1": 0.7503,
+       "std": 0.0059,
+       "uniq_macro_f1": 0.7499,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.010": {
+       "macro_f1": 0.7475,
+       "std": 0.0044,
+       "uniq_macro_f1": 0.7471,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.050": {
+       "macro_f1": 0.7421,
+       "std": 0.0021,
+       "uniq_macro_f1": 0.7418,
+       "tpr": 1.0,
+       "fpr": 0.0
+      }
+     },
+     "MIPSEL": {
+      "0.000": {
+       "macro_f1": 0.7483,
+       "std": null,
+       "uniq_macro_f1": 0.7475,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.005": {
+       "macro_f1": 0.7455,
+       "std": 0.0024,
+       "uniq_macro_f1": 0.7447,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.010": {
+       "macro_f1": 0.7497,
+       "std": 0.0026,
+       "uniq_macro_f1": 0.7488,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.050": {
+       "macro_f1": 0.7489,
+       "std": 0.0075,
+       "uniq_macro_f1": 0.748,
+       "tpr": 1.0,
+       "fpr": 0.0
+      }
+     },
+     "x86": {
+      "0.000": {
+       "macro_f1": 0.5686,
+       "std": null,
+       "uniq_macro_f1": 0.5611,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.005": {
+       "macro_f1": 0.558,
+       "std": 0.0024,
+       "uniq_macro_f1": 0.5474,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.010": {
+       "macro_f1": 0.571,
+       "std": 0.0052,
+       "uniq_macro_f1": 0.564,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.050": {
+       "macro_f1": 0.5916,
+       "std": 0.0451,
+       "uniq_macro_f1": 0.5862,
+       "tpr": 1.0,
+       "fpr": 0.0
+      }
+     }
+    },
+    "mirai": {
+     "ARM": {
+      "0.000": {
+       "macro_f1": 0.987,
+       "std": null,
+       "uniq_macro_f1": 0.9076,
+       "tpr": 0.9783,
+       "fpr": 0.0
+      },
+      "0.005": {
+       "macro_f1": 0.9875,
+       "std": 0.0009,
+       "uniq_macro_f1": 0.91,
+       "tpr": 0.9791,
+       "fpr": 0.0
+      },
+      "0.010": {
+       "macro_f1": 0.9875,
+       "std": 0.0008,
+       "uniq_macro_f1": 0.9097,
+       "tpr": 0.9791,
+       "fpr": 0.0
+      },
+      "0.050": {
+       "macro_f1": 0.99,
+       "std": 0.0038,
+       "uniq_macro_f1": 0.9276,
+       "tpr": 0.9839,
+       "fpr": 0.0009
+      }
+     },
+     "MIPS": {
+      "0.000": {
+       "macro_f1": 1.0,
+       "std": null,
+       "uniq_macro_f1": 1.0,
+       "tpr": 1.0,
+       "fpr": 0.0
+      },
+      "0.005": {
+       "macro_f1": 0.9999,
+       "std": 0.0002,
+       "uniq_macro_f1": 0.9999,
+       "tpr": 1.0,
+       "fpr": 0.0001
+      },
+      "0.010": {
+       "macro_f1": 0.9999,
+       "std": 0.0002,
+       "uniq_macro_f1": 0.9999,
+       "tpr": 1.0,
+       "fpr": 0.0001
+      },
+      "0.050": {
+       "macro_f1": 0.9998,
+       "std": 0.0002,
+       "uniq_macro_f1": 0.9998,
+       "tpr": 1.0,
+       "fpr": 0.0003
+      }
+     },
+     "MIPSEL": {
+      "0.000": {
+       "macro_f1": 0.9997,
+       "std": null,
+       "uniq_macro_f1": 0.9997,
+       "tpr": 1.0,
+       "fpr": 0.0004
+      },
+      "0.005": {
+       "macro_f1": 0.9997,
+       "std": 0.0,
+       "uniq_macro_f1": 0.9997,
+       "tpr": 1.0,
+       "fpr": 0.0004
+      },
+      "0.010": {
+       "macro_f1": 0.9997,
+       "std": 0.0,
+       "uniq_macro_f1": 0.9997,
+       "tpr": 1.0,
+       "fpr": 0.0004
+      },
+      "0.050": {
+       "macro_f1": 0.999,
+       "std": 0.0012,
+       "uniq_macro_f1": 0.999,
+       "tpr": 0.9986,
+       "fpr": 0.0006
+      }
+     },
+     "x86": {
+      "0.000": {
+       "macro_f1": 0.9992,
+       "std": null,
+       "uniq_macro_f1": 0.9991,
+       "tpr": 1.0,
+       "fpr": 0.0012
+      },
+      "0.005": {
+       "macro_f1": 0.9988,
+       "std": 0.0004,
+       "uniq_macro_f1": 0.9986,
+       "tpr": 1.0,
+       "fpr": 0.0018
+      },
+      "0.010": {
+       "macro_f1": 0.9986,
+       "std": 0.0001,
+       "uniq_macro_f1": 0.9984,
+       "tpr": 1.0,
+       "fpr": 0.0021
+      },
+      "0.050": {
+       "macro_f1": 0.9983,
+       "std": 0.0004,
+       "uniq_macro_f1": 0.9981,
+       "tpr": 1.0,
+       "fpr": 0.0026
+      }
+     }
+    }
+   },
+   "dead_cols_family": {
+    "ARM": {
+     "repo": 592,
+     "all": 529,
+     "all:common": 272,
+     "strace:common": 3,
+     "pcap": 3,
+     "sar:common": 266
+    },
+    "MIPS": {
+     "repo": 569,
+     "all": 485,
+     "all:common": 53,
+     "strace:common": 3,
+     "pcap": 3,
+     "sar:common": 47
+    },
+    "MIPSEL": {
+     "repo": 566,
+     "all": 473,
+     "all:common": 47,
+     "strace:common": 0,
+     "pcap": 3,
+     "sar:common": 44
+    },
+    "x86": {
+     "repo": 556,
+     "all": 475,
+     "all:common": 40,
+     "strace:common": 0,
+     "pcap": 0,
+     "sar:common": 40
+    }
+   },
+   "dropped": "không có lớp nào chỉ có ở kiến trúc test",
+   "rare_excluded_by_min_class": {
+    "Agent": {
+     "ARM": 1,
+     "MIPSEL": 1
+    },
+    "Rudedevil": {
+     "MIPSEL": 1
+    },
+    "Tsunami": {
+     "ARM": 3
+    }
+   },
+   "zhang_et_al": {
+    "held_ARM": 0.576,
+    "held_ARM_std": 0.149,
+    "plus_0.5pct_ARM": 0.995
+   },
+   "split_ids": {
+    "ARM": "71c00f09",
+    "MIPS": "ec04cdee",
+    "MIPSEL": "09cb7ca9",
+    "x86": "1a78b0b3"
+   },
+   "seconds": 1276.3
+  }
+ }
+}
