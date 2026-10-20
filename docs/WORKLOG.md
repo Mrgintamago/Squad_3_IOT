@@ -16,6 +16,7 @@
 
 | Ngày | Người | Việc đã làm | Kết quả / link | Giờ |
 |------|-------|-------------|----------------|-----|
+| 2026-10-20 | zantumm | Lưu review "Early, Explainable IoT Malware Detection at the Edge" và đối chiếu với `src/` | `docs/research_notes/Tổng quan tài liệu/early_explainable_edge_review.md` (nguyên văn + phụ lục A: 10 lỗ hổng code chưa xử lý, 4 chỗ cần sửa báo cáo tổng hợp). Không sửa code, chưa chạy trên dữ liệu thật | 0,5h |
 | 2026-10-20 | Quang | Sửa tiếp `src/` theo REVIEW lần 2 (#2, #4, SHAP, docstring, test) | `split.json` chia theo Hash dùng chung cho cây + LSTM, bảng so sánh có `split_id`/`n_test`; `models.py` gom `build_*` + `select_best_model`; SHAP luôn lấy mô hình cây tốt nhất; `test_preprocess.py` thêm test chia Hash, OK; README cập nhật. Chưa train lại | 1h |
 | 2026-10-20 | Quang | Cập nhật `README.md` + `src/README.md` khớp code sau khi sửa theo REVIEW | Mục 3 (bước 1–8) mô tả `fit_transform`/contract, cache `tabular_raw_*`; mục 5 đánh dấu #1–#3 đã sửa; `src/README.md` sửa đường dẫn `dataset/`, `requirements.txt`, thêm `test_preprocess.py` | 0,2h |
 | 2026-10-20 | Quang | Sửa kiến trúc trong báo cáo tổng hợp cho khớp đủ các cản trở Tâm nêu | `reports/Báo cáo tổng hợp - Kiến trúc phát hiện mã độc IoT.md`: bảng cản trở → cách xử lý (mục 2), sơ đồ B1 host-assisted/B2 chỉ PCAP + vòng phản hồi, E3/E4 thành phải làm, mục 5a/5b, độ trễ toàn đường, bước 2b; sơ đồ render OK bằng mmdc | 0,5h |
