@@ -2,7 +2,7 @@
 
 Dự án xây dựng hệ thống phát hiện và phân loại họ mã độc IoT (*Malware Family*: Mirai, Gafgyt, DarkNexus, Tsunami...) dựa trên đặc trưng hành vi thực thi (*Behavioral Analysis*) trên 4 kiến trúc vi xử lý (*CPU Architectures*: ARM, MIPS, MIPSEL, x86). Quy trình thực hiện bao gồm: huấn luyện 4 mô hình (*Random Forest*, *XGBoost*, *LightGBM*, *LSTM*), lựa chọn mô hình tối ưu, kiểm thử khả năng phát hiện mã độc Mirai, giải thích mô hình bằng *SHAP* (*SHapley Additive exPlanations*), và đánh giá khả năng tổng quát hóa trên kiến trúc CPU chưa từng xuất hiện trong tập huấn luyện (*Cross-architecture Evaluation*).
 
-> Để xem chi tiết câu lệnh thực thi từng bước, tham khảo tệp `src/WALKTHROUGH.md`; cài đặt môi trường và quy trình làm việc nhóm xem `CONTRIBUTING.md`. Tài liệu này trình bày **kiến trúc vận hành của hệ thống** và **kế hoạch triển khai mô hình trên thiết bị IoT giả lập bằng ngôn ngữ C/C++**.
+> Để xem chi tiết câu lệnh thực thi từng bước, tham khảo tệp `src/WALKTHROUGH.md`; cài đặt môi trường và quy trình làm việc nhóm xem `CONTRIBUTING.md`. Tài liệu này trình bày **kiến trúc vận hành của hệ thống** và **kế hoạch triển khai mô hình trên máy biên giả lập (router OpenWrt trong QEMU) bằng ngôn ngữ C**.
 
 ---
 
@@ -237,13 +237,15 @@ Mirai, cho thấy khả năng tổng quát hóa sang ARM còn hạn chế.
 
 ---
 
-## 6. Kế hoạch triển khai trên thiết bị IoT giả lập bằng C/C++ (Edge Deployment Plan)
+## 6. Kế hoạch triển khai trên máy biên giả lập bằng C (Edge Deployment Plan)
+
+> Thiết kế chi tiết (thành phần, định dạng dữ liệu, tiêu chí "xong"): `docs/200lab/system-design/spec.md`. Cách bật máy ảo: `emu/README.md`.
 
 ### 6.1 Kiến trúc triển khai
 
-**Vấn đề thực tế:** Hiện tại, mô hình phát hiện mã độc được huấn luyện và thực thi bằng ngôn ngữ Python trên máy tính cấu hình cao. Tuy nhiên, các thiết bị IoT thực tế (camera IP, bộ định tuyến) chỉ trang bị vi xử lý hiệu năng thấp và dung lượng RAM hạn chế (vài chục MB), **không đủ tài nguyên để chạy môi trường Python**. Để bảo vệ thiết bị trực tiếp tại biên (*On-device / Edge Protection*), mô hình suy luận cần được nhúng trực tiếp vào thiết bị.
+**Vấn đề thực tế:** Hiện tại, mô hình phát hiện mã độc được huấn luyện và thực thi bằng ngôn ngữ Python trên máy tính cấu hình cao. Tuy nhiên, các thiết bị IoT thực tế (camera IP, bộ định tuyến) chỉ trang bị vi xử lý hiệu năng thấp và dung lượng RAM hạn chế (vài chục MB), **không đủ tài nguyên để chạy môi trường Python**. Theo kiến trúc 3 tầng (bản tóm tắt của Tâm), mô hình suy luận được nhúng vào **máy biên** (*Edge Gateway*): router OpenWrt đứng giữa thiết bị IoT và Internet. Thiết bị IoT chỉ đóng vai cảm biến gửi dữ liệu và nằm ngoài phạm vi đồ án; huấn luyện và SHAP chạy trên máy chủ.
 
-**Giải pháp kiến trúc:** Tách biệt môi trường huấn luyện (*Training Environment*) trên máy trạm và môi trường suy luận (*Inference Environment*) trên thiết bị IoT:
+**Giải pháp kiến trúc:** Tách biệt môi trường huấn luyện (*Training Environment*) trên máy trạm và môi trường suy luận (*Inference Environment*) trên máy biên:
 
 ```mermaid
 flowchart LR
@@ -253,14 +255,14 @@ flowchart LR
         B["② Chuyển đổi mô hình<br/>sang mã nguồn C (C code)"]
         A --> B
     end
-    subgraph IOT["THIẾT BỊ IoT GIẢ LẬP · Môi trường giám sát tại biên"]
+    subgraph IOT["MÁY BIÊN GIẢ LẬP · Router OpenWrt trong QEMU"]
         direction TB
-        C["③ Giám sát (Monitor)<br/>Thu thập hành vi tiến trình"]
+        C["③ Nhận dữ liệu (Receive)<br/>Cửa sổ đặc trưng từ thiết bị"]
         D["④ Suy luận (Infer)<br/>Phân loại: Bình thường hay Mirai?"]
         E["⑤ Cảnh báo (Alert)<br/>Phát tín hiệu cảnh báo an ninh"]
         C --> D --> E
     end
-    PC == "Biên dịch chéo & nạp tệp thực thi C<br/>sang thiết bị" ==> IOT
+    PC == "Biên dịch chéo & nạp tệp thực thi C<br/>sang máy biên" ==> IOT
 
     classDef pc fill:#E3F2FD,stroke:#1E88E5,color:#0D47A1
     classDef iot fill:#E8F5E9,stroke:#43A047,color:#1B5E20
@@ -276,8 +278,8 @@ flowchart LR
 
 1. **Huấn luyện trên máy trạm (PC):** Quá trình huấn luyện trên hàng triệu bản ghi đòi hỏi năng lực tính toán lớn nên được thực hiện trên máy trạm bằng Python.
 2. **Chuyển đổi mô hình sang mã C (Model Transpilation):** Bản chất của mô hình cây quyết định sau huấn luyện là tập hợp các cấu trúc rẽ nhánh điều kiện (`if-else` dựa trên ngưỡng đặc trưng, ví dụ: "tần suất gói tin > 50 gói/giây?"). Các công cụ chuyển đổi tự động sẽ xuất mô hình thành mã nguồn C thuần túy, sau đó biên dịch thành tệp thực thi tĩnh (*Static Binary*) dung lượng chỉ vài trăm KB, tương thích hoàn toàn với vi xử lý cấu hình thấp.
-3. **Giả lập phần cứng thiết bị (Hardware Emulation):** Sử dụng trình giả lập **QEMU** để mô phỏng kiến trúc vi xử lý ARM hoặc MIPS (kiến trúc chuẩn trên các dòng router và camera thực tế) ngay trên máy tính phát triển mà không cần phần cứng vật lý.
-4. **Thu thập đặc trưng (Feature Collector):** Chương trình C chạy trên thiết bị giả lập thực hiện giám sát hành vi của các tiến trình và tổng hợp thành vector số liệu thống kê tương tự bước ② tại mục 1.
+3. **Giả lập phần cứng máy biên (Hardware Emulation):** Sử dụng trình giả lập **QEMU** chạy đúng image OpenWrt của CIC (`emu/`) để mô phỏng router ARM hoặc MIPSEL ngay trên máy tính phát triển mà không cần phần cứng vật lý.
+4. **Nhận đặc trưng (Feature Input):** Trong demo, `replay_feeder.py` trên máy chủ đóng vai thiết bị IoT, phát lại các cửa sổ đặc trưng của tập test qua TCP tới máy biên. Đặc trưng `strace`/`sar` là dữ liệu thiết bị gửi lên (*host-assisted*), vì máy biên thụ động không tự thu được; đặc trưng `pcap` là phần máy biên tự quan sát được.
 5. **Suy luận và cảnh báo (Inference & Alerting):** Mô-đun suy luận C nhận vector đặc trưng, thực thi phân loại họ mã độc kèm điểm độ tin cậy (*Confidence Score*) và phát cảnh báo khi phát hiện dấu hiệu tấn công.
 
 **Lý do lựa chọn C thay vì Python trên thiết bị biên:** Môi trường thực thi Python cùng các thư viện khoa học dữ liệu tiêu tốn khoảng 100 MB dung lượng lưu trữ và bộ nhớ — vượt quá khả năng đáp ứng của phần lớn thiết bị nhúng. Trong khi đó, tệp thực thi biên dịch từ C hoạt động độc lập (*standalone*) mà không cần cài đặt thêm bất kỳ thư viện phụ thuộc (*runtime/dependencies*) nào.
@@ -297,12 +299,12 @@ flowchart LR
 | 1 | **Rút gọn không gian đặc trưng (Feature Selection):** Huấn luyện lại mô hình LightGBM chỉ với nhóm 30–50 đặc trưng quan trọng nhất theo phân tích SHAP (chủ yếu thuộc nhóm `strace_Call_*` và một số đặc trưng `pcap_*`). Việc thu thập toàn bộ 1.147 đặc trưng (đặc biệt là các chỉ số từ `sar`) trực tiếp trên thiết bị IoT là không khả thi trong thực tế. Đối sánh chỉ số F1-macro và Recall trên lớp Mirai so với mô hình đầy đủ. | 2–3 giờ |
 | 2 | **Xuất mô hình sang mã C (Model Export):** Sử dụng thư viện `m2cgen` (`m2cgen.export_to_c(model)`) để sinh hàm C thuần túy `score(double *input, double *output)` không phụ thuộc thư viện ngoài. | 30 phút |
 | 3 | **Xây dựng mô-đun suy luận `iot_infer.c`:** Đọc vector đặc trưng (định dạng CSV từ luồng `stdin`), gọi hàm `score()` và xuất nhãn dự đoán cùng xác suất tương ứng. Bổ sung kịch bản kiểm thử đối chiếu kết quả giữa bản C và bản Python trên 100 mẫu trích từ tập `X_test`. | 2 giờ |
-| 4 | **Biên dịch chéo và kiểm thử trên trình giả lập (Cross-compile & Emulate):** Biên dịch tĩnh bằng `arm-linux-gnueabihf-gcc -static` và `mips-linux-gnu-gcc -static`; thực thi qua `qemu-arm-static` / `qemu-mips-static` (trên WSL hoặc Docker `--platform linux/arm/v7`). Đo lường thời gian suy luận (*Inference Latency*), mức tiêu thụ RAM và kích thước tệp nhị phân (*Binary Size*). | 2–4 giờ |
-| 5 | **Xây dựng bộ thu thập đặc trưng trên thiết bị (On-device Collector — Tùy chọn nâng cao):** Giám sát tiến trình nghi ngờ thông qua công cụ `strace`, đếm tần suất *syscalls* theo từng cửa sổ 20 lệnh tương tự bộ dữ liệu gốc, tính toán `mean`/`std`/`max` và truyền trực tiếp vào `iot_infer`. Có thể triển khai trên bản dựng hệ điều hành OpenWrt/Buildroot chạy trong QEMU chế độ toàn hệ thống (*Full-system Emulation*). | 1–2 ngày |
+| 4 | **Biên dịch chéo và kiểm thử trên trình giả lập (Cross-compile & Emulate):** Biên dịch tĩnh bằng `$CC_ARM` / `$CC_MIPSEL` (`emu/env.sh`; MIPS/MIPSEL phải dùng toolchain OpenWrt vì chip không có bộ tính số thực); chạy nhanh bằng `$RUN_ARM` / `$RUN_MIPSEL` (qemu-user), rồi chạy thật trong máy biên giả lập bằng `bash emu/run_vm.sh <ARCH> dump` (`emu/setup_summary.md` mục 3.5). Đo lường thời gian suy luận (*Inference Latency*), mức tiêu thụ RAM và kích thước tệp nhị phân (*Binary Size*). | 2–4 giờ |
+| 5 | **Xây dựng bộ thu thập đặc trưng trên thiết bị (On-device Collector — hướng phát triển, ngoài phạm vi theo kiến trúc 3 tầng):** Giám sát tiến trình nghi ngờ thông qua công cụ `strace`, đếm tần suất *syscalls* theo từng cửa sổ 20 lệnh tương tự bộ dữ liệu gốc, tính toán `mean`/`std`/`max` và truyền trực tiếp vào `iot_infer`. Có thể triển khai trên bản dựng hệ điều hành OpenWrt/Buildroot chạy trong QEMU chế độ toàn hệ thống (*Full-system Emulation*). | 1–2 ngày |
 
 ### 6.4 Các giới hạn kỹ thuật cần lưu ý trong báo cáo (Limitations)
 
-- **Độ trễ quan sát (Observation Window Latency):** Mô hình hiện tại được huấn luyện trên các đặc trưng **tổng hợp toàn bộ phiên thực thi** (`mean`/`std`/`max` trên mỗi mã `Hash`). Do đó, khi triển khai trên thiết bị, hệ thống cần thu thập dữ liệu trong một khoảng thời gian nhất định trước khi đưa ra quyết định phân loại, chưa phải là cơ chế phát hiện tức thời (*strict real-time*) ngay tại thời điểm khởi chạy tiến trình.
+- **Độ trễ quan sát (Observation Window Latency):** Mô hình hiện tại được huấn luyện trên các đặc trưng **tổng hợp toàn bộ phiên thực thi** (`mean`/`std`/`max` trên mỗi mã `Hash`). Do đó, khi triển khai, hệ thống cần thu thập dữ liệu trong một khoảng thời gian nhất định trước khi đưa ra quyết định phân loại, chưa phải là cơ chế phát hiện tức thời (*strict real-time*) ngay tại thời điểm khởi chạy tiến trình.
 - **An toàn trong môi trường trình diễn (Demo Safety):** Không thực thi mã độc thực tế trong quá trình demo. Bộ thu thập dữ liệu (*Collector*) chỉ được minh họa trên các tiến trình hệ thống vô hại hoặc phát lại (*replay*) luồng dữ liệu trích xuất từ thư mục `dataset/`.
 
 ---
