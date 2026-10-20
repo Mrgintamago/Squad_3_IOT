@@ -69,7 +69,7 @@ base/libbz2-1.0_1.0.8-r1_i386_pentium4.ipk 040381eff6b78057c86ba3d92009f6cca370b
 
 # Ubuntu 24.04 đã thử. Cài QEMU KÈM gói khuyến nghị: thiếu seabios/ipxe-qemu
 # thì QEMU báo "failed to find romfile" (xem docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md, Q5).
-APT_BASE=(qemu-utils tshark iproute2 iptables e2fsprogs file unzip curl ca-certificates)
+APT_BASE=(qemu-utils tshark iproute2 iptables e2fsprogs openssh-client file unzip curl ca-certificates)
 APT_PKGS=()                       # APT_BASE + QEMU của máy ảo đã chọn (set_apt_pkgs)
 
 SUDO=""
@@ -539,65 +539,49 @@ Nền tảng: $PLATFORM$(is_wsl && echo " (distro WSL: ${WSL_DISTRO_NAME:-không
 
 ## 3. Chạy mô hình trên thiết bị biên
 
-### 3.1 Chuẩn bị ổ đĩa máy ảo
+### 3.1 Chuẩn bị ổ đĩa máy ảo (1 lần)
 
 Máy ảo ghi vào ổ đĩa, nên luôn chạy trên bản sao trong \`emu/run/<ARCH>/\`; bản gốc trong \`emu/vm/\` để chỉ đọc.
-\`prepare-edge\` tạo bản sao mới và chép gói Python vào \`/root/py/\`. Sau đó chép chương trình và mô hình vào
-(làm khi máy ảo đang **tắt**; chép lúc máy ảo đang chạy sẽ hỏng ổ đĩa):
 
 \`\`\`bash
 cd $repo
-bash emu/run_vm.sh ARM prepare-edge
-debugfs -w -R "write detector.py /root/detector.py" $RUN_DIR/ARM/root.ext4
-debugfs -w -R "write model.py /root/model.py" $RUN_DIR/ARM/root.ext4
-# Máy ảo khác: thay ARM bằng MIPSEL, MIPS, x86
+bash emu/run_vm.sh ARM prepare-edge      # máy ảo phải tắt. Máy ảo khác: thay ARM bằng MIPSEL, MIPS, x86
 \`\`\`
 
-\`detector.py\` (nhận cửa sổ qua cổng 9000, chấm điểm, trả kết quả) và \`model.py\` (mô hình đã xuất sang Python
-thuần) theo \`docs/200lab/system-design/spec.md\`, chưa viết.
+\`prepare-edge\` tạo bản sao mới và thêm vào: gói Python ở \`/root/py/\`, luật firewall mở cổng 22 (SSH) và 9000
+(detector), \`/root/edge-ctl.sh\` để chạy/dừng \`detector.py\`, và \`/etc/rc.local\` để mỗi lần bật máy ảo tự đặt
+IP, tự cài Python (lần đầu) và tự chạy \`/root/edge/detector.py\` nếu đã có. Chạy lại \`prepare-edge\` là về
+trạng thái sạch (mất các file đã chép vào).
 
-### 3.2 Bật máy ảo
+### 3.2 Bật, chép code, chạy lại, tắt
 
 \`\`\`bash
-bash emu/run_vm.sh ARM qemu
+bash emu/run_vm.sh ARM up                                    # bật chạy nền, chờ sẵn sàng (~45 giây)
+bash emu/run_vm.sh ARM push edge/detector.py edge/model.py   # chép vào /root/edge/ (vài giây, không cần tắt máy)
+bash emu/run_vm.sh ARM restart                               # chạy lại detector.py, chờ cổng 9000 mở
+bash emu/run_vm.sh ARM ssh                                   # vào máy ảo; hoặc: ssh 'lệnh'
+bash emu/run_vm.sh ARM down                                  # tắt máy ảo
 \`\`\`
 
-Máy ảo dùng mạng có sẵn của QEMU, không cần sudo. Cổng 9000 trên laptop được chuyển vào cổng 9000 của máy ảo,
-nên mỗi lúc chỉ bật được 1 máy ảo. Xem lệnh QEMU đầy đủ: \`bash emu/run_vm.sh ARM qemu --print\`.
+Vòng thử ý tưởng: sửa code → \`push\` → \`restart\` → chạy feeder trên laptop. Lần \`up\` sau, \`detector.py\` đã
+chép vào sẽ tự chạy. Console máy ảo (cả dòng \`detector.py\` in ra) ghi vào \`$RUN_DIR/ARM/console.log\`:
+xem trực tiếp bằng \`tail -f $RUN_DIR/ARM/console.log\`.
 
-### 3.3 Trong máy ảo
-
-\`\`\`sh
-# 1. Thấy "Please press Enter to activate this console." thì bấm Enter, chờ khoảng 30 giây cho mạng lên.
-# 2. ARM: eth1 tự nhận IP 10.0.2.15, bỏ qua bước này. Máy ảo khác: đặt IP như dưới
-#    (báo "File exists" là máy ảo đã tự nhận IP):
-ip addr add 10.0.2.15/24 brd + dev br-lan
-# 3. Cài Python, 1 lần cho mỗi bản sao ổ đĩa, không cần Internet. In ra "Python 3.x" là xong:
-sh /root/py/install.sh
-# 4. Mở cổng 9000. Firewall OpenWrt chặn cổng này từ ngoài vào; ARM dùng iptables, các máy khác dùng nft.
-#    Mở riêng cổng 9000, không tắt cả firewall. Luật mất khi khởi động lại máy ảo.
-iptables -I INPUT -p tcp --dport 9000 -j ACCEPT 2>/dev/null || nft insert rule inet fw4 input tcp dport 9000 accept
-# 5. Chạy mô hình. Nạp mô hình mất vài giây (lần chạy đầu lâu hơn); thấy dòng LISTEN
-#    ở lệnh netstat thì laptop mới bắt đầu gửi dữ liệu:
-cd /root && python3 detector.py &
-netstat -ltn | grep 9000
-# Tắt máy ảo: poweroff. Máy ảo treo: bấm Ctrl+A rồi X.
-\`\`\`
+Mạng có sẵn của QEMU, không cần sudo. Trên laptop chỉ mở \`127.0.0.1:9000\` (detector) và \`127.0.0.1:2222\`
+(SSH vào máy ảo, root không mật khẩu), nên mỗi lúc chỉ bật được 1 máy ảo. Muốn console ngay trong terminal
+(như CIC) thì dùng \`bash emu/run_vm.sh ARM qemu\` thay cho \`up\`, thoát bằng \`poweroff\` hoặc Ctrl+A rồi X.
+Xem lệnh QEMU đầy đủ: \`bash emu/run_vm.sh ARM qemu --print\`.
 
 Trên laptop, \`replay_feeder.py\` kết nối tới \`127.0.0.1:9000\`. Kết nối này luôn báo thành công vì QEMU nhận
-kết nối thay máy ảo, kể cả khi firewall chặn hoặc \`detector.py\` chưa chạy (khi đó kết nối bị đóng ngay, không
-có trả lời). Phải gửi một khung và nhận được kết quả mới chắc chắn thông.
+kết nối thay máy ảo, kể cả khi \`detector.py\` chưa chạy (khi đó kết nối bị đóng ngay, không có trả lời). Phải
+gửi một khung và nhận được kết quả mới chắc chắn thông; \`restart\` chỉ báo xong khi cổng 9000 đã mở.
 
-### 3.4 Lấy file ra và thời gian đo
+### 3.3 Thời gian đo
 
-Sau khi tắt máy ảo, lấy file ra bằng \`debugfs\`:
-
-\`\`\`bash
-debugfs -R "dump /root/<file> <file>" $RUN_DIR/ARM/root.ext4
-\`\`\`
-
-QEMU giả lập chip bằng phần mềm, nên thời gian đo trong máy ảo **không phải** thời gian trên thiết bị thật. Chỉ
-dùng để so sánh trên cùng laptop, cùng máy ảo, và ghi kèm CPU laptop, phiên bản QEMU khi báo cáo.
+Mọi số đo (độ trễ, RAM, thời gian nạp mô hình) đi về laptop qua cổng 9000 và ghi ở \`outputs/results/demo/\`,
+không cần lấy file ra khỏi máy ảo. QEMU giả lập chip bằng phần mềm, nên thời gian đo trong máy ảo **không phải**
+thời gian trên thiết bị thật. Chỉ dùng để so sánh trên cùng laptop, cùng máy ảo, và ghi kèm CPU laptop, phiên
+bản QEMU khi báo cáo.
 
 ## 4. Thu dữ liệu giống CIC (dùng nếu muốn thu thêm dữ liệu)
 

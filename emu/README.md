@@ -53,16 +53,21 @@ máy ảo), `run/` (bản sao ổ đĩa của các lần chạy), `setup_env.log
 ## Chạy mô hình trên thiết bị biên
 
 ```bash
-bash emu/run_vm.sh ARM prepare-edge      # bản sao ổ đĩa mới + gói Python vào /root/py/
-# chép detector.py, model.py vào bằng debugfs (setup_summary.md mục 3.1)
-bash emu/run_vm.sh ARM qemu              # bật máy ảo, mạng có sẵn của QEMU, không cần sudo
+bash emu/run_vm.sh ARM prepare-edge                          # 1 lần: bản sao ổ đĩa làm thiết bị biên
+bash emu/run_vm.sh ARM up                                    # bật chạy nền, chờ sẵn sàng (~45 giây)
+bash emu/run_vm.sh ARM push edge/detector.py edge/model.py   # chép code vào máy ảo, không cần tắt máy
+bash emu/run_vm.sh ARM restart                               # chạy lại detector.py, chờ cổng 9000 mở
+bash emu/run_vm.sh ARM down                                  # tắt máy ảo
 ```
 
-Trong máy ảo: đặt IP, chạy `sh /root/py/install.sh` để cài Python, mở cổng 9000 trên firewall OpenWrt, chạy
-`python3 detector.py` (đủ lệnh ở `setup_summary.md` mục 3.3). Laptop kết nối tới `127.0.0.1:9000`.
+Vòng thử ý tưởng: sửa code → `push` → `restart` → chạy feeder. Laptop kết nối tới `127.0.0.1:9000`.
 
+- `prepare-edge` thêm gói Python, mở cổng 22 và 9000 trên firewall OpenWrt, và cho máy ảo khi bật tự cài Python
+  (lần đầu) và tự chạy `/root/edge/detector.py` nếu đã có. Không còn phải gõ lệnh trong máy ảo.
+- Console máy ảo ghi vào `emu/run/<ARCH>/console.log`. Vào máy ảo: `bash emu/run_vm.sh ARM ssh`.
+- Trên laptop chỉ mở `127.0.0.1:9000` và `127.0.0.1:2222` (SSH, root không mật khẩu), nên mỗi lúc 1 máy ảo.
 - `run_vm.sh` luôn chạy máy ảo trên bản sao ổ đĩa trong `emu/run/`; bản gốc trong `emu/vm/` để chỉ đọc.
-- Firewall OpenWrt chặn cổng 9000 từ ngoài vào, phải mở riêng cổng này trong máy ảo. Đã thử trên ARM và MIPSEL.
+- Đã chạy thử trọn vòng trên ARM và MIPSEL. Windows: chạy y hệt trong Ubuntu của WSL2.
 
 ## Thu dữ liệu giống CIC (dùng nếu muốn thu thêm dữ liệu)
 
