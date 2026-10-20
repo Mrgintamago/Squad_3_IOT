@@ -23,7 +23,7 @@ sẽ hỏi tên GitHub và mật khẩu: dùng Personal Access Token thay mật 
 
 ### `setup_env.sh` (Linux, WSL2)
 
-1. Menu: **0** thoát, **1** Linux, **2** WSL2. Script tự kiểm tra máy có đúng là WSL không và hỏi lại nếu chọn lệch.
+1. Menu: **0** thoát, **1** Linux, **2** WSL2 (hoặc `--platform linux|wsl2` để bỏ qua menu). Script tự kiểm tra máy có đúng là WSL không và hỏi lại nếu chọn lệch.
 2. Kiểm tra trước, **hỏi bạn đồng ý** ở mỗi lưu ý, chưa cài gì:
    - Không phải Ubuntu 24.04, hoặc máy không phải x86_64 (toolchain OpenWrt chỉ có bản x86_64).
    - WSL2: repo nằm trên `/mnt/c` (chậm, lỗi quyền), có vẻ là WSL1, thiếu `/dev/net/tun`, chưa bật systemd.
@@ -46,7 +46,7 @@ trong `setup_summary.md` đã chạy thử với MIPSEL (tắt bằng `poweroff`
 |---|---|---|
 | 1 | Kiểm tra: bản Windows (cần build ≥ 19041), ảo hoá trong BIOS, WSL đã cài chưa, distro nào chạy WSL mấy, vị trí ổ `ext4.vhdx`, Docker Desktop | thường |
 | 2 | Bước A: `wsl --install --no-distribution` (bật 2 tính năng Windows, thường phải khởi động lại). Bước B: `wsl --install -d Ubuntu-24.04` cho đúng tài khoản Windows của bạn; distro đang WSL1 thì chuyển sang WSL2 | A cần Administrator (script hỏi rồi mở lại bằng UAC); B thường |
-| 3 | Trong Ubuntu: clone repo vào `~/Squad_3_IOT` (hoặc `git pull`), chạy `bash emu/setup_env.sh` | thường (sudo của Ubuntu do `setup_env.sh` hỏi) |
+| 3 | Trong Ubuntu: clone repo vào `~/Squad_3_IOT` (hoặc `git pull`), chạy `bash emu/setup_env.sh --platform wsl2` (tự chọn WSL2, không hỏi menu) | thường (sudo của Ubuntu do `setup_env.sh` hỏi) |
 | 4 | Giải thích 2 cách dùng Docker | — |
 
 **Cài ở đâu, theo diện nào**

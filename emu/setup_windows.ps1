@@ -165,12 +165,12 @@ function Run-SetupEnv {
     Say @"
 Sẽ làm BÊN TRONG $Distro (không cần quyền Administrator của Windows):
   - Clone repo vào ~/$RepoDir (ổ Linux, nhanh hơn nhiều so với /mnt/c), hoặc 'git pull' nếu đã có
-  - Chạy 'bash emu/setup_env.sh': chọn 2 (WSL2), script hỏi mật khẩu sudo của user Linux,
+  - Chạy 'bash emu/setup_env.sh --platform wsl2' (tự chọn WSL2), script hỏi mật khẩu sudo của user Linux,
     cài QEMU, toolchain, giải nén image CIC và hỏi có cài Docker Engine trong WSL2 không.
 Repo riêng tư thì git sẽ hỏi đăng nhập GitHub (dùng Personal Access Token thay mật khẩu).
 "@
     if (-not (Ask-YN 'Tiếp tục?' 'y')) { return }
-    $cmd = "cd ~ && if [ -d $RepoDir/.git ]; then git -C $RepoDir pull --ff-only; else git clone $RepoUrl $RepoDir; fi && cd $RepoDir && bash emu/setup_env.sh"
+    $cmd = "cd ~ && if [ -d $RepoDir/.git ]; then git -C $RepoDir pull --ff-only; else git clone $RepoUrl $RepoDir; fi && cd $RepoDir && bash emu/setup_env.sh --platform wsl2"
     & wsl.exe -d $Distro -- bash -lc $cmd
     Say "`nXong. Hướng dẫn cho máy này: \\wsl.localhost\$Distro\home\<user>\$RepoDir\emu\setup_summary.md"
     Say "Mở lại Ubuntu: wsl -d $Distro    |    Khởi động lại WSL: wsl --shutdown"
