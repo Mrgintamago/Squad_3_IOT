@@ -1,23 +1,26 @@
-# Quy trình làm việc chung — Squad_3_IOC
+# Quy trình làm việc chung — Squad_3_IOT
 
-Đọc 1 lần trước khi code hoặc sửa repo. Remote: `https://github.com/Mrgintamago/Squad_3_IOC`
+Đọc 1 lần trước khi code hoặc sửa repo. Remote: `https://github.com/Mrgintamago/Squad_3_IOT`
 
 ## 1. Setup lần đầu (~10 phút)
 
 ```bash
-git clone https://github.com/Mrgintamago/Squad_3_IOC.git
-cd Squad_3_IOC
+git clone https://github.com/Mrgintamago/Squad_3_IOT.git
+cd Squad_3_IOT
 python -m venv .venv
 # Windows: .venv\Scripts\activate    |  Linux/macOS: source .venv/bin/activate
-pip install -r src/requirements.txt
+pip install -r src/requirements.txt   # Python 3.10–3.13
 ```
 
-Dataset `dataset/<arch>/{pcap,sar,strace}.parquet` (CIC-YNU-IoTMal 2026) và `description.xlsx`
-**đã có sẵn trên git**, clone về là dùng được.
+Có sẵn trên git, clone về là dùng được:
 
-Ảnh QEMU **không có trên git** (xem `.gitignore`), xin từ nhóm:
+- `dataset/<arch>/{pcap,sar,strace}.parquet` + `description.xlsx`: dataset CIC-YNU-IoTMal 2026
+- `emu/cic_images/<ARCH>/image.zip`: image máy ảo QEMU đúng của CIC (ARM, MIPS, MIPSEL, x86). Cách chạy: `emu/README.md`
 
-- `emu/*.img`, `emu/*.elf` — ảnh OpenWrt Malta
+Không có trên git (xem `.gitignore`), xin từ nhóm:
+
+- `emu/*.img`, `emu/*.elf`: OpenWrt 25.12.6 malta-le cho `emu/run_malta.cmd`
+- `outputs/models/`: model `.joblib`/`.keras`, tự sinh khi chạy `src/`
 
 ## 2. Mỗi lần bắt đầu làm việc
 
@@ -43,9 +46,8 @@ Tiền tố nhánh:
 - Code Python đặt trong `src/`. Hằng số, đường dẫn để trong `src/config.py`, không hard-code.
 - Thêm thư viện mới → thêm vào `src/requirements.txt` trong cùng commit.
 - Kết quả sinh ra ghi vào `outputs/`. `outputs/results/` và `outputs/figures/` có trên git; `outputs/models/` bị ignore, không commit.
-- Ghi chú nghiên cứu: `research_notes/<chủ đề>/`. Báo cáo chính thức: `reports/`.
+- Ghi chú nghiên cứu: `docs/research_notes/<chủ đề>/`. Báo cáo chính thức: `reports/`. Giả lập thiết bị: `emu/`.
 - Tên file mới: không dấu, `snake_case` (vd `tom_tat_nghien_cuu.md`).
-- File > 50 MB (ảnh, model) **không đưa lên git** (dataset hiện có là ngoại lệ, mỗi file < 50 MB). Thêm vào `.gitignore` nếu cần.
 
 ## 4. Commit
 

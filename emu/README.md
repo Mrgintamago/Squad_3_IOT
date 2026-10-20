@@ -1,0 +1,208 @@
+# emu/ — Giả lập thiết bị IoT giống môi trường CIC tạo dataset
+
+Mục tiêu: dựng lại **đúng loại máy ảo** mà CIC dùng để tạo CIC-YNU-IoTMal 2026,
+để chạy bộ phát hiện C trên đó và so sánh có cơ sở với dataset. File này ghi
+(1) image và cấu hình chính xác của CIC, (2) rà soát 6 câu hỏi Q1–Q6 trong
+`docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation.md` theo từng môi
+trường (Windows QEMU, WSL2, Docker, Linux), (3) các bước còn thiếu, làm đầu vào
+cho script cài môi trường của nhóm.
+
+Ngày rà soát: 2026-10-20. Ký hiệu: **[đã chạy thử]** = đã chạy trên Ubuntu 24.04
+(giống bản WSL2 mặc định); **[đọc từ file]** = đọc trực tiếp trong image/mã nguồn
+CIC; **[chưa kiểm chứng]** = chưa chạy, cần thử trước khi đưa vào script.
+
+## 1. Nội dung thư mục
+
+```
+emu/
+├── README.md              # file này
+├── run_malta.cmd          # Windows: OpenWrt 25.12.6 malta-le tự tải (image KHÔNG có trên git)
+└── cic_images/            # image máy ảo CHÍNH XÁC của CIC (có trên git, ~39 MB)
+    ├── LICENSE            # Apache-2.0, giấy phép của repo gốc
+    ├── ARM/image.zip      # image/zImage + image/root.ext4
+    ├── MIPS/image.zip     # image/vmlinux + image/root.ext4
+    ├── MIPSEL/image.zip   # image/vmlinux + image/root.ext4
+    └── x86/image.zip      # image/vmlinux + image/root.ext4
+```
+
+Nguồn: `sandbox-worker/<ARCH>/image.zip` trong
+[UNBCIC/CIC-YNU-IoTMal-Sandbox](https://github.com/UNBCIC/CIC-YNU-IoTMal-Sandbox),
+commit `0ce8796` (2026-03-23), giấy phép Apache-2.0. Không sửa file zip; giải nén
+ra thư mục làm việc rồi chạy trên **bản sao** `root.ext4` (máy ảo ghi vào đĩa).
+
+SHA-256:
+
+```
+1775e3285b3975dd6fe12ab17047fb2270b65a0876037028e3975917d66d7095  ARM/image.zip
+0aa4928e2c35dcf986443cfe58bd48525f0a68fde8d2366ebdf7d6eaaa6733a6  MIPS/image.zip
+56de03fbea56754bb692746a4b584afd52dec2731f061d88cfa30bafa4f9674b  MIPSEL/image.zip
+cea13867521ba8dd2ab916c1c9434f7d25a9ac33fac8a687dd15eaddbffa0055  x86/image.zip
+```
+
+## 2. Phát hiện: môi trường CIC dùng để tạo dataset
+
+### 2.1 Image máy ảo **[đọc từ file]**
+
+Đọc `/etc/openwrt_release` và `/lib/modules` trong từng `root.ext4`:
+
+| Kiến trúc | OpenWrt | Target / gói | Kernel | Kernel file | rootfs |
+|---|---|---|---|---|---|
+| ARM | **18.06.1** r7258-5eb055306f | armvirt/32, `arm_cortex-a15_neon-vfpv4` | 4.14.63 | zImage 1,8 MB | 256 MB |
+| MIPS | SNAPSHOT r30207-2b0b353104 | malta/be, `mips_24kc` | 6.6.94 | vmlinux 11 MB | 104 MB |
+| MIPSEL | SNAPSHOT r30200-7aecbefb52 | malta/le, `mipsel_24kc` | 6.6.94 | vmlinux 11 MB | 104 MB |
+| x86 | SNAPSHOT r30238-165ca3f375 | x86/generic, `i386_pentium4` | 6.12.34 | vmlinux 5,9 MB | 104 MB |
+
+- Cả 4 image **cài sẵn `/usr/bin/strace`, `/usr/bin/sar`, `/usr/bin/curl`**, không cần `opkg install`.
+- ARM khác hẳn 3 kiến trúc còn lại (OpenWrt 18.06, kernel 4.14). Khi so số liệu chéo kiến trúc, đây là một nguyên nhân có thể khiến ARM lệch (baseline: LightGBM test trên ARM chỉ đạt F1 0,28).
+
+### 2.2 Lệnh QEMU **[đọc từ file]** (`sandbox-worker/service/analysis.py`, `ARCH_CONFIGS`)
+
+| Kiến trúc | Lệnh (rút gọn phần mạng) | Card mạng trong máy ảo | Chờ boot |
+|---|---|---|---|
+| ARM | `qemu-system-arm -M virt-2.9 -kernel zImage -no-reboot -nographic -device virtio-net-pci -device virtio-net-pci,netdev=net1 -drive file=root.ext4,if=virtio,format=raw -append "root=/dev/vda"` | `eth1` (có 2 card, card thứ 2 nối tap) | 100 s |
+| MIPS | `qemu-system-mips -M malta -kernel vmlinux -hda root.ext4 -append "root=/dev/sda" -nographic -no-reboot -device pcnet,netdev=net0` | `br-lan` | 30 s |
+| MIPSEL | `qemu-system-mipsel -m 512 -kernel vmlinux -hda root.ext4 -append "root=/dev/sda" -nographic -no-reboot -device pcnet,netdev=net0` | `br-lan` | 30 s |
+| x86 | `qemu-system-i386 -m 512 -kernel vmlinux -hda root.ext4 -append "root=/dev/sda" -nographic -no-reboot -device pcnet,netdev=net0` | `br-lan` | 20 s |
+
+Phần mạng của mọi kiến trúc: `-netdev tap,id=net0,ifname=tap0,script=no,downscript=no`.
+ARM và MIPS không ghi `-m` nên dùng RAM mặc định của QEMU **[chưa kiểm chứng con số]**.
+Worker CIC build từ `ubuntu:22.04` (QEMU 6.2); Ubuntu 24.04 có QEMU 8.2.2 và vẫn có
+máy `virt-2.9` và `malta` **[đã chạy thử `-M help`]**.
+
+### 2.3 Quy trình thu dữ liệu **[đọc từ file]** (`analysis.py`, `run.sh`, `.env.example`)
+
+1. **Mạng phía máy chủ** (`run.sh`): `tunctl -t tap0`, tạo bridge `br0` gồm `tap0` và card thật của container. Nếu `ALLOW_VM_INTERNET=false` thì `iptables` chỉ cho `tap0` nói chuyện với worker. Mặc định là `true` (máy ảo **có Internet**).
+2. **Pha 1**: boot, chờ dòng `Please press Enter to activate this console.`, rồi trong máy ảo:
+   ```sh
+   ip addr add <ip_worker+1>/24 brd + dev <card>      # br-lan, ARM là eth1
+   route add default gw <x.x.x.1> dev <card>
+   echo "nameserver 8.8.8.8" > /etc/resolv.conf
+   cd /                                               # trừ ARM
+   cp /usr/bin/curl /tmp/c                            # dự phòng nếu mã độc xoá curl
+   curl ... -o exec && chmod +x ./exec                # tải mẫu từ worker
+   sar -o sar.out 1 >/dev/null 2>&1 & echo $! > sar_pid
+   strace -f -tt -T -y -yy -s 2048 -o /strace.log ./exec & echo $! > strace_pid
+   ```
+   Cùng lúc trên máy chủ: `tshark -i tap0 -w network.pcap`.
+3. Chạy **`ANALYSIS_DURATION=30` giây**, rồi `kill -9` strace và sar, chờ **`POST_ANALYSIS_WAIT=30` giây** để ghi hết xuống đĩa, tắt máy ảo. (Đây là giá trị mặc định trong repo; chưa chắc lúc tạo dataset dùng đúng số này.)
+4. **Pha 2**: boot lại, cấu hình mạng như trên, chờ thêm 10 s (trừ ARM), `curl` gửi `strace.log` và `sar.out` lên worker.
+5. Đầu ra mỗi mẫu: `strace.log`, `sar.out`, `network.pcap`, `qemu.log`.
+6. **Không có trong repo CIC**: code biến các file log này thành `sar/pcap/strace.parquet` (cửa sổ 20 syscall, cột `Call_*`, 40 đặc trưng pcap). Nhóm phải tự viết nếu muốn thu dữ liệu mới.
+
+### 2.4 So với máy ảo nhóm đang chạy (`run_malta.cmd`)
+
+| | CIC (MIPSEL) | `run_malta.cmd` |
+|---|---|---|
+| OpenWrt | SNAPSHOT r30200, kernel 6.6.94 | 25.12.6 |
+| RAM | 512 MB | 64 MB |
+| strace / sar | có sẵn | phải tự cài |
+| Mạng | `tap0` + bridge, có Internet mặc định | `-netdev user,restrict=on` (chặn Internet), SSH 2222, cổng 9000 |
+| Bắt gói | `tshark -i tap0` trên máy chủ | chưa có |
+
+→ Đổi sang image CIC và `-m 512` là đủ để khớp phần máy ảo. Giữ `restrict=on` (an toàn hơn CIC).
+
+## 3. Rà soát 6 câu hỏi theo môi trường
+
+Q1–Q6 là **các câu hỏi nghiên cứu** trong `iot_emulation.md`; Q1, Q3, Q4 là các
+*cách* để chọn, Q2 là công cụ, Q5–Q6 là kiến thức nền. Môi trường: **Win** = QEMU
+cho Windows chạy thẳng; **WSL2** = Ubuntu 24.04 trong WSL2; **Docker** = container
+(Docker Desktop trên WSL2, hoặc Docker trên Linux); **Linux** = máy Linux thật.
+
+### Q1. QEMU user mode hay full-system
+
+| | Win | WSL2 / Linux | Docker |
+|---|---|---|---|
+| User mode (`qemu-mipsel-static ./file`) | **Không có**: user mode của QEMU chỉ chạy trên máy chủ Linux | **Được** cả 4 kiến trúc **[đã chạy thử]** | Linux: được qua binfmt; image `tonistiigi/binfmt` không có MIPS 32-bit (xem Q1 gốc) |
+| Full-system (`qemu-system-*`) | **Được**: nhóm đã chạy `qemu-system-mipsel` | Được: `apt install qemu-system-arm qemu-system-mips qemu-system-x86` **[đã cài thử]** | Được: đúng cách CIC chạy (container `privileged`) |
+
+- User mode chỉ để thử nhanh file C. Nó **không chạy được `strace` thật** (thiếu ptrace). QEMU có `-strace` riêng nhưng định dạng khác strace (không có `-tt -T`, không có `-y`) **[đã chạy thử]**, nên **không dùng để tạo đặc trưng giống dataset**.
+- Muốn giống CIC thì bắt buộc **full-system + image CIC**.
+- Trong một số container `binfmt_misc` không được mount: khi đó phải gọi `qemu-<arch>-static ./file` thay vì `./file` **[đã gặp khi chạy thử]**.
+
+### Q2. Biên dịch chéo
+
+| | Win | WSL2 / Linux | Docker |
+|---|---|---|---|
+| Có trình biên dịch chéo | **Không**: MinGW chỉ sinh file `.exe` | `apt install gcc-arm-linux-gnueabihf gcc-mips-linux-gnu gcc-mipsel-linux-gnu gcc-i686-linux-gnu` **[đã chạy thử]** | Được, dùng image Ubuntu 24.04 cài như WSL2 |
+
+Kết quả chạy thử (`-static -O2`, chương trình C nhỏ in pid và thứ tự byte):
+
+| Đích | Phiên bản gcc | Kích thước | `file` | Chạy bằng qemu-user |
+|---|---|---|---|---|
+| ARM | 13.2.0 | 424 KB | ELF 32-bit LSB, ARM EABI5 | OK, little-endian |
+| MIPS | 12.2.0 | 678 KB | ELF 32-bit MSB, MIPS32 rel2 | OK, big-endian |
+| MIPSEL | 12.2.0 | 678 KB | ELF 32-bit LSB, MIPS32 rel2 | OK, little-endian |
+| x86 | 13.2.0 | 711 KB | ELF 32-bit LSB, Intel 80386 | OK, little-endian |
+
+- File tĩnh glibc chạy trên OpenWrt (musl) được vì không gọi trình nạp động. **[chưa chạy thử bên trong image CIC]**
+- Lưu ý ABI: image ARM của CIC là `cortex-a15_neon-vfpv4` (hard-float), khớp `arm-linux-gnueabihf`. MIPS/MIPSEL là `24kc`; gcc Debian sinh MIPS32 rel2, chạy được trên 24kc **[chưa chạy thử trong image]**.
+- Muốn file nhỏ hơn: toolchain musl hoặc OpenWrt SDK đúng target **[chưa thử]**.
+
+### Q3. Image: OpenWrt, Buildroot hay Debian
+
+**Đã có câu trả lời tốt nhất: dùng `cic_images/`** (chính image CIC). Không cần tải
+OpenWrt 25.12 hay tự build Buildroot cho mục tiêu "giống dataset".
+OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị đời mới hơn dataset".
+
+| | Win | WSL2 / Linux | Docker |
+|---|---|---|---|
+| Boot image CIC | Dự kiến được (cùng lệnh, đổi `-netdev tap` thành `-netdev user`) **[chưa kiểm chứng]** | **[chưa kiểm chứng]**: lệnh boot bị chặn trong phiên rà soát này, cần chạy lại | Đúng cách CIC chạy **[chưa kiểm chứng trên Docker Desktop]** |
+| Đưa file vào máy ảo | `scp -P 2222` qua `hostfwd` | `scp`, hoặc ghi thẳng vào bản sao `root.ext4` trước khi boot: `debugfs -w -R "write det /det" root.ext4` **[đã chạy thử: ghi rồi đọc lại khớp từng byte]** | như Linux |
+| Lấy log ra | `scp` | `scp`, hoặc tắt máy rồi `debugfs -R "dump /strace.log strace.log" root.ext4` **[đã chạy thử `dump`]** | như Linux |
+
+### Q4. Framework giả lập firmware (Firmadyne, FirmAE, EMUX, Greenhouse): **tại sao không dùng**
+
+1. **Sai mục đích.** Các framework này chạy lại *firmware của hãng* (router, camera) để **tìm lỗ hổng**, chủ yếu ở dịch vụ web. Nhóm cần chạy *bộ phát hiện C* và *tái tạo môi trường của dataset*.
+2. **Không khớp dataset.** Dataset sinh ra trên OpenWrt của CIC (mục 2.1). Firmware của hãng có kernel, libc, tiến trình nền khác, nên phân bố syscall và chỉ số sar khác. Mô hình train trên CIC đem sang đó không còn so sánh "cùng phần cứng" được nữa, đi ngược mục tiêu so sánh tương đồng với dataset.
+3. **Tỷ lệ chạy được thấp.** Firmadyne 16,28%, FirmAE 79,36% trên 1.124 image, Greenhouse 39,7% trên 7.140 image. Nghĩa là thường phải thử nhiều firmware mới có cái chạy.
+4. **Greenhouse chỉ chạy một dịch vụ trong user mode**, nên mắc cùng giới hạn Q1: không có strace thật, không có sar toàn hệ thống.
+5. **Cài đặt nặng, khó trên máy nhóm.** Firmadyne/FirmAE cần Ubuntu 20.04 + PostgreSQL, dễ trục trặc trong WSL2. EMUX chạy bằng Docker nhưng target là router cố tình có lỗi (Damn Vulnerable ARM/MIPS Router), không cài sẵn strace/sar.
+6. **Không cần.** Image CIC đã có, boot bằng QEMU thường (Q3) là đủ.
+
+→ Chỉ trích Q4 làm bối cảnh trong báo cáo. Nếu sau này muốn demo "chạy trên firmware hãng thật" thì EMUX là lựa chọn dễ nhất, coi là phần mở rộng.
+
+### Q5. Cách CIC thu strace / sar / pcap
+
+Đã trả lời đầy đủ ở mục 2.3 (thay cho phần "Còn thiếu" của Q5 gốc: đã biết phiên bản OpenWrt, thời gian chạy mặc định 30 s, lệnh QEMU chính xác).
+
+| | Win | WSL2 / Linux | Docker |
+|---|---|---|---|
+| `tap0` + bridge như CIC | Khó: cần driver TAP-Windows và quyền admin | Được: `/dev/net/tun` có sẵn, `ip tuntap add dev tap0 mode tap` **[đã chạy thử]** | Được với container `privileged` (cách CIC làm) |
+| Bắt gói | `tshark` không thấy được mạng `-netdev user`. Thay bằng QEMU tự ghi: `-object filter-dump,id=d0,netdev=n0,file=network.pcap` **[chưa kiểm chứng]** | `tshark -i tap0 -w network.pcap` (tshark 4.2.2) **[đã cài và mở được tap thử]**, hoặc `filter-dump` | `tshark` trong container |
+| strace, sar trong máy ảo | Có sẵn trong image CIC | như Win | như Win |
+| Chặn Internet | `-netdev user,restrict=on` | `restrict=on`, hoặc tap không nối ra ngoài | `ALLOW_VM_INTERNET=false` |
+
+### Q6. Số đo thời gian trên QEMU
+
+Như nhau ở mọi môi trường: QEMU TCG giả lập CPU khác loại nên **không có tăng tốc
+phần cứng** (KVM/WHPX chỉ giúp x86 trên x86). Thời gian đo chỉ để so **tương đối**
+(cùng máy chủ, cùng image: Python so với C, hoặc giữa các phiên bản C), ghi kèm CPU
+máy chủ và phiên bản QEMU. Thời gian thật cần thiết bị thật (Raspberry Pi cho ARM,
+router OpenWrt MIPS cho MIPS/MIPSEL).
+
+## 4. Tóm tắt: nên dùng môi trường nào
+
+| Việc | Khuyến nghị |
+|---|---|
+| Viết và biên dịch chéo bộ phát hiện C | **WSL2** (hoặc Linux) |
+| Thử nhanh file C trên 4 kiến trúc | **WSL2**, `qemu-<arch>-static` |
+| Chạy máy ảo giống CIC, thu strace/sar/pcap | **WSL2 / Linux** (tap + tshark giống hệt CIC). Windows được nhưng phải dùng `filter-dump` thay tshark |
+| Chạy nguyên sandbox CIC (`docker compose`) | **Linux** (hoặc Docker trên WSL2). Bắt buộc `ALLOW_VM_INTERNET=false` |
+| Demo cho người xem | Windows QEMU hoặc WSL2 đều được |
+
+## 5. Việc còn thiếu (đầu vào cho script cài môi trường)
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| 1 | Boot thử 4 image CIC bằng lệnh mục 2.2 (đổi mạng sang `-netdev user,restrict=on`), ghi thời gian boot | Chưa: bị chặn trong phiên rà soát, cần chạy trên máy nhóm hoặc khi được cho phép |
+| 2 | Kiểm tra `filter-dump` ghi được pcap trên Windows và Linux | Chưa |
+| 3 | Chạy `strace`/`sar` đúng lệnh CIC bên trong image, lấy log ra | Chưa |
+| 4 | Chạy file C biên dịch chéo bên trong image (xác nhận glibc tĩnh chạy trên musl) | Chưa |
+| 5 | Script `setup_wsl.sh`: cài QEMU, gcc chéo, tshark, giải nén `cic_images/` | Chưa viết |
+| 6 | Script chạy 4 máy ảo (`run_cic.sh` cho WSL2/Linux, `run_cic.cmd` cho Windows) | Chưa viết |
+| 7 | Trích đặc trưng từ `strace.log`/`sar.out`/`network.pcap` cho giống parquet | Chưa: CIC không công bố code |
+
+## 6. An toàn
+
+- **Không chạy mẫu mã độc thật** trên máy cá nhân hay máy của trường. Chỉ chạy bộ phát hiện, chương trình lành tính, hoặc phát lại dữ liệu từ `dataset/`.
+- Luôn chặn Internet cho máy ảo (`restrict=on` hoặc `ALLOW_VM_INTERNET=false`). Mặc định của CIC là **cho phép** Internet.
