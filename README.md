@@ -1,54 +1,45 @@
-# Squad_3_IOT — Phân loại mã độc IoT (CIC-YNU-IoTMal 2026)
+# Squad_3_IOT — Phân loại Mã độc IoT (IoT Malware Classification — CIC-YNU-IoTMal 2026)
 
-Phát hiện và phân loại họ mã độc IoT (Mirai, Gafgyt, DarkNexus, Tsunami...)
-từ hành vi của mẫu khi chạy trên 4 kiến trúc CPU (ARM, MIPS, MIPSEL, x86).
-Huấn luyện 4 mô hình (Random Forest, XGBoost, LightGBM, LSTM), chọn mô hình
-tốt nhất, test riêng với Mirai, giải thích bằng SHAP, và kiểm thử tổng quát
-hóa chéo kiến trúc.
+Dự án xây dựng hệ thống phát hiện và phân loại họ mã độc IoT (*Malware Family*: Mirai, Gafgyt, DarkNexus, Tsunami...) dựa trên đặc trưng hành vi thực thi (*Behavioral Analysis*) trên 4 kiến trúc vi xử lý (*CPU Architectures*: ARM, MIPS, MIPSEL, x86). Quy trình thực hiện bao gồm: huấn luyện 4 mô hình (*Random Forest*, *XGBoost*, *LightGBM*, *LSTM*), lựa chọn mô hình tối ưu, kiểm thử khả năng phát hiện mã độc Mirai, giải thích mô hình bằng *SHAP* (*SHapley Additive exPlanations*), và đánh giá khả năng tổng quát hóa trên kiến trúc CPU chưa từng xuất hiện trong tập huấn luyện (*Cross-architecture Evaluation*).
 
-> Hướng dẫn chạy từng lệnh: `src/README.md`. File này giải thích **cách hệ
-> thống hoạt động** và **lộ trình đưa mô hình lên thiết bị IoT giả lập bằng C/C++**.
+> Để xem chi tiết câu lệnh thực thi từng bước, tham khảo tệp `src/WALKTHROUGH.md`; cài đặt môi trường và quy trình làm việc nhóm xem `CONTRIBUTING.md`. Tài liệu này trình bày **kiến trúc vận hành của hệ thống** và **kế hoạch triển khai mô hình trên thiết bị IoT giả lập bằng ngôn ngữ C/C++**.
 
 ---
 
-## 1. Đồ án này làm gì? (đọc phần này là đủ hiểu)
+## 1. Tổng quan dự án (Project Overview)
 
-### Ví von dễ hiểu
+### Bài toán nghiệp vụ
 
-Hãy tưởng tượng một **camera an ninh, cục router wifi** ở nhà bạn. Đó là thiết
-bị IoT. Hacker hay cài **mã độc** vào chúng (nổi tiếng nhất là **Mirai**, từng
-biến hàng trăm nghìn camera thành "đội quân" đánh sập các trang web lớn).
+Các thiết bị IoT phổ biến như **camera an ninh hoặc bộ định tuyến (Wi-Fi router)** thường là mục tiêu của các cuộc tấn công mạng. Trong đó, dòng mã độc **Mirai** từng chiếm quyền điều khiển hàng trăm nghìn thiết bị để thiết lập mạng *botnet* thực hiện tấn công từ chối dịch vụ phân tán (*DDoS*), gây gián đoạn nhiều hệ thống lớn.
 
-Đồ án này dạy máy tính **nhận ra mã độc qua cách nó cư xử**, giống như bảo vệ
-nhận ra kẻ trộm qua hành vi lén lút chứ không cần nhìn mặt:
+Dự án này xây dựng mô hình học máy nhằm **nhận diện mã độc thông qua hành vi thực thi động (Dynamic Behavior)** thay vì chỉ dựa vào chữ ký tĩnh (*Static Signature*). Hệ thống giám sát và phân tích 3 nhóm dấu hiệu chính khi chương trình hoạt động:
 
-- Nó có **ngốn CPU, ổ đĩa** bất thường không?
-- Nó có **gửi dữ liệu ra mạng** liên tục, dò mật khẩu qua Telnet không?
-- Nó **ra lệnh gì cho hệ điều hành** (mở file, tạo tiến trình, gửi gói tin)?
+- **Mức sử dụng tài nguyên hệ thống (System Resources):** Tần suất chiếm dụng CPU hoặc truy xuất ổ đĩa (*Disk I/O*) bất thường.
+- **Lưu lượng mạng (Network Traffic):** Tần suất gửi gói tin liên tục hoặc hành vi dò quét mật khẩu qua giao thức Telnet.
+- **Lời gọi hệ thống (System Calls / Syscalls):** Các yêu cầu mà tiến trình gửi tới hệ điều hành (mở tệp, khởi tạo tiến trình con, truyền gói tin mạng).
 
-Từ đó máy đoán: đây là phần mềm **bình thường**, hay mã độc họ **Mirai**,
-**Gafgyt**, **DarkNexus**...
+Từ các dữ liệu hành vi trên, mô hình tiến hành phân loại chương trình thuộc nhóm phần mềm hợp lệ hoặc xác định chính xác họ mã độc tương ứng (**Mirai**, **Gafgyt**, **DarkNexus**...).
 
-### Sơ đồ 6 bước
+### Quy trình xử lý 6 bước (Pipeline Workflow)
 
 ```mermaid
 flowchart LR
-    subgraph G1["GIAI ĐOẠN 1 · CHUẨN BỊ"]
+    subgraph G1["GIAI ĐOẠN 1 · CHUẨN BỊ DỮ LIỆU (PREPARE)"]
         direction TB
-        S1["① Thu thập<br/>ghi hành vi phần mềm"]
-        S2["② Tóm tắt<br/>mỗi phần mềm = 1 hồ sơ"]
+        S1["① Thu thập (Collect)<br/>Ghi nhận hành vi thực thi"]
+        S2["② Tổng hợp (Summarise)<br/>Trích xuất vector đặc trưng"]
         S1 --> S2
     end
-    subgraph G2["GIAI ĐOẠN 2 · DẠY MÁY"]
+    subgraph G2["GIAI ĐOẠN 2 · HUẤN LUYỆN (TRAIN)"]
         direction TB
-        S3["③ Chia đề<br/>80% học · 20% thi"]
-        S4["④ Học<br/>4 thuật toán thi đua"]
+        S3["③ Phân chia (Split)<br/>80% Train · 20% Test"]
+        S4["④ Huấn luyện (Learn)<br/>Đối sánh 4 thuật toán"]
         S3 --> S4
     end
-    subgraph G3["GIAI ĐOẠN 3 · KIỂM TRA"]
+    subgraph G3["GIAI ĐOẠN 3 · ĐÁNH GIÁ (CHECK)"]
         direction TB
-        S5["⑤ Thi<br/>chọn giỏi nhất: LightGBM"]
-        S6["⑥ Giải thích<br/>vì sao nó là Mirai?"]
+        S5["⑤ Kiểm thử (Test)<br/>Chọn mô hình tốt nhất: LightGBM"]
+        S6["⑥ Giải thích (Explain)<br/>Phân tích đặc trưng bằng SHAP"]
         S5 --> S6
     end
     G1 ==> G2 ==> G3
@@ -64,39 +55,36 @@ flowchart LR
     style G3 fill:#FAFAFA,stroke:#BDBDBD
 ```
 
-### Diễn giải từng bước
+### Chi tiết từng bước trong quy trình
 
-| Bước | Nói kiểu đời thường | Thực tế trong code |
+| Bước | Mô tả nghiệp vụ | Tệp mã nguồn (Source Code) |
 |---|---|---|
-| ① Thu thập | Nhóm tác giả dataset đã làm sẵn: thả phần mềm vào "phòng cách ly" (sandbox), ghi camera 3 góc: **sức khỏe máy** (CPU, ổ đĩa), **mạng** (gửi gì, đi đâu), **lệnh hệ thống** (phần mềm xin hệ điều hành làm gì). | 3 file `sar`, `pcap`, `strace` trong `dataset/<chip>/` |
-| ② Tóm tắt | Nhật ký quá dài, máy không đọc được. Ta tóm lại thành bảng điểm: ví dụ "trung bình mỗi giây gửi bao nhiêu gói tin", "lúc cao nhất dùng bao nhiêu % CPU". Mỗi phần mềm còn đúng **1 dòng, 1147 cột**. | `data_loader.py` |
-| ③ Chia đề | Không cho máy xem trước đề thi, nếu không nó học thuộc lòng chứ không hiểu. Vì Mirai quá nhiều còn họ khác rất ít, ta **tăng trọng số** cho họ hiếm để máy không lười đoán bừa "Mirai" cho mọi thứ. | `preprocess.py` |
-| ④ Học | 3 thuật toán "cây quyết định" (hỏi hàng loạt câu có/không như trò 20 câu hỏi) + 1 mạng nơ-ron LSTM (đọc chuỗi hành vi theo thứ tự thời gian). | `train_tree_models.py`, `train_lstm.py` |
-| ⑤ Thi | Chấm bằng **F1** (công bằng với cả họ hiếm) chứ không chỉ % đúng, vì đoán "Mirai" bừa cũng đã đúng 90%. Với Mirai, quan trọng nhất là **không để lọt**. | `select_and_test_attack.py` |
-| ⑥ Giải thích | Dùng SHAP để chỉ ra dấu hiệu quyết định. Ví dụ Mirai bị lộ vì **gửi gói tin dồn dập** (`send`) và **làm ổ đĩa xếp hàng** bất thường. | `shap_explain.py` |
+| ① Thu thập (*Collect*) | Nhóm tác giả bộ dữ liệu thực thi từng mẫu mã độc trong môi trường cô lập an toàn (*Sandbox*) và ghi nhận 3 nhóm dữ liệu: **tài nguyên hệ thống** (CPU, ổ đĩa), **lưu lượng mạng** (gói tin gửi/nhận, địa chỉ đích), và **lời gọi hệ thống** (*System Calls* tương tác với hệ điều hành). | 3 tệp `sar`, `pcap`, `strace` tại `dataset/<chip>/` |
+| ② Tổng hợp (*Summarise*) | Dữ liệu nhật ký thô (*Raw Logs*) có kích thước rất lớn, không thể đưa trực tiếp vào mô hình dạng bảng. Hệ thống tính toán các chỉ số thống kê đặc trưng (ví dụ: số gói tin trung bình mỗi giây, tỷ lệ % sử dụng CPU cực đại). Mỗi mẫu chương trình được chuẩn hóa thành **1 dòng gồm 1.147 cột đặc trưng (features)**. | `data_loader.py` |
+| ③ Phân chia (*Split*) | Tách biệt hoàn toàn dữ liệu kiểm thử (*Test Set*) khỏi quá trình huấn luyện để tránh hiện tượng học vẹt (*Overfitting*) và rò rỉ dữ liệu (*Data Leakage*). Do dữ liệu mất cân bằng nghiêm trọng (họ Mirai chiếm đa số, các họ khác có số lượng mẫu ít), hệ thống áp dụng kỹ thuật **cân bằng trọng số lớp (*Class Weighting*)** hoặc sinh mẫu nhân tạo (*SMOTE*) nhằm ngăn mô hình dự đoán lệch về nhãn đa số. | `preprocess.py` |
+| ④ Huấn luyện (*Learn*) | Thực nghiệm song song 3 thuật toán cây quyết định tăng cường (*Decision Tree / Gradient Boosting* — phân nhánh điều kiện theo ngưỡng đặc trưng) và 1 mạng nơ-ron hồi quy *LSTM* (*Long Short-Term Memory* — học chuỗi hành vi theo trình tự thời gian). | `train_tree_models.py`, `train_lstm.py` |
+| ⑤ Kiểm thử (*Test*) | Đánh giá mô hình bằng chỉ số **F1-macro** (đảm bảo tính khách quan đối với cả các họ mã độc hiếm) thay vì chỉ dùng độ chính xác tổng thể (*Accuracy* — vốn dễ đạt trên 90% nếu luôn dự đoán là Mirai). Đối với họ Mirai, tiêu chí trọng tâm là tối ưu **Độ phủ (*Recall*)** để giảm thiểu tỷ lệ bỏ sót mã độc (*False Negative Rate*). | `select_and_test_attack.py` |
+| ⑥ Giải thích (*Explain*) | Ứng dụng phương pháp *SHAP* để định lượng mức độ đóng góp của từng đặc trưng vào kết quả dự đoán. Ví dụ: mẫu mã độc được phân loại là Mirai do có **tần suất gọi hàm gửi gói tin cao** (`send`) kết hợp với **độ dài hàng đợi ổ đĩa (*Disk Queue*) tăng đột biến**. | `shap_explain.py` |
 
-**Thêm 1 bài thi khó:** cho máy học trên 3 loại chip, rồi thi trên loại chip thứ
-4 chưa từng thấy (`cross_architecture_test.py`). Giống học sinh học ở trường
-này, thi ở trường khác. Kết quả ở mục 4.2.
+**Kiểm thử mở rộng (*Cross-architecture Evaluation*):** Mô hình được huấn luyện trên 3 kiến trúc vi xử lý và kiểm thử trên kiến trúc thứ 4 hoàn toàn tách biệt (`cross_architecture_test.py`) nhằm đánh giá khả năng tổng quát hóa (*Generalization*) khi triển khai sang phần cứng mới. Xem mục 4.2 để biết chi tiết.
 
 ---
 
-## 2. Dữ liệu
+## 2. Dữ liệu (Dataset)
 
-### 2.1 Ba nguồn quan sát (modality)
+### 2.1 Ba nguồn dữ liệu đặc trưng (Data Modalities)
 
-Mỗi mẫu mã độc (định danh bằng `Hash` SHA-256) được chạy trong sandbox, ghi lại 3 nguồn:
+Mỗi mẫu mã độc (định danh duy nhất qua mã băm SHA-256 `Hash`) được thực thi trong môi trường *Sandbox* và ghi nhận thành 3 nguồn dữ liệu:
 
-| Nguồn | Ghi lại gì | Đặc điểm |
+| Nguồn dữ liệu | Nội dung ghi nhận | Ghi chú kỹ thuật |
 |---|---|---|
-| `sar.parquet` | Tài nguyên hệ thống: CPU, disk, memory, interrupts... | Nhiều dòng/Hash, theo thời gian |
-| `pcap.parquet` | Lưu lượng mạng: cờ TCP, giao thức (Telnet...), kích thước gói | Nhiều luồng/Hash |
-| `strace.parquet` | System call. Mỗi dòng là **cửa sổ trượt 20 syscall đã đếm sẵn**, cột `Call_<tên>` = số lần gọi | Rất lớn: ~20 triệu dòng/kiến trúc |
+| `sar.parquet` | Tài nguyên hệ thống (*System Activity Reporter*): CPU, ổ đĩa (*disk*), bộ nhớ (*memory*), ngắt hệ thống (*interrupts*)... | Nhiều bản ghi trên mỗi `Hash` theo chuỗi thời gian |
+| `pcap.parquet` | Lưu lượng mạng (*Packet Capture*): cờ TCP (*TCP flags*), giao thức (Telnet...), kích thước gói tin (*packet size*) | Nhiều luồng mạng (*network flows*) trên mỗi `Hash` |
+| `strace.parquet` | Lời gọi hệ thống (*System Calls*). Mỗi dòng là **một cửa sổ trượt (*sliding window*) gồm 20 syscalls đã được thống kê tần suất**. Cột `Call_<name>` biểu thị số lần gọi hàm tương ứng | Dung lượng rất lớn: khoảng 20 triệu dòng trên mỗi kiến trúc CPU |
 
-Cột chung: `Hash`, `MalwareFamily` (nhãn), `Arch`. Mô tả cột chính thức: `description.xlsx`.
+Các cột định danh dùng chung: `Hash`, `MalwareFamily` (nhãn phân loại), `Arch` (kiến trúc CPU). Mô tả chi tiết các trường dữ liệu được cung cấp trong tệp `description.xlsx`.
 
-**Dữ liệu đã có sẵn trong repo**, clone về là chạy được, không cần tải. Nguồn gốc:
-CIC-YNU-IoTMal 2026 (<https://unb.ca/cic/datasets/ynu-iot-2026.html>). Vị trí:
+**Dữ liệu đã được tích hợp sẵn trong kho lưu trữ (repository).** Người dùng chỉ cần sao chép (*clone*) dự án để thực thi mà không cần tải thêm. Nguồn dữ liệu gốc: [CIC-YNU-IoTMal 2026](https://unb.ca/cic/datasets/ynu-iot-2026.html). Cấu trúc thư mục dữ liệu:
 
 ```
 dataset/arm/{sar,pcap,strace}.parquet
@@ -104,138 +92,175 @@ dataset/mips/...   dataset/mipsel/...   dataset/x86/...
 description.xlsx
 ```
 
-### 2.2 Phân bố nhãn
+### 2.2 Phân phối nhãn (Label Distribution)
 
-Mất cân bằng nặng: Mirai
-chiếm đa số, `Agent`, `Rudedevil`, `Tsunami` chỉ vài chục đến vài trăm dòng.
-Nhãn `Unknown` bị loại (`config.DROP_LABELS`).
+Tập dữ liệu có độ mất cân bằng lớp (*Class Imbalance*) rất lớn. Họ mã độc `Mirai` chiếm tỷ trọng áp đảo, trong khi các họ như `Agent`, `Rudedevil` và `Tsunami` chỉ có từ vài chục đến vài trăm mẫu. Các bản ghi mang nhãn `Unknown` được loại bỏ khỏi quy trình huấn luyện thông qua cấu hình `config.DROP_LABELS`.
 
 ---
 
-## 3. Pipeline hoạt động thế nào
+## 3. Kiến trúc Pipeline kỹ thuật (Technical Pipeline)
 
-### Bước 1. `config.py`: cấu hình trung tâm
+### Bước 1. `config.py`: Quản lý cấu hình tập trung (Central Configuration)
 
-- Đường dẫn tính từ `__file__`, chạy từ thư mục nào cũng đúng.
-- `DATASET_ROOT = <root>/dataset`, `ARCHITECTURES = ["ARM","MIPS","MIPSEL","x86"]`.
-- `TEST_SIZE=0.2`, `RANDOM_STATE=42`, `SEQ_MAX_LEN=30` (LSTM).
-- Tự tạo `outputs/{models,results,figures}`.
-- Mọi đường dẫn file trung gian (`X_TEST_PATH`, `COMPARISON_CSV_PATH`, `FEATURE_CONTRACT_PATH`...) và `TREE_MODEL_FILES` khai báo **đúng 1 chỗ** ở đây; các script khác chỉ đọc từ `cfg`.
+- Các đường dẫn tệp được khởi tạo động từ biến `__file__`, đảm bảo mã nguồn thực thi ổn định từ mọi thư mục làm việc.
+- `DATASET_ROOT = <root>/dataset`, `ARCHITECTURES = ["ARM", "MIPS", "MIPSEL", "x86"]`.
+- Tham số huấn luyện: `TEST_SIZE = 0.2`, `RANDOM_STATE = 42`, `SEQ_MAX_LEN = 30` (dành cho mô hình LSTM).
+- Tự động khởi tạo cấu trúc thư mục đầu ra `outputs/{models,results,figures}`.
+- Toàn bộ đường dẫn tệp trung gian (`X_TEST_PATH`, `COMPARISON_CSV_PATH`, `FEATURE_CONTRACT_PATH`...) và danh sách mô hình `TREE_MODEL_FILES` được định nghĩa **tập trung tại một nơi duy nhất**. Các kịch bản (*scripts*) khác chỉ tham chiếu thông qua mô-đun `cfg`.
 
-### Bước 2. `data_loader.py`: biến dữ liệu thô thành bảng 1 dòng/mẫu
+### Bước 2. `data_loader.py`: Tổng hợp dữ liệu thô thành bảng đặc trưng (Feature Aggregation)
 
-Mô hình cây cần **1 vector cố định cho mỗi mẫu**, trong khi dữ liệu thô có nhiều dòng/Hash. Cách làm:
+Các mô hình cây quyết định yêu cầu đầu vào là **một vector đặc trưng có kích thước cố định trên mỗi mẫu**, trong khi dữ liệu thô chứa nhiều dòng trên mỗi mã `Hash`. Quy trình chuẩn hóa được thực hiện như sau:
 
-1. **SAR, PCAP** (nhỏ, đọc thẳng): `groupby(Hash)` → `mean`, `std`, `max` cho mọi cột số. Tên cột mới: `sar_<cột>_<stat>`, `pcap_<cột>_<stat>`.
-2. **STRACE** (lớn): `aggregate_strace_streaming()` đọc từng batch 200k dòng bằng pyarrow, cộng dồn `sum`, `sum²`, `count`, `max` theo Hash, cuối cùng tính:
+1. **SAR, PCAP** (kích thước nhỏ, đọc trực tiếp vào bộ nhớ): Thực hiện gom nhóm `groupby(Hash)` và tính toán các đại lượng thống kê `mean` (trung bình), `std` (độ lệch chuẩn), `max` (giá trị cực đại) cho toàn bộ các cột số. Quy ước đặt tên cột mới: `sar_<column>_<stat>`, `pcap_<column>_<stat>`.
+2. **STRACE** (kích thước rất lớn): Hàm `aggregate_strace_streaming()` đọc dữ liệu theo từng lô (*batch*) 200.000 dòng bằng thư viện `pyarrow`, tích lũy các giá trị `sum`, `sum²`, `count`, `max` theo từng `Hash`. Sau khi duyệt hết tệp, hệ thống tính toán:
    ```
    mean = sum / count
    std  = sqrt(sum² / count − mean²)
    ```
-   Không bao giờ giữ toàn bộ file trong RAM.
-3. **Ghép 3 nguồn** bằng `inner join` theo `Hash` → chỉ giữ mẫu có đủ cả 3 nguồn.
-4. **Gộp 4 kiến trúc** (`concat`, outer theo cột). **Chưa** điền NaN/lọc cột hằng số ở bước này (làm sau khi chia train/test, xem bước 3).
-5. Kết quả cache tại `outputs/results/tabular_raw_ALL4ARCH.parquet`.
+   Cách tiếp cận *streaming* này giúp xử lý toàn bộ dữ liệu mà không gây tràn bộ nhớ RAM.
+3. **Kết nối 3 nguồn dữ liệu** bằng phép kết nội (`inner join`) trên khóa `Hash` → chỉ giữ lại các mẫu có đầy đủ cả 3 nguồn dữ liệu.
+4. **Hợp nhất dữ liệu từ 4 kiến trúc CPU** (`concat`, kiểu `outer` trên tập cột). Ở bước này, hệ thống **chưa** xử lý giá trị khuyết (*NaN imputation*) hoặc loại bỏ các cột phương sai bằng không (*constant columns*) nhằm ngăn ngừa rò rỉ dữ liệu trước khi phân chia tập Train/Test (xem Bước 3).
+5. Lưu bộ nhớ đệm (*cache*) kết quả tổng hợp tại `outputs/results/tabular_raw_ALL4ARCH.parquet`.
 
-Kết quả: **1147 đặc trưng** (SAR 577, phần còn lại PCAP + STRACE). Danh sách đầy đủ: `outputs/results/feature_list.txt`.
+Kết quả đầu ra: **1.147 đặc trưng (features)** (gồm 577 đặc trưng từ SAR, phần còn lại từ PCAP và STRACE). Danh sách đầy đủ được xuất tại `outputs/results/feature_list.txt`. Lưu ý: con số này lấy từ các tệp hiện có trong `outputs/`, được sinh bởi pipeline cũ (xem mục 4); sau khi huấn luyện lại, số đặc trưng có thể thay đổi nhẹ.
 
-### Bước 3. `preprocess.py`: chuẩn bị train/test
+### Bước 3. `preprocess.py`: Tiền xử lý và phân chia dữ liệu (Data Preprocessing & Splitting)
 
-- `drop_rare_classes`: bỏ lớp < 2 mẫu (nếu không, `stratify` sẽ crash).
-- Chia **80/20 stratified theo Hash** (`split_by_hash`) **một lần**, **trước** mọi bước học từ dữ liệu. Cùng 1 Hash luôn nằm trọn 1 phía. Danh sách Hash lưu `outputs/results/split.json` kèm `split_id`; LSTM đọc lại file này để mọi mô hình chấm **cùng tập test**.
-- `fit_transform(train)`: nơi **duy nhất** học tiền xử lý, chỉ trên train: mean điền NaN/Inf, bỏ cột phương sai < 1e-6, danh sách nhãn. Kết quả là **contract**, lưu `outputs/models/feature_contract.json` (thứ tự cột, giá trị điền, nhãn) để chương trình C sau này tạo đúng vector đặc trưng.
-- `transform(df, contract)`: áp contract cho test/dữ liệu mới. Dùng chung cho `train_tree_models.py` và `cross_architecture_test.py`.
-- `sanitize_column_names`: đổi `[ ] < >` thành `_` (XGBoost không chấp nhận).
-- Kiểm tra: `python src/test_preprocess.py` (test không làm đổi contract; không Hash nào ở cả train lẫn test).
-- Hai chiến lược chống mất cân bằng (giống bài báo gốc):
-  - **CW** (class weighting): `class_weight="balanced"` (RF, LGBM) hoặc `sample_weight` (XGBoost đa lớp).
-  - **SM** (SMOTE): sinh mẫu tổng hợp **chỉ trên tập train**, `k_neighbors` tự giảm theo lớp nhỏ nhất.
+- `drop_rare_classes`: Loại bỏ các lớp có ít hơn 2 mã `Hash` (đảm bảo thuật toán phân tầng `stratify` không phát sinh lỗi).
+- Phân chia dữ liệu theo tỷ lệ **80/20, phân tầng theo `Hash`** (`split_by_hash`), thực hiện **một lần duy nhất trước mọi bước học thống kê từ dữ liệu**. Mỗi mã `Hash` chỉ xuất hiện ở một tập duy nhất (Train hoặc Test). Danh sách `Hash` được lưu vào `outputs/results/split.json` kèm mã định danh `split_id`. Mô hình LSTM tái sử dụng chính tệp này để đảm bảo mọi mô hình đều được đánh giá trên **cùng một tập kiểm thử (Test Set)**.
+- `fit_transform(train)`: Hàm **duy nhất** trích xuất tham số tiền xử lý và chỉ học trên tập Train, bao gồm: giá trị trung bình (*mean*) dùng để điền khuyết (*impute NaN/Inf*), bộ lọc loại bỏ các cột có phương sai gần bằng không (*Near-Zero Variance — NZV* < $10^{-6}$), và danh sách nhãn phân loại. Kết quả sinh ra một **bản đặc tả đặc trưng (*Feature Contract*)** lưu tại `outputs/models/feature_contract.json` (quy định thứ tự cột, giá trị điền khuyết, ánh xạ nhãn). Chương trình C trên thiết bị biên sẽ sử dụng tệp đặc tả này để tái tạo chính xác vector đặc trưng.
+- `transform(df, contract)`: Áp dụng bản đặc tả (`contract`) vào tập Test hoặc dữ liệu mới. Được sử dụng thống nhất bởi cả `train_tree_models.py` và `cross_architecture_test.py`.
+- `sanitize_column_names`: Chuẩn hóa tên cột bằng cách thay thế các ký tự `[ ] < >` thành `_` (đáp ứng ràng buộc cú pháp của XGBoost).
+- Kiểm thử tự động (*Unit Test*): Chạy lệnh `python src/test_preprocess.py` để xác nhận tập Test không làm thay đổi `contract` và không có mã `Hash` nào trùng lặp giữa tập Train và Test.
+- Hai chiến lược xử lý mất cân bằng dữ liệu (bám sát bài báo gốc):
+  - **CW (*Class Weighting*):** Thiết lập trọng số lớp `class_weight="balanced"` (đối với Random Forest, LightGBM) hoặc `sample_weight` (đối với XGBoost đa lớp).
+  - **SM (*SMOTE*):** Sinh mẫu tổng hợp cho các lớp thiểu số **chỉ trên tập Train**. Tham số `k_neighbors` được điều chỉnh giảm tự động theo kích thước của lớp nhỏ nhất.
 
-### Bước 4. `train_tree_models.py`: 3 mô hình cây × 2 chiến lược = 6 biến thể
+### Bước 4. `train_tree_models.py`: Huấn luyện 3 mô hình cây × 2 chiến lược = 6 biến thể
 
-Siêu tham số khai báo **1 chỗ** trong `models.py` (`build_random_forest/xgboost/lightgbm`); `cross_architecture_test.py` dùng lại `build_lightgbm`.
+Siêu tham số (*Hyperparameters*) được định nghĩa **tập trung** tại mô-đun `models.py` (`build_random_forest`, `build_xgboost`, `build_lightgbm`). Kịch bản `cross_architecture_test.py` tái sử dụng trực tiếp hàm `build_lightgbm`.
 
-| Mô hình | Siêu tham số |
+| Mô hình (Model) | Siêu tham số (Hyperparameters) |
 |---|---|
-| RandomForest | 300 cây, không giới hạn độ sâu |
-| XGBoost | 300 cây, lr 0.1, depth 8 |
-| LightGBM | 300 cây, lr 0.1, depth 8 |
+| Random Forest | `n_estimators = 300`, không giới hạn độ sâu (`max_depth = None`) |
+| XGBoost | `n_estimators = 300`, `learning_rate = 0.1`, `max_depth = 8` |
+| LightGBM | `n_estimators = 300`, `learning_rate = 0.1`, `max_depth = 8` |
 
-Lưu model `.joblib` (tên file theo `cfg.TREE_MODEL_FILES`), `label_encoder.joblib`, `feature_contract.json`, `split.json`, `X_test/y_test` dạng parquet, bảng `tree_models_comparison.csv` (có cột `split_id`, `n_test`).
+Quá trình huấn luyện lưu trữ các tệp mô hình `.joblib` (theo định danh trong `cfg.TREE_MODEL_FILES`), bộ mã hóa nhãn `label_encoder.joblib`, `feature_contract.json`, `split.json`, dữ liệu kiểm thử `X_test/y_test` định dạng Parquet, và bảng tổng hợp kết quả `tree_models_comparison.csv` (kèm cột kiểm soát `split_id`, `n_test`).
 
-### Bước 5. `train_lstm.py`: mô hình chuỗi thời gian
+### Bước 5. `train_lstm.py`: Huấn luyện mô hình chuỗi thời gian (Time-series Model)
 
-- Chỉ dùng **STRACE**. Mỗi Hash lấy tối đa 30 cửa sổ đầu tiên **theo thứ tự trong file** → tensor `(n_mẫu, 30, n_syscall)`. File không có cột thời gian; đã kiểm (MIPS) mỗi Hash nằm liền 1 khối, nhưng chưa chứng minh thứ tự trong khối là thứ tự thời gian.
-- Hợp (union) cột `Call_*` qua 4 kiến trúc để cùng số chiều; thiếu = 0.
-- Dùng đúng train/test trong `split.json` (chạy `train_tree_models.py` trước), `StandardScaler` chỉ fit trên cửa sổ của train → `Masking → BiLSTM(64) → Dropout → Dense(64) → Softmax`, 20 epoch, class weight.
-- Nối kết quả vào cùng `tree_models_comparison.csv` (cùng `split_id` với mô hình cây).
+- Chỉ sử dụng nguồn dữ liệu **STRACE**. Với mỗi mã `Hash`, hệ thống trích xuất tối đa 30 cửa sổ trượt đầu tiên **theo thứ tự xuất hiện trong tệp**, tạo thành tensor 3 chiều có kích thước `(n_samples, 30, n_syscall)`. Lưu ý kỹ thuật: tệp gốc không có cột dấu thời gian (*timestamp*); kết quả kiểm tra trên tập MIPS cho thấy mỗi `Hash` nằm trong một khối liên tục, tuy nhiên chưa có cơ sở khẳng định tuyệt đối thứ tự dòng bên trong khối trùng khớp hoàn toàn với trình tự thời gian thực.
+- Lấy tập hợp hợp (*union*) của toàn bộ các cột `Call_*` trên cả 4 kiến trúc CPU để đồng nhất số chiều đầu vào; các cột khuyết được gán giá trị `0`.
+- Sử dụng chính xác phân hoạch Train/Test từ `split.json` (yêu cầu chạy `train_tree_models.py` trước). Bộ chuẩn hóa `StandardScaler` chỉ được `fit` trên các cửa sổ thuộc tập Train → Kiến trúc mạng: `Masking → BiLSTM(64) → Dropout → Dense(64) → Softmax`, huấn luyện trong 20 *epochs* kết hợp trọng số lớp (*class weights*).
+- Ghi nối kết quả đánh giá vào cùng bảng `tree_models_comparison.csv` (đảm bảo cùng `split_id` với các mô hình cây quyết định).
 
-### Bước 6. `select_and_test_attack.py`: chọn mô hình + test Mirai
+### Bước 6. `select_and_test_attack.py`: Lựa chọn mô hình tối ưu và kiểm thử phát hiện Mirai
 
-- Chọn dòng có **F1-macro** cao nhất (`models.select_best_model`, không dùng Accuracy vì dữ liệu lệch). Cảnh báo nếu các dòng khác `split_id`.
-- Load model, chạy trên `X_test`, in TP/FN/FP, **Recall** và **False Negative Rate** của Mirai (bỏ sót Mirai nguy hiểm hơn báo nhầm).
+- Lựa chọn mô hình có chỉ số **F1-macro** cao nhất (`models.select_best_model`). Không sử dụng *Accuracy* làm tiêu chí chính do dữ liệu mất cân bằng lớp. Hệ thống tự động phát cảnh báo nếu phát hiện các dòng trong bảng kết quả có `split_id` không đồng nhất.
+- Tải mô hình tốt nhất, thực thi dự đoán trên tập `X_test`, xuất ma trận nhầm lẫn gồm các chỉ số TP (*True Positive*), FN (*False Negative*), FP (*False Positive*), đồng thời tính toán **Recall** và **False Negative Rate (FNR)** riêng cho họ mã độc Mirai (trong bài toán an ninh mạng, việc bỏ sót mã độc nguy hiểm hơn so với cảnh báo giả).
+- Trường hợp LSTM đạt điểm cao nhất, kịch bản không kiểm thử lại; kết quả riêng cho lớp Mirai của LSTM đã được in ở cuối quá trình chạy `train_lstm.py`.
 
-### Bước 7. Giải thích mô hình
+### Bước 7. Giải thích mô hình và trực quan hóa (Model Explainability & Visualization)
 
-- `shap_explain.py`: SHAP TreeExplainer cho **mô hình cây tốt nhất** (kể cả khi LSTM có F1 cao hơn) → importance toàn cục, beeswarm/top features/dependence cho Mirai, tóm tắt `phan_tich_shap.md`.
-- `feature_importance_analysis.py`: so sánh importance có sẵn với permutation importance (đo bằng F1-macro), kiểm chứng chéo với SHAP.
-- `visualize_results.py`: 4 biểu đồ so sánh mô hình (`outputs/figures/01..04_*.png`).
-- `export_feature.py`: xuất `feature_list.txt`.
+- `shap_explain.py`: Sử dụng `SHAP TreeExplainer` cho **mô hình cây có hiệu năng cao nhất** (ngay cả trong trường hợp LSTM đạt F1-macro cao hơn) → Xuất biểu đồ mức độ quan trọng toàn cục (*Global Feature Importance*), biểu đồ phân phối giá trị SHAP (*Beeswarm Plot*), biểu đồ phụ thuộc (*Dependence Plot*) cho lớp Mirai, và báo cáo phân tích chi tiết tại `phan_tich_shap.md`.
+- `feature_importance_analysis.py`: Đối sánh độ quan trọng đặc trưng nội tại (*Built-in Importance*) với độ quan trọng hoán vị (*Permutation Importance* đo theo F1-macro), đồng thời kiểm chứng chéo với kết quả SHAP.
+- `visualize_results.py`: Sinh 4 biểu đồ đối sánh hiệu năng giữa các mô hình (`outputs/figures/01..04_*.png`). Nếu đã có `cross_architecture_mirai.csv` (Bước 8), sinh thêm biểu đồ `05_cross_arch_mirai_fnr.png`.
+- `export_feature.py`: Xuất danh sách toàn bộ đặc trưng ra tệp `feature_list.txt`.
 
-### Bước 8. `cross_architecture_test.py`: tổng quát hóa chéo kiến trúc
+### Bước 8. `cross_architecture_test.py`: Kiểm thử chéo giữa các kiến trúc CPU (Cross-architecture Evaluation)
 
-Train LightGBM-CW trên 3 kiến trúc, test trên kiến trúc thứ 4 (lặp 4 lần). Mọi
-thứ "học từ dữ liệu" (mean điền NaN, cột NZV, LabelEncoder) đều fit **chỉ trên
-train** qua cùng `fit_transform`/`transform` ở bước 3.
-
----
-
-## 4. Kết quả
-
-Chưa có. Chạy pipeline (xem `src/README.md`) để sinh model, bảng so sánh và
-biểu đồ vào `outputs/`, rồi ghi số liệu vào đây.
+Huấn luyện mô hình `LightGBM-CW` trên 3 kiến trúc CPU và kiểm thử trên kiến trúc thứ 4 còn lại (lặp lại quy trình 4 lần theo phương thức *Leave-One-Architecture-Out*). Toàn bộ các tham số học từ dữ liệu (giá trị trung bình điền khuyết NaN, danh sách cột phương sai thấp NZV, bộ mã hóa nhãn `LabelEncoder`) đều chỉ được `fit` **trên tập Train**, tái sử dụng cặp hàm `fit_transform`/`transform` ở Bước 3. Kết quả được lưu tại `outputs/results/cross_architecture_overall.csv` và `cross_architecture_mirai.csv`.
 
 ---
 
-## 5. Vấn đề phát hiện khi rà soát repo
+## 4. Kết quả thực nghiệm (Experimental Results)
 
-| # | Vấn đề | Ảnh hưởng | Cách sửa |
+> **Cảnh báo:** Các tệp hiện có trong `outputs/results/` và `outputs/figures/`
+> được sinh bởi **pipeline cũ**, trước khi khắc phục vấn đề #2 và #5 ở mục 5,
+> và chưa được huấn luyện lại. Cụ thể:
+> - Các mô hình cây điền khuyết và lọc cột trên **toàn bộ dữ liệu** (rò rỉ dữ
+>   liệu mức độ nhẹ), nên điểm số có xu hướng cao hơn thực tế.
+> - LSTM được đánh giá trên **tập kiểm thử khác** với các mô hình cây, nên chỉ
+>   số F1 của LSTM chưa thể đối sánh trực tiếp.
+> - Tệp cache cũ là `tabular_merged_ALL4ARCH.parquet`; mã nguồn hiện tại ghi
+>   ra `tabular_raw_ALL4ARCH.parquet`, và chưa có tệp `split.json`.
+>
+> Cần thực thi lại toàn bộ pipeline (xem `src/WALKTHROUGH.md`) và cập nhật số liệu bên dưới.
+
+### 4.1 Đối sánh mô hình (Hold-out Test 20%)
+
+Nguồn: `outputs/results/tree_models_comparison.csv`
+
+| Mô hình (Model) | Accuracy | F1-macro | MCC |
 |---|---|---|---|
-| 1 | Thư mục dữ liệu là `dataset/arm`, `mips`... (chữ thường) nhưng `ARCHITECTURES` viết hoa | Windows chạy được, **Linux/thiết bị IoT sẽ báo không tìm thấy file** | **Đã sửa** (2026-10-20): `arch.lower()` trong `get_arch_paths` |
-| 2 | `fill_missing_global_mean` và lọc NZV tính trên **toàn bộ** dữ liệu trước khi chia train/test; `StandardScaler` của LSTM cũng vậy | Rò rỉ dữ liệu nhẹ, số liệu hold-out hơi lạc quan | **Đã sửa** (2026-10-20): `preprocess.fit_transform` chỉ fit trên train; LSTM fit scaler trên train. Số liệu cũ (nếu có) cần train lại mới dùng được |
-| 3 | `src/README.md` nói `data/raw/` và `pip install -r ../requirements.txt` | Hướng dẫn sai đường dẫn | **Đã sửa** (2026-10-20): dữ liệu ở `dataset/`, requirements ở `src/requirements.txt` |
-| 4 | Python máy hiện tại là 3.14, chưa có `pyarrow` | Không đọc được parquet | Dùng Python 3.10–3.13 trong venv, `pip install -r src/requirements.txt` |
-| 5 | LSTM và mô hình cây chia train/test riêng, chấm trên 2 tập test khác nhau | F1 trong bảng so sánh không so được với nhau | **Đã sửa** (2026-10-20): `split.json` dùng chung, bảng có `split_id`, `n_test` |
-| 6 | `shap_explain.py` dừng nếu LSTM thắng F1 | Không có SHAP cho T4/T5 | **Đã sửa** (2026-10-20): luôn giải thích mô hình cây tốt nhất |
+| **LightGBM_CW** | 0.9944 | **0.6969** | 0.9891 |
+| XGBoost_CW | 0.9935 | 0.6824 | 0.9874 |
+| LightGBM_SM | 0.9941 | 0.6787 | 0.9885 |
+| XGBoost_SM | 0.9927 | 0.6670 | 0.9857 |
+| RandomForest_SM | 0.9930 | 0.6415 | 0.9862 |
+| RandomForest_CW | 0.9909 | 0.6393 | 0.9823 |
+| LSTM_call_window_sequence | 0.8625 | 0.4866 | 0.7789 |
+
+`LightGBM_CW` đạt F1-macro cao nhất nên được chọn làm mô hình tối ưu. Accuracy
+của các mô hình cây đều rất cao, nhưng F1-macro thấp hơn đáng kể, cho thấy các
+họ mã độc hiếm vẫn khó phân loại.
+
+### 4.2 Kiểm thử chéo kiến trúc (Cross-architecture Evaluation, LightGBM_CW)
+
+Nguồn: `outputs/results/cross_architecture_overall.csv` và `cross_architecture_mirai.csv`
+
+| Kiến trúc kiểm thử (chưa xuất hiện khi huấn luyện) | F1-macro | Recall Mirai | FNR Mirai | FP Mirai |
+|---|---|---|---|---|
+| ARM | 0.2767 | 0.9908 | 0.0092 | 1923 |
+| MIPS | 0.7624 | 0.9981 | 0.0019 | 9 |
+| MIPSEL | 0.7614 | 0.9960 | 0.0040 | 8 |
+| x86 | 0.5403 | 0.9994 | 0.0006 | 52 |
+
+Mô hình gần như không bỏ sót Mirai trên mọi kiến trúc. Tuy nhiên, trên ARM,
+F1-macro tổng thể rất thấp và có 1.923 mẫu không phải Mirai bị gán nhầm thành
+Mirai, cho thấy khả năng tổng quát hóa sang ARM còn hạn chế.
 
 ---
 
-## 6. Lộ trình: chạy trên thiết bị IoT giả lập bằng C/C++
+## 5. Các vấn đề kỹ thuật đã phát hiện và khắc phục (Issues & Fixes Log)
 
-### 6.1 Ý tưởng
+| # | Vấn đề phát hiện (Issue) | Tác động kỹ thuật (Impact) | Biện pháp khắc phục (Fix) |
+|---|---|---|---|
+| 1 | Thư mục dữ liệu đặt tên chữ thường (`dataset/arm`, `mips`...), nhưng hằng số `ARCHITECTURES` khai báo chữ hoa | Chạy bình thường trên Windows (không phân biệt hoa/thường), nhưng **phát sinh lỗi không tìm thấy tệp (`FileNotFoundError`) trên môi trường Linux / thiết bị IoT** | **Đã khắc phục** (20/10/2026): Chuẩn hóa bằng `arch.lower()` trong hàm `get_arch_paths` |
+| 2 | Hàm điền khuyết `fill_missing_global_mean` và bộ lọc phương sai thấp (NZV) được tính trên **toàn bộ dữ liệu** trước khi chia Train/Test; `StandardScaler` của LSTM tương tự | Gây rò rỉ dữ liệu (*Data Leakage*) mức độ nhẹ; điểm đánh giá trên tập Hold-out có xu hướng cao hơn thực tế | **Đã khắc phục** (20/10/2026): Hàm `preprocess.fit_transform` và `StandardScaler` của LSTM chỉ học tham số trên tập Train. Cần huấn luyện lại toàn bộ kết quả cũ trước khi sử dụng |
+| 3 | Tài liệu hướng dẫn trong `src/` (nay là `src/WALKTHROUGH.md`) ghi sai đường dẫn `data/raw/` và lệnh `pip install -r ../requirements.txt` | Sai lệch đường dẫn khi người dùng làm theo hướng dẫn | **Đã khắc phục** (20/10/2026): Cập nhật đường dẫn đúng thành `dataset/` và `src/requirements.txt` |
+| 4 | Môi trường máy trạm hiện tại dùng Python 3.14 và chưa cài đặt `pyarrow` | Không thể đọc định dạng tệp Parquet | Khuyến nghị khởi tạo môi trường ảo (`venv`) với Python 3.10–3.13, sau đó chạy `pip install -r src/requirements.txt` |
+| 5 | Mô hình LSTM và nhóm mô hình cây quyết định sử dụng hai phép chia Train/Test độc lập | Các chỉ số F1 trong bảng so sánh được tính trên 2 tập kiểm thử khác nhau, không đảm bảo tính tương đương khi đối sánh | **Đã khắc phục** (20/10/2026): Dùng chung tệp phân hoạch `split.json`; bổ sung cột `split_id` và `n_test` vào bảng kết quả |
+| 6 | Kịch bản `shap_explain.py` dừng thực thi nếu mô hình LSTM đạt điểm F1 cao nhất | Không sinh được báo cáo giải thích SHAP cho các tác vụ phân tích tiếp theo | **Đã khắc phục** (20/10/2026): Điều chỉnh logic để luôn giải thích mô hình cây quyết định có điểm cao nhất |
 
-**Vấn đề:** hiện tại "bộ não" phát hiện mã độc chạy bằng Python trên máy tính
-mạnh. Nhưng camera, router chỉ có chip yếu, RAM vài chục MB, **không chạy nổi
-Python**. Muốn bảo vệ thiết bị thì bộ não phải nằm **ngay trên thiết bị**.
+---
 
-**Cách làm:** chia làm 2 nơi, giống trường học và hiện trường:
+## 6. Kế hoạch triển khai trên thiết bị IoT giả lập bằng C/C++ (Edge Deployment Plan)
+
+### 6.1 Kiến trúc triển khai
+
+**Vấn đề thực tế:** Hiện tại, mô hình phát hiện mã độc được huấn luyện và thực thi bằng ngôn ngữ Python trên máy tính cấu hình cao. Tuy nhiên, các thiết bị IoT thực tế (camera IP, bộ định tuyến) chỉ trang bị vi xử lý hiệu năng thấp và dung lượng RAM hạn chế (vài chục MB), **không đủ tài nguyên để chạy môi trường Python**. Để bảo vệ thiết bị trực tiếp tại biên (*On-device / Edge Protection*), mô hình suy luận cần được nhúng trực tiếp vào thiết bị.
+
+**Giải pháp kiến trúc:** Tách biệt môi trường huấn luyện (*Training Environment*) trên máy trạm và môi trường suy luận (*Inference Environment*) trên thiết bị IoT:
 
 ```mermaid
 flowchart LR
-    subgraph PC["MÁY TÍNH · nơi dạy"]
+    subgraph PC["MÁY TRẠM (PC) · Môi trường huấn luyện"]
         direction TB
-        A["① Dạy máy<br/>bằng Python"]
-        B["② Dịch bộ não<br/>sang ngôn ngữ C"]
+        A["① Huấn luyện mô hình<br/>trên Python"]
+        B["② Chuyển đổi mô hình<br/>sang mã nguồn C (C code)"]
         A --> B
     end
-    subgraph IOT["THIẾT BỊ IoT ẢO · nơi canh gác"]
+    subgraph IOT["THIẾT BỊ IoT GIẢ LẬP · Môi trường giám sát tại biên"]
         direction TB
-        C["③ Theo dõi<br/>hành vi chương trình"]
-        D["④ Phán xử<br/>bình thường hay Mirai?"]
-        E["⑤ Báo động"]
+        C["③ Giám sát (Monitor)<br/>Thu thập hành vi tiến trình"]
+        D["④ Suy luận (Infer)<br/>Phân loại: Bình thường hay Mirai?"]
+        E["⑤ Cảnh báo (Alert)<br/>Phát tín hiệu cảnh báo an ninh"]
         C --> D --> E
     end
-    PC == "chép chương trình C<br/>sang thiết bị" ==> IOT
+    PC == "Biên dịch chéo & nạp tệp thực thi C<br/>sang thiết bị" ==> IOT
 
     classDef pc fill:#E3F2FD,stroke:#1E88E5,color:#0D47A1
     classDef iot fill:#E8F5E9,stroke:#43A047,color:#1B5E20
@@ -247,60 +272,59 @@ flowchart LR
     style IOT fill:#FAFAFA,stroke:#BDBDBD
 ```
 
-**Diễn giải:**
+**Thuyết minh quy trình vận hành:**
 
-1. **Dạy ở máy tính:** việc học tốn sức (hàng triệu dòng dữ liệu) nên làm trên PC bằng Python như hiện tại.
-2. **Dịch sang C:** kết quả học thực chất là vài nghìn câu hỏi có/không ("gửi gói tin > 50 lần/giây?"). Có công cụ tự chuyển chúng thành code C. File C này biên dịch ra một chương trình nhỏ vài trăm KB, chạy được trên chip yếu.
-3. **Thiết bị giả lập:** không cần mua camera thật. Phần mềm **QEMU** giả làm một con chip ARM hoặc MIPS (đúng loại chip trong camera/router) ngay trên laptop của bạn.
-4. **Người gác cổng:** chương trình C theo dõi hành vi các tiến trình trên thiết bị ảo, tóm tắt thành con số giống bước ② ở mục 1.
-5. **Phán xử và báo động:** bộ não C nhận các con số đó, trả lời đây là phần mềm gì, kèm độ tự tin.
+1. **Huấn luyện trên máy trạm (PC):** Quá trình huấn luyện trên hàng triệu bản ghi đòi hỏi năng lực tính toán lớn nên được thực hiện trên máy trạm bằng Python.
+2. **Chuyển đổi mô hình sang mã C (Model Transpilation):** Bản chất của mô hình cây quyết định sau huấn luyện là tập hợp các cấu trúc rẽ nhánh điều kiện (`if-else` dựa trên ngưỡng đặc trưng, ví dụ: "tần suất gói tin > 50 gói/giây?"). Các công cụ chuyển đổi tự động sẽ xuất mô hình thành mã nguồn C thuần túy, sau đó biên dịch thành tệp thực thi tĩnh (*Static Binary*) dung lượng chỉ vài trăm KB, tương thích hoàn toàn với vi xử lý cấu hình thấp.
+3. **Giả lập phần cứng thiết bị (Hardware Emulation):** Sử dụng trình giả lập **QEMU** để mô phỏng kiến trúc vi xử lý ARM hoặc MIPS (kiến trúc chuẩn trên các dòng router và camera thực tế) ngay trên máy tính phát triển mà không cần phần cứng vật lý.
+4. **Thu thập đặc trưng (Feature Collector):** Chương trình C chạy trên thiết bị giả lập thực hiện giám sát hành vi của các tiến trình và tổng hợp thành vector số liệu thống kê tương tự bước ② tại mục 1.
+5. **Suy luận và cảnh báo (Inference & Alerting):** Mô-đun suy luận C nhận vector đặc trưng, thực thi phân loại họ mã độc kèm điểm độ tin cậy (*Confidence Score*) và phát cảnh báo khi phát hiện dấu hiệu tấn công.
 
-**Tại sao không chạy luôn Python trên thiết bị?** Python cần cài thêm ~100 MB
-thư viện, máy tính bỏ túi như router không có chỗ. Chương trình C thì tự chạy,
-không cần cài gì.
+**Lý do lựa chọn C thay vì Python trên thiết bị biên:** Môi trường thực thi Python cùng các thư viện khoa học dữ liệu tiêu tốn khoảng 100 MB dung lượng lưu trữ và bộ nhớ — vượt quá khả năng đáp ứng của phần lớn thiết bị nhúng. Trong khi đó, tệp thực thi biên dịch từ C hoạt động độc lập (*standalone*) mà không cần cài đặt thêm bất kỳ thư viện phụ thuộc (*runtime/dependencies*) nào.
 
-### 6.2 Chọn ngôn ngữ
+### 6.2 Lựa chọn ngôn ngữ lập trình nhúng
 
-| Ngôn ngữ | Nên dùng? | Lý do |
+| Ngôn ngữ | Khuyến nghị | Cơ sở kỹ thuật |
 |---|---|---|
-| **C** | **Khuyến nghị** | Toolchain có cho mọi kiến trúc (ARM, MIPS, MIPSEL), binary tĩnh vài trăm KB, không cần runtime. Thiết bị IoT thật (router, camera) gần như đều dùng C. |
-| C++ | Được | Tương tự C, tiện hơn khi viết parser/collector, binary lớn hơn chút. |
-| C# | **Không** | .NET không hỗ trợ MIPS/MIPSEL; ARM thì cần runtime ~30–70 MB, không hợp thiết bị nhúng. |
+| **C** | **Khuyến nghị sử dụng** | Hỗ trợ đầy đủ bộ công cụ biên dịch chéo (*Cross-compilation Toolchains*) cho mọi kiến trúc (ARM, MIPS, MIPSEL). Tệp thực thi tĩnh (*Static Binary*) chỉ nặng vài trăm KB, không yêu cầu *runtime*. Là ngôn ngữ tiêu chuẩn trên hầu hết hệ điều hành nhúng (OpenWrt, Buildroot). |
+| C++ | Có thể sử dụng | Tương tự C nhưng thuận tiện hơn khi lập trình bộ phân tích cú pháp (*parser*) và thu thập dữ liệu (*collector*). Kích thước tệp thực thi lớn hơn một chút do thư viện chuẩn. |
+| C# | **Không phù hợp** | Nền tảng .NET không hỗ trợ kiến trúc MIPS/MIPSEL. Trên kiến trúc ARM, .NET yêu cầu bộ *runtime* chiếm từ 30–70 MB, không khả thi cho thiết bị IoT hạn chế tài nguyên. |
 
-### 6.3 Các bước
+### 6.3 Lộ trình triển khai kỹ thuật
 
-| Bước | Việc làm | Thời gian ước tính |
+| Bước | Hạng mục công việc | Thời gian dự kiến |
 |---|---|---|
-| 1 | **Giảm đặc trưng**: train lại LightGBM chỉ với top 30–50 đặc trưng từ SHAP (chủ yếu `strace_Call_*`, vài `pcap_*`). 1147 đặc trưng từ `sar` là không khả thi để tự thu trên thiết bị. So sánh F1/Mirai recall với mô hình đầy đủ. | 2–3 giờ |
-| 2 | **Xuất model sang C**: `m2cgen.export_to_c(model)` sinh hàm `score(double *input, double *output)` thuần C, không phụ thuộc thư viện. | 30 phút |
-| 3 | **Viết `ioc_infer.c`**: đọc vector đặc trưng (CSV từ stdin), gọi `score()`, in nhãn + xác suất. Kèm 1 test so khớp kết quả C với Python trên 100 mẫu `X_test`. | 2 giờ |
-| 4 | **Biên dịch chéo + chạy giả lập**: `arm-linux-gnueabihf-gcc -static`, `mips-linux-gnu-gcc -static`; chạy bằng `qemu-arm-static` / `qemu-mips-static` (WSL hoặc Docker `--platform linux/arm/v7`). Đo thời gian suy luận, RAM, kích thước binary. | 2–4 giờ |
-| 5 | **Collector trên thiết bị** (tùy chọn, phần khó nhất): chạy tiến trình nghi ngờ dưới `strace`, đếm syscall theo cửa sổ 20 như dataset, tính mean/std/max rồi đưa vào `ioc_infer`. Có thể dùng image OpenWrt/Buildroot trong QEMU full-system. | 1–2 ngày |
+| 1 | **Rút gọn không gian đặc trưng (Feature Selection):** Huấn luyện lại mô hình LightGBM chỉ với nhóm 30–50 đặc trưng quan trọng nhất theo phân tích SHAP (chủ yếu thuộc nhóm `strace_Call_*` và một số đặc trưng `pcap_*`). Việc thu thập toàn bộ 1.147 đặc trưng (đặc biệt là các chỉ số từ `sar`) trực tiếp trên thiết bị IoT là không khả thi trong thực tế. Đối sánh chỉ số F1-macro và Recall trên lớp Mirai so với mô hình đầy đủ. | 2–3 giờ |
+| 2 | **Xuất mô hình sang mã C (Model Export):** Sử dụng thư viện `m2cgen` (`m2cgen.export_to_c(model)`) để sinh hàm C thuần túy `score(double *input, double *output)` không phụ thuộc thư viện ngoài. | 30 phút |
+| 3 | **Xây dựng mô-đun suy luận `iot_infer.c`:** Đọc vector đặc trưng (định dạng CSV từ luồng `stdin`), gọi hàm `score()` và xuất nhãn dự đoán cùng xác suất tương ứng. Bổ sung kịch bản kiểm thử đối chiếu kết quả giữa bản C và bản Python trên 100 mẫu trích từ tập `X_test`. | 2 giờ |
+| 4 | **Biên dịch chéo và kiểm thử trên trình giả lập (Cross-compile & Emulate):** Biên dịch tĩnh bằng `arm-linux-gnueabihf-gcc -static` và `mips-linux-gnu-gcc -static`; thực thi qua `qemu-arm-static` / `qemu-mips-static` (trên WSL hoặc Docker `--platform linux/arm/v7`). Đo lường thời gian suy luận (*Inference Latency*), mức tiêu thụ RAM và kích thước tệp nhị phân (*Binary Size*). | 2–4 giờ |
+| 5 | **Xây dựng bộ thu thập đặc trưng trên thiết bị (On-device Collector — Tùy chọn nâng cao):** Giám sát tiến trình nghi ngờ thông qua công cụ `strace`, đếm tần suất *syscalls* theo từng cửa sổ 20 lệnh tương tự bộ dữ liệu gốc, tính toán `mean`/`std`/`max` và truyền trực tiếp vào `iot_infer`. Có thể triển khai trên bản dựng hệ điều hành OpenWrt/Buildroot chạy trong QEMU chế độ toàn hệ thống (*Full-system Emulation*). | 1–2 ngày |
 
-### 6.4 Hạn chế cần nêu trong báo cáo
+### 6.4 Các giới hạn kỹ thuật cần lưu ý trong báo cáo (Limitations)
 
-- Mô hình hiện tại học trên đặc trưng **tổng hợp cả lần chạy** (mean/std/max theo Hash), nên trên thiết bị phải quan sát xong một khoảng thời gian rồi mới phân loại, chưa phải thời gian thực.
-- Mã độc thật **không được chạy** trong demo; collector chỉ demo trên tiến trình lành tính hoặc phát lại dữ liệu từ `dataset/`.
+- **Độ trễ quan sát (Observation Window Latency):** Mô hình hiện tại được huấn luyện trên các đặc trưng **tổng hợp toàn bộ phiên thực thi** (`mean`/`std`/`max` trên mỗi mã `Hash`). Do đó, khi triển khai trên thiết bị, hệ thống cần thu thập dữ liệu trong một khoảng thời gian nhất định trước khi đưa ra quyết định phân loại, chưa phải là cơ chế phát hiện tức thời (*strict real-time*) ngay tại thời điểm khởi chạy tiến trình.
+- **An toàn trong môi trường trình diễn (Demo Safety):** Không thực thi mã độc thực tế trong quá trình demo. Bộ thu thập dữ liệu (*Collector*) chỉ được minh họa trên các tiến trình hệ thống vô hại hoặc phát lại (*replay*) luồng dữ liệu trích xuất từ thư mục `dataset/`.
 
 ---
 
-## 7. Cấu trúc repo
+## 7. Cấu trúc kho lưu trữ (Repository Structure)
 
 ```
 .
-├── README.md                  # file này
-├── description.xlsx           # mô tả cột chính thức của dataset (tự tải, không có trong git)
-├── dataset/<arch>/            # arm, mips, mipsel, x86: sar/pcap/strace .parquet (tự tải)
-├── src/                       # toàn bộ code Python, xem src/README.md
-├── emu/                       # giả lập thiết bị: image QEMU của CIC (cic_images/), run_malta.cmd, xem emu/README.md
-├── reports/, research_notes/  # báo cáo nghiên cứu
-└── outputs/                   # sinh ra khi chạy, không có trong git
-    ├── models/                # .joblib, .keras
-    ├── results/               # .csv, .parquet, feature_list.txt, phan_tich_shap.md
-    └── figures/               # biểu đồ so sánh + SHAP
+├── README.md                  # Tài liệu tổng quan dự án (tệp hiện tại)
+├── CONTRIBUTING.md            # Quy trình làm việc nhóm: cài đặt, nhánh, commit, PR
+├── description.xlsx           # Tài liệu mô tả các trường dữ liệu gốc (có sẵn trên Git)
+├── dataset/<arch>/            # Dữ liệu arm, mips, mipsel, x86: sar/pcap/strace .parquet (có sẵn trên Git)
+├── src/                       # Toàn bộ mã nguồn Python của pipeline (xem chi tiết tại src/WALKTHROUGH.md)
+├── emu/                       # Giả lập thiết bị: image QEMU của CIC (cic_images/, có trên Git), run_malta.cmd; xem emu/README.md
+├── reports/                   # Báo cáo kỹ thuật chính thức
+├── docs/                      # research_notes/, 200lab/, WORKLOG.md, JOURNAL.md
+└── outputs/
+    ├── models/                # Tệp mô hình đã huấn luyện (.joblib, .keras), sinh ra khi chạy code, không lưu trên Git
+    ├── results/               # Bảng kết quả (.csv, .parquet), feature_list.txt, phan_tich_shap.md (có trên Git)
+    └── figures/               # Biểu đồ đối sánh mô hình và biểu đồ giải thích SHAP (có trên Git)
 ```
 
-## 8. Tham khảo
+## 8. Tài liệu tham khảo (References)
 
-Dadkhah et al., *CIC-YNU-IoTMal 2026*, Information Systems 140 (2026),
-DOI: 10.1016/j.is.2026.102722. So sánh với Table 8 của bài báo.
+Dadkhah et al., *CIC-YNU-IoTMal 2026*, Information Systems 140 (2026), DOI: `10.1016/j.is.2026.102722`. Đối chiếu kết quả thực nghiệm với Bảng 8 (Table 8) trong bài báo gốc.

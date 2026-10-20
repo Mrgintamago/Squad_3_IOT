@@ -1,4 +1,4 @@
-# Journal — Squad_3_IOC
+# Journal — Squad_3_IOT
 
 > **Ghi gì:** quyết định, lý do, vấn đề gặp phải, cách giải, bài học, câu hỏi còn mở.
 > **Không ghi:** danh sách việc làm → để vào `docs/WORKLOG.md`.

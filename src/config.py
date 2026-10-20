@@ -7,7 +7,7 @@ thức đi kèm dataset (sheet 'sar', 'pcap', 'strace').
 CẤU TRÚC PROJECT (chuẩn hóa):
     <PROJECT_ROOT>/
     ├── src/                  <- toàn bộ file .py (file này nằm ở đây)
-    ├── data/raw/<ARCH>/      <- dữ liệu .parquet gốc, theo từng kiến trúc
+    ├── dataset/<arch>/       <- dữ liệu .parquet gốc, theo từng kiến trúc (chữ thường)
     └── outputs/
         ├── models/           <- .joblib, .keras
         ├── results/          <- .csv, .parquet (bảng kết quả, cache, tập test)
@@ -31,9 +31,9 @@ PROJECT_ROOT = os.path.dirname(SRC_DIR)
 # ----------------------------------------------------------------------
 # 1. ĐƯỜNG DẪN DỮ LIỆU
 # ----------------------------------------------------------------------
-# Mỗi kiến trúc nằm trong 1 thư mục con riêng của data/raw/, ví dụ:
-#   data/raw/ARM/sar.parquet, data/raw/ARM/strace.parquet, data/raw/ARM/pcap.parquet
-#   data/raw/MIPS/..., data/raw/MIPSEL/..., data/raw/x86/...
+# Mỗi kiến trúc nằm trong 1 thư mục con riêng của dataset/ (tên chữ thường), ví dụ:
+#   dataset/arm/sar.parquet, dataset/arm/strace.parquet, dataset/arm/pcap.parquet
+#   dataset/mips/..., dataset/mipsel/..., dataset/x86/...
 DATASET_ROOT = os.path.join(PROJECT_ROOT, "dataset")   # trỏ thẳng tới dataset/ hiện có
 
 # Danh sách kiến trúc sẽ được gộp lại khi chạy pipeline. Nếu chỉ muốn chạy

@@ -1,4 +1,4 @@
-# Review kiến trúc code: Squad_3_IOC (lần 2)
+# Review kiến trúc code: Squad_3_IOT (lần 2)
 
 Thước đo: khóa 200Lab [Nền tảng về Design Patterns, Layered Architecture, Hexagonal và Clean Architecture](https://200lab.io/courses/nen-tang-ve-design-patterns-layered-architecture-hexagonal-va-clean-architecture), kết hợp skill 200Lab `code-architecture-review` v2 · 2026-10-20
 Phạm vi: `src/*.py` (13 file, 2.045 dòng) @ `7894f72` · "review và thiết kế lại repo để đáp ứng `docs/req.png` (T1–T7) và xuất mô hình sang C"
