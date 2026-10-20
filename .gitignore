@@ -32,5 +32,5 @@ emu/run/
 # Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
 outputs/models/
 
-# Claude Code local rules
-CLAUDE.local.md
+# Ghi chú cục bộ, không đưa lên git
+*.local.md

@@ -1,6 +1,6 @@
 # Cơ sở lý thuyết: phát hiện mã độc IoT bằng học máy kết hợp XAI (CIC-YNU-IoTMal 2026)
 
-Ghi chú phục vụ đồ án tốt nghiệp. Chỉ dùng nguồn hợp pháp hoặc truy cập mở. "Đã đọc" nghĩa là tôi đã mở trang hoặc PDF trong phiên làm việc này. "Kinh điển" nghĩa là tài liệu tham khảo chuẩn, trích theo URL mở chính thức, nhưng tôi không đọc lại nội dung trong phiên này (cần kiểm tra số trang trước khi nộp bản cuối).
+Ghi chú phục vụ đồ án tốt nghiệp. Chỉ dùng nguồn hợp pháp hoặc truy cập mở. "Đã đọc" nghĩa là đã mở trang hoặc PDF để đối chiếu. "Kinh điển" nghĩa là tài liệu tham khảo chuẩn, trích theo URL mở chính thức, nhưng chưa đọc lại nội dung (cần kiểm tra số trang trước khi nộp bản cuối).
 
 ---
 

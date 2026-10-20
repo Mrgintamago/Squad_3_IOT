@@ -146,7 +146,7 @@ Số liệu theo từng dòng cụ thể duy nhất tôi tìm được là bench
 
 ### Còn thiếu
 - Không có benchmark Treelite/TL2cgen/m2cgen công bố trên ARM hay MIPS, và không có so sánh kích thước file giữa các công cụ.
-- Phiên này chưa tìm được số liệu trong bài gốc của Treelite.
+- Chưa tìm được số liệu trong bài gốc của Treelite.
 
 ## Q8. Bẫy: float so với double, lệch số học, NaN/giá trị thiếu, softmax nhiều lớp
 
