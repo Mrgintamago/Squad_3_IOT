@@ -146,7 +146,7 @@ The only concrete published per-row numbers I found are lleaves' x86 desktop ben
 
 ### Gaps
 - No published Treelite/TL2cgen/m2cgen benchmarks on ARM or MIPS, and no binary-size comparisons across tools.
-- I did not find the original Treelite paper's numbers in this session.
+- The original Treelite paper's numbers were not found.
 
 ## Q8. Pitfalls: float vs double, numerical mismatch, NaN/missing, multiclass softmax
 

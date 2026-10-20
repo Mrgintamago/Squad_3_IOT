@@ -165,7 +165,7 @@ Các thiết kế đã triển khai giữ SHAP ngoài đường xử lý nóng t
 ### Suy luận
 - Cách đưa giải thích khuyến nghị cho dự án:
   1. Thiết bị hoặc máy biên tính nhãn và điểm bằng C.
-  2. Chỉ khi điểm vượt ngưỡng mới tính SHAP. Cách rẻ là TreeSHAP có sẵn trong LightGBM qua `predict(..., pred_contrib=True)` ở phía máy biên/PC ([tài liệu LightGBM Booster.predict](https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.Booster.html); phiên này chưa mở lại).
+  2. Chỉ khi điểm vượt ngưỡng mới tính SHAP. Cách rẻ là TreeSHAP có sẵn trong LightGBM qua `predict(..., pred_contrib=True)` ở phía máy biên/PC ([tài liệu LightGBM Booster.predict](https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.Booster.html); chưa mở lại để kiểm chứng).
   3. Gửi JSON cảnh báo chứa top-k đặc trưng và giá trị SHAP của chúng tới dashboard (Grafana, Streamlit hoặc Flask).
   4. Dùng SHAP toàn cục (biểu đồ tổng hợp) ngoại tuyến trong báo cáo.
 - Mô hình GBDT kiểu LightGBM nằm ở đầu rẻ của phổ chi phí TreeSHAP (giống XGBoost, cùng họ), nên tính SHAP cho từng cảnh báo ở máy biên là khả thi. Chạy SHAP trên máy khách MIPS là không cần thiết.

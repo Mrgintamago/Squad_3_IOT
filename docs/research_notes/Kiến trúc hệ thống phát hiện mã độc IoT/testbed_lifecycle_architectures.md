@@ -73,7 +73,7 @@ Gotham (IEEE TDSC 2023) là tài liệu tham khảo mở đầy đủ nhất. N�
 
 ### Còn thiếu
 - Không tìm thấy testbed mở nào kết hợp OpenWrt-trong-QEMU *và* suy luận học máy trên thiết bị với đặc trưng syscall. Thiết kế của ta sẽ là mới và nên mô tả như vậy.
-- Phiên này chưa xem mã nguồn Gotham, ngoài những gì bài báo nói về nó.
+- Chưa xem mã nguồn Gotham, ngoài những gì bài báo nói về nó.
 
 ## Q3. Phương pháp phát lại dữ liệu (mạng và syscall) để đánh giá bộ phát hiện mà không cần mã độc thật
 
@@ -117,7 +117,7 @@ Dữ liệu mạng có thể phát lại bằng bộ công cụ tcpreplay (giữ
 - **Kiến trúc D, "bản sao số" (dạng nhẹ):** máy ảo OpenWrt trên QEMU đóng vai bản sao của một router thật (cùng kiến trúc, nhân, userland BusyBox). Dữ liệu phát lại xấp xỉ hành vi thật của thiết bị đó. Dự án nên trình bày là "bản sao thiết bị giả lập" thay vì nhận là một digital twin đầy đủ.
 
 ### Còn thiếu
-- Phiên này không tìm thấy bộ sinh chuỗi syscall tổng hợp nào đã công bố cho mã độc IoT.
+- Chưa tìm thấy bộ sinh chuỗi syscall tổng hợp nào đã công bố cho mã độc IoT.
 - Không kiểm chứng được tên chính xác các tùy chọn lặp/thống kê của tcpreplay (URL man page đã đổi và trả về 404).
 
 ## Q4. Vòng đời học máy cho triển khai nhúng: train → xuất → biên dịch chéo → kiểm chứng
@@ -162,7 +162,7 @@ Với LightGBM, đường chuẩn là: train bằng Python → lưu `model.txt` 
 ### Còn thiếu
 - Không tìm thấy nguồn nào hướng dẫn biên dịch chéo riêng cho đầu ra TL2cgen (tài liệu chỉ ghi "chạy cmake trên máy đích"). Chưa đọc cách dùng toolchain của OpenWrt SDK.
 - Không tìm thấy benchmark độ trễ suy luận C của LightGBM trên MIPS/ARM giả lập bằng QEMU. Dự án phải tự đo.
-- Phiên này chưa kiểm chứng các tùy chọn TL2cgen như `quantize`, `annotate_branch` và `parallel_comp`.
+- Chưa kiểm chứng các tùy chọn TL2cgen như `quantize`, `annotate_branch` và `parallel_comp`.
 
 ## Q5. Hướng dẫn đạo đức và an toàn khi làm việc với mã độc IoT trong lab
 
@@ -186,4 +186,4 @@ Hướng dẫn đã được công nhận (Rossow và cộng sự, "Prudent Prac
 
 ### Còn thiếu
 - Chưa đọc toàn văn hướng dẫn của Rossow (các quy tắc cô lập cụ thể); chỉ dùng phần tóm tắt.
-- Phiên này không tìm thấy hướng dẫn đạo đức riêng cho IoT (ngoài cách làm của chính các bài testbed).
+- Chưa tìm thấy hướng dẫn đạo đức riêng cho IoT (ngoài cách làm của chính các bài testbed).

@@ -165,7 +165,7 @@ Deployed designs keep SHAP off the per-packet hot path. They explain only flagge
 ### Inferences
 - Recommended delivery for the project:
   1. The device or edge computes the label and score in C.
-  2. Only when the score exceeds the threshold, compute SHAP. The cheap option is LightGBM's built-in TreeSHAP via `predict(..., pred_contrib=True)` on the edge/PC side ([LightGBM Booster.predict docs](https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.Booster.html); not re-fetched this session).
+  2. Only when the score exceeds the threshold, compute SHAP. The cheap option is LightGBM's built-in TreeSHAP via `predict(..., pred_contrib=True)` on the edge/PC side ([LightGBM Booster.predict docs](https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.Booster.html); not re-fetched to verify).
   3. Send an alert JSON with the top-k features and their SHAP values to a dashboard (Grafana, Streamlit or Flask).
   4. Use global SHAP (summary plots) offline in the report.
 - LightGBM-type GBDT models fall on the cheap end of the TreeSHAP cost spectrum (as XGBoost does, from the same family), so per-alert SHAP on the edge is feasible. Running SHAP on the MIPS guest is unnecessary.

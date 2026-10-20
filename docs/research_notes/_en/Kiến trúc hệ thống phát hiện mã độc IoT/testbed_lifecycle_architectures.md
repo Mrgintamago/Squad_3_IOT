@@ -73,7 +73,7 @@ Gotham (IEEE TDSC 2023) is the most complete open reference. It uses GNS3 for th
 
 ### Gaps
 - No open testbed was found that combines OpenWrt-in-QEMU *and* on-device ML inference on syscall features. Our design would be novel and should be described as such.
-- Gotham's code was not inspected in this session, beyond what the paper says about it.
+- Gotham's code was not inspected, beyond what the paper says about it.
 
 ## Q3. Trace-replay methods (network and syscall) for evaluating detectors without live malware
 
@@ -117,7 +117,7 @@ Network traces can be replayed with the tcpreplay suite (timing-preserving or ra
 - **Architecture D, "digital twin" (light):** the QEMU OpenWrt VM acts as the twin of a real router (same arch, kernel, BusyBox userland). Replayed traces approximate the live behaviour of that device. The project should present this as "emulated device twin" rather than claim a full digital twin.
 
 ### Gaps
-- No published synthetic syscall-trace generator for IoT malware was found in this session.
+- No published synthetic syscall-trace generator for IoT malware was found.
 - The exact tcpreplay loop/stats option names could not be verified (the man page URL had moved and returned 404).
 
 ## Q4. ML lifecycle for embedded deployment: train → export → cross-compile → validate
@@ -162,7 +162,7 @@ For LightGBM, the standard route is: train in Python → save `model.txt` → lo
 ### Gaps
 - No source found giving cross-compile instructions for TL2cgen output specifically (the docs only say "cmake on target"). The OpenWrt SDK toolchain usage was not fetched.
 - No benchmark found for LightGBM C inference latency on QEMU-emulated MIPS/ARM. The project must measure it.
-- TL2cgen options such as `quantize`, `annotate_branch` and `parallel_comp` were not verified in this session.
+- TL2cgen options such as `quantize`, `annotate_branch` and `parallel_comp` were not verified.
 
 ## Q5. Ethics and safety guidance for IoT malware in labs
 
@@ -186,4 +186,4 @@ Established guidance (Rossow et al., "Prudent Practices", IEEE S&P 2012) asks ma
 
 ### Gaps
 - The full text of the Rossow guidelines (specific containment rules) was not read; only the abstract-level summary was used.
-- No IoT-specific ethics guideline (beyond testbed papers' own practices) was found in this session.
+- No IoT-specific ethics guideline (beyond testbed papers' own practices) was found.

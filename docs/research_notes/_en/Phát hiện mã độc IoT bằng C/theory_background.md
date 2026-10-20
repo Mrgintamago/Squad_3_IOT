@@ -1,6 +1,6 @@
 # Theoretical background: ML-based IoT malware detection with XAI (CIC-YNU-IoTMal 2026)
 
-Notes for the Vietnamese graduation thesis (đồ án tốt nghiệp). Only legal or open-access sources are used. "Fetched" means I read the page or PDF in this session. "Canonical" means a standard reference cited by its official open URL, whose content I did not re-read this session (verify the page numbers before final submission).
+Notes for the Vietnamese graduation thesis (đồ án tốt nghiệp). Only legal or open-access sources are used. "Fetched" means the page or PDF was opened and checked. "Canonical" means a standard reference cited by its official open URL, whose content was not re-read (verify the page numbers before final submission).
 
 ---
 
