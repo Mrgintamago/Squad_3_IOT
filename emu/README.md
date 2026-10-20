@@ -1,8 +1,6 @@
 # emu/ — Giả lập thiết bị IoT giống môi trường CIC tạo dataset
 
-Mục tiêu: dựng lại **đúng loại máy ảo** mà CIC dùng để tạo CIC-YNU-IoTMal 2026,
-để chạy bộ phát hiện C trên đó và so sánh có cơ sở với dataset. File này ghi
-(1) image và cấu hình chính xác của CIC, (2) rà soát 6 câu hỏi Q1–Q6 trong
+File này ghi (1) image và cấu hình chính xác của CIC, (2) rà soát 6 câu hỏi Q1–Q6 trong
 `docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation.md` theo từng môi
 trường (Windows QEMU, WSL2, Docker, Linux), (3) các bước còn thiếu, làm đầu vào
 cho script cài môi trường của nhóm.
@@ -11,18 +9,78 @@ Ngày rà soát: 2026-10-20. Ký hiệu: **[đã chạy thử]** = đã chạy t
 (giống bản WSL2 mặc định); **[đọc từ file]** = đọc trực tiếp trong image/mã nguồn
 CIC; **[chưa kiểm chứng]** = chưa chạy, cần thử trước khi đưa vào script.
 
+## 0. Cài đặt nhanh
+
+| Máy | Làm gì |
+|---|---|
+| **Linux** (Ubuntu/Debian) | `bash emu/setup_env.sh` → chọn **1** |
+| **Windows đã có WSL2 + Ubuntu** | Mở Ubuntu, clone repo vào `~` (không vào `/mnt/c`), `bash emu/setup_env.sh` → chọn **2** |
+| **Windows chưa có WSL2** | PowerShell: `powershell -ExecutionPolicy Bypass -File emu\setup_windows.ps1` → chọn **1** (kiểm tra), **2** (cài WSL2 + Ubuntu 24.04), **3** (clone repo vào Ubuntu và chạy `setup_env.sh`) |
+
+Chưa có repo trên Windows: repo đang để riêng tư, nên đăng nhập GitHub, mở `emu/setup_windows.ps1`
+trên trang repo → nút **Download raw file**, rồi chạy file vừa tải. Ở bước 3, `git clone` trong Ubuntu
+sẽ hỏi tên GitHub và mật khẩu: dùng Personal Access Token thay mật khẩu.
+
+### `setup_env.sh` (Linux, WSL2)
+
+1. Menu: **0** thoát, **1** Linux, **2** WSL2. Script tự kiểm tra máy có đúng là WSL không và hỏi lại nếu chọn lệch.
+2. Kiểm tra trước, **hỏi bạn đồng ý** ở mỗi lưu ý, chưa cài gì:
+   - Không phải Ubuntu 24.04, hoặc máy không phải x86_64 (toolchain OpenWrt chỉ có bản x86_64).
+   - WSL2: repo nằm trên `/mnt/c` (chậm, lỗi quyền), có vẻ là WSL1, thiếu `/dev/net/tun`, chưa bật systemd.
+   - Dung lượng trống dưới ~2,5 GB.
+   - Lựa chọn: cho user bắt gói bằng `tshark` không cần sudo; khởi động thử 4 image; cài Docker Engine (gói `docker.io`) trong máy và thêm user vào nhóm `docker`.
+   - Docker đã có thì không cài thêm. Docker Desktop (Windows) có sẵn nhưng chưa bật WSL integration thì báo cách bật và hỏi trước khi cài Docker Engine.
+3. **Quyền**: chạy bằng user thường. Script nói rõ việc nào cần sudo (cài gói apt, thêm nhóm, bật Docker, sửa `/etc/wsl.conf`) rồi mới hỏi mật khẩu. User không thuộc nhóm sudo → dừng và ghi cách xin quyền. Chạy bằng `sudo bash ...` → cảnh báo file sẽ thuộc root, hỏi có tiếp không.
+4. In kế hoạch cài, hỏi lần cuối, rồi cài: gói apt → kiểm SHA-256 và giải nén image → tải và kiểm SHA-256 toolchain OpenWrt → biên dịch chéo + chạy thử 4 kiến trúc → khởi động thử 4 image → Docker (nếu chọn).
+5. Cuối cùng sinh **`emu/setup_summary.md`** cho máy đó (thư mục nào là gì, vì sao có; lệnh biên dịch, khởi động từng máy ảo, tắt máy ảo, chạy lại, cài lại, khởi động lại WSL2/Docker) và **`emu/setup_env.log`**.
+6. Chạy lại được nhiều lần: bước đã xong thì bỏ qua.
+
+Đã chạy thử (2026-10-20): trên Ubuntu 24.04 có sẵn gói; trong container Ubuntu 24.04 sạch (cài từ đầu,
+kể cả Docker Engine 29.1.3); user không thuộc nhóm sudo; user có sudo nhưng không nhập được mật khẩu;
+chọn 0; chọn 2 trên máy không phải WSL. **Chưa chạy trên WSL2 thật.** Lệnh khởi động máy ảo
+trong `setup_summary.md` đã chạy thử với MIPSEL (tắt bằng `poweroff`) và ARM (thoát bằng Ctrl+A X).
+
+### `setup_windows.ps1` (Windows)
+
+| Chọn | Việc | Quyền |
+|---|---|---|
+| 1 | Kiểm tra: bản Windows (cần build ≥ 19041), ảo hoá trong BIOS, WSL đã cài chưa, distro nào chạy WSL mấy, vị trí ổ `ext4.vhdx`, Docker Desktop | thường |
+| 2 | Bước A: `wsl --install --no-distribution` (bật 2 tính năng Windows, thường phải khởi động lại). Bước B: `wsl --install -d Ubuntu-24.04` cho đúng tài khoản Windows của bạn; distro đang WSL1 thì chuyển sang WSL2 | A cần Administrator (script hỏi rồi mở lại bằng UAC); B thường |
+| 3 | Trong Ubuntu: clone repo vào `~/Squad_3_IOT` (hoặc `git pull`), chạy `bash emu/setup_env.sh` | thường (sudo của Ubuntu do `setup_env.sh` hỏi) |
+| 4 | Giải thích 2 cách dùng Docker | — |
+
+**Cài ở đâu, theo diện nào**
+
+- **WSL2**: tính năng của Windows. Mỗi distro (ở đây Ubuntu 24.04) là một máy Linux chạy trong máy ảo nhẹ của Windows, ổ đĩa là một file `ext4.vhdx` trong thư mục người dùng (`%LOCALAPPDATA%`; chọn 1 để xem đường dẫn chính xác). File Linux mở từ Explorer qua `\\wsl.localhost\Ubuntu-24.04\home\<user>`.
+- **Repo, image, toolchain, QEMU**: đều nằm **trong Ubuntu** (`~/Squad_3_IOT`), không nằm trên ổ C:.
+- **Docker, cách nhóm dùng: Docker Engine trong WSL2.** Gói `docker.io` cài **bên trong Ubuntu** (dữ liệu ở `/var/lib/docker` trong `ext4.vhdx`), chạy bằng systemd của WSL2, chỉ dùng trong distro đó, không cài gì trên Windows. Cài bằng chọn 3 → trả lời **y** ở câu "Cài Docker Engine".
+- **Docker Desktop** (không bắt buộc): cài trên Windows (`C:\Program Files\Docker`), daemon chạy trong distro riêng `docker-desktop`; muốn dùng trong Ubuntu thì bật WSL integration. Không dùng chung với Docker Engine trong cùng distro.
+
+**Chưa chạy trên Windows thật** (máy cloud không có Windows): mới kiểm tra cú pháp bằng PowerShell 7.4
+và chạy menu (chọn 4, chọn sai, chọn 0). Các lệnh `wsl` là lệnh chính thức của Microsoft nhưng cần
+người trong nhóm chạy thử lần đầu và báo lại.
+
 ## 1. Nội dung thư mục
 
 ```
 emu/
 ├── README.md              # file này
+├── setup_env.sh           # cài môi trường cho Linux / WSL2 (mục 0)
+├── setup_windows.ps1      # Windows: cài WSL2 + Ubuntu 24.04 rồi gọi setup_env.sh (mục 0)
 ├── run_malta.cmd          # Windows: OpenWrt 25.12.6 malta-le tự tải (image KHÔNG có trên git)
-└── cic_images/            # image máy ảo CHÍNH XÁC của CIC (có trên git, ~39 MB)
+├── cic_images/            # image máy ảo CHÍNH XÁC của CIC (có trên git, ~39 MB)
     ├── LICENSE            # Apache-2.0, giấy phép của repo gốc
     ├── ARM/image.zip      # image/zImage + image/root.ext4
     ├── MIPS/image.zip     # image/vmlinux + image/root.ext4
     ├── MIPSEL/image.zip   # image/vmlinux + image/root.ext4
     └── x86/image.zip      # image/vmlinux + image/root.ext4
+# Sinh ra khi chạy setup_env.sh (không lên git):
+├── vm/<ARCH>/image/       # image đã giải nén; root.ext4 để chỉ đọc
+├── run/<ARCH>/            # bản sao root.ext4 + network.pcap mỗi lần chạy máy ảo
+├── toolchains/            # toolchain OpenWrt cho MIPS/MIPSEL
+├── env.sh                 # biến CC_*, RUN_* (source emu/env.sh)
+├── setup_env.log          # log chi tiết lần cài gần nhất
+└── setup_summary.md       # hướng dẫn riêng cho máy đó: thư mục, lệnh chạy lại, khởi động máy ảo
 ```
 
 Nguồn: `sandbox-worker/<ARCH>/image.zip` trong
@@ -208,7 +266,7 @@ OpenWrt bản mới hoặc Buildroot chỉ dùng khi muốn thử "thiết bị 
 
 ### Q4. Framework giả lập firmware (Firmadyne, FirmAE, EMUX, Greenhouse): **tại sao không dùng**
 
-1. **Sai mục đích.** Các framework này chạy lại *firmware của hãng* (router, camera) để **tìm lỗ hổng**, chủ yếu ở dịch vụ web. Nhóm cần chạy *bộ phát hiện C* và *tái tạo môi trường của dataset*.
+1. **Sai mục đích.** Các framework này chạy lại *firmware của hãng* (router, camera) để **tìm lỗ hổng**, chủ yếu ở dịch vụ web. Đồ án cần *tái tạo môi trường của dataset* để chạy thử mô hình phát hiện.
 2. **Không khớp dataset.** Dataset sinh ra trên OpenWrt của CIC (mục 2.1). Firmware của hãng có kernel, libc, tiến trình nền khác, nên phân bố syscall và chỉ số sar khác. Mô hình train trên CIC đem sang đó không còn so sánh "cùng phần cứng" được nữa, đi ngược mục tiêu so sánh tương đồng với dataset.
 3. **Tỷ lệ chạy được thấp.** Firmadyne 16,28%, FirmAE 79,36% trên 1.124 image, Greenhouse 39,7% trên 7.140 image. Nghĩa là thường phải thử nhiều firmware mới có cái chạy.
 4. **Greenhouse chỉ chạy một dịch vụ trong user mode**, nên mắc cùng giới hạn Q1: không có strace thật, không có sar toàn hệ thống.
@@ -242,7 +300,7 @@ router OpenWrt MIPS cho MIPS/MIPSEL).
 
 | Việc | Khuyến nghị |
 |---|---|
-| Viết và biên dịch chéo bộ phát hiện C | **WSL2** (hoặc Linux) |
+| Biên dịch chéo chương trình chạy trong máy ảo | **WSL2** (hoặc Linux) |
 | Thử nhanh file C trên 4 kiến trúc | **WSL2**, `qemu-<arch>-static` |
 | Chạy máy ảo giống CIC, thu strace/sar/pcap | **WSL2 / Linux** (tap + tshark giống hệt CIC). Windows được nhưng phải dùng `filter-dump` thay tshark |
 | Chạy nguyên sandbox CIC (`docker compose`) | **Linux** (hoặc Docker trên WSL2). Bắt buộc `ALLOW_VM_INTERNET=false` |
@@ -258,11 +316,11 @@ router OpenWrt MIPS cho MIPS/MIPSEL).
 | 4 | Chạy file C biên dịch chéo bên trong image | **Xong**: ARM, x86 chạy được; MIPS/MIPSEL cần toolchain soft-float |
 | 4b | Dựng toolchain soft-float cho MIPS/MIPSEL và thử lại trong image | **Xong**: OpenWrt 24.10.8 (mục 2.6) |
 | 4c | Chạy trong Docker như CIC (`--privileged`, `tap0`, `tshark`) | **Xong trên Docker Linux**; chưa thử Docker Desktop trên Windows |
-| 5 | Script `setup_wsl.sh`: cài QEMU, gcc chéo, tshark, giải nén `cic_images/` | Chưa viết |
-| 6 | Script chạy 4 máy ảo (`run_cic.sh` cho WSL2/Linux, `run_cic.cmd` cho Windows) | Chưa viết |
+| 5 | Script cài môi trường | **Xong**: `setup_env.sh` (Linux/WSL2, đã chạy thử trên Linux), `setup_windows.ps1` (chưa chạy trên Windows thật). Mục 0 |
+| 6 | Lệnh chạy 4 máy ảo | Có trong `emu/setup_summary.md` sinh sau khi cài (lệnh đầy đủ theo đường dẫn của máy đó). Chưa có script tự động thu dữ liệu 2 pha |
 | 7 | Trích đặc trưng từ `strace.log`/`sar.out`/`network.pcap` cho giống parquet | Chưa: CIC không công bố code |
 
 ## 6. An toàn
 
-- **Không chạy mẫu mã độc thật** trên máy cá nhân hay máy của trường. Chỉ chạy bộ phát hiện, chương trình lành tính, hoặc phát lại dữ liệu từ `dataset/`.
+- **Không chạy mẫu mã độc thật** trên máy cá nhân hay máy của trường. Chỉ chạy chương trình phát hiện của nhóm, chương trình lành tính, hoặc phát lại dữ liệu từ `dataset/`.
 - Luôn chặn Internet cho máy ảo (`restrict=on` hoặc `ALLOW_VM_INTERNET=false`). Mặc định của CIC là **cho phép** Internet.
