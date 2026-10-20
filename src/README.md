@@ -87,6 +87,32 @@ python select_and_test_attack.py
 python shap_explain.py
 ```
 
+## Pipeline offline đầy đủ (không cần máy ảo)
+
+```bash
+# đứng ở thư mục gốc repo
+python src/run_offline.py                       # mọi bước (lần đầu dựng bảng đặc trưng ~10-15 phút)
+python src/run_offline.py --steps audit early   # chỉ chạy vài bước
+cd src && python -m offline.test_offline        # kiểm tra phần nền (in "OK")
+```
+
+| Bước | File | Nội dung |
+|---|---|---|
+| features | `offline/features.py` | Bảng 1 dòng / Hash (DuckDB): cả lần chạy + tiền tố N syscall / T giây / N bản ghi PCAP. Tên syscall gộp giữa kiến trúc, bỏ 23 cột bị cắt. Lưu ở `outputs/cache/` (không đưa lên git) |
+| audit | `offline/exp_audit.py` | E0: ngày thu thập, bản ghi trùng, baseline "lối tắt" độ dài, đầu dò kiến trúc / đợt thu thập |
+| benchmark | `offline/exp_benchmark.py` | T3/T6: 6 mô hình × 4 bài toán, CI 95%, tách báo nhầm Mirai |
+| modality | `offline/exp_modality.py` | E3: từng nguồn / cặp nguồn / cả 3 nguồn |
+| crossarch | `offline/exp_crossarch.py` | E4: giữ lại từng kiến trúc, đặc trưng chung, học thêm ít mẫu |
+| early | `offline/exp_early.py` | E1: phát hiện sớm nhân quả, thời gian đến khi phát hiện |
+| select | `offline/exp_select.py` | T2/E2: chọn đặc trưng không rò rỉ, đường K, độ ổn định, mô hình gọn |
+| explain | `offline/exp_explain.py` | T4/T5: SHAP toàn cục / theo họ / từng ca, ổn định giữa kiến trúc |
+| response | `offline/exp_response.py` | E5: mô phỏng log → cảnh báo → chặn → cô lập |
+
+Phần nền dùng chung: `offline/data.py` (bài toán, nhóm đặc trưng), `offline/splits.py`
+(train/val/test 64/16/20 theo Hash, giữ lại kiến trúc), `offline/zoo.py` (mô hình),
+`offline/metrics.py` (chỉ số, CI), `offline/report.py` (ghi kết quả). Kết quả:
+`outputs/results/offline/<bước>/`, hình: `outputs/figures/offline/<bước>/`.
+
 ## Xem dữ liệu bằng giao diện (chạy local)
 
 ```bash
