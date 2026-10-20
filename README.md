@@ -8,7 +8,7 @@ Dự án xây dựng hệ thống phát hiện và phân loại họ mã độc 
 
 ## 1. Tổng quan dự án (Project Overview)
 
-### Bài toán nghiệp vụ
+### Ví dụ bài toán
 
 Các thiết bị IoT phổ biến như **camera an ninh hoặc bộ định tuyến (Wi-Fi router)** thường là mục tiêu của các cuộc tấn công mạng. Trong đó, dòng mã độc **Mirai** từng chiếm quyền điều khiển hàng trăm nghìn thiết bị để thiết lập mạng *botnet* thực hiện tấn công từ chối dịch vụ phân tán (*DDoS*), gây gián đoạn nhiều hệ thống lớn.
 
