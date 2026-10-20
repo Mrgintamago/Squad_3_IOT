@@ -130,7 +130,7 @@ Chính CIC-YNU-IoTMal 2026 chạy mẫu trong **máy ảo QEMU toàn hệ thốn
 
 ### Còn thiếu
 - README không ghi phiên bản OpenWrt chính xác, loại máy QEMU và thời gian chạy tối đa mỗi mẫu của sandbox CIC-YNU. Đọc mã nguồn (phần worker) hoặc bài trên Information Systems để lấy.
-  **Cập nhật 2026-10-20:** đã đọc trực tiếp image và mã nguồn worker (OpenWrt 18.06.1 cho ARM, SNAPSHOT cho MIPS/MIPSEL/x86, lệnh QEMU, 30 s mỗi mẫu). Xem `emu/README.md` mục 2; image ở `emu/cic_images/`.
+  **Cập nhật 2026-10-20:** đã đọc trực tiếp image và mã nguồn worker (OpenWrt 18.06.1 cho ARM, SNAPSHOT cho MIPS/MIPSEL/x86, lệnh QEMU, 30 s mỗi mẫu). Xem `iot_emulation_kiem_chung.md` (cùng thư mục); image ở `emu/cic_images/`.
 - Không đọc được toàn văn V-Sandbox để xác nhận image theo từng kiến trúc.
 
 ## Q6. Hiệu năng / chi phí: độ trễ đo trong QEMU có đại diện được không? Phương án phần cứng thật
