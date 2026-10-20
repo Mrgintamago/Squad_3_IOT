@@ -180,16 +180,16 @@ tiền hay dữ liệu cá nhân.
 
 | Mức PoC bắt buộc có | Cách làm ở đây |
 |---|---|
-| Một gói chạy được | `detector.py` + `model.py` + `edge_contract.json` chép vào máy ảo bằng `run_vm.sh ARM prepare-edge` và `debugfs` |
+| Một gói chạy được | `run_vm.sh ARM prepare-edge` dựng thiết bị biên; `detector.py` + `model.py` + `edge_contract.json` chép vào bằng `run_vm.sh ARM push`, máy ảo tự chạy `detector.py` khi bật |
 | Tiêu chí "xong" rõ ràng | Mục Done-check |
 | Cách đưa về trạng thái ban đầu | Ổ đĩa gốc `emu/vm/<ARCH>/image/root.ext4` chỉ đọc; `bash emu/run_vm.sh <ARCH> prepare-edge` tạo bản sao mới |
 
 Shortcuts:
 - Một tiến trình `detector.py` đơn luồng → exit criterion: khi đo thấy thời gian chờ chiếm phần lớn độ trễ ở tải phát
   lại ×1, hoặc khi có nhiều thiết bị IoT gửi cùng lúc.
-- Không xác thực kết nối TCP → exit criterion: khi cổng 9000 mở ra ngoài laptop (hiện chỉ laptop vào được qua
-  `127.0.0.1` hoặc `tap0`).
-- Khởi động `detector.py` bằng tay → exit criterion: khi demo cần chạy không người trông (thêm init script procd).
+- Không xác thực kết nối TCP, SSH vào máy ảo bằng root không mật khẩu → exit criterion: khi cổng 9000 hoặc 2222 mở ra
+  ngoài laptop (hiện chỉ laptop vào được qua `127.0.0.1` hoặc `tap0`).
+- `detector.py` tự chạy qua `/etc/rc.local`, không tự khởi động lại khi dừng → exit criterion: khi demo cần chạy không người trông (init script procd có respawn).
 - Thời gian đo trên QEMU, chỉ so sánh tương đối → exit criterion: khi có router hoặc Raspberry Pi thật.
 - Không sao lưu → exit criterion: không áp dụng; dữ liệu là dataset công khai, kết quả tái tạo được từ code.
 
@@ -200,7 +200,7 @@ Mức tiếp theo (chưa làm, ghi lại): nhiều thiết bị IoT gửi cùng 
 
 | Area | Decision | Status |
 |---|---|---|
-| Authentication và authorization | Không có. Cổng 9000 chỉ laptop vào được (QEMU chuyển cổng trên `127.0.0.1`, hoặc mạng `tap0` chỉ nối laptop). Exit: trước khi mở cổng ra mạng khác | ok (PoC) |
+| Authentication và authorization | Không có. Cổng 9000 (detector) và 2222 (SSH vào máy ảo, root không mật khẩu, dùng để chép code) chỉ laptop vào được: QEMU chuyển cổng trên `127.0.0.1`, hoặc mạng `tap0` chỉ nối laptop. Exit: trước khi mở cổng ra mạng khác | ok (PoC) |
 | Secrets | Không có bí mật nào | ok |
 | Data protection | Không có dữ liệu cá nhân; dataset công khai; máy demo không chứa file mã độc, chỉ có parquet đặc trưng | ok |
 | Abuse and rate limits | `detector.py` là điểm nhận dữ liệu từ bên ngoài: kiểm độ dài khung, `n_features` và CRC trước khi đọc mảng; giới hạn kích thước khung theo `n_features`; một kết nối mỗi lúc | ok |
@@ -220,9 +220,9 @@ Mức tiếp theo (chưa làm, ghi lại): nhiều thiết bị IoT gửi cùng 
   bài toán nhiều lớp, `external`, chưa bình duyệt). Train mô hình chỉ pcap cho Mirai so với lành tính và đo F1, Mirai
   recall **trước khi** build demo; nếu quá thấp thì dừng lại để chọn lại mô hình.
 - **QEMU không đo đúng thời gian thật** (Tâm): mọi số đo ghi "số đo trên giả lập".
-- **Console máy ảo không được lưu.** Sự kiện `detector.py` in ra mất khi tiến trình dừng hoặc tắt máy ảo; số đo
-  không mất vì đã ở máy chủ, chỉ mất phần gỡ lỗi. Cần giữ thì ghi cả console ra máy chủ:
-  `script -c "bash emu/run_vm.sh ARM qemu" outputs/results/demo/console.log` (`script` có sẵn trên Ubuntu và WSL2).
+- **Console máy ảo chỉ lưu khi bật bằng `up`.** `run_vm.sh <ARCH> up` ghi console (cả sự kiện `detector.py` in ra)
+  vào `emu/run/<ARCH>/console.log` trên máy chủ, bị ghi đè ở lần `up` sau. Bật bằng `qemu` thì console chỉ hiện trên
+  terminal. Số đo không phụ thuộc console vì đã ở máy chủ.
 - **RAM đỉnh chỉ tính cho tiến trình cuối.** `VmHWM` tính từ lúc tiến trình khởi động; `detector.py` dừng rồi chạy lại
   thì mức đỉnh trước đó mất. Lần chạy có kết nối lại (ghi trong `run_meta.json`) không dùng cho R16.
 - **Thiết bị biên tự báo `service_us`.** Chấp nhận được trong sandbox; trên thiết bị thật cần đo đối chiếu.

@@ -30,6 +30,7 @@ Spec: `spec.md` (approved 2026-10-20)
 | `edge/check_parity.py` (mới) | Chạy trong máy ảo: chấm tập mẫu bằng `model.py`, so với kết quả LightGBM ghi sẵn | R9 |
 | `src/replay_feeder.py` (mới) | Đọc cửa sổ pcap của tập test theo thứ tự, gửi qua TCP, nhận kết quả, gửi lại khi hết thời gian chờ; ghi `windows.csv` và `run_meta.json` vào `outputs/results/demo/<run_id>/`; `--speed 1,10`; `--report` tính p50/p95/p99 của thời gian xử lý và thời gian chờ, Mirai recall, TTD, FPR, ghi thêm một dòng vào `outputs/results/demo_summary.csv` | R7, R11–R16 |
 | `src/explain_alert.py` (mới) | SHAP cho từng cảnh báo bằng mô hình LightGBM gốc trên máy chủ; LIME cho ít nhất 3 ca nhầm; ghi độ trễ giải thích; in luật `iptables` cho cảnh báo độ tin cậy cao (không áp dụng) | R4, R10 |
+| `emu/run_vm.sh` (đã có) | `prepare-edge`, `up`, `push`, `restart`, `ssh`, `down`: chép code vào máy ảo đang chạy qua SSH, tự chạy `detector.py` khi bật, console ghi ra máy chủ | R7, R16 |
 | `emu/fuzz_frames.py` (mới) | Đọc `rejected_total` từ khung chào, gửi 1.000 khung sai tới cổng 9000, kết nối lại và kiểm `rejected_total` tăng đúng 1.000 | R17 |
 | `tests/test_frame.py` (mới) | Mã hóa rồi giải mã khung, khung sai bị từ chối | R7, R17 |
 | `tests/test_dedupe.py` (mới) | Gửi trùng (`sample_id`, `window_idx`) không làm luật k trong m đếm hai lần | R7 |
@@ -47,7 +48,7 @@ Spec: `spec.md` (approved 2026-10-20)
 | 4 | `train_window.py` (chỉ pcap), chọn (k, m, τ) trên validation; `evaluate.py --compare-pcap-full` | R8, R14, R15 có số liệu trên máy chủ |
 | 5 | `export_model.py --check` trên máy chủ | R9 đạt trên máy chủ |
 | 6 | `edge/frame.py`, `edge/detector.py`, `tests/test_frame.py`, `tests/test_dedupe.py`; chạy `detector.py` trên máy chủ trước | Test xanh; kiểm cú pháp Python 3.6 cho `edge/` |
-| 7 | `replay_feeder.py`; chạy với `detector.py` trên máy chủ, rồi trong máy ảo ARM (`run_vm.sh ARM prepare-edge`, `qemu`) | R7, R11–R13, R16 có số đo, ghi "số đo trên giả lập" |
+| 7 | `replay_feeder.py`; chạy với `detector.py` trên máy chủ, rồi trong máy ảo ARM (`run_vm.sh ARM prepare-edge`, `up`, `push`, `restart`) | R7, R11–R13, R16 có số đo, ghi "số đo trên giả lập" |
 | 8 | `explain_alert.py` (SHAP, LIME, luật `iptables` in ra) | R4, R10 đạt |
 | 9 | `emu/fuzz_frames.py` | R17 đạt |
 | 10 | Cập nhật `WALKTHROUGH.md`, `README.md` mục 6, báo cáo tổng hợp, `REVIEW.md` | Tài liệu khớp code |

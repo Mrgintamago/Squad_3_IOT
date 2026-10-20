@@ -185,7 +185,7 @@ flowchart TB
 | Ghi rõ OpenWrt "đóng vai gateway" | Theo ba tầng của Tâm: gateway là tầng trong phạm vi |
 | Ghi "giữ thứ tự" ở dữ liệu test | TTD chỉ có nghĩa khi cửa sổ đúng thứ tự thời gian (Tâm, điểm 5) |
 | Thêm node phản ứng, nét đứt | Tâm đề xuất. Không thuộc req nên đánh dấu là mở rộng |
-| Bỏ "mạng cô lập" | Demo chỉ phát lại đặc trưng, không chạy mã độc. Thiết bị biên dùng mạng có sẵn của QEMU (`emu/run_vm.sh ARM qemu`). Firewall OpenWrt chặn cổng 9000, phải mở riêng (`emu/setup_summary.md` mục 3.3) |
+| Bỏ "mạng cô lập" | Demo chỉ phát lại đặc trưng, không chạy mã độc. Thiết bị biên dùng mạng có sẵn của QEMU (`emu/run_vm.sh ARM up`). Firewall OpenWrt chặn cổng 9000; `run_vm.sh ARM prepare-edge` mở riêng cổng này (và cổng SSH để chép code), không tắt cả firewall |
 | Thiết bị biên chạy mô hình chỉ pcap; mô hình đầy đủ để so sánh | Tâm, điểm 2: gateway thụ động không thấy strace/SAR; mô hình chỉ pcap là phương án khả thi nhất để triển khai |
 | Chạy mô hình bằng Python của OpenWrt | Yêu cầu GVHD |
 | Thêm E3, E4 vào node T3, T6 | Tâm xếp hai thực nghiệm này vào nhóm chính |
