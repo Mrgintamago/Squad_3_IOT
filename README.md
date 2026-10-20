@@ -292,7 +292,7 @@ không cần cài gì.
 ├── description.xlsx           # mô tả cột chính thức của dataset (tự tải, không có trong git)
 ├── dataset/<arch>/            # arm, mips, mipsel, x86: sar/pcap/strace .parquet (tự tải)
 ├── src/                       # toàn bộ code Python, xem src/README.md
-├── emu/                       # script QEMU OpenWrt malta-le (image tự tải)
+├── emu/                       # giả lập thiết bị: image QEMU của CIC (cic_images/), run_malta.cmd, xem emu/README.md
 ├── reports/, research_notes/  # báo cáo nghiên cứu
 └── outputs/                   # sinh ra khi chạy, không có trong git
     ├── models/                # .joblib, .keras
