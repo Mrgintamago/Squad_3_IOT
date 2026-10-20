@@ -95,8 +95,8 @@ Mỗi mẫu mã độc (định danh bằng `Hash` SHA-256) được chạy tron
 
 Cột chung: `Hash`, `MalwareFamily` (nhãn), `Arch`. Mô tả cột chính thức: `description.xlsx`.
 
-**Dữ liệu không nằm trong repo.** Tải CIC-YNU-IoTMal 2026 tại
-<https://unb.ca/cic/datasets/ynu-iot-2026.html>, đặt như sau:
+**Dữ liệu đã có sẵn trong repo**, clone về là chạy được, không cần tải. Nguồn gốc:
+CIC-YNU-IoTMal 2026 (<https://unb.ca/cic/datasets/ynu-iot-2026.html>). Vị trí:
 
 ```
 dataset/arm/{sar,pcap,strace}.parquet
