@@ -250,3 +250,23 @@ Thay cho phần giao diện ở mục 8 (`lab siem`, khoá `SIEM_*`, cờ `--ine
 - `lab.ps1` qua SSH thật và trên Windows PowerShell 5.1; `lab.sh` trên laptop qua SSH thật (chỉ thử chế độ trong Ubuntu).
 - Dashboard Wazuh (indexer + dashboard; mới có manager) và giao diện web Splunk; https + CA của Splunk.
 
+## 10. Lần 5 (2026-10-21): menu cây tuần tự, tự tìm Wazuh / Splunk đã cài sẵn
+
+- **Menu `lab.sh` / `lab.ps1` gộp theo cây, đi từ trên xuống:** 1 Chuẩn bị (Kiểm & sửa môi trường; Cài đặt realtime)
+  → 2 Bật sandbox → 3 Gửi mẫu → 4 Chạy (mẫu trong hàng đợi / chạy thử lành tính, rồi hỏi chip → mạng → realtime) →
+  5 Theo dõi (bảng trạng thái; console; realtime) → 6 Lấy kết quả → 7 Tắt. "Gửi thử 1 sự kiện" nằm cuối bước Cài đặt
+  realtime. Các câu hỏi đánh số "Bước i/n".
+- **Tự tìm:** `sandbox realtime --discover` (Ubuntu quét /24 của card Host-only, 7 cổng, chỉ mở kết nối TCP rồi đóng,
+  ~4 s). Wazuh (OVA) nhận bằng 1514/1515/55000, có 514 = syslog đã bật; Splunk (Enterprise) bằng 8000/8089, có 8088 thì
+  hỏi `/services/collector/health` qua http. Cài đặt realtime → "Tự tìm" liệt kê máy thấy được, chọn là điền sẵn IP,
+  cổng, http/https.
+- Lời hướng dẫn theo **Wazuh OVA** (đăng nhập `wazuh-user` / `wazuh`, dashboard https://IP) và **Splunk Enterprise** (bật
+  HEC + tạo token TRƯỚC khi hỏi token); không thấy máy nào thì nhắc card mạng phải là Host-only (OVA import thường để
+  NAT). Wazuh/Splunk chạy ngay trên laptop: mở tường lửa laptop (Windows: `New-NetFirewallRule`, hỏi trước, quyền admin;
+  Linux: ufw / firewalld).
+- **Đã kiểm:** dò trên 2 IP giả (Wazuh 4.14.9 + Splunk 9.3.1 thật): nhận đúng cả hai; menu `lab.sh` (bàn phím giả):
+  Tự tìm → Splunk → token thật → gửi thử → Splunk thật nhận 1 sự kiện; `lab.ps1` (PowerShell 7, SSH thay bằng gọi tại
+  chỗ): Tự tìm → Wazuh → lưu đúng `RT_SYSLOG`.
+- **Chưa làm (chờ nhóm chọn):** script tự tạo index + bật HEC + token trên Splunk qua API 8089 (cần mật khẩu admin, xác
+  nhận vân tay chứng chỉ tự ký); đo độ trễ Splunk so với Wazuh trên máy thật; ảnh chụp giao diện.
+

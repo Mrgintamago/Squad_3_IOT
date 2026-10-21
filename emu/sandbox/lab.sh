@@ -413,38 +413,101 @@ rt_to() {
 }
 rt_speed() { if [ -n "$RT_DIRTY_CENTISECS" ]; then echo "nhanh (trễ 1–6 s, sar lệch dataset)"; else echo "chuẩn (giống dataset, trễ 10–40 s)"; fi; }
 ubuntu_ip() { detect_where; if [ "$WHERE" = here ]; then echo "${HOSTONLY_IP%/*}"; else echo "$VM_IP"; fi; }
+# IP của laptop (máy chạy VMware) trên mạng Host-only
+laptop_hostonly_ip() {
+  detect_where
+  if [ "$WHERE" = here ]; then [ -z "$HOSTONLY_IP" ] || echo "${HOSTONLY_IP%.*}.1"; return 0; fi
+  local i ip
+  for i in vmnet1 vboxnet0; do
+    ip="$(ip -4 -o addr show dev "$i" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)"
+    [ -n "$ip" ] && { echo "$ip"; return 0; }
+  done
+  [ -z "$VM_IP" ] || echo "${VM_IP%.*}.1"
+}
+# Wazuh/Splunk cài ngay trên laptop: tường lửa laptop phải cho Ubuntu tới cổng đó
+laptop_firewall() {   # laptop_firewall <cổng> <tcp|udp>
+  local port="$1" proto="$2" uip; uip="$(ubuntu_ip)"
+  title "Tường lửa của laptop (Wazuh/Splunk chạy ngay trên laptop)"
+  detect_where
+  if [ "$WHERE" = here ]; then
+    say "  Trên laptop, cho IP Ubuntu ${uip:-<IP Ubuntu>} tới cổng $port/$proto:"
+    say "    Windows (PowerShell admin): New-NetFirewallRule -DisplayName 'IoT sandbox realtime' -Direction Inbound -Protocol ${proto^^} -LocalPort $port -RemoteAddress ${uip:-<IP Ubuntu>} -Action Allow"
+    say "    Linux (ufw):               sudo ufw allow from ${uip:-<IP Ubuntu>} to any port $port proto $proto"
+  elif command -v ufw >/dev/null && sudo -n ufw status 2>/dev/null | grep -q "Status: active"; then
+    fix "mở cổng $port/$proto cho Ubuntu sandbox ($uip)" "sudo ufw allow from $uip to any port $port proto $proto" || true
+  elif command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
+    fix "mở cổng $port/$proto cho Ubuntu sandbox ($uip)" \
+      "sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=$uip port port=$port protocol=$proto accept'" \
+      "sudo firewall-cmd --reload" || true
+  else
+    info "  Không thấy ufw / firewalld đang bật: không cần mở gì."
+  fi
+}
+# rt_discover: Ubuntu dò mạng Host-only, cho chọn 1 máy → FOUND_KIND (wazuh|splunk|""), FOUND_IP, FOUND_PORT, FOUND_PROTO
+FOUND_KIND="" FOUND_IP="" FOUND_PORT="" FOUND_PROTO=""
+rt_discover() {
+  say "  Ubuntu đang dò mạng Host-only tìm Wazuh / Splunk (khoảng 5 giây)..."
+  local lines=() l opts=() _f ip kind port proto desc
+  mapfile -t lines < <(sbq realtime --discover 2>/dev/null | grep '^FOUND|' || true)
+  if [ ${#lines[@]} -eq 0 ]; then
+    warn "Không thấy máy nào. Máy Wazuh/Splunk đã bật chưa? Card mạng của nó phải là Host-only (VMware: VMnet1) như Ubuntu"
+    info "  (Wazuh OVA và Splunk Enterprise import vào VMware thường để NAT: VM Settings → Network Adapter → Custom: VMnet1)."
+    return 1
+  fi
+  for l in "${lines[@]}"; do IFS='|' read -r _f ip kind port proto desc <<< "$l"; opts+=("$ip  $desc"); done
+  choose "Thấy ${#lines[@]} máy. Chọn máy nhận:" 1 "${opts[@]}" "Không phải máy nào ở trên (tự gõ)"
+  [ "$CHOICE" -le ${#lines[@]} ] || return 1
+  IFS='|' read -r _f FOUND_IP FOUND_KIND FOUND_PORT FOUND_PROTO desc <<< "${lines[$((CHOICE - 1))]}"
+}
 
 wiz_realtime() {
   load_conf; ssh_opts; detect_where
   title "Cài đặt realtime"
   rt_load
   say "  Hiện tại: gửi tới $(rt_to) · tốc độ $(rt_speed)"
-  local cur=1 old_speed="$RT_DIRTY_CENTISECS" pairs=() host port proto scheme token ca h
+  local cur=1 old_speed="$RT_DIRTY_CENTISECS" pairs=() kind="" host port proto scheme token ca h lip
   [ -n "$RT_SYSLOG" ] && cur=2; [ -n "$RT_HEC_URL" ] && cur=3
-  choose "Gửi sự kiện realtime tới đâu?" "$cur" \
-    "Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)" "Wazuh" "Splunk"
+  FOUND_KIND="" FOUND_IP="" FOUND_PORT="" FOUND_PROTO=""
+  choose "Bước 1/3 · Gửi sự kiện realtime tới đâu?" "$cur" \
+    "Tự tìm máy Wazuh / Splunk đã cài sẵn (Ubuntu dò mạng Host-only)" \
+    "Wazuh (tự gõ IP)" "Splunk (tự gõ IP)" "Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)"
   case "$CHOICE" in
-    1) pairs=(RT_SYSLOG= RT_HEC_URL= RT_HEC_TOKEN=) ;;
-    2) h="${RT_SYSLOG%%:*}"; port="${RT_SYSLOG#*:}"; port="${port%/*}"
-       ask "IP máy Wazuh" "$h" "$RE_HOST"; host="$ANSWER"
-       ask "Cổng syslog của Wazuh" "${port:-514}" "$RE_PORT"; port="$ANSWER"
-       choose "Giao thức" 1 "TCP (khuyên dùng: không mất sự kiện)" "UDP"
-       proto=tcp; [ "$CHOICE" = 2 ] && proto=udp
-       pairs=("RT_SYSLOG=$host:$port/$proto" RT_HEC_URL= RT_HEC_TOKEN=) ;;
-    3) h="${RT_HEC_URL#*://}"; h="${h%%/*}"; port="${h#*:}"; [ "$port" = "$h" ] && port=""; h="${h%%:*}"
-       ask "IP máy Splunk" "$h" "$RE_HOST"; host="$ANSWER"
-       ask "Cổng HTTP Event Collector" "${port:-8088}" "$RE_PORT"; port="$ANSWER"
-       choose "Kết nối" 1 "http (đơn giản, mạng Host-only riêng của lab)" "https (cần file chứng chỉ CA của Splunk trong Ubuntu)"
-       scheme=http; ca=""
-       if [ "$CHOICE" = 2 ]; then
-         scheme=https
-         ask "Đường dẫn file CA của Splunk TRONG Ubuntu (vd /home/sandbox/splunk_ca.pem)" "" '^/[A-Za-z0-9._/-]+$'; ca="$ANSWER"
-       fi
-       ask "Token HEC${RT_HEC_TOKEN:+ (Enter giữ token cũ ${RT_HEC_TOKEN:0:4}…)}" "$RT_HEC_TOKEN" '^[A-Za-z0-9-]+$'; token="$ANSWER"
-       pairs=(RT_SYSLOG= "RT_HEC_URL=$scheme://$host:$port/services/collector/event" "RT_HEC_TOKEN=$token" "RT_HEC_CA=$ca") ;;
+    1) if rt_discover; then kind="$FOUND_KIND"
+       else choose "Gửi tới" 1 "Wazuh (tự gõ IP)" "Splunk (tự gõ IP)" "Không gửi"
+            case "$CHOICE" in 1) kind=wazuh ;; 2) kind=splunk ;; *) kind="" ;; esac; fi ;;
+    2) kind=wazuh ;; 3) kind=splunk ;; *) kind="" ;;
+  esac
+  case "$kind" in
+    "") pairs=(RT_SYSLOG= RT_HEC_URL= RT_HEC_TOKEN=) ;;
+    wazuh)
+      h="${FOUND_IP:-${RT_SYSLOG%%:*}}"; port="${RT_SYSLOG#*:}"; port="${port%/*}"
+      ask "IP máy Wazuh" "$h" "$RE_HOST"; host="$ANSWER"
+      ask "Cổng syslog của Wazuh" "${port:-514}" "$RE_PORT"; port="$ANSWER"
+      choose "Giao thức" 1 "TCP (khuyên dùng: không mất sự kiện)" "UDP"
+      proto=tcp; [ "$CHOICE" = 2 ] && proto=udp
+      pairs=("RT_SYSLOG=$host:$port/$proto" RT_HEC_URL= RT_HEC_TOKEN=) ;;
+    splunk)
+      h="${RT_HEC_URL#*://}"; h="${h%%/*}"; port="${h#*:}"; [ "$port" = "$h" ] && port=""; h="${h%%:*}"
+      ask "IP máy Splunk" "${FOUND_IP:-$h}" "$RE_HOST"; host="$ANSWER"
+      ask "Cổng HTTP Event Collector" "${port:-${FOUND_PORT:-8088}}" "$RE_PORT"; port="$ANSWER"
+      cur=1; { [ "$FOUND_PROTO" = https ] || [ "${RT_HEC_URL%%:*}" = https ]; } && cur=2
+      choose "Kết nối" "$cur" "http (đơn giản, mạng Host-only riêng của lab)" "https (cần file chứng chỉ CA của Splunk trong Ubuntu)"
+      scheme=http; ca=""
+      if [ "$CHOICE" = 2 ]; then
+        scheme=https
+        ask "Đường dẫn file CA của Splunk TRONG Ubuntu (vd /home/sandbox/splunk_ca.pem)" "" '^/[A-Za-z0-9._/-]+$'; ca="$ANSWER"
+      fi
+      if [ -z "$RT_HEC_TOKEN" ]; then
+        say "  Lấy token trên Splunk Enterprise (web http://$host:8000, đăng nhập admin):"
+        say "    1. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
+        say "       cổng $port$([ "$scheme" = http ] && echo ', BỎ chọn Enable SSL (đang chọn http)') → Save"
+        say "    2. New Token → Name: iot-sandbox → Next → Index: main (hoặc index riêng) → Review → Submit → chép Token Value"
+      fi
+      ask "Token HEC${RT_HEC_TOKEN:+ (Enter giữ token cũ ${RT_HEC_TOKEN:0:4}…)}" "$RT_HEC_TOKEN" '^[A-Za-z0-9-]+$'; token="$ANSWER"
+      pairs=(RT_SYSLOG= "RT_HEC_URL=$scheme://$host:$port/services/collector/event" "RT_HEC_TOKEN=$token" "RT_HEC_CA=$ca") ;;
   esac
   cur=1; [ -n "$RT_DIRTY_CENTISECS" ] && cur=2
-  choose "Tốc độ realtime" "$cur" \
+  choose "Bước 2/3 · Tốc độ realtime" "$cur" \
     "Chuẩn: máy IoT giữ nguyên như dataset, trễ khoảng 10–40 giây (dùng khi thu dữ liệu)" \
     "Nhanh: trễ 1–6 giây, nhưng số đo sar (đĩa, bộ nhớ) lệch dataset; log này không dùng để so với dataset"
   local speed=""; [ "$CHOICE" = 2 ] && speed=100
@@ -452,148 +515,164 @@ wiz_realtime() {
   sbq conf set "${pairs[@]}" >/dev/null || die "Không lưu được cài đặt trong Ubuntu (giá trị không hợp lệ?)"
   rt_load
   ok "Đã lưu: gửi tới $(rt_to) · tốc độ $(rt_speed)"
-
-  if [ "$WHERE" = laptop ] && [ "$RT_SYSLOG$RT_HEC_URL" != "" ]; then
-    detect_virt
-    case "$MODE" in
-      vmware) ask "File .vmx của máy ảo Wazuh/Splunk, để lab start tự bật (Enter: bỏ qua)" "$LOGVM_VMX"
-              [ -z "$ANSWER" ] || [ -f "$ANSWER" ] || warn "Không thấy file $ANSWER (vẫn lưu)"
-              conf_set WAZUH_SPLUNK_VMX_PATH "$ANSWER" ;;
-      virtualbox) ask "Tên máy ảo Wazuh/Splunk trong VirtualBox, để lab start tự bật (Enter: bỏ qua)" "$LOGVM_VBOX"
-                  conf_set WAZUH_SPLUNK_VBOX_NAME "$ANSWER" ;;
-    esac
-  fi
   if [ "$old_speed" != "$speed" ]; then
     say "  Tốc độ đổi: worker phải khởi động lại mới áp dụng (máy đang chạy mẫu thì chờ xong)."
     ask_yn "  Khởi động lại worker ngay?" y && { sb stop || true; sb start; }
   fi
+  [ -n "$kind" ] || return 0
+
+  title "Bước 3/3 · Nối với $( [ "$kind" = wazuh ] && echo Wazuh || echo Splunk ) (làm 1 lần)"
+  lip="$(laptop_hostonly_ip)"
+  if [ "$WHERE" = laptop ] && [ "$host" != "$lip" ]; then
+    detect_virt
+    case "$MODE" in
+      vmware) ask "Máy này là máy ảo trên laptop? Gõ file .vmx để lab start tự bật nó (Enter: không)" "$LOGVM_VMX"
+              [ -z "$ANSWER" ] || [ -f "$ANSWER" ] || warn "Không thấy file $ANSWER (vẫn lưu)"
+              conf_set WAZUH_SPLUNK_VMX_PATH "$ANSWER" ;;
+      virtualbox) ask "Máy này là máy ảo VirtualBox? Gõ tên để lab start tự bật nó (Enter: không)" "$LOGVM_VBOX"
+                  conf_set WAZUH_SPLUNK_VBOX_NAME "$ANSWER" ;;
+    esac
+  elif [ "$WHERE" = laptop ]; then
+    conf_set WAZUH_SPLUNK_VMX_PATH ""; conf_set WAZUH_SPLUNK_VBOX_NAME ""
+  fi
   local uip; uip="$(ubuntu_ip)"
-  if [ -n "$RT_SYSLOG" ]; then
-    title "Việc cần làm 1 lần trên máy Wazuh"
-    say "  Thêm vào /var/ossec/etc/ossec.conf (trong <ossec_config>), rồi: sudo systemctl restart wazuh-manager"
+  if [ "$kind" = wazuh ]; then
+    say "  Trên máy Wazuh (Wazuh OVA: đăng nhập wazuh-user / wazuh, rồi sudo -i):"
+    say "  thêm vào /var/ossec/etc/ossec.conf (trong <ossec_config>), rồi: systemctl restart wazuh-manager"
     say "    <remote>"
     say "      <connection>syslog</connection>"
-    local sp="${RT_SYSLOG#*:}"
-    say "      <port>${sp%/*}</port>"
-    say "      <protocol>${RT_SYSLOG##*/}</protocol>"
+    say "      <port>$port</port>"
+    say "      <protocol>$proto</protocol>"
     say "      <allowed-ips>${uip:-<IP Ubuntu sandbox>}</allowed-ips>"
     say "    </remote>"
-    say "  và luật để sự kiện hiện lên dashboard: chép emu/sandbox/realtime/wazuh_local_rules.xml vào"
-    say "  /var/ossec/etc/rules/local_rules.xml (README mục 7.1)."
-  elif [ -n "$RT_HEC_URL" ]; then
-    title "Việc cần làm 1 lần trên máy Splunk"
-    say "  Settings → Data inputs → HTTP Event Collector → New Token (tên iot-sandbox) → chép token vào bước trên."
-    say "  Global Settings: All Tokens = Enabled, cổng ${port:-8088}$([ "${RT_HEC_URL%%:*}" = http ] && echo ', BỎ chọn Enable SSL (đang dùng http)')."
-    say "  Tìm sự kiện: source=iot-sandbox | stats count by sourcetype"
+    say "  và chép emu/sandbox/realtime/wazuh_local_rules.xml vào cuối /var/ossec/etc/rules/local_rules.xml"
+    say "  (để sự kiện thành cảnh báo trên dashboard https://$host, mục Threat Hunting, lọc rule.groups: iot-sandbox)."
+  else
+    say "  HEC đã bật và có token (bước 1). Xem sự kiện trên Splunk: Search → source=iot-sandbox | stats count by sourcetype"
   fi
-  if [ "$RT_SYSLOG$RT_HEC_URL" != "" ] && ask_yn "  Gửi thử 1 sự kiện tới $(rt_to)?" y; then sb realtime --test || true; fi
+  [ "$host" = "$lip" ] && laptop_firewall "$port" "${proto:-tcp}"
+  if ask_yn "  Gửi thử 1 sự kiện tới $(rt_to)?" y; then
+    sb realtime --test || warn "Chưa gửi được. Kiểm: $(rt_to) có nghe cổng $port không; tường lửa của máy đó; Wazuh: allowed-ips."
+  fi
 }
 
-# ---------------------------------------------------------------- chạy mẫu / chạy thử: hỏi từng lựa chọn
-wiz_run() {   # wiz_run run|selftest
-  local what="$1" args=() chips_txt net_txt rt_txt
+# ---------------------------------------------------------------- chạy: hỏi lần lượt
+wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
+  local what="${1:-}" args=() chips_txt net_txt rt_txt names=(ARM MIPS MIPSEL x86)
   load_conf; ssh_opts; detect_where
-  if [ "$what" = run ]; then title "Chạy mẫu trong hàng đợi"; else title "Chạy thử (busybox lành tính lấy từ image)"; fi
-  if [ "$what" = run ]; then
-    choose "Chạy chip nào?" 1 "Cả 4 chip (lần lượt từng chip, như CIC)" "ARM" "MIPS" "MIPSEL" "x86"
-  else
-    choose "Thử chip nào?" 1 "Cả 4 chip (cùng lúc)" "ARM" "MIPS" "MIPSEL" "x86"
+  title "Chạy"
+  if [ -z "$what" ]; then
+    choose "Bước 1/4 · Chạy gì?" 1 "Mẫu trong hàng đợi (đã gửi vào Ubuntu)" "Chạy thử lành tính (busybox của image, để kiểm môi trường)"
+    what=run; [ "$CHOICE" = 2 ] && what=selftest
   fi
-  local names=(ARM MIPS MIPSEL x86)
+  if [ "$what" = run ]; then
+    choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (lần lượt từng chip, như CIC)" "${names[@]}"
+  else
+    choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (cùng lúc)" "${names[@]}"
+  fi
   if [ "$CHOICE" = 1 ]; then chips_txt="cả 4 chip"; else args+=("${CHIPS[$((CHOICE - 2))]}"); chips_txt="${names[$((CHOICE - 2))]}"; fi
-  choose "Mạng cho máy IoT?" 1 \
+  choose "Bước 3/4 · Mạng cho máy IoT?" 1 \
     "Cô lập: máy IoT gửi gói ra nhưng không ai trả lời (mặc định)" \
     "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)"
   if [ "$CHOICE" = 2 ]; then args+=(--inetsim); net_txt="mạng giả INetSim"; else net_txt="cô lập"; fi
   rt_load
-  choose "Theo dõi realtime?" 1 "Không" "Có: gửi tới $(rt_to), tốc độ $(rt_speed)" "Có, nhưng đổi cài đặt realtime trước"
+  choose "Bước 4/4 · Theo dõi realtime?" 1 "Không" "Có: gửi tới $(rt_to), tốc độ $(rt_speed)" "Có, nhưng đổi cài đặt realtime trước"
   case "$CHOICE" in
     1) rt_txt="không" ;;
     3) wiz_realtime; rt_load; args+=(--realtime); rt_txt="có → $(rt_to)" ;;
     *) args+=(--realtime); rt_txt="có → $(rt_to)" ;;
   esac
-  printf '\n  %sSẽ chạy:%s %s · %s · realtime %s\n' "$C_B" "$C_0" "$chips_txt" "$net_txt" "$rt_txt"
+  printf '\n  %sSẽ chạy:%s %s · %s · %s · realtime %s\n' "$C_B" "$C_0" \
+    "$([ "$what" = run ] && echo "mẫu trong hàng đợi" || echo "chạy thử lành tính")" "$chips_txt" "$net_txt" "$rt_txt"
   ask_yn "  Bắt đầu?" y || return 0
   if [ "$what" = run ] && [ "$WHERE" = laptop ]; then sb run --max-parallel "$MAX_PARALLEL" "${args[@]}"
   else sb "$what" "${args[@]}"; fi
 }
 
 wiz_console() {
-  choose "Xem console máy IoT nào?" 1 "ARM" "MIPS" "MIPSEL" "x86" "Máy khác (gõ tên, vd arm-2)"
+  choose "Máy IoT nào?" 1 "ARM" "MIPS" "MIPSEL" "x86" "Máy khác (gõ tên, vd arm-2)"
   local m
   if [ "$CHOICE" = 5 ]; then ask "Tên máy" "arm-2" '^(arm|mips|mipsel|x86)(-([1-9]|10))?$'; m="$ANSWER"
   else m="${CHIPS[$((CHOICE - 1))]}"; fi
   sb console "$m"
 }
+wiz_watch() {
+  title "Theo dõi"
+  choose "Xem gì?" 1 "Bảng trạng thái các máy IoT (tự làm mới)" "Console 1 máy IoT" "Realtime các mẫu đang chạy (strace / pcap)"
+  case "$CHOICE" in 1) sb watch ;; 2) wiz_console ;; 3) sb realtime --follow ;; esac
+}
+wiz_prepare() {
+  title "Chuẩn bị"
+  choose "Làm gì?" 1 "Kiểm & sửa môi trường (lần đầu, hoặc khi có lỗi)" "Cài đặt realtime: Wazuh / Splunk, tốc độ"
+  case "$CHOICE" in 1) main doctor ;; 2) wiz_realtime ;; esac
+}
 
-# ---------------------------------------------------------------- menu + help
+# ---------------------------------------------------------------- menu: cây, đi tuần tự từ trên xuống
 banner() {
   detect_where
   local where
   if [ "$WHERE" = here ]; then where="trong Ubuntu sandbox ($(hostname)), làm tại chỗ"
   elif [ -f "$CONF" ]; then where="laptop → $(conf_get VM_USER)@$(conf_get VM_IP) qua SSH"
-  else where="laptop, chưa có lab.conf (mục Kiểm & sửa sẽ tạo)"; fi
+  else where="laptop, chưa có lab.conf (bước 1 sẽ tạo)"; fi
   printf '%s━━━ IoT sandbox ━━━%s  %s\n' "$C_B" "$C_0" "$where"
 }
-# nhóm|lệnh|mô tả ; lệnh = tên hàm (wiz_*) hoặc lệnh lab
+# số|lệnh|tên|nhánh con (cách nhau bằng ;)|chỉ trên laptop?
 MENU=(
-  "Máy ảo|start|Bật sandbox (Ubuntu + máy Wazuh/Splunk nếu có)"
-  "Máy ảo|stop|Tắt sandbox"
-  "Máy ảo|doctor|Kiểm & sửa môi trường"
-  "Chạy mẫu|push|Gửi mẫu (.zip có mật khẩu) vào Ubuntu"
-  "Chạy mẫu|run|Chạy mẫu (hỏi chip, mạng, realtime)"
-  "Chạy mẫu|selftest|Chạy thử lành tính (hỏi chip, mạng, realtime)"
-  "Chạy mẫu|pull|Lấy kết quả về laptop"
-  "Theo dõi|watch|Bảng trạng thái các máy IoT"
-  "Theo dõi|console|Xem console 1 máy IoT"
-  "Theo dõi|realtime|Xem realtime các mẫu đang chạy"
-  "Realtime|realtime-setup|Cài đặt realtime (Wazuh / Splunk, tốc độ)"
-  "Realtime|realtime-test|Gửi thử 1 sự kiện tới Wazuh / Splunk"
+  "1|prepare|Chuẩn bị|Kiểm & sửa môi trường;Cài đặt realtime (Wazuh / Splunk, tốc độ)|"
+  "2|start|Bật sandbox||"
+  "3|push|Gửi mẫu vào Ubuntu||laptop"
+  "4|run-any|Chạy|Mẫu trong hàng đợi / chạy thử lành tính;rồi hỏi: chip → mạng → realtime|"
+  "5|watch-any|Theo dõi|Bảng trạng thái;Console 1 máy IoT;Realtime|"
+  "6|pull|Lấy kết quả về laptop||laptop"
+  "7|stop|Tắt sandbox||"
 )
-menu() {
-  while true; do
-    echo; banner; detect_where
-    local items=() e g="" i=1 grp cmd desc x
-    for e in "${MENU[@]}"; do
-      IFS='|' read -r grp cmd desc <<< "$e"
-      if [ "$WHERE" = here ]; then
-        case "$cmd" in push|pull) continue ;; start) desc="Bật worker" ;; stop) desc="Dừng worker" ;; esac
-      fi
-      [ "$grp" = "$g" ] || { printf '  %s%s%s\n' "$C_B" "$grp" "$C_0"; g="$grp"; }
-      printf '    %s%2d%s  %s\n' "$C_OK" "$i" "$C_0" "$desc"
-      items+=("$cmd"); i=$((i + 1))
-    done
-    printf '     %s0%s  Thoát\n' "$C_OK" "$C_0"
-    read -r -p "Chọn: " x || return 0
-    [ -z "$x" ] || [ "$x" = 0 ] && return 0
-    [[ "$x" =~ ^[0-9]+$ ]] && [ "$x" -le ${#items[@]} ] || continue
-    main "${items[$((x - 1))]}" || true
-    [ -t 0 ] && read -r -p "  (Enter để về menu) " _ || true
+show_tree() {
+  local e n cmd name subs only i b k
+  detect_where
+  for e in "${MENU[@]}"; do
+    IFS='|' read -r n cmd name subs only <<< "$e"
+    if [ "$only" = laptop ] && [ "$WHERE" = here ]; then
+      printf '    %s%s  %s (làm trên laptop)%s\n' "$C_DIM" "$n" "$name" "$C_0"; continue
+    fi
+    [ "$WHERE" = here ] && case "$cmd" in start) name="Bật worker" ;; stop) name="Dừng worker" ;; esac
+    printf '    %s%s%s  %s\n' "$C_OK" "$n" "$C_0" "$name"
+    if [ -n "$subs" ]; then
+      IFS=';' read -r -a b <<< "$subs"
+      for ((k = 0; k < ${#b[@]}; k++)); do
+        if [ $k -eq $((${#b[@]} - 1)) ]; then i="└─"; else i="├─"; fi
+        printf '       %s%s %s%s\n' "$C_DIM" "$i" "${b[$k]}" "$C_0"
+      done
+    fi
   done
 }
-HELP=(
-  "Máy ảo|start · stop|bật / tắt sandbox (laptop: máy ảo Ubuntu + máy Wazuh/Splunk; trong Ubuntu: worker)"
-  "Máy ảo|doctor|kiểm laptop + máy ảo, mục nào hỏng thì hỏi có sửa không"
-  "Chạy mẫu|push [file|thư mục]|gửi mẫu (.zip có mật khẩu) vào Ubuntu"
-  "Chạy mẫu|run · selftest|chạy mẫu / chạy thử: script hỏi chip, mạng, realtime"
-  "Chạy mẫu|pull|lấy kết quả + log về laptop (không lấy mẫu)"
-  "Theo dõi|status · watch|bảng trạng thái các máy IoT"
-  "Theo dõi|console [máy]|xem console 1 máy IoT"
-  "Theo dõi|realtime|xem realtime các mẫu đang chạy"
-  "Realtime|realtime-setup|chọn gửi tới Wazuh hay Splunk (hoặc không), tốc độ chuẩn / nhanh"
-  "Realtime|realtime-test|gửi thử 1 sự kiện"
-  "Cài đặt|install|cài môi trường (chạy TRONG Ubuntu sandbox)"
-  "Cài đặt|check|kiểm lại môi trường Ubuntu, hỏi sửa"
-)
+menu() {
+  while true; do
+    echo; banner; show_tree
+    printf '    %s0%s  Thoát\n' "$C_OK" "$C_0"
+    local x e n cmd name subs only
+    read -r -p "Chọn: " x || return 0
+    [ -z "$x" ] || [ "$x" = 0 ] && return 0
+    for e in "${MENU[@]}"; do
+      IFS='|' read -r n cmd name subs only <<< "$e"
+      [ "$n" = "$x" ] || continue
+      if [ "$only" = laptop ] && [ "$WHERE" = here ]; then warn "$name: làm trên laptop"; break; fi
+      case "$cmd" in
+        prepare) wiz_prepare || true ;;
+        run-any) wiz_run || true ;;
+        watch-any) wiz_watch || true ;;
+        *) main "$cmd" || true ;;
+      esac
+      [ -t 0 ] && read -r -p "  (Enter để về menu) " _ || true
+    done
+  done
+}
 show_help() {
   banner
-  local g="" e grp cmd desc
-  for e in "${HELP[@]}"; do
-    IFS='|' read -r grp cmd desc <<< "$e"
-    [ "$grp" = "$g" ] || { printf '\n  %s%s%s\n' "$C_B" "$grp" "$C_0"; g="$grp"; }
-    printf '    %s%s%s %s\n' "$C_OK" "$(pad "lab $cmd" 28)" "$C_0" "$desc"
-  done
-  printf '\n  %sKhông nhớ lệnh: gõ lab (không kèm gì) để mở menu. Windows: lab.ps1, cùng lệnh.%s\n' "$C_DIM" "$C_0"
+  printf '\n  Gõ %slab%s (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7:\n\n' "$C_B" "$C_0"
+  show_tree
+  printf '\n  %sLệnh tắt (không kèm gì là hỏi như menu):%s lab doctor · lab realtime-setup · lab start · lab push\n' "$C_B" "$C_0"
+  printf '  · lab run · lab selftest · lab watch · lab console · lab realtime · lab pull · lab stop\n'
+  printf '  %sCài lần đầu (trong Ubuntu): bash emu/sandbox/lab.sh install. Windows: lab.ps1, cùng menu.%s\n' "$C_DIM" "$C_0"
 }
 
 main() {
@@ -610,7 +689,7 @@ main() {
       bash "$HOST_DIR/setup/sandbox_env.sh" install "$@" ;;
     check) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else sb check "$@"; fi ;;
     run|selftest)
-      # không kèm gì: hỏi từng lựa chọn. Kèm tham số (dùng trong script tự động): chuyển thẳng cho sandbox
+      # không kèm gì: hỏi từng bước. Kèm tham số (script tự động): chuyển thẳng cho sandbox
       if [ $# -eq 0 ]; then wiz_run "$c"
       elif [ "$c" = run ] && [ "$WHERE" = laptop ]; then load_conf; sb run --max-parallel "$MAX_PARALLEL" "$@"
       else sb "$c" "$@"; fi ;;
