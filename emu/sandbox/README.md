@@ -337,7 +337,26 @@ IPv6 tắt trong netns. `iot-sandbox-net.service` dựng lại sau mỗi lần k
 không chạy nếu cấu hình cô lập sai. `sandbox run` kiểm thật bằng máy dò trước mỗi lượt và từ chối nếu không đạt;
 ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (chỉ đổi khi lab/GVHD cho phép).
 
-### 10.11 Ghi chú IPv6
+### 10.11 Tái lập, và quan hệ với `src/`
+
+| | Cách giữ |
+|---|---|
+| Image 4 chip | Cố định: SHA-256 kiểm lúc cài, ghi lại trong `run.json` mỗi mẫu |
+| Code worker CIC | Cố định (chép nguyên commit `0ce8796`, sửa gì ghi `worker/CHANGES.md`); hash cả thư mục ghi trong `run.json` |
+| Gói Python của worker | Ghim phiên bản (`worker/requirements.txt`, `rich==13.9.4`); `pip freeze` ghi trong `run.json` |
+| QEMU, tshark, Ubuntu, kernel | **Không ghim** (theo bản Ubuntu đang dùng); ghi phiên bản trong `run.json`. Ngắt card NAT (10.6) thì máy không tự cập nhật nữa |
+| Cấu hình, máy | `ANALYSIS_DURATION`, `POST_ANALYSIS_WAIT`, `MAX_PARALLEL`, số vCPU, RAM, chip nào đang chạy cùng lúc lúc bắt đầu mẫu: ghi trong `run.json` |
+| Code repo | Commit đang dùng ghi trong `run.json`; `emu/sandbox` có sửa chưa commit thì `run` cảnh báo và ghi danh sách file vào `run.json` |
+| Tốc độ CPU giả lập (TCG) | Không tái lập được tuyệt đối (mục 4, ghi chú đối chiếu CIC): so bằng số vCPU/RAM/số máy chạy cùng lúc đã ghi |
+
+**`src/` hiện không dính gì tới sandbox**: script không đọc `src/`, không nạp mô hình nào. Sandbox chỉ sinh log thô
+theo đúng định dạng CIC ở `runs/<chip>/<sha256>/` (`strace.log`, `sar.out`, `network.pcap`, `qemu.log`, `run.json`).
+Đây là ranh giới cố định giữa hai bên: `src/` đổi thế nào thì log thô vẫn vậy, chạy lại mô hình mới trên log cũ được.
+Phần nối với mô hình là `convert/` (log → bảng cửa sổ giống parquet) và `edge/` (chấm điểm), chưa làm. Khi làm, hai
+phần này lấy danh sách cột / mô hình từ `src/` và phải ghi commit của `src/` + SHA-256 file mô hình vào kết quả của
+chúng (`features/`), giống cách `run.json` đang làm.
+
+### 10.12 Ghi chú IPv6
 
 - **Làm gì:** tắt IPv6 trong cả 4 netns (`net.ipv6.conf.all/default.disable_ipv6=1`, đặt trước khi tạo card) và trên
   đầu `veth` phía Ubuntu (`sbx-<chip>-h`). Thêm `ip6tables` DROP ở cả hai phía cho chắc. Code: `net/sandbox_net.sh`
@@ -354,7 +373,7 @@ ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (
   (có IPv6) cần kiểm: `sandbox_net.sh verify` đạt mục "tắt IPv6", và pcap của `sandbox selftest` không có gói IPv6 nào
   do Ubuntu gửi (`tshark -r network.pcap -Y "ipv6 && !(eth.src == <MAC máy IoT>)"` phải rỗng).
 
-### 10.12 Đã kiểm ở đâu (2026-10-21)
+### 10.13 Đã kiểm ở đâu (2026-10-21)
 
 | Phần | Đã chạy thật | Chưa kiểm |
 |---|---|---|
