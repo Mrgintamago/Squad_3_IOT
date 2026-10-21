@@ -46,7 +46,7 @@ N_FOLDS = 5
 # lr 0.1 + min_child_samples 5: ổn định cả khi KHÔNG cân bằng lớp (lr 0.2 không trọng số bị phân kỳ)
 ROBUST_KW = {"n_estimators": 200, "learning_rate": 0.1}
 MIN_CHILD = 5
-RARE = ("Gafgyt", "Generic")
+RARE = metrics.RARE
 OTHER = "Khác"
 OVERSAMPLE_MIN = 500
 THR_GRID = [0.25, 0.5, 1, 2, 4, 8, 16]
@@ -117,9 +117,8 @@ def _predict(name, X_tr, y_tr, X_ev, labels, seed):
 # ----------------------------------------------------------------------
 def _scores(y_true, y_pred, labels) -> dict:
     res = metrics.evaluate(y_true, y_pred, labels)
-    major = [c for c in labels if c not in RARE + (OTHER,)]
     return {"macro_f1": res["macro_f1"],
-            "macro_f1_lop_lon": metrics.evaluate(y_true, y_pred, major)["macro_f1"],
+            "macro_f1_lop_lon": metrics.major_f1(y_true, y_pred, labels, rare=RARE + (OTHER,)),
             **{f"f1_{c}": v["f1"] for c, v in res["per_class"].items()},
             **{f"n_{c}": v["support"] for c, v in res["per_class"].items()}}
 

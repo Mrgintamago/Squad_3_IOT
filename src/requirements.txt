@@ -4,6 +4,7 @@ numpy==2.5.3
 scikit-learn==1.9.1
 xgboost==3.4.1
 lightgbm==4.7.0
+# imbalanced-learn, tensorflow: chỉ pipeline cũ trong src/ dùng; chưa ghim vì chưa chạy lại pipeline cũ với phiên bản cụ thể
 imbalanced-learn
 tensorflow
 shap==0.54.1

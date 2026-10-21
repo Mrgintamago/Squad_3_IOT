@@ -5,9 +5,9 @@ Train trên train-split, τ trên val (FPR lành tính <= 1%), báo cáo test. C
 Chạy: python ablation_startup.py 21   (hoặc 100)"""
 import os
 import json, sys
-import duckdb, numpy as np, pandas as pd
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../src"))
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+import duckdb, pandas as pd
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../outputs/results/offline/review")
 import config as cfg
 from offline import features as F, metrics, zoo
 

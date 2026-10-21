@@ -1,9 +1,9 @@
 """Phản biện: macro-F1 test family (lgbm mặc định, 'all') dao động bao nhiêu khi chia lại train/val/test?
 Dùng splits.make_split(seed) trong bộ nhớ - KHÔNG ghi đè split_offline.json."""
 import os
-import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../src"))
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-import numpy as np, pandas as pd
+import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../outputs/results/offline/review")
+import pandas as pd
 from threadpoolctl import threadpool_limits
 from offline import data, splits, zoo, metrics
 df = data.aligned()

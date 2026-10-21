@@ -38,7 +38,6 @@ FAST = dict(n_estimators=150, learning_rate=0.2)   # lgbm nhanh cho các vòng l
 TOL = 0.01                                          # dung sai macro-F1 khi chọn K* / cấu hình gọn
 MI_ROWS, SHAP_ROWS, CORR_ROWS, CORR_TOP = 4000, 1500, 5000, 600
 N_CI = 500
-RARE = ("Gafgyt", "Generic")   # mỗi lớp ~10 Hash test -> báo thêm macro-F1 "lớp lớn" không tính 2 lớp này
 
 
 def _informative(Xtr: pd.DataFrame) -> pd.Index:
@@ -166,10 +165,10 @@ def _test_row(name, m, cols, Xte, yte, labels) -> dict:
     p = m.predict(Xte[cols])
     r = metrics.evaluate(yte, p, labels)
     lo, hi = metrics.bootstrap_ci(yte, p, n=N_CI, labels=labels)
-    major = [c for c in labels if c not in RARE]
+    major = metrics.major_f1(yte, p, labels)              # NaN với bài toán không có lớp hiếm (mirai)
     return {"model": name, "n_features": len(cols), "size_kb": m.size_bytes() / 1024,
             "test_macro_f1": r["macro_f1"], "ci_lo": lo, "ci_hi": hi, "test_mcc": r["mcc"],
-            "test_macro_f1_lop_lon": metrics.evaluate(yte, p, major)["macro_f1"],
+            "test_macro_f1_lop_lon": None if np.isnan(major) else major,
             **{f"mirai_{k}": v for k, v in metrics.mirai_breakdown(yte, p).items() if k != "target"}}
 
 
