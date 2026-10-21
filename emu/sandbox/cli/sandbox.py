@@ -607,7 +607,8 @@ def collect(job, status, conf):
             "seconds": round(time.time() - job["t0"]), "files": present, "missing": missing,
             "pcap_packets": pcap_packets(os.path.join(dst, "network.pcap")),
             "analysis_duration": int(conf["ANALYSIS_DURATION"]), "post_analysis_wait": int(conf["POST_ANALYSIS_WAIT"]),
-            "worker": "CIC commit 0ce8796 (emu/sandbox/worker)", "note": job.get("note", "")}
+            "worker": "CIC commit 0ce8796 (emu/sandbox/worker)", "note": job.get("note", ""),
+            "concurrent_at_start": job.get("concurrent", []), "provenance": job.get("provenance", {})}
     if missing and os.path.isfile(os.path.join(d, "qemu.log")):
         info["qemu_log_tail"] = open(os.path.join(d, "qemu.log"), errors="replace").read()[-1500:]
     json.dump(info, open(os.path.join(dst, "run.json"), "w"), ensure_ascii=False, indent=1)
@@ -618,9 +619,63 @@ def collect(job, status, conf):
     return status, dst, info
 
 
+def _out(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _hash_tree(root):
+    """SHA-256 gộp của mọi file trong thư mục (bỏ __pycache__), để biết code worker có bị sửa không."""
+    import hashlib
+    h = hashlib.sha256()
+    for d, dirs, files in sorted(os.walk(root)):
+        dirs[:] = sorted(x for x in dirs if x != "__pycache__")
+        for f in sorted(files):
+            fp = os.path.join(d, f)
+            h.update(os.path.relpath(fp, root).encode() + b"\0")
+            h.update(open(fp, "rb").read())
+    return h.hexdigest()
+
+
+def provenance(chips, conf):
+    """Những gì làm số đo thay đổi, ghi vào run.json của mỗi mẫu để chạy lại / đối chiếu được về sau
+    (code trong repo, kể cả src/, có thể đổi; image, QEMU, tshark, cấu hình thì ghi lại bản đã dùng)."""
+    import platform
+    dirty = _out(["git", "-C", REPO, "status", "--porcelain", "--", "emu/sandbox", "emu/cic_images"])
+    mem = 0
+    for line in open("/proc/meminfo"):
+        if line.startswith("MemTotal:"):
+            mem = int(line.split()[1]) // 1024
+    os_name = ""
+    try:
+        os_name = re.search(r'^PRETTY_NAME="?([^"\n]*)', open("/etc/os-release").read(), re.M).group(1)
+    except (OSError, AttributeError):
+        pass
+    freeze = _out([sys.executable, "-m", "pip", "freeze"])
+    return {
+        "repo_commit": _out(["git", "-C", REPO, "rev-parse", "HEAD"]),
+        "repo_dirty_sandbox": dirty.splitlines(),          # sửa chưa commit trong emu/sandbox, emu/cic_images
+        "worker_code_sha256": _hash_tree(os.path.join(SBX_DIR, "worker")),
+        "image_zip_sha256": {ARCH[c]: sha256(os.path.join(IMG_DIR, ARCH[c], "image.zip")) for c in chips},
+        "qemu": _out(["qemu-system-arm", "--version"]).splitlines()[:1],
+        "tshark": _out(["tshark", "--version"]).splitlines()[:1],
+        "python": platform.python_version(),
+        "pip_freeze": freeze.splitlines(),
+        "os": os_name, "kernel": platform.release(), "virt": _out(["systemd-detect-virt"]),
+        "vcpu": os.cpu_count(), "mem_total_mb": mem,
+        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL")},
+    }
+
+
 def dispatch(jobs, max_parallel, conf):
     """jobs: [{chip, sha, path, kind}] → chạy qua worker CIC, mỗi chip 1 mẫu một lúc, tổng tối đa max_parallel."""
     pending = {c: [j for j in jobs if j["chip"] == c] for c in CHIPS}
+    prov = provenance(sorted({j["chip"] for j in jobs}, key=CHIPS.index), conf)
+    if prov["repo_dirty_sandbox"]:
+        log("LƯU Ý: emu/sandbox có sửa chưa commit, kết quả lần này khó tái lập: "
+            + ", ".join(x[3:] for x in prov["repo_dirty_sandbox"][:5]))
     active, results = {}, []
     timeout = int(conf["ANALYSIS_DURATION"]) + int(conf["POST_ANALYSIS_WAIT"]) + 600
     os.makedirs(P("run"), exist_ok=True)
@@ -643,7 +698,8 @@ def dispatch(jobs, max_parallel, conf):
                 if lock_held(c):
                     continue
                 j = pending[c].pop(0)
-                j.update(started=datetime.datetime.now().isoformat(timespec="seconds"), t0=time.time(), seen_lock=False)
+                j.update(started=datetime.datetime.now().isoformat(timespec="seconds"), t0=time.time(), seen_lock=False,
+                         concurrent=sorted(active), provenance=prov)
                 okk, resp = submit(c, j["sha"], j["path"])
                 if not okk:
                     log(f"{c}: worker không nhận mẫu {j['sha'][:12]}: {resp or 'không trả lời'} (worker có chạy không? sandbox start)")
