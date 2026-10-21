@@ -55,6 +55,9 @@ def get_arch_paths(arch: str) -> dict:
     }
 
 
+# Mô tả cột chính thức của dataset (sheet 'sar', 'pcap', 'strace')
+DESCRIPTION_XLSX_PATH = os.path.join(PROJECT_ROOT, "description.xlsx")
+
 # Giữ lại 3 biến này để tương thích ngược với code cũ chỉ chạy 1 kiến trúc
 # (mặc định trỏ tới kiến trúc ĐẦU TIÊN trong ARCHITECTURES)
 _first_arch_paths = get_arch_paths(ARCHITECTURES[0])
@@ -133,3 +136,30 @@ TREE_MODEL_FILES = {
     "LightGBM_SM": "lightgbm_sm_model.joblib",
 }
 LSTM_MODEL_NAME = "LSTM_call_window_sequence"
+
+# ----------------------------------------------------------------------
+# 6. PIPELINE OFFLINE (src/offline/, chạy bằng: python src/run_offline.py)
+# ----------------------------------------------------------------------
+# Kết quả (csv/json/md) và hình được đưa lên git; bảng đặc trưng trung gian
+# (cache, có thể vài trăm MB) để ở outputs/cache/ và KHÔNG đưa lên git.
+OFFLINE_RESULTS_DIR = os.path.join(RESULTS_DIR, "offline")
+OFFLINE_FIGURES_DIR = os.path.join(FIGURES_DIR, "offline")
+CACHE_DIR = os.path.join(OUTPUT_DIR, "cache")
+OFFLINE_SPLIT_PATH = os.path.join(OFFLINE_RESULTS_DIR, "split_offline.json")
+
+OFFLINE_SEED = 42
+OFFLINE_VAL_SIZE = 0.20      # validation tách từ phần còn lại sau khi tách test 20% -> 64/16/20
+MIN_CLASS_HASHES = 10        # họ có ít Hash hơn bị loại khỏi bài toán đa lớp (Tsunami, Agent, Rudedevil)
+N_JOBS = 2                   # số luồng cho mỗi mô hình (máy 4 lõi, có thể chạy 2 việc song song)
+N_BOOTSTRAP = 1000           # số lần lấy mẫu lại (theo Hash) cho khoảng tin cậy 95%
+
+# Phát hiện sớm: đặc trưng chỉ tính trên phần ĐẦU của lần chạy (nhân quả)
+PREFIX_STRACE_N = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]   # N syscall đầu tiên
+PREFIX_SAR_T = [1, 2, 5, 10, 20, 30, 60, 120]                  # T giây đầu tiên
+PREFIX_PCAP_N = [1, 2, 5, 10, 20, 50]                          # N bản ghi PCAP đầu tiên
+
+TARGET_FPR = 0.01            # ngưỡng cảnh báo chọn trên validation: FPR lành tính <= 1%
+FEW_SHOT_FRACS = [0.005, 0.01, 0.05]   # tỉ lệ Hash của kiến trúc mới cho học thêm (E4)
+
+for _d in (OFFLINE_RESULTS_DIR, OFFLINE_FIGURES_DIR, CACHE_DIR):
+    os.makedirs(_d, exist_ok=True)

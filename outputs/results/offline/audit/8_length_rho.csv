@@ -1,0 +1,12 @@
+feature,rho_all,rho_ARM,rho_MIPS,rho_MIPSEL,rho_x86,frac_nonzero,rho_when_present
+strace_sem_set_tid_address_mean,0.3914,0.3556,0.4948,0.5129,0.3371,0.5735,0.6054
+strace_sem_execve_mean,0.8570,0.8788,0.7374,0.7361,0.7310,1.0000,0.8570
+strace_sem_getdents_mean,-0.6356,-0.6889,-0.5907,-0.6065,-0.5933,0.2914,-0.1414
+strace_sem_times_mean,-0.5619,-0.6910,-0.5078,-0.5444,-0.4485,0.3147,0.8413
+strace_sem_setsid_mean,-0.5599,-0.7288,-0.4674,-0.4908,-0.4721,0.3267,0.9965
+strace_sem_select_mean,-0.5590,-0.6872,-0.4789,-0.4976,-0.4757,0.3233,0.7025
+strace_sem_send_mean,-0.5399,-0.5420,-0.5111,-0.5421,-0.4914,0.2588,0.5840
+strace_sem_getppid_mean,-0.5140,-0.7404,-0.2091,-0.2398,-0.2646,0.6125,0.3708
+strace_sem_read_mean,-0.4899,-0.3365,-0.3585,-0.3647,-0.2814,0.8368,-0.3526
+strace_sem_time_mean,-0.4624,,-0.4925,-0.5278,-0.4663,0.2545,0.5484
+strace_sem_set_thread_area_mean,0.4266,0.2308,0.4754,0.4941,0.3092,0.6652,0.6847

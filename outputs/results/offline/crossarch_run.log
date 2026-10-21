@@ -1,0 +1,32 @@
+
+======================================================================
+[run_offline] Bước: crossarch
+======================================================================
+[crossarch] family  repo          macro-F1 test: ARM 0.233, MIPS 0.742, MIPSEL 0.756, x86 0.532
+[crossarch] family  all           macro-F1 test: ARM 0.312, MIPS 0.754, MIPSEL 0.753, x86 0.565
+[crossarch] family  all:common    macro-F1 test: ARM 0.293, MIPS 0.749, MIPSEL 0.748, x86 0.569
+[crossarch] family  strace:common macro-F1 test: ARM 0.506, MIPS 0.747, MIPSEL 0.774, x86 0.722
+[crossarch] family  pcap          macro-F1 test: ARM 0.235, MIPS 0.411, MIPSEL 0.442, x86 0.461
+[crossarch] malfam  repo          macro-F1 test: ARM 0.353, MIPS 0.676, MIPSEL 0.688, x86 0.384
+[crossarch] malfam  all           macro-F1 test: ARM 0.432, MIPS 0.691, MIPSEL 0.685, x86 0.449
+[crossarch] malfam  all:common    macro-F1 test: ARM 0.402, MIPS 0.689, MIPSEL 0.685, x86 0.418
+[crossarch] malfam  strace:common macro-F1 test: ARM 0.298, MIPS 0.687, MIPSEL 0.709, x86 0.658
+[crossarch] malfam  pcap          macro-F1 test: ARM 0.305, MIPS 0.309, MIPSEL 0.285, x86 0.286
+[crossarch] mirai   repo          macro-F1 test: ARM 0.946, MIPS 1.000, MIPSEL 1.000, x86 1.000
+[crossarch] mirai   all           macro-F1 test: ARM 0.987, MIPS 1.000, MIPSEL 1.000, x86 0.999
+[crossarch] mirai   all:common    macro-F1 test: ARM 0.987, MIPS 1.000, MIPSEL 1.000, x86 0.999
+[crossarch] mirai   strace:common macro-F1 test: ARM 0.993, MIPS 0.999, MIPSEL 0.999, x86 0.998
+[crossarch] mirai   pcap          macro-F1 test: ARM 0.463, MIPS 0.999, MIPSEL 1.000, x86 0.995
+[crossarch] family  sar:common    macro-F1 test: ARM 0.145, MIPS 0.660, MIPSEL 0.655, x86 0.395
+[crossarch] binary  all:common    macro-F1 test: ARM 0.987, MIPS 1.000, MIPSEL 0.998, x86 0.999
+[crossarch] học thêm family ARM   : 0.5% 0.481, 1.0% 0.509, 5.0% 0.543
+[crossarch] học thêm family MIPS  : 0.5% 0.750, 1.0% 0.748, 5.0% 0.742
+[crossarch] học thêm family MIPSEL: 0.5% 0.746, 1.0% 0.750, 5.0% 0.749
+[crossarch] học thêm family x86   : 0.5% 0.558, 1.0% 0.571, 5.0% 0.592
+[crossarch] học thêm mirai  ARM   : 0.5% 0.987, 1.0% 0.988, 5.0% 0.990
+[crossarch] học thêm mirai  MIPS  : 0.5% 1.000, 1.0% 1.000, 5.0% 1.000
+[crossarch] học thêm mirai  MIPSEL: 0.5% 1.000, 1.0% 1.000, 5.0% 0.999
+[crossarch] học thêm mirai  x86   : 0.5% 0.999, 1.0% 0.999, 5.0% 0.998
+[run_offline] crossarch: ok (1277.7s)
+
+[run_offline] Tóm tắt: /home/user/Squad_3_IOT/outputs/results/offline/summary.json

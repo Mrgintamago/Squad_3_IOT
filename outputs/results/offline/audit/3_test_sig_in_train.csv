@@ -1,0 +1,26 @@
+Arch,MalwareFamily,n_test,n_sig_in_train,pct_sig_in_train,n_same_label_in_train
+ARM,Benign,389,363,0.9332,363
+ARM,DarkNexus,18,14,0.7778,14
+ARM,Gafgyt,1,0,0.0000,0
+ARM,Generic,6,0,0.0000,0
+ARM,Mirai,544,305,0.5607,302
+ARM,Tất cả,958,682,0.7119,679
+MIPS,Benign,487,0,0.0000,0
+MIPS,DarkNexus,8,0,0.0000,0
+MIPS,Gafgyt,5,0,0.0000,0
+MIPS,Generic,1,0,0.0000,0
+MIPS,Mirai,309,20,0.0647,20
+MIPS,Tất cả,810,20,0.0247,20
+MIPSEL,Benign,475,0,0.0000,0
+MIPSEL,DarkNexus,8,0,0.0000,0
+MIPSEL,Gafgyt,4,0,0.0000,0
+MIPSEL,Generic,1,0,0.0000,0
+MIPSEL,Mirai,297,20,0.0673,20
+MIPSEL,Tất cả,785,20,0.0255,20
+x86,Benign,514,0,0.0000,0
+x86,DarkNexus,10,0,0.0000,0
+x86,Gafgyt,2,0,0.0000,0
+x86,Generic,2,0,0.0000,0
+x86,Mirai,324,59,0.1821,59
+x86,Tất cả,852,59,0.0692,59
+Tất cả,Tất cả,3405,781,0.2294,778

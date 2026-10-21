@@ -34,3 +34,6 @@ outputs/models/
 
 # Ghi chú cục bộ, không đưa lên git
 *.local.md
+
+# Bảng đặc trưng trung gian của pipeline offline (vài trăm MB)
+outputs/cache/

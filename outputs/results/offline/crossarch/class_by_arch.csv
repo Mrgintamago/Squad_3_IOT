@@ -1,0 +1,10 @@
+MalwareFamily,ARM,MIPS,MIPSEL,x86,Tất cả,in_family_task
+Agent,1,0,1,0,2,False
+Benign,1945,2433,2375,2570,9323,True
+DarkNexus,88,42,39,50,219,True
+Gafgyt,5,24,21,10,60,True
+Generic,29,2,4,12,47,True
+Mirai,2721,1544,1483,1620,7368,True
+Rudedevil,0,0,1,0,1,False
+Tsunami,3,0,0,0,3,False
+Tất cả,4792,4045,3924,4262,17023,False
