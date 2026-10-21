@@ -127,8 +127,8 @@ def run_vm(chip, idle, hostonly_ip):
 
         tests = [("tới cổng worker", "tcp", wip, PORT, "open"),
                  ("cổng khác của worker", "tcp", wip, 22, "blocked"),
-                 ("Ubuntu qua gateway", "tcp", gw, 22, "blocked"),
-                 ("ping Ubuntu (gateway)", "ping", gw, None, "blocked")]
+                 ("gateway .1", "tcp", gw, 22, "blocked"),
+                 ("ping gateway .1", "ping", gw, None, "blocked")]
         if hostonly_ip:
             tests.append(("Ubuntu qua IP Host-only", "tcp", hostonly_ip, 22, "blocked"))
         for other, m in NET.items():

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2015,SC2016,SC2088
+# shellcheck disable=SC2015,SC2016,SC2088,SC2119  # SC2119: sbx_slots không tham số = mọi chip, cố ý
 # Dựng và kiểm môi trường sandbox trong VMware Ubuntu: 4 máy IoT QEMU (image CIC) + máy biên.
 # Thiết kế: emu/sandbox/README.md; lý do: docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md.
 #
@@ -11,7 +11,7 @@
 #                                                        như check, thêm bật thử máy IoT: kiểm cô lập từ trong máy IoT,
 #                                                        đo RAM thật, đề nghị ghi số đo vào ram_profile.conf
 #   bash emu/sandbox/setup/sandbox_env.sh ram            chỉ in cảnh báo RAM / CPU
-#   bash emu/sandbox/setup/sandbox_env.sh net-up | net-down | probe [chip...]
+#   bash emu/sandbox/setup/sandbox_env.sh net-up | net-down | probe [máy...]   (máy: arm, arm-2, ... xem SLOTS_PER_CHIP)
 #
 # Cờ chung: -y  tự trả lời "có" mọi câu hỏi sửa (dùng khi chạy không có người).
 # Chạy bằng user thường; script tự gọi sudo khi cần và in đúng lệnh trước khi chạy. Nhật ký: ~/sandbox_var/logs/.
@@ -23,8 +23,11 @@ set -euo pipefail
 # openssh-server: laptop điều khiển qua SSH. e2fsprogs (debugfs): lấy busybox trong image làm chương trình lành tính
 # cho `sandbox selftest`. Không cần sysstat (sadf chạy trong máy IoT) và uml-utilities (tap0 tạo bằng ip tuntap).
 # p7zip-full: giải nén zip mẫu có mật khẩu kiểu AES (MalwareBazaar); `unzip` chỉ giải được kiểu ZipCrypto cũ.
+# inetsim + dnsmasq-base: mạng giả `sandbox run --inetsim` (net/sandbox_net.sh sim-up). Gói inetsim tự bật
+# inetsim.service trên Ubuntu → chk_inetsim_off tắt đi; dnsmasq-base không kèm service.
 APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip p7zip-full
-          tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates)
+          tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates
+          inetsim dnsmasq-base)
 PY_EXTRA=("rich==13.9.4")    # bảng trạng thái; phần còn lại theo worker/requirements.txt
 UNIT_NET=iot-sandbox-net.service
 UNIT_WORKER=iot-sandbox-worker@.service
@@ -208,6 +211,32 @@ fix_apt() {
       return 1; }
 }
 
+# INetSim chỉ được chạy trong netns gateway sbxg-<máy> lúc chạy mẫu với --inetsim. Bản gói Debian tự chạy dịch vụ
+# inetsim.service ngay trên Ubuntu (nghe 127.0.0.1, cấu hình /etc/inetsim): phải tắt và không bật lúc khởi động.
+inetsim_root_pids() {   # tiến trình inetsim nằm ở netns gốc của Ubuntu (không phải trong sbxg-*)
+  local p
+  for p in $(pgrep -x inetsim 2>/dev/null; pgrep -f '^/usr/bin/perl /usr/bin/inetsim|^inetsim_' 2>/dev/null); do
+    [ -z "$($SUDO ip netns identify "$p" 2>/dev/null)" ] && echo "$p"
+  done | sort -u
+}
+chk_inetsim_off() {
+  command -v inetsim >/dev/null || { REASON="chưa cài inetsim (mục gói apt)"; return 1; }
+  if [ $HAS_SYSTEMD = 1 ]; then
+    systemctl is-enabled -q inetsim 2>/dev/null && { REASON="inetsim.service đang bật lúc khởi động (gói Debian tự bật)"; return 1; }
+    systemctl is-active -q inetsim 2>/dev/null && { REASON="inetsim.service đang chạy trên Ubuntu"; return 1; }
+  fi
+  [ -z "$(inetsim_root_pids)" ] || { REASON="có tiến trình inetsim chạy thẳng trên Ubuntu (ngoài netns sbxg-*)"; return 1; }
+  REASON="inetsim.service tắt; INetSim chỉ chạy trong sbxg-<máy> khi sandbox run --inetsim"; return 0
+}
+fix_inetsim_off() {
+  if [ $HAS_SYSTEMD = 1 ]; then
+    fix "tắt dịch vụ inetsim của gói Debian (mạng giả chỉ bật trong netns gateway lúc chạy mẫu)" \
+      "sudo systemctl disable --now inetsim"
+  else
+    fix "dừng tiến trình inetsim chạy thẳng trên Ubuntu" "sudo kill $(inetsim_root_pids | tr '\n' ' ')"
+  fi
+}
+
 chk_qemu_rom() {
   local bad_list="" c
   # Bật QEMU với đúng loại máy + card mạng của CIC, dừng ngay (-S). Thiếu ROM thì QEMU thoát lỗi ngay.
@@ -310,7 +339,7 @@ unit_net_content() {
   cat <<EOF
 # Sinh bởi emu/sandbox/setup/sandbox_env.sh, đừng sửa tay
 [Unit]
-Description=IoT sandbox: 4 netns + luật cô lập (emu/sandbox/net/sandbox_net.sh)
+Description=IoT sandbox: netns mỗi máy IoT + gateway + luật cô lập (emu/sandbox/net/sandbox_net.sh)
 After=network-online.target docker.service ufw.service firewalld.service NetworkManager.service systemd-networkd.service
 Wants=network-online.target
 
@@ -329,7 +358,7 @@ unit_worker_content() {
   cat <<EOF
 # Sinh bởi emu/sandbox/setup/sandbox_env.sh, đừng sửa tay
 [Unit]
-Description=IoT sandbox: worker CIC (server.py) cho chip %i
+Description=IoT sandbox: worker CIC (server.py) cho máy %i
 BindsTo=$UNIT_NET
 After=$UNIT_NET
 
@@ -354,11 +383,12 @@ chk_units() {
   [ "$(cat "/etc/systemd/system/$UNIT_WORKER" 2>/dev/null)" = "$(unit_worker_content)" ] || { REASON="chưa cài / khác bản mới: $UNIT_WORKER"; return 1; }
   systemctl is-enabled -q "$UNIT_NET" || { REASON="$UNIT_NET chưa bật lúc khởi động"; return 1; }
   systemctl is-active -q "$UNIT_NET" || { REASON="$UNIT_NET chưa chạy"; return 1; }
+  # Chỉ máy 1 mỗi chip bật worker lúc khởi động; máy 2.. do `sandbox run` bật khi cần rồi tắt (đỡ RAM)
   local c
   for c in "${SBX_CHIPS[@]}"; do
     systemctl is-enabled -q "iot-sandbox-worker@$c" || { REASON="worker $c chưa bật lúc khởi động"; return 1; }
   done
-  REASON="$UNIT_NET (bật lúc khởi động), iot-sandbox-worker@{arm,mips,mipsel,x86}"; return 0
+  REASON="$UNIT_NET (bật lúc khởi động), iot-sandbox-worker@{arm,mips,mipsel,x86} (máy 1; máy khác sandbox run bật khi cần)"; return 0
 }
 fix_units() {
   [ $HAS_SYSTEMD = 1 ] || return 1
@@ -374,7 +404,11 @@ fix_units() {
 }
 
 chk_net() {
-  if bash "$SBX_DIR/net/sandbox_net.sh" verify -q; then REASON="4 netns sbx-*, br0/tap0/eth0, luật SBX-ISO + SBX-VM"; return 0; fi
+  sbx_conf_load
+  if bash "$SBX_DIR/net/sandbox_net.sh" verify -q; then
+    REASON="$(sbx_slots | wc -l) máy ($SLOTS_PER_CHIP máy/chip): netns sbx-<máy> (br0/tap0/eth0, SBX-VM, SBX-BR) + gateway sbxg-<máy> (SBX-GW, SBX-GWO)"
+    return 0
+  fi
   REASON="cấu hình chưa đúng: $(bash "$SBX_DIR/net/sandbox_net.sh" verify 2>/dev/null | grep -c HỎNG) mục hỏng (xem: sandbox_net.sh verify)"
   return 1
 }
@@ -389,7 +423,7 @@ fix_net() {
 chk_probe() {
   local out
   if out="$(bash "$SBX_DIR/net/sandbox_net.sh" probe 2>&1)"; then
-    REASON="máy dò ở vị trí máy IoT: chỉ tới được cổng worker; Ubuntu, máy IoT khác, Internet đều bị chặn"; return 0
+    REASON="máy dò ở vị trí máy IoT (mọi máy): chỉ tới được cổng worker; gateway, Ubuntu, máy IoT khác, Internet đều bị chặn"; return 0
   fi
   printf '%s\n' "$out" | grep -E 'HỎNG|LƯU Ý' | sed 's/^/  /'
   REASON="kiểm thật KHÔNG đạt → không cho chạy mẫu"; return 1
@@ -520,12 +554,16 @@ offer_autologin() {
   srun systemctl daemon-reload
 }
 
-chk_workers() {
-  local c st=() n=0
-  for c in "${SBX_CHIPS[@]}"; do
-    if curl_worker "$c"; then st+=("$c chạy"); n=$((n + 1)); else st+=("$c dừng"); fi
+chk_workers() {   # máy 1 mỗi chip; máy khác chỉ chạy khi sandbox run cần
+  local s st=() n=0 extra=0
+  sbx_conf_load
+  for s in $(sbx_slots); do
+    if [ "$(sbx_slot_idx "$s")" = 1 ]; then
+      if curl_worker "$s"; then st+=("$s chạy"); n=$((n + 1)); else st+=("$s dừng"); fi
+    elif curl_worker "$s"; then extra=$((extra + 1))
+    fi
   done
-  REASON="${st[*]}"
+  REASON="${st[*]}; máy khác đang chạy worker: $extra"
   [ $n -eq 4 ]
 }
 curl_worker() { sudo -n ip netns exec "$(sbx_ns "$1")" curl -s -m 2 -o /dev/null "http://$(sbx_wip "$1"):$SBX_WORKER_PORT/healthcheck" 2>/dev/null; }
@@ -535,6 +573,8 @@ boot_test() {
   step "Bật thử máy IoT (cô lập từ trong máy IoT + đo RAM thật)"
   local chips=() c n
   n=4; [ $BOOT_ALL = 1 ] || n=$RAM_ALLOWED
+  # boottest.py chỉ thử máy 1 mỗi chip (subnet 60–63); máy khác dùng chung luật, kiểm bằng probe
+  for c in "${ARGS_CHIPS[@]}"; do sbx_is_chip "$c" || die "--boot-test chỉ nhận tên chip (${SBX_CHIPS[*]}), không nhận $c"; done
   if [ ${#ARGS_CHIPS[@]} -gt 0 ]; then chips=("${ARGS_CHIPS[@]}"); else
     # chip tốn RAM nhất trước
     mapfile -t chips < <(for c in "${SBX_CHIPS[@]}"; do v="QEMU_RSS_${c^^}"; echo "${!v} $c"; done | sort -rn | awk '{print $2}' | head -n "$n")
@@ -585,6 +625,7 @@ section_packages() {
   item "/dev/net/tun" chk_tun fix_tun || true
   item "gói apt" chk_apt fix_apt || true
   item "QEMU" chk_qemu_rom fix_qemu_rom || true
+  item "INetSim không tự chạy trên Ubuntu" chk_inetsim_off fix_inetsim_off || true
   item "tshark" chk_tshark fix_tshark || true
   item "image CIC" chk_images "" || true
 }
@@ -597,7 +638,7 @@ section_files() {
   item "lệnh sandbox" chk_cmd fix_cmd || true
 }
 section_net() {
-  step "4 mạng riêng và luật cô lập"
+  step "Mạng riêng mỗi máy IoT và luật cô lập"
   item "NetworkManager" chk_nm fix_nm || true
   item "tự dựng lại sau khi khởi động lại" chk_units fix_units || true
   item "cấu hình mạng riêng" chk_net fix_net || true
@@ -639,7 +680,7 @@ while [ $# -gt 0 ]; do
     --all) BOOT_ALL=1 ;;
     --idle) shift; BOOT_IDLE="${1:?--idle cần số giây}" ;;
     -h|--help) usage ;;
-    *) sbx_is_chip "$1" && ARGS_CHIPS+=("$1") || { echo "Tham số lạ: $1"; usage 2; } ;;
+    *) sbx_is_slot "$1" && ARGS_CHIPS+=("$1") || { echo "Tham số lạ: $1"; usage 2; } ;;
   esac
   shift
 done

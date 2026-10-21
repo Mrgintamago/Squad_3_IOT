@@ -1,17 +1,26 @@
 #!/usr/bin/env python3
-"""Lệnh `sandbox` trong Ubuntu: điều khiển 4 máy IoT (worker CIC trong netns sbx-<chip>).
+"""Lệnh `sandbox` trong Ubuntu: điều khiển các máy IoT (worker CIC trong netns sbx-<máy>).
+
+Máy: mỗi chip có SLOTS_PER_CHIP máy (sandbox.conf), như CIC nhân bản sandbox-worker-N. Máy 1 mang tên chip (arm),
+máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: samples/queue/<chip>/, runs/<chip>/<sha256>/.
 
   sandbox                    menu
-  sandbox status [--plain]   bảng trạng thái 1 lần
+  sandbox status [--plain]   bảng trạng thái 1 lần, mỗi dòng 1 máy
   sandbox watch  [--plain]   bảng trạng thái, tự làm mới (Ctrl-C thoát)
-  sandbox start  [chip...]   dựng mạng riêng nếu thiếu, bật worker
-  sandbox stop   [chip...] [--force]
+  sandbox start  [máy...] [--all]   dựng mạng riêng nếu thiếu, bật worker (mặc định máy 1 của 4 chip; --all: mọi máy)
+  sandbox stop   [máy...] [--force]  dừng worker (mặc định mọi máy)
   sandbox queue [--password P]  xếp mẫu trong inbox (mặc định ~/sandbox_var/samples/inbox/) vào hàng đợi theo chip;
                              zip/7z giải nén bằng 7z với SAMPLE_ZIP_PASSWORD trong sandbox.conf
   sandbox path var|inbox|conf   in đường dẫn (lab.sh / lab.ps1 dùng)
-  sandbox run    [--max-parallel N] [chip...]   chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt)
-  sandbox selftest [chip...] chạy 1 chương trình lành tính (busybox lấy từ chính image) qua analysis.py, kiểm đủ 4 log
-  sandbox console <chip> [--follow]   xem console máy IoT đang chạy; chip rảnh thì hỏi bật 1 máy để thao tác tay
+  sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [chip...]
+                             chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt). Mặc định theo đợt
+                             từng chip như CIC: hết chip này mới sang chip khác, mỗi lúc tối đa
+                             min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. --gap: tối thiểu S giây giữa hai lần bắt đầu mẫu.
+                             --inetsim: bật mạng giả (INetSim + DNS giả) cho máy đang chạy mẫu; mặc định tắt (cô lập)
+  sandbox selftest [--inetsim] [máy...]   chạy 1 chương trình lành tính (busybox lấy từ chính image) qua analysis.py,
+                             kiểm đủ 4 log. Mặc định máy 1 của 4 chip, chạy song song
+  sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
+                             hỏi bật 1 máy để thao tác tay
   sandbox tmux               1 ô bảng trạng thái + 4 ô console (tự mở khi đăng nhập ở cửa sổ VMware)
   sandbox check [...]        = setup/sandbox_env.sh check [...]
 
@@ -43,6 +52,7 @@ CHIPS = ["arm", "mips", "mipsel", "x86"]
 ARCH = {"arm": "ARM", "mips": "MIPS", "mipsel": "MIPSEL", "x86": "x86"}
 CHIP_OF_ARCH = {v: k for k, v in ARCH.items()}
 NET = {"arm": 60, "mips": 61, "mipsel": 62, "x86": 63}
+MAX_SLOTS = 10            # = SBX_MAX_SLOTS trong setup/lib.sh
 PORT = 8011
 BASE_URL = "/api/v1/sandbox-worker"
 LOG_FILES = ["strace.log", "sar.out", "network.pcap", "qemu.log"]
@@ -89,7 +99,7 @@ def P(*parts):
 
 
 def load_conf():
-    conf = {"MAX_PARALLEL": "4", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
+    conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": ""}
     try:
         for line in open(CONF_PATH):
@@ -133,17 +143,73 @@ def has_systemd():
     return os.path.isdir("/run/systemd/system") and os.path.exists("/etc/systemd/system/iot-sandbox-worker@.service")
 
 
-# ---------------------------------------------------------------- trạng thái (không cần root)
-def ns_inode(chip):
+# ---------------------------------------------------------------- máy (slot), cùng quy ước với setup/lib.sh
+def slot_name(chip, k):
+    return chip if k == 1 else f"{chip}-{k}"
+
+
+def slot_chip(slot):
+    return slot.split("-")[0]
+
+
+def slot_idx(slot):
+    return int(slot.split("-")[1]) if "-" in slot else 1
+
+
+def slot_key(slot):
+    return CHIPS.index(slot_chip(slot)), slot_idx(slot)
+
+
+def is_slot(s):
+    m = re.fullmatch(r"([a-z0-9]+)(?:-([1-9][0-9]?))?", s)
+    return bool(m) and m.group(1) in CHIPS and int(m.group(2) or 1) <= MAX_SLOTS \
+        and slot_name(m.group(1), int(m.group(2) or 1)) == s
+
+
+def slots_per_chip(conf):
     try:
-        return os.stat(f"/run/netns/sbx-{chip}").st_ino
+        return min(max(int(conf["SLOTS_PER_CHIP"]), 1), MAX_SLOTS)
+    except ValueError:
+        return 1
+
+
+def slots_of(chip, conf):
+    return [slot_name(chip, k) for k in range(1, slots_per_chip(conf) + 1)]
+
+
+def all_slots(conf, chips=None):
+    return [s for c in chips or CHIPS for s in slots_of(c, conf)]
+
+
+def existing_slots():
+    """Máy đang có netns, kể cả máy thừa sau khi giảm SLOTS_PER_CHIP"""
+    try:
+        names = os.listdir("/run/netns")
+    except OSError:
+        return []
+    return sorted((n[4:] for n in names if n.startswith("sbx-") and is_slot(n[4:])), key=slot_key)
+
+
+def known_slots(conf):
+    return sorted(set(all_slots(conf)) | set(existing_slots()), key=slot_key)
+
+
+def subnet(slot):
+    """192.168.<n>.0/24 của máy: máy 1 giữ 60–63, máy k cộng 4(k-1) (sbx_subnet trong lib.sh)"""
+    return NET[slot_chip(slot)] + 4 * (slot_idx(slot) - 1)
+
+
+# ---------------------------------------------------------------- trạng thái (không cần root)
+def ns_inode(slot):
+    try:
+        return os.stat(f"/run/netns/sbx-{slot}").st_ino
     except OSError:
         return None
 
 
-def procs_in_ns(chip):
-    """[(pid, comm, cmdline)] của tiến trình trong netns sbx-<chip> (chỉ thấy được tiến trình của mình hoặc khi là root)"""
-    ino = ns_inode(chip)
+def procs_in_ns(slot):
+    """[(pid, comm, cmdline)] của tiến trình trong netns sbx-<máy> (chỉ thấy được tiến trình của mình hoặc khi là root)"""
+    ino = ns_inode(slot)
     out = []
     if ino is None:
         return out
@@ -161,11 +227,11 @@ def procs_in_ns(chip):
     return out
 
 
-def lock_held(chip):
+def lock_held(slot):
     """File khoá của worker CIC đang bị giữ? Đọc /proc/locks, KHÔNG thử flock (thử khoá có thể làm worker báo
     'Another analysis is already running' đúng lúc nó vừa nhận mẫu)."""
     try:
-        ino = os.stat(P("tmp", chip, "sandbox_worker.lock")).st_ino
+        ino = os.stat(P("tmp", slot, "sandbox_worker.lock")).st_ino
     except OSError:
         return False
     try:
@@ -178,8 +244,8 @@ def lock_held(chip):
     return False
 
 
-def worker_up(chip, procs=None):
-    procs = procs if procs is not None else procs_in_ns(chip)
+def worker_up(slot, procs=None):
+    procs = procs if procs is not None else procs_in_ns(slot)
     return any("worker/server.py" in c for _, _, c in procs)
 
 
@@ -187,9 +253,13 @@ def qemu_up(procs):
     return any(comm.startswith("qemu-system") for _, comm, _ in procs)
 
 
-def current(chip):
+def busy(slot):
+    return lock_held(slot) or qemu_up(procs_in_ns(slot))
+
+
+def current(slot):
     try:
-        return json.load(open(P("run", chip + ".json")))
+        return json.load(open(P("run", slot + ".json")))
     except (OSError, ValueError):
         return {}
 
@@ -241,23 +311,32 @@ def fsize(path):
         return None
 
 
-def chip_state(chip, conf):
-    procs = procs_in_ns(chip)
-    st = {"chip": chip, "net": ns_inode(chip) is not None, "worker": worker_up(chip, procs), "busy": lock_held(chip),
-          "qemu": qemu_up(procs), "queue": 0, "sample": "", "phase": "", "pcap": None, "strace": None, "sar": None}
-    try:
-        st["queue"] = len(os.listdir(P("samples", "queue", chip)))
-    except OSError:
-        pass
-    cur = current(chip)
+def slot_state(slot, conf):
+    chip = slot_chip(slot)
+    procs = procs_in_ns(slot)
+    st = {"slot": slot, "chip": chip, "net": ns_inode(slot) is not None, "worker": worker_up(slot, procs),
+          "busy": lock_held(slot), "qemu": qemu_up(procs), "queue": None, "sample": "", "phase": "", "fake": False,
+          "pcap": None, "strace": None, "sar": None}
+    if slot_idx(slot) == 1:         # hàng đợi theo chip: chỉ ghi ở dòng máy 1
+        try:
+            st["queue"] = len(os.listdir(P("samples", "queue", chip)))
+        except OSError:
+            st["queue"] = 0
+    cur = current(slot)
     dur, post = int(conf["ANALYSIS_DURATION"]), int(conf["POST_ANALYSIS_WAIT"])
     if not st["net"]:
         st["phase"] = "chưa có mạng riêng"
     elif not st["busy"] and not st["qemu"]:
-        st["phase"] = "rảnh" if st["worker"] else "worker dừng"
+        if st["worker"]:
+            st["phase"] = "rảnh"
+        else:
+            st["phase"] = "worker dừng" if slot_idx(slot) == 1 else "tắt (run tự bật khi cần)"
         if cur.get("status") in ("failed", "cancelled"):
             st["phase"] += f" (lần trước: {'lỗi' if cur['status'] == 'failed' else 'huỷ'})"
+    if slot not in all_slots(conf):
+        st["phase"] += f" (thừa: SLOTS_PER_CHIP={slots_per_chip(conf)})"
     if (st["busy"] or st["qemu"]) and cur.get("sha"):
+        st["fake"] = bool(cur.get("fake_net"))
         d = P("data", cur["sha"])
         st["sample"] = cur["sha"][:12] + ("  (selftest)" if cur.get("kind") == "selftest" else "")
         pcap, strace, sar = (os.path.join(d, f) for f in ("network.pcap", "strace.log", "sar.out"))
@@ -301,31 +380,43 @@ def probe_line():
         return "kiểm thật cô lập: chưa chạy lần nào (sandbox check)"
 
 
+def net_label(s):
+    if not s["net"]:
+        return "-"
+    return "giả" if s["fake"] else "cô lập"
+
+
+def conf_line(conf):
+    return (f"tối đa {conf['MAX_PARALLEL']} máy cùng lúc, {slots_per_chip(conf)} máy/chip  ·  "
+            f"ANALYSIS_DURATION {conf['ANALYSIS_DURATION']} s")
+
+
 def render_plain(states, conf):
-    lines = [f"{'Chip':<7} {'Worker':<7} {'Trạng thái':<30} {'Mẫu':<26} {'pcap':>6} {'strace':>9} {'sar.out':>9} {'Chờ':>4}"]
+    lines = [f"{'Máy':<9} {'Worker':<7} {'Mạng':<6} {'Trạng thái':<30} {'Mẫu':<26} {'pcap':>6} {'strace':>9} {'sar.out':>9}"
+             f" {'Chờ':>4}"]
     for s in states:
-        lines.append(f"{s['chip']:<7} {'chạy' if s['worker'] else 'dừng':<7} {s['phase'][:30]:<30} {s['sample'][:26]:<26}"
-                     f" {'-' if s['pcap'] is None else s['pcap']:>6} {fmt_size(s['strace']):>9} {fmt_size(s['sar']):>9}"
-                     f" {s['queue']:>4}")
-    lines.append(f"{mem_line()}  |  chạy cùng lúc tối đa {conf['MAX_PARALLEL']}  |  ANALYSIS_DURATION {conf['ANALYSIS_DURATION']} s"
-                 f"  |  {probe_line()}")
+        lines.append(f"{s['slot']:<9} {'chạy' if s['worker'] else 'dừng':<7} {net_label(s):<6} {s['phase'][:30]:<30}"
+                     f" {s['sample'][:26]:<26} {'-' if s['pcap'] is None else s['pcap']:>6} {fmt_size(s['strace']):>9}"
+                     f" {fmt_size(s['sar']):>9} {'' if s['queue'] is None else s['queue']:>4}")
+    lines.append(f"{mem_line()}  |  {conf_line(conf)}  |  {probe_line()}")
     return "\n".join(lines)
 
 
 def render_rich(states, conf):
     from rich.table import Table
-    t = Table(title=f"IoT sandbox  {datetime.datetime.now():%H:%M:%S}", caption=f"{mem_line()}  ·  tối đa "
-              f"{conf['MAX_PARALLEL']} máy cùng lúc  ·  ANALYSIS_DURATION {conf['ANALYSIS_DURATION']} s  ·  {probe_line()}")
-    for col, j in (("Chip", "left"), ("Worker", "left"), ("Trạng thái", "left"), ("Mẫu", "left"), ("pcap (gói)", "right"),
-                   ("strace.log", "right"), ("sar.out", "right"), ("Chờ", "right")):
+    t = Table(title=f"IoT sandbox  {datetime.datetime.now():%H:%M:%S}",
+              caption=f"{mem_line()}  ·  {conf_line(conf)}  ·  {probe_line()}")
+    for col, j in (("Máy", "left"), ("Worker", "left"), ("Mạng", "left"), ("Trạng thái", "left"), ("Mẫu", "left"),
+                   ("pcap (gói)", "right"), ("strace.log", "right"), ("sar.out", "right"), ("Chờ", "right")):
         t.add_column(col, justify=j)
     for s in states:
         ph = s["phase"]
         style = "green" if ph.startswith("rảnh") else ("yellow" if ph.startswith("pha") or "console" in ph or "chuẩn" in ph
-                                                       else "red")
-        t.add_row(s["chip"], "[green]chạy[/]" if s["worker"] else "[dim]dừng[/]", f"[{style}]{ph}[/]", s["sample"],
+                                                       else "dim" if ph.startswith("tắt") else "red")
+        t.add_row(s["slot"], "[green]chạy[/]" if s["worker"] else "[dim]dừng[/]",
+                  "[magenta]giả[/]" if s["fake"] else net_label(s), f"[{style}]{ph}[/]", s["sample"],
                   "-" if s["pcap"] is None else str(s["pcap"]), fmt_size(s["strace"]), fmt_size(s["sar"]),
-                  str(s["queue"]))
+                  "" if s["queue"] is None else str(s["queue"]))
     return t
 
 
@@ -339,9 +430,13 @@ def use_rich(args):
         return False
 
 
+def states_now(conf):
+    return [slot_state(s, conf) for s in known_slots(conf)]
+
+
 def cmd_status(args):
     conf = load_conf()
-    states = [chip_state(c, conf) for c in CHIPS]
+    states = states_now(conf)
     if use_rich(args):
         from rich.console import Console
         Console().print(render_rich(states, conf))
@@ -355,84 +450,103 @@ def cmd_watch(args):
     try:
         if use_rich(args):
             from rich.live import Live
-            with Live(render_rich([chip_state(c, conf) for c in CHIPS], conf), refresh_per_second=1, screen=False) as live:
+            with Live(render_rich(states_now(conf), conf), refresh_per_second=1, screen=False) as live:
                 while True:
                     time.sleep(2)
                     conf = load_conf()
-                    live.update(render_rich([chip_state(c, conf) for c in CHIPS], conf))
+                    live.update(render_rich(states_now(conf), conf))
         else:
             while True:
                 conf = load_conf()
                 print("\033[2J\033[H" + datetime.datetime.now().strftime("%H:%M:%S") + "  IoT sandbox (Ctrl-C thoát)\n"
-                      + render_plain([chip_state(c, conf) for c in CHIPS], conf), flush=True)
+                      + render_plain(states_now(conf), conf), flush=True)
                 time.sleep(2)
     except KeyboardInterrupt:
         return 0
 
 
 # ---------------------------------------------------------------- start / stop
-def net_ok(chips):
-    return run(sudo(["bash", NET_SH, "verify", "-q"] + chips), show=False).returncode == 0
+def net_ok(slots):
+    return run(sudo(["bash", NET_SH, "verify", "-q"] + slots), show=False).returncode == 0
 
 
-def ensure_net(chips):
-    if net_ok(chips):
+def ensure_net(slots):
+    if net_ok(slots):
         return True
     log("Mạng riêng / luật cô lập chưa đúng, dựng lại:")
-    if has_systemd():
-        run(sudo(["systemctl", "restart", "iot-sandbox-net.service"]))
-    else:
-        run(sudo(["bash", NET_SH, "up"] + chips))
-    return net_ok(chips)
+    # Gọi thẳng `up` cho đúng các máy cần: chạy lại nhiều lần không sao, không đụng máy khác đang chạy mẫu. Không restart
+    # iot-sandbox-net.service: dừng unit đó là `down --force` mọi máy và dừng mọi worker (BindsTo).
+    run(sudo(["bash", NET_SH, "up"] + slots))
+    return net_ok(slots)
 
 
-def cmd_start(args):
-    chips = args.chips or CHIPS
-    if not ensure_net(chips):
+def start_workers(slots):
+    """Bật worker cho các máy (dựng mạng nếu thiếu), chờ tối đa 20 s. Trả về danh sách máy KHÔNG bật được."""
+    if not ensure_net(slots):
         log("LỖI: không dựng được mạng riêng. Xem: sandbox check")
-        return 1
-    for c in chips:
-        if worker_up(c):
-            log(f"{c}: worker đang chạy")
+        return list(slots)
+    for s in slots:
+        if worker_up(s):
+            log(f"{s}: worker đang chạy")
             continue
         if has_systemd():
-            run(sudo(["systemctl", "start", f"iot-sandbox-worker@{c}"]))
+            run(sudo(["systemctl", "start", f"iot-sandbox-worker@{s}"]))
         else:
             os.makedirs(P("logs"), exist_ok=True)
             # sudo chạy ở tiền cảnh (hỏi được mật khẩu, dùng lại sudo vừa nhập), setsid -f tự đẩy worker ra nền
-            with open(P("logs", f"worker_{c}.log"), "a") as lf:
-                subprocess.run(sudo(["setsid", "-f", "bash", WORKER_SH, c]), stdout=lf, stderr=subprocess.STDOUT,
+            with open(P("logs", f"worker_{s}.log"), "a") as lf:
+                subprocess.run(sudo(["setsid", "-f", "bash", WORKER_SH, s]), stdout=lf, stderr=subprocess.STDOUT,
                                stdin=subprocess.DEVNULL)
-            log(f"  (không có systemd) đã chạy nền sandbox_worker.sh {c}, nhật ký {P('logs', f'worker_{c}.log')}")
+            log(f"  (không có systemd) đã chạy nền sandbox_worker.sh {s}, nhật ký {P('logs', f'worker_{s}.log')}")
     deadline = time.time() + 20
-    while time.time() < deadline and not all(worker_up(c) for c in chips):
+    while time.time() < deadline and not all(worker_up(s) for s in slots):
         time.sleep(1)
-    bad = [c for c in chips if not worker_up(c)]
-    for c in chips:
-        log(f"{c}: worker {'chạy' if c not in bad else 'KHÔNG chạy (xem ' + P('logs', f'worker_{c}.log') + ')'}")
-    return 1 if bad else 0
+    bad = [s for s in slots if not worker_up(s)]
+    for s in slots:
+        log(f"{s}: worker {'chạy' if s not in bad else 'KHÔNG chạy (xem ' + P('logs', f'worker_{s}.log') + ')'}")
+    return bad
 
 
-def cmd_stop(args):
-    chips = args.chips or CHIPS
-    busy = [c for c in chips if lock_held(c) or qemu_up(procs_in_ns(c))]
-    if busy and not args.force:
-        log(f"Đang chạy mẫu trên: {', '.join(busy)}. Chờ xong, hoặc thêm --force (huỷ mẫu đang chạy).")
-        chips = [c for c in chips if c not in busy]
-    for c in chips:
-        if c in busy:
-            open(P("tmp", c, "sandbox_stop_requested"), "w").close()
+def cmd_start(args):
+    conf = load_conf()
+    slots = args.machines or (all_slots(conf) if args.all else [slot_name(c, 1) for c in CHIPS])
+    return 1 if start_workers(slots) else 0
+
+
+def stop_workers(slots, force=False, quiet=False):
+    """Dừng worker. Máy đang chạy mẫu: bỏ qua, trừ khi force (huỷ mẫu, tắt mạng giả nếu đang bật).
+    quiet: không báo máy vốn không có worker. Trả về các máy bị bỏ qua vì đang chạy."""
+    busy_now = [s for s in slots if busy(s)]
+    if busy_now and not force:
+        log(f"Đang chạy mẫu trên: {', '.join(busy_now)}. Chờ xong, hoặc thêm --force (huỷ mẫu đang chạy).")
+    for s in slots:
+        if s in busy_now and not force:
+            continue
+        if not worker_up(s) and s not in busy_now:
+            if not quiet:
+                log(f"{s}: worker không chạy")
+            continue
+        if s in busy_now:
+            open(P("tmp", s, "sandbox_stop_requested"), "w").close()
         if has_systemd():
-            run(sudo(["systemctl", "stop", f"iot-sandbox-worker@{c}"]))
+            run(sudo(["systemctl", "stop", f"iot-sandbox-worker@{s}"]))
         else:
-            pids = [str(p) for p, comm, cmd in procs_in_ns(c)]
+            pids = [str(p) for p, comm, cmd in procs_in_ns(s)]
             if pids:
                 run(sudo(["kill"] + pids))
         end = time.time() + 15
-        while time.time() < end and worker_up(c):
+        while time.time() < end and worker_up(s):
             time.sleep(0.5)
-        log(f"{c}: {'đã dừng worker' if not worker_up(c) else 'worker CHƯA dừng sau 15 s'}")
-    return 1 if busy and not args.force else 0
+        if s in busy_now:
+            sim_down(s)
+        log(f"{s}: {'đã dừng worker' if not worker_up(s) else 'worker CHƯA dừng sau 15 s'}")
+    return [] if force else busy_now
+
+
+def cmd_stop(args):
+    conf = load_conf()
+    left = stop_workers(args.machines or known_slots(conf), args.force, quiet=not args.machines)
+    return 1 if left else 0
 
 
 # ---------------------------------------------------------------- hàng đợi
@@ -553,10 +667,10 @@ def cmd_path(args):
 
 
 # ---------------------------------------------------------------- chạy mẫu qua worker CIC
-def probe(chips):
+def probe(slots):
     """Kiểm thật luật cô lập bằng máy dò (net/sandbox_net.sh probe). Ghi kết quả cho bảng trạng thái."""
-    log(f"Kiểm thật luật cô lập ({', '.join(chips)}):")
-    r = run(sudo(["bash", NET_SH, "probe"] + chips), capture=True, show=False)
+    log(f"Kiểm thật luật cô lập ({', '.join(slots)}):")
+    r = run(sudo(["bash", NET_SH, "probe"] + slots), capture=True, show=False)
     for line in r.stdout.splitlines():
         if "HỎNG" in line or "LƯU Ý" in line or "LỖI" in line:
             log(line)
@@ -564,35 +678,76 @@ def probe(chips):
     log("  ĐẠT: máy IoT chỉ tới được cổng worker" if ok else "  KHÔNG ĐẠT")
     try:
         os.makedirs(P("run"), exist_ok=True)
-        json.dump({"ok": ok, "time": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "chips": chips},
+        json.dump({"ok": ok, "time": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "slots": slots},
                   open(P("run", "probe.json"), "w"))
     except OSError:
         pass
     return ok
 
 
-def submit(chip, sha, path):
+# Mạng giả (INetSim + DNS giả) trong netns gateway sbxg-<máy>: chỉ bật lúc chạy mẫu với --inetsim, tắt ngay khi lấy
+# xong log. Tắt là trở lại cô lập (gateway DROP hết, máy IoT có gói hỏi, không có trả lời).
+def net_sh_quiet(args):
+    r = run(sudo(["bash", NET_SH] + args), capture=True, show=False)
+    out = [x for x in (r.stdout or "").splitlines() if x.strip()]
+    return r.returncode == 0, out
+
+
+def sim_up(slot):
+    okk, out = net_sh_quiet(["sim-up", slot])
+    for line in out:
+        log(line)
+    return okk
+
+
+def sim_down(slot, save=None):
+    okk, out = net_sh_quiet(["sim-down", slot] + (["--save", save] if save else []))
+    for line in out:
+        log(line)
+    if not okk:
+        log(f"LỖI: {slot}: không tắt được mạng giả. Chạy: sudo bash {NET_SH} sim-down {slot} && sandbox check")
+    return okk
+
+
+def sim_info():
+    okk, out = net_sh_quiet(["sim-info"])
+    try:
+        return json.loads(out[-1]) if okk else None
+    except (IndexError, ValueError):
+        return None
+
+
+def submit(slot, sha, path):
     for f in ("sandbox_stop_requested",):
         try:
-            os.remove(P("tmp", chip, f))
+            os.remove(P("tmp", slot, f))
         except FileNotFoundError:
             pass
     d = P("data", sha)
     if os.path.exists(d):
         shutil.rmtree(d)        # thư mục làm việc cũ của lần chạy hỏng; server.py cần tạo mới
-    url = f"http://192.168.{NET[chip]}.2:{PORT}{BASE_URL}/submit-task/{sha}"
-    r = run(sudo(["ip", "netns", "exec", f"sbx-{chip}", "curl", "-s", "-m", "30", "-F", f"file=@{path}", url]),
+    url = f"http://192.168.{subnet(slot)}.2:{PORT}{BASE_URL}/submit-task/{sha}"
+    r = run(sudo(["ip", "netns", "exec", f"sbx-{slot}", "curl", "-s", "-m", "30", "-F", f"file=@{path}", url]),
             capture=True, show=False)
     return "TASK_RECEIVED" in (r.stdout or ""), (r.stdout or "").strip()
 
 
 def collect(job, status, conf):
-    chip, sha = job["chip"], job["sha"]
+    chip, slot, sha = job["chip"], job["slot"], job["sha"]
     d = P("data", sha)
     dst = P("runs", chip, sha)
     if os.path.exists(dst):
         dst += datetime.datetime.now().strftime("_%Y%m%d%H%M%S")
     os.makedirs(dst)
+    fake_logs = None
+    if job.get("fake_net"):
+        # tắt mạng giả trước (đóng cổng), chép log INetSim/DNS của đúng mẫu này vào runs/<chip>/<sha>/inetsim/
+        if not sim_down(slot, os.path.join(dst, "inetsim")) and status == "done":
+            status = "failed"
+        try:
+            fake_logs = sorted(os.listdir(os.path.join(dst, "inetsim")))
+        except OSError:
+            fake_logs = []
     present = {}
     for f in LOG_FILES:
         src = os.path.join(d, f)
@@ -602,20 +757,23 @@ def collect(job, status, conf):
     missing = [f for f in LOG_FILES if not present.get(f)]
     if status == "done" and missing:
         status = "failed"
-    info = {"sha256": sha, "chip": chip, "arch": ARCH[chip], "kind": job["kind"], "status": status,
+    info = {"sha256": sha, "chip": chip, "arch": ARCH[chip], "slot": slot, "kind": job["kind"], "status": status,
             "started": job["started"], "finished": datetime.datetime.now().isoformat(timespec="seconds"),
             "seconds": round(time.time() - job["t0"]), "files": present, "missing": missing,
             "pcap_packets": pcap_packets(os.path.join(dst, "network.pcap")),
             "analysis_duration": int(conf["ANALYSIS_DURATION"]), "post_analysis_wait": int(conf["POST_ANALYSIS_WAIT"]),
             "worker": "CIC commit 0ce8796 (emu/sandbox/worker)", "note": job.get("note", ""),
-            "concurrent_at_start": job.get("concurrent", []), "provenance": job.get("provenance", {})}
+            # null = cô lập (gateway không trả lời gì); khác null = có mạng giả, KHÔNG trộn với mẫu chạy cô lập
+            "fake_net": job.get("fake_net"), "fake_net_logs": fake_logs,
+            "concurrent_at_start": job.get("concurrent", []), "dispatch": job.get("dispatch", {}),
+            "provenance": job.get("provenance", {})}
     if missing and os.path.isfile(os.path.join(d, "qemu.log")):
         info["qemu_log_tail"] = open(os.path.join(d, "qemu.log"), errors="replace").read()[-1500:]
     json.dump(info, open(os.path.join(dst, "run.json"), "w"), ensure_ascii=False, indent=1)
     shutil.rmtree(d, ignore_errors=True)       # có image đã chạy mẫu + bản sao mẫu: không giữ
-    cur = current(chip)
-    cur.update(status=status)
-    json.dump(cur, open(P("run", chip + ".json"), "w"))
+    cur = current(slot)
+    cur.update(status=status, fake_net=False)
+    json.dump(cur, open(P("run", slot + ".json"), "w"))
     return status, dst, info
 
 
@@ -665,53 +823,135 @@ def provenance(chips, conf):
         "pip_freeze": freeze.splitlines(),
         "os": os_name, "kernel": platform.release(), "virt": _out(["systemd-detect-virt"]),
         "vcpu": os.cpu_count(), "mem_total_mb": mem,
-        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL")},
+        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL", "SLOTS_PER_CHIP")},
     }
 
 
-def dispatch(jobs, max_parallel, conf):
-    """jobs: [{chip, sha, path, kind}] → chạy qua worker CIC, mỗi chip 1 mẫu một lúc, tổng tối đa max_parallel."""
-    pending = {c: [j for j in jobs if j["chip"] == c] for c in CHIPS}
-    prov = provenance(sorted({j["chip"] for j in jobs}, key=CHIPS.index), conf)
+def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False):
+    """jobs: [{chip, sha, path, kind, slot?}] → chạy qua worker CIC. plan: {chip: [máy được dùng]}.
+    Mỗi máy 1 mẫu một lúc, tổng tối đa max_parallel máy. Job có "slot" chỉ chạy trên đúng máy đó.
+    waves: theo đợt từng chip như CIC (docs/.../cic_sandbox_doi_chieu.md): hết chip này mới sang chip khác, trong
+    đợt mỗi máy rảnh nhận mẫu kế tiếp. Không waves: các chip chạy song song (selftest).
+    gap: tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu (0: máy rảnh là nhận ngay).
+    inetsim: bật mạng giả cho máy trước khi gửi mẫu, tắt + lưu log khi lấy xong log."""
+    chips = [c for c in CHIPS if c in plan]
+    pending = {c: [j for j in jobs if j["chip"] == c] for c in chips}
+    prov = provenance(chips, conf)
     if prov["repo_dirty_sandbox"]:
         log("LƯU Ý: emu/sandbox có sửa chưa commit, kết quả lần này khó tái lập: "
-            + ", ".join(x[3:] for x in prov["repo_dirty_sandbox"][:5]))
-    active, results = {}, []
+            + ", ".join(x.split(maxsplit=1)[-1] for x in prov["repo_dirty_sandbox"][:5]))
+    fake = None
+    if inetsim:
+        fake = sim_info()
+        if not fake:
+            log("LỖI: không đọc được thông tin mạng giả (sandbox_net.sh sim-info). Đã cài inetsim? sandbox check")
+            return [("failed", None, {"chip": j["chip"], "sha256": j["sha"], "error": "sim-info lỗi"}) for j in jobs]
+    disp = {"mode": "waves" if waves else "chips_parallel", "max_parallel": max_parallel, "gap_s": gap,
+            "slots": {c: plan[c] for c in chips}}
+    active, results = {}, []          # active: máy → job
+    ready, started = set(), set()     # chip đã bật worker; máy (k>1) do lệnh này bật, tắt lại khi xong chip
+    last_start = [0.0]
     timeout = int(conf["ANALYSIS_DURATION"]) + int(conf["POST_ANALYSIS_WAIT"]) + 600
     os.makedirs(P("run"), exist_ok=True)
 
+    def eligible():
+        if not waves:
+            return chips
+        for c in chips:
+            if pending[c] or any(slot_chip(s) == c for s in active):
+                return [c]
+        return []
+
+    def fail_job(j, why):
+        log(f"{j['slot'] if j.get('slot') else j['chip']}: không chạy được {j['sha'][:12]}: {why}")
+        results.append(("failed", None, {"chip": j["chip"], "slot": j.get("slot"), "sha256": j["sha"], "error": why}))
+
+    def bring_up(cs):
+        """Bật worker cho các máy của chip sắp chạy; máy không bật được thì bỏ khỏi plan."""
+        need = [s for c in cs for s in plan[c] if not worker_up(s)]
+        if need:
+            started.update(s for s in need if slot_idx(s) > 1)
+            bad = set(start_workers(need))
+            for c in cs:
+                plan[c] = [s for s in plan[c] if s not in bad]
+        for c in cs:
+            ready.add(c)
+            if not plan[c]:
+                for j in pending[c]:
+                    fail_job(j, "không máy nào của chip bật được worker")
+                pending[c] = []
+            else:
+                left = [j for j in pending[c] if j.get("slot") and j["slot"] not in plan[c]]
+                for j in left:
+                    fail_job(j, f"worker {j['slot']} không bật được")
+                    pending[c].remove(j)
+
+    def start_job(s, j):
+        c = j["chip"]
+        j.update(slot=s, started=datetime.datetime.now().isoformat(timespec="seconds"), t0=time.time(), seen_lock=False,
+                 concurrent=sorted(active, key=slot_key), provenance=prov, dispatch=disp)
+        if inetsim:
+            if not sim_up(s):
+                sim_down(s)
+                return fail_job(j, "mạng giả không bật được")
+            j["fake_net"] = fake
+        okk, resp = submit(s, j["sha"], j["path"])
+        if not okk:
+            if inetsim:
+                sim_down(s)
+            return fail_job(j, f"worker không nhận mẫu: {resp or 'không trả lời'} (worker có chạy không? sandbox start {s})")
+        json.dump({"sha": j["sha"], "kind": j["kind"], "started": j["started"], "status": "running",
+                   "fake_net": bool(inetsim)}, open(P("run", s + ".json"), "w"))
+        active[s] = j
+        last_start[0] = time.time()
+        log(f"{s}: bắt đầu {j['sha'][:12]} ({j['kind']}{', mạng giả' if inetsim else ''}), "
+            f"còn {len(pending[c])} mẫu {c} chờ" + (f", đang chạy cùng: {', '.join(j['concurrent'])}" if j["concurrent"] else ""))
+
+    def retire_workers():
+        for c in chips:
+            if pending[c] or any(slot_chip(s) == c for s in active):
+                continue
+            done_here = sorted((s for s in started if slot_chip(s) == c), key=slot_key)
+            if done_here:
+                log(f"{c}: xong đợt, tắt worker đã bật thêm: {', '.join(done_here)}")
+                stop_workers(done_here, quiet=True)
+                started.difference_update(done_here)
+
     def stop_all(reason):
-        for c in active:
-            open(P("tmp", c, "sandbox_stop_requested"), "w").close()
+        for s in active:
+            open(P("tmp", s, "sandbox_stop_requested"), "w").close()
         log(f"Đã yêu cầu dừng ({reason}); chờ worker dọn (tối đa 120 s)...")
         end = time.time() + 120
-        while time.time() < end and any(lock_held(c) for c in active):
+        while time.time() < end and any(lock_held(s) for s in active):
             time.sleep(2)
-        for c, j in list(active.items()):
+        for s, j in list(active.items()):
             results.append(collect(j, "cancelled", conf))
+            del active[s]
 
     try:
         while any(pending.values()) or active:
-            for c in CHIPS:
-                if c in active or not pending[c] or len(active) >= max_parallel:
-                    continue
-                if lock_held(c):
-                    continue
-                j = pending[c].pop(0)
-                j.update(started=datetime.datetime.now().isoformat(timespec="seconds"), t0=time.time(), seen_lock=False,
-                         concurrent=sorted(active), provenance=prov)
-                okk, resp = submit(c, j["sha"], j["path"])
-                if not okk:
-                    log(f"{c}: worker không nhận mẫu {j['sha'][:12]}: {resp or 'không trả lời'} (worker có chạy không? sandbox start)")
-                    results.append(("failed", None, {"chip": c, "sha256": j["sha"], "error": resp}))
-                    continue
-                json.dump({"sha": j["sha"], "kind": j["kind"], "started": j["started"], "status": "running"},
-                          open(P("run", c + ".json"), "w"))
-                active[c] = j
-                log(f"{c}: bắt đầu {j['sha'][:12]} ({j['kind']}), còn {len(pending[c])} mẫu chờ")
+            cs = eligible()
+            new = [c for c in cs if c not in ready and pending[c]]
+            if new:
+                bring_up(new)
+            for c in cs:
+                for s in plan[c]:
+                    if not pending[c] or len(active) >= max_parallel:
+                        break
+                    if gap and time.time() - last_start[0] < gap:
+                        break
+                    if s in active or lock_held(s):
+                        continue
+                    # cùng SHA-256 không chạy chồng nhau (worker dùng chung data/<sha256>/)
+                    running = {x["sha"] for x in active.values()}
+                    j = next((x for x in pending[c] if x.get("slot") in (None, s) and x["sha"] not in running), None)
+                    if j is None:
+                        continue
+                    pending[c].remove(j)
+                    start_job(s, j)
             time.sleep(2)
-            for c, j in list(active.items()):
-                held = lock_held(c)
+            for s, j in list(active.items()):
+                held = lock_held(s)
                 j["seen_lock"] |= held
                 age = time.time() - j["t0"]
                 if held and age < timeout:
@@ -719,41 +959,62 @@ def dispatch(jobs, max_parallel, conf):
                 if not j["seen_lock"] and age < 20:
                     continue           # worker chưa kịp lấy khoá
                 if held:
-                    open(P("tmp", c, "sandbox_stop_requested"), "w").close()
-                    log(f"{c}: quá {timeout} s, yêu cầu dừng")
+                    open(P("tmp", s, "sandbox_stop_requested"), "w").close()
+                    log(f"{s}: quá {timeout} s, yêu cầu dừng")
                     continue
                 st, dst, info = collect(j, "done", conf)
-                del active[c]
+                del active[s]
                 results.append((st, dst, info))
                 if j["kind"] == "sample" and st == "done":
-                    os.makedirs(P("samples", "done", c), exist_ok=True)
-                    shutil.move(j["path"], P("samples", "done", c, j["sha"]))
-                log(f"{c}: {'XONG' if st == 'done' else 'LỖI'} {j['sha'][:12]} sau {info['seconds']} s"
+                    os.makedirs(P("samples", "done", j["chip"]), exist_ok=True)
+                    shutil.move(j["path"], P("samples", "done", j["chip"], j["sha"]))
+                log(f"{s}: {'XONG' if st == 'done' else 'LỖI'} {j['sha'][:12]} sau {info['seconds']} s"
                     + (f", thiếu {', '.join(info['missing'])}" if info["missing"] else "") + f" → {dst}")
+            retire_workers()
     except KeyboardInterrupt:
         stop_all("Ctrl-C")
+    finally:
+        for s, j in list(active.items()):     # lỗi bất ngờ giữa chừng: không để mạng giả bật
+            if j.get("fake_net"):
+                sim_down(s)
+        if started:
+            stop_workers(sorted(started, key=slot_key), quiet=True)
     return results
 
 
-def gate_and_dispatch(jobs, args, conf):
+def gate_and_dispatch(jobs, args, conf, waves=True):
     chips = sorted({j["chip"] for j in jobs}, key=CHIPS.index)
-    if not ensure_net(chips):
+    mp = min(int(conf["MAX_PARALLEL"]), args.max_parallel or 99)
+    per_chip = min(slots_per_chip(conf), mp)
+    plan = {}
+    for c in chips:
+        pinned = sorted({j["slot"] for j in jobs if j["chip"] == c and j.get("slot")}, key=slot_key)
+        if pinned and all(j.get("slot") for j in jobs if j["chip"] == c):
+            plan[c] = pinned
+        else:
+            plan[c] = sorted(set(slots_of(c, conf)[:per_chip]) | set(pinned), key=slot_key)
+    slots = [s for c in chips for s in plan[c]]
+    if not ensure_net(slots):
         log("LỖI: mạng riêng chưa đúng, không chạy.")
         return None
-    busy = [c for c in chips if lock_held(c) or qemu_up(procs_in_ns(c))]
-    if busy:
-        log(f"LỖI: {', '.join(busy)} đang chạy mẫu khác (lệnh run khác?). Chờ xong rồi chạy lại.")
+    busy_now = [s for s in slots if busy(s)]
+    if busy_now:
+        log(f"LỖI: {', '.join(busy_now)} đang chạy mẫu khác (lệnh run khác?). Chờ xong rồi chạy lại.")
         return None
-    if not probe(chips):
+    # lần trước bị ngắt giữa chừng có thể còn mạng giả bật: tắt trước khi kiểm thật (probe chỉ kiểm lúc cô lập)
+    net_sh_quiet(["sim-down"] + slots)
+    if not probe(slots):
         log("LỖI: luật cô lập KHÔNG đạt khi kiểm thật → không cho chạy mẫu. Sửa: sandbox check")
         return None
-    if any(not worker_up(c) for c in chips):
-        if cmd_start(argparse.Namespace(chips=chips)) != 0:
-            return None
-    mp = min(int(conf["MAX_PARALLEL"]), args.max_parallel or 99)
-    log(f"Chạy {len(jobs)} mẫu trên {', '.join(chips)}, tối đa {mp} máy IoT cùng lúc"
-        f" (MAX_PARALLEL={conf['MAX_PARALLEL']} trong sandbox.conf), ANALYSIS_DURATION={conf['ANALYSIS_DURATION']} s")
-    return dispatch(jobs, mp, conf)
+    inetsim = getattr(args, "inetsim", False)
+    gap = getattr(args, "gap", 0) or 0
+    log(f"Chạy {len(jobs)} mẫu: {'theo đợt từng chip' if waves else 'các chip song song'}, tối đa {mp} máy IoT cùng lúc"
+        f" (MAX_PARALLEL={conf['MAX_PARALLEL']}, SLOTS_PER_CHIP={conf['SLOTS_PER_CHIP']}); máy: "
+        + "; ".join(f"{c} {', '.join(plan[c])}" for c in chips)
+        + f"; ANALYSIS_DURATION={conf['ANALYSIS_DURATION']} s"
+        + (f"; cách nhau tối thiểu {gap} s" if gap else "")
+        + ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)"))
+    return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim)
 
 
 def cmd_run(args):
@@ -771,7 +1032,7 @@ def cmd_run(args):
     if not jobs:
         log("Hàng đợi trống. Bỏ mẫu vào " + inbox_dir(conf) + " (lab push từ laptop).")
         return 0
-    res = gate_and_dispatch(jobs, args, conf)
+    res = gate_and_dispatch(jobs, args, conf, waves=not args.chips_parallel)
     if res is None:
         return 1
     bad = [r for r in res if r[0] != "done"]
@@ -800,27 +1061,31 @@ def busybox_of(chip):
 def cmd_selftest(args):
     conf = load_conf()
     jobs = []
-    for c in args.chips or CHIPS:
+    for s in args.machines or [slot_name(c, 1) for c in CHIPS]:
+        c = slot_chip(s)
         p = busybox_of(c)
-        jobs.append({"chip": c, "sha": sha256(p), "path": p, "kind": "selftest",
+        jobs.append({"chip": c, "slot": s, "sha": sha256(p), "path": p, "kind": "selftest",
                      "note": "busybox của image, chạy là ./exec nên chỉ in 'applet not found' rồi thoát"})
     log("Selftest: chạy busybox lấy từ image (lành tính) qua analysis.py của CIC, kiểm đủ "
-        + ", ".join(LOG_FILES))
-    res = gate_and_dispatch(jobs, args, conf)
+        + ", ".join(LOG_FILES) + (" (máy cùng chip chạy lần lượt: cùng 1 file busybox)" if
+                                  len({j["chip"] for j in jobs}) < len(jobs) else ""))
+    res = gate_and_dispatch(jobs, args, conf, waves=False)
     if res is None:
         return 1
     fails = 0
     for st, dst, info in res:
-        c = info.get("chip")
+        s = info.get("slot") or info.get("chip")
         if st != "done":
             fails += 1
-            log(f"  {c}: HỎNG ({info.get('missing') or info.get('error')})")
+            log(f"  {s}: HỎNG ({info.get('missing') or info.get('error')})")
             continue
         sizes = ", ".join(f"{k} {fmt_size(v)}" for k, v in info["files"].items())
         pk = info.get("pcap_packets") or 0
         if pk == 0:
             fails += 1
-        log(f"  {c}: {'ĐẠT' if pk else 'HỎNG (pcap không có gói)'}: {sizes}, pcap {pk} gói, {info['seconds']} s → {dst}")
+        extra = f", mạng giả: log {', '.join(info['fake_net_logs']) or 'KHÔNG CÓ'}" if info.get("fake_net") else ""
+        log(f"  {s}: {'ĐẠT' if pk else 'HỎNG (pcap không có gói)'}: {sizes}, pcap {pk} gói, {info['seconds']} s{extra}"
+            f" → {dst}")
     return 1 if fails else 0
 
 
@@ -844,50 +1109,67 @@ def follow(path, until):
         time.sleep(0.5)
 
 
+def console_targets(name, conf):
+    """chip (arm) → mọi máy của chip; máy (arm-2, hoặc arm-1 = máy 1) → đúng máy đó"""
+    m = re.fullmatch(r"([a-z0-9]+)-1", name)
+    if m and m.group(1) in CHIPS:
+        return [m.group(1)], True
+    if name in CHIPS:
+        return [s for s in known_slots(conf) if slot_chip(s) == name], False
+    return [name], True
+
+
 def cmd_console(args):
-    c = args.chip
+    conf = load_conf()
+    cands, exact = console_targets(args.machine, conf)
     idle_said = False
     while True:
-        cur = current(c)
-        active = lock_held(c) or qemu_up(procs_in_ns(c))
-        if active and cur.get("sha"):
-            print(f"\n==== {c}: console máy IoT, mẫu {cur['sha'][:12]} (chỉ xem, worker CIC đang điều khiển; Ctrl-C thoát) ====\n",
+        act = [s for s in cands if busy(s) and current(s).get("sha")]
+        if act:
+            s, others = act[0], act[1:]
+            cur = current(s)
+            print(f"\n==== {s}: console máy IoT, mẫu {cur['sha'][:12]}"
+                  f"{' (mạng giả bật)' if cur.get('fake_net') else ''} (chỉ xem, worker CIC đang điều khiển; Ctrl-C thoát)"
+                  + (f"; cùng chip còn chạy: {', '.join(others)} (sandbox console <máy>)" if others else "") + " ====\n",
                   flush=True)
             path = P("data", cur["sha"], "qemu.log")
             try:
-                follow(path, lambda: not (lock_held(c) or qemu_up(procs_in_ns(c))))
+                follow(path, lambda: not busy(s))
             except KeyboardInterrupt:
                 return 0
-            print(f"\n==== {c}: máy IoT đã tắt ====", flush=True)
+            print(f"\n==== {s}: máy IoT đã tắt ====", flush=True)
             idle_said = False
             if not args.follow:
                 return 0
         elif args.follow:
             if not idle_said:
-                print(f"{c}: rảnh, chờ lần chạy kế tiếp (Ctrl-C thoát)", flush=True)
+                print(f"{args.machine}: rảnh, chờ lần chạy kế tiếp (Ctrl-C thoát)", flush=True)
                 idle_said = True
             try:
                 time.sleep(2)
             except KeyboardInterrupt:
                 return 0
         else:
-            print(f"{c}: không có mẫu nào đang chạy.")
+            print(f"{args.machine}: không có mẫu nào đang chạy.")
             if not sys.stdin.isatty():
                 return 0
-            a = input("Bật 1 máy IoT để thao tác tay (image mới giải nén, cùng lệnh QEMU và mạng như lúc chạy mẫu)? [y/N] ")
+            s = cands[0] if exact else slot_name(args.machine, 1)
+            a = input(f"Bật 1 máy IoT trên {s} để thao tác tay (image mới giải nén, cùng lệnh QEMU và mạng như lúc chạy"
+                      " mẫu)? [y/N] ")
             if a.strip().lower() not in ("y", "yes", "c", "có", "co"):
                 return 0
-            if not ensure_net([c]):
+            if not ensure_net([s]):
                 return 1
-            return subprocess.call(sudo(["bash", WORKER_SH, c, "--run", sys.executable, os.path.abspath(__file__),
-                                         "_console-vm", c]))
+            return subprocess.call(sudo(["bash", WORKER_SH, s, "--run", sys.executable, os.path.abspath(__file__),
+                                         "_console-vm", s]))
 
 
 def cmd_console_vm(args):
-    """Chạy trong netns của chip (qua sandbox_worker.sh --run): bật QEMU bằng đúng lệnh ARCH_CONFIGS, giữ khoá worker."""
+    """Chạy trong netns của máy (qua sandbox_worker.sh --run): bật QEMU bằng đúng lệnh ARCH_CONFIGS, giữ khoá worker."""
     import fcntl
     import shlex
-    c = args.chip
+    s = args.machine
+    c = slot_chip(s)
     os.environ.setdefault("PORT", str(PORT))
     os.environ.setdefault("APP_BASE_URL", BASE_URL)
     sys.path.insert(0, os.path.join(SBX_DIR, "worker"))
@@ -897,7 +1179,7 @@ def cmd_console_vm(args):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        print("Chip đang chạy mẫu, không bật được.")
+        print(f"{s} đang chạy mẫu, không bật được.")
         return 1
     d = "/tmp/console"
     shutil.rmtree(d, ignore_errors=True)
@@ -905,9 +1187,9 @@ def cmd_console_vm(args):
     with ZipFile(arch.image_zip_path) as z:
         z.extractall(d)
     cmd = arch.qemu_cmd_template.format(kernel=d + arch.image_kernel_path, rootfs=d + arch.image_rootfs_path)
-    n = NET[c]
+    n = subnet(s)
     json.dump({"sha": "", "kind": "console", "started": datetime.datetime.now().isoformat(timespec="seconds"),
-               "status": "running"}, open(P("run", c + ".json"), "w"))
+               "status": "running"}, open(P("run", s + ".json"), "w"))
     print(f"Lệnh QEMU (của CIC): {cmd}")
     print(f"Mạng như analysis.py: ip addr add 192.168.{n}.3/24 brd + dev {arch.net_iface}; "
           f"route add default gw 192.168.{n}.1 dev {arch.net_iface}")
@@ -916,7 +1198,7 @@ def cmd_console_vm(args):
         return subprocess.call(shlex.split(cmd))
     finally:
         shutil.rmtree(d, ignore_errors=True)
-        json.dump({"sha": "", "kind": "console", "status": "done"}, open(P("run", c + ".json"), "w"))
+        json.dump({"sha": "", "kind": "console", "status": "done"}, open(P("run", s + ".json"), "w"))
 
 
 def cmd_tmux(args):
@@ -942,8 +1224,9 @@ def cmd_check(args):
 
 
 # ---------------------------------------------------------------- menu
-MENU = [("Bảng trạng thái (tự làm mới)", ["watch"]), ("Bật worker 4 chip", ["start"]), ("Dừng worker", ["stop"]),
-        ("Xếp mẫu trong inbox vào hàng đợi", ["queue"]), ("Chạy hàng đợi", ["run"]),
+MENU = [("Bảng trạng thái (tự làm mới)", ["watch"]), ("Bật worker (máy 1 của 4 chip)", ["start"]),
+        ("Dừng worker", ["stop"]), ("Xếp mẫu trong inbox vào hàng đợi", ["queue"]),
+        ("Chạy hàng đợi (cô lập)", ["run"]), ("Chạy hàng đợi với mạng giả (INetSim)", ["run", "--inetsim"]),
         ("Selftest: 1 chương trình lành tính / chip", ["selftest"]), ("Console ARM", ["console", "arm"]),
         ("Console MIPS", ["console", "mips"]), ("Console MIPSEL", ["console", "mipsel"]),
         ("Console x86", ["console", "x86"]), ("Kiểm môi trường (sandbox check)", ["check"]),
@@ -975,25 +1258,31 @@ def main():
         p = sub.add_parser(n)
         p.add_argument("--plain", action="store_true", help="chữ thường, không dùng rich")
     p = sub.add_parser("start")
-    p.add_argument("chips", nargs="*", default=[])
+    p.add_argument("machines", nargs="*", default=[], help="máy: arm, arm-2, ... (mặc định máy 1 của 4 chip)")
+    p.add_argument("--all", action="store_true", help="mọi máy theo SLOTS_PER_CHIP")
     p = sub.add_parser("stop")
-    p.add_argument("chips", nargs="*", default=[])
+    p.add_argument("machines", nargs="*", default=[])
     p.add_argument("--force", action="store_true")
     p = sub.add_parser("queue")
     p.add_argument("--password", help="mật khẩu zip cho lần này (mặc định SAMPLE_ZIP_PASSWORD trong sandbox.conf)")
     p = sub.add_parser("path")
     p.add_argument("what", choices=["var", "inbox", "conf"])
-    for n in ("run", "selftest"):
-        p = sub.add_parser(n)
-        p.add_argument("chips", nargs="*", default=[])
-        p.add_argument("--max-parallel", type=int, default=0)
-        if n == "run":
-            p.add_argument("--password", help="mật khẩu zip cho lần này")
+    p = sub.add_parser("run")
+    p.add_argument("chips", nargs="*", default=[])
+    p.add_argument("--max-parallel", type=int, default=0)
+    p.add_argument("--password", help="mật khẩu zip cho lần này")
+    p.add_argument("--inetsim", action="store_true", help="bật mạng giả (INetSim + DNS giả) lúc chạy mẫu")
+    p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu")
+    p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
+    p = sub.add_parser("selftest")
+    p.add_argument("machines", nargs="*", default=[], help="máy: arm, arm-2, ... (mặc định máy 1 của 4 chip)")
+    p.add_argument("--max-parallel", type=int, default=0)
+    p.add_argument("--inetsim", action="store_true", help="bật mạng giả lúc chạy")
     p = sub.add_parser("console")
-    p.add_argument("chip", choices=CHIPS)
+    p.add_argument("machine", help="chip (máy đang chạy của chip đó) hoặc máy (arm-2; arm-1 = máy 1)")
     p.add_argument("--follow", action="store_true", help="chờ và xem lần chạy kế tiếp (ô tmux dùng)")
     p = sub.add_parser("_console-vm")
-    p.add_argument("chip", choices=CHIPS)
+    p.add_argument("machine")
     sub.add_parser("tmux")
     for n in ("check", "doctor"):          # doctor: tên cũ trong README
         p = sub.add_parser(n)
@@ -1003,6 +1292,16 @@ def main():
     for c in getattr(a, "chips", []) or []:
         if c not in CHIPS:
             ap.error(f"không có chip '{c}' (chọn trong: {', '.join(CHIPS)})")
+    names = list(getattr(a, "machines", []) or [])
+    if a.cmd == "_console-vm":
+        names.append(a.machine)
+    if a.cmd == "console" and not re.fullmatch(r"[a-z0-9]+-1", a.machine):
+        names.append(a.machine)
+    for s in names:
+        if not is_slot(s):
+            ap.error(f"không có máy '{s}' (chip {', '.join(CHIPS)} = máy 1, hoặc <chip>-k với k ≤ {MAX_SLOTS}, vd arm-2)")
+    if getattr(a, "gap", 0) < 0 or getattr(a, "max_parallel", 0) < 0:
+        ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
           "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
           "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
