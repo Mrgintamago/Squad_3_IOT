@@ -12,3 +12,5 @@ pyarrow
 openpyxl
 streamlit>=1.50
 duckdb
+dpkt
+scapy
