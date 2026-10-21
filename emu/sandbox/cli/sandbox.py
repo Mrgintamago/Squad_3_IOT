@@ -6,7 +6,9 @@
   sandbox watch  [--plain]   bảng trạng thái, tự làm mới (Ctrl-C thoát)
   sandbox start  [chip...]   dựng mạng riêng nếu thiếu, bật worker
   sandbox stop   [chip...] [--force]
-  sandbox queue              xếp mẫu trong ~/sandbox_var/samples/inbox/ vào hàng đợi theo chip (lệnh `file` như CIC)
+  sandbox queue [--password P]  xếp mẫu trong inbox (mặc định ~/sandbox_var/samples/inbox/) vào hàng đợi theo chip;
+                             zip/7z giải nén bằng 7z với SAMPLE_ZIP_PASSWORD trong sandbox.conf
+  sandbox path var|inbox|conf   in đường dẫn (lab.sh / lab.ps1 dùng)
   sandbox run    [--max-parallel N] [chip...]   chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt)
   sandbox selftest [chip...] chạy 1 chương trình lành tính (busybox lấy từ chính image) qua analysis.py, kiểm đủ 4 log
   sandbox console <chip> [--follow]   xem console máy IoT đang chạy; chip rảnh thì hỏi bật 1 máy để thao tác tay
@@ -47,20 +49,38 @@ LOG_FILES = ["strace.log", "sar.out", "network.pcap", "qemu.log"]
 
 
 # ---------------------------------------------------------------- đường dẫn, cấu hình
-def owner_home():
-    if os.geteuid() == 0:
+def etc_conf():
+    """/etc/iot-sandbox.conf do sandbox_env.sh ghi: SBX_OWNER, SBX_REPO, SBX_VAR"""
+    out = {}
+    try:
+        for line in open("/etc/iot-sandbox.conf"):
+            m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?', line.strip())
+            if m:
+                out[m.group(1)] = m.group(2)
+    except OSError:
+        pass
+    return out
+
+
+def var_dir():
+    """Thư mục dữ liệu: biến môi trường SBX_VAR > SBX_VAR trong /etc/iot-sandbox.conf (của đúng user đó) > ~/sandbox_var"""
+    if os.environ.get("SBX_VAR"):
+        return os.environ["SBX_VAR"]
+    import pwd
+    e = etc_conf()
+    me = pwd.getpwuid(os.geteuid()).pw_name
+    owner = e.get("SBX_OWNER", "")
+    if owner and (me == owner or os.geteuid() == 0):
+        if e.get("SBX_VAR"):
+            return e["SBX_VAR"]
         try:
-            for line in open("/etc/iot-sandbox.conf"):
-                m = re.match(r'^SBX_OWNER="?([^"\n]+)', line)
-                if m:
-                    import pwd
-                    return pwd.getpwnam(m.group(1)).pw_dir
-        except (OSError, KeyError):
+            return os.path.join(pwd.getpwnam(owner).pw_dir, "sandbox_var")
+        except KeyError:
             pass
-    return os.path.expanduser("~")
+    return os.path.join(os.path.expanduser("~"), "sandbox_var")
 
 
-VAR = os.environ.get("SBX_VAR") or os.path.join(owner_home(), "sandbox_var")
+VAR = var_dir()
 CONF_PATH = os.path.join(VAR, "sandbox.conf")
 
 
@@ -70,7 +90,7 @@ def P(*parts):
 
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
-            "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "HOSTONLY_IP": ""}
+            "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": ""}
     try:
         for line in open(CONF_PATH):
             m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
@@ -470,22 +490,49 @@ def enqueue_file(path):
     log(f"  xếp {h[:12]} → {chip}")
 
 
+def inbox_dir(conf):
+    return conf.get("SAMPLE_INBOX") or P("samples", "inbox")
+
+
+def unzip_sample(path, passwords, dest):
+    """Giải nén zip mẫu bằng 7z (đọc được cả AES lẫn ZipCrypto; `unzip` không đọc được AES), thử lần lượt từng
+    mật khẩu. Trả về (True, mật khẩu đúng) hoặc (False, lỗi)."""
+    exe = shutil.which("7z") or shutil.which("7za") or shutil.which("7zz")
+    err = ""
+    for pw in passwords:
+        shutil.rmtree(dest, ignore_errors=True)
+        os.makedirs(dest)
+        if exe:
+            r = subprocess.run([exe, "x", "-y", f"-p{pw}", f"-o{dest}", path], capture_output=True, text=True)
+        else:
+            r = subprocess.run(["unzip", "-q", "-o", "-P", pw, path, "-d", dest], capture_output=True, text=True)
+        if r.returncode == 0:
+            return True, pw
+        err = (r.stderr or r.stdout).strip().splitlines()[-1:] or [f"mã {r.returncode}"]
+        err = err[0][:200]
+    if not exe:
+        err += " (chưa có 7z: zip AES cần gói p7zip-full, chạy sandbox check)"
+    return False, err
+
+
 def cmd_queue(args):
     conf = load_conf()
-    inbox = P("samples", "inbox")
-    names = sorted(os.listdir(inbox)) if os.path.isdir(inbox) else []
+    inbox = inbox_dir(conf)
+    # Bỏ file ẩn (.<tên>.part): lab push chép vào tên tạm rồi mới đổi tên, để không xếp hàng file đang chép dở
+    names = sorted(n for n in os.listdir(inbox) if not n.startswith(".")) if os.path.isdir(inbox) else []
     if not names:
         log(f"Không có gì trong {inbox}")
         return 0
+    pws = [args.password] if getattr(args, "password", None) else conf["SAMPLE_ZIP_PASSWORD"].split("|")
     for n in names:
         p = os.path.join(inbox, n)
-        if n.lower().endswith(".zip"):
+        if n.lower().endswith((".zip", ".7z")):
+            os.makedirs(P("tmp"), exist_ok=True)
             tmp = tempfile.mkdtemp(dir=P("tmp"))
-            r = subprocess.run(["unzip", "-q", "-o", "-P", conf["SAMPLE_ZIP_PASSWORD"], p, "-d", tmp],
-                               capture_output=True, text=True)
-            if r.returncode != 0:
+            okk, info = unzip_sample(p, pws, tmp)
+            if not okk:
                 shutil.rmtree(tmp, ignore_errors=True)
-                reject(p, "giải nén lỗi (sai mật khẩu SAMPLE_ZIP_PASSWORD?): " + r.stderr.strip()[:200])
+                reject(p, f"giải nén lỗi (mật khẩu trong SAMPLE_ZIP_PASSWORD của {CONF_PATH} sai?): {info}")
                 continue
             for root, _, files in os.walk(tmp):
                 for f in files:
@@ -494,6 +541,13 @@ def cmd_queue(args):
             os.remove(p)
         else:
             enqueue_file(p)
+    return 0
+
+
+def cmd_path(args):
+    """In đường dẫn cho lab.sh / lab.ps1 (thư mục dữ liệu có thể đổi lúc cài)."""
+    conf = load_conf()
+    print({"var": VAR, "inbox": inbox_dir(conf), "conf": CONF_PATH}[args.what])
     return 0
 
 
@@ -658,7 +712,7 @@ def cmd_run(args):
         for h in sorted(os.listdir(q)) if os.path.isdir(q) else []:
             jobs.append({"chip": c, "sha": h, "path": os.path.join(q, h), "kind": "sample"})
     if not jobs:
-        log("Hàng đợi trống. Bỏ mẫu vào " + P("samples", "inbox") + " (lab push <file> từ laptop).")
+        log("Hàng đợi trống. Bỏ mẫu vào " + inbox_dir(conf) + " (lab push từ laptop).")
         return 0
     res = gate_and_dispatch(jobs, args, conf)
     if res is None:
@@ -868,11 +922,16 @@ def main():
     p = sub.add_parser("stop")
     p.add_argument("chips", nargs="*", default=[])
     p.add_argument("--force", action="store_true")
-    sub.add_parser("queue")
+    p = sub.add_parser("queue")
+    p.add_argument("--password", help="mật khẩu zip cho lần này (mặc định SAMPLE_ZIP_PASSWORD trong sandbox.conf)")
+    p = sub.add_parser("path")
+    p.add_argument("what", choices=["var", "inbox", "conf"])
     for n in ("run", "selftest"):
         p = sub.add_parser(n)
         p.add_argument("chips", nargs="*", default=[])
         p.add_argument("--max-parallel", type=int, default=0)
+        if n == "run":
+            p.add_argument("--password", help="mật khẩu zip cho lần này")
     p = sub.add_parser("console")
     p.add_argument("chip", choices=CHIPS)
     p.add_argument("--follow", action="store_true", help="chờ và xem lần chạy kế tiếp (ô tmux dùng)")
@@ -888,7 +947,7 @@ def main():
         if c not in CHIPS:
             ap.error(f"không có chip '{c}' (chọn trong: {', '.join(CHIPS)})")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
-          "run": cmd_run, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
+          "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
           "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 

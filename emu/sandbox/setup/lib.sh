@@ -38,6 +38,12 @@ if [ "$SBX_USER" = "root" ] && [ -z "${SBX_OWNER:-}" ] && [ -r "$SBX_ETC_CONF" ]
 fi
 [ "$SBX_USER" = "root" ] && [ -n "${SBX_OWNER:-}" ] && SBX_USER="$SBX_OWNER"
 SBX_HOME="$(getent passwd "$SBX_USER" | cut -d: -f6)"
+# Thư mục dữ liệu: mặc định ~/sandbox_var. Đổi lúc cài: SBX_VAR=/đường/dẫn bash sandbox_env.sh (ghi vào
+# /etc/iot-sandbox.conf để dịch vụ và lệnh sandbox dùng chung).
+if [ -z "${SBX_VAR:-}" ] && [ -r "$SBX_ETC_CONF" ] \
+   && [ "$(sed -n 's/^SBX_OWNER=//p' "$SBX_ETC_CONF" | tr -d '"')" = "$SBX_USER" ]; then
+  SBX_VAR="$(sed -n 's/^SBX_VAR=//p' "$SBX_ETC_CONF" | tr -d '"')"
+fi
 SBX_VAR="${SBX_VAR:-$SBX_HOME/sandbox_var}"
 SBX_CONF="$SBX_VAR/sandbox.conf"
 SBX_VENV="$SBX_VAR/venv"
@@ -49,16 +55,11 @@ sbx_mkdir() {
   local d p
   for d in "$@"; do
     if [ "$(id -u)" -ne 0 ]; then mkdir -p "$d" || return 1; continue; fi
-    p="$d"
-    while [ ! -d "$p" ]; do
-      mkdir -p "$p" || return 1
-      p="$(dirname "$p")"
-    done
-    # chỉ chown phần nằm trong ~/sandbox_var (hoặc ~)
-    p="$d"
-    while [ "$p" != "/" ] && [ "${p#"$SBX_HOME"}" != "$p" ] && [ "$p" != "$SBX_HOME" ]; do
-      chown "$SBX_USER:" "$p"; p="$(dirname "$p")"
-    done
+    # chown đúng các thư mục vừa tạo (kể cả thư mục dữ liệu đặt ngoài ~, vd /data/sandbox_var)
+    local new=() p="$d"
+    while [ ! -d "$p" ]; do new+=("$p"); p="$(dirname "$p")"; done
+    mkdir -p "$d" || return 1
+    [ ${#new[@]} -eq 0 ] || chown "$SBX_USER:" "${new[@]}"
   done
 }
 
@@ -129,6 +130,7 @@ sbx_conf_defaults() {
   POST_ANALYSIS_WAIT="${POST_ANALYSIS_WAIT:-30}"
   SAMPLE_RUN_APPROVED="${SAMPLE_RUN_APPROVED:-no}"
   SAMPLE_ZIP_PASSWORD="${SAMPLE_ZIP_PASSWORD:-infected}"
+  SAMPLE_INBOX="${SAMPLE_INBOX:-}"
 }
 sbx_conf_load() {
   # shellcheck disable=SC1090

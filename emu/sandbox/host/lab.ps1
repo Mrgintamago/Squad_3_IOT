@@ -8,7 +8,8 @@ Bản Linux: lab.sh, cùng bộ lệnh. Thiết kế: emu/sandbox/README.md mụ
   .\lab.ps1 status | watch     bảng trạng thái 4 máy IoT
   .\lab.ps1 run                chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL)
   .\lab.ps1 console <chip>     xem console máy IoT (arm, mips, mipsel, x86)
-  .\lab.ps1 push <file>        chép 1 file mẫu (nên là zip có mật khẩu) vào ~/sandbox_var/samples/inbox/ của Ubuntu
+  .\lab.ps1 push [file|thư mục]  chép mẫu (zip có mật khẩu) vào inbox của Ubuntu (sandbox path inbox). Không kèm gì:
+                               gửi mọi file trong SAMPLES_DIR (lab.conf, mặc định %USERPROFILE%\sandbox_samples), rồi chuyển vào sent\
   .\lab.ps1 pull [-NoPcap]     chép kết quả + log về PULL_DIR; KHÔNG chép mẫu (samples/, data/)
 
 Cấu hình: lab.conf cạnh file này (chép từ lab.conf.example). -Yes: tự trả lời "có".
@@ -108,12 +109,17 @@ function LoadConf {
     $pd = $c["PULL_DIR"]; if (-not $pd) { $pd = "sandbox_pull" }
     if (-not [IO.Path]::IsPathRooted($pd)) { $pd = Join-Path $HostDir $pd }
     $script:PullDir = $pd
+    $home2 = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
+    $sd = $c["SAMPLES_DIR"]; if (-not $sd) { $sd = Join-Path $home2 "sandbox_samples" }
+    if ($sd.StartsWith("~")) { $sd = $home2 + $sd.Substring(1) }
+    $script:SamplesDir = $sd
 }
 $Prof = ReadKV $ProfilePath
 function PI([string]$k) { return [int]$Prof[$k] }
 
 function Target { return "$($script:VmUser)@$($script:VmIp)" }
-function SshArgs { $a = @("-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15"); if (Test-Path $script:SshKey) { $a += @("-i", $script:SshKey) }; return $a }
+# accept-new: lần đầu tự nhận host key của Ubuntu (mạng Host-only riêng); về sau key đổi thì vẫn báo lỗi như thường
+function SshArgs { $a = @("-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "StrictHostKeyChecking=accept-new"); if (Test-Path $script:SshKey) { $a += @("-i", $script:SshKey) }; return $a }
 function SshOk {
     if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) { return $false }
     $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "true")
@@ -211,6 +217,13 @@ function Doctor {
     $drive = if ($script:VmxPath) { (Split-Path -Qualifier $script:VmxPath).TrimEnd(':') } else { $env:SystemDrive.TrimEnd(':') }
     $free = [int]((Get-PSDrive $drive).Free / 1MB)
     if ($free -ge 20000) { Ok "ổ ${drive}: trống $free MB" } else { Warn "ổ ${drive}: chỉ trống $free MB (máy ảo Ubuntu nên có ≥ 20 GB)" }
+
+    Step "Thư mục mẫu trên laptop"
+    New-Item -ItemType Directory -Force -Path $script:SamplesDir -ErrorAction SilentlyContinue | Out-Null
+    if (InRepo $script:SamplesDir) { Bad "SAMPLES_DIR=$($script:SamplesDir) nằm trong repo: mẫu dễ bị git add nhầm. Đổi SAMPLES_DIR trong lab.conf ra ngoài repo." }
+    elseif (Test-Path $script:SamplesDir) { Ok "SAMPLES_DIR=$($script:SamplesDir) (bỏ .zip mẫu vào đây rồi: .\lab.ps1 push)" }
+    else { Bad "Không tạo được SAMPLES_DIR=$($script:SamplesDir)" }
+    Info "  Giữ mẫu ở dạng .zip có mật khẩu và không giải nén trên Windows; Ubuntu tự giải nén khi xếp hàng."
 
     Step "Ảo hoá phần cứng và Hyper-V"
     $hv = [bool]$cs.HypervisorPresent
@@ -318,8 +331,11 @@ function Doctor {
                 Bad "Ubuntu mở cổng 22 nhưng SSH bằng khoá không được"
                 $k = $script:SshKey
                 $cmds = @()
-                if (-not (Test-Path $k)) { $cmds += "ssh-keygen -t ed25519 -N '""""' -f '$k'" }
-                $cmds += "Get-Content '$k.pub' | ssh $(Target) 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'"
+                if (-not (Test-Path $k)) {
+                    $cmds += "New-Item -ItemType Directory -Force -Path '$(Split-Path -Parent $k)' | Out-Null"
+                    $cmds += "ssh-keygen -t ed25519 -N '""""' -f '$k'"
+                }
+                $cmds += "Get-Content '$k.pub' | ssh -o StrictHostKeyChecking=accept-new $(Target) 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'"
                 if (Fix "tạo khoá (nếu chưa có) và chép lên Ubuntu (hỏi mật khẩu Ubuntu 1 lần)" $cmds) { if (SshOk) { Ok "SSH được"; $script:Fails-- } }
             } else {
                 Bad "Không tới được $($script:VmIp):22. Kiểm: Ubuntu đã bật? card mạng của máy ảo là Host-only? sandbox_env.sh đã đặt IP $($script:VmIp)? (cửa sổ VMware: ip -br a)"
@@ -367,17 +383,55 @@ function CmdStop {
     }
 }
 function NeedSsh { LoadConf; if (-not (SshOk)) { Die "Không SSH được vào $(Target). Chạy: .\lab.ps1 start hoặc .\lab.ps1 doctor" } }
-function CmdPush([string]$f) {
-    if (-not $f -or -not (Test-Path $f)) { Die "Cách dùng: .\lab.ps1 push <file>" }
+$RepoDir = (Resolve-Path (Join-Path $HostDir "..\..\..")).Path
+function InRepo([string]$d) {
+    if (-not (Test-Path $d)) { return $false }
+    $full = (Resolve-Path $d).Path.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    return $full.StartsWith($RepoDir.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+}
+# Đường dẫn trong Ubuntu (thư mục dữ liệu đổi được lúc cài): var | inbox
+function RemotePath([string]$what) {
+    $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "sandbox path $what")
+    $r = @(& ssh @a 2>$null) | Where-Object { $_ } | Select-Object -Last 1
+    if (-not $r) { Die "Không hỏi được đường dẫn '$what' trong Ubuntu (lệnh sandbox đã cài chưa? sandbox_env.sh)" }
+    return $r.Trim()
+}
+function CmdPush([string]$src) {
     NeedSsh
-    if ($f -notmatch '\.zip$') { Warn "File không phải .zip: nên nén mẫu kèm mật khẩu (SAMPLE_ZIP_PASSWORD trong Ubuntu); không giải nén mẫu trên Windows." }
-    Say "PS> scp `"$f`" $(Target):sandbox_var/samples/inbox/"
-    $a = (SshArgs) + @($f, "$(Target):sandbox_var/samples/inbox/")
-    & scp @a
-    if ($LASTEXITCODE -eq 0) { Say "Đã chép. Xếp hàng + chạy: .\lab.ps1 run" }
+    $move = $false
+    if (-not $src) { $src = $script:SamplesDir; $move = $true; New-Item -ItemType Directory -Force -Path $src | Out-Null }
+    if (Test-Path $src -PathType Container) {
+        $files = @(Get-ChildItem -Path $src -File | Where-Object { -not $_.Name.StartsWith(".") })
+        if ($files.Count -eq 0) { Say "Không có file nào trong $src. Bỏ mẫu (.zip có mật khẩu) vào đó rồi chạy lại."; return }
+    } elseif (Test-Path $src -PathType Leaf) { $files = @(Get-Item $src) }
+    else { Die "Không có file/thư mục: $src" }
+    if (InRepo $files[0].DirectoryName) { Warn "Mẫu đang nằm trong repo ($RepoDir): dễ bị git add nhầm. Nên chuyển ra ngoài (SAMPLES_DIR trong lab.conf)." }
+    $inbox = RemotePath "inbox"
+    $n = 0
+    foreach ($f in $files) {
+        $name = $f.Name -replace '[^A-Za-z0-9._-]', '_'
+        if ($name -notmatch '\.(zip|7z)$') { Warn "$name không phải .zip/.7z: nên nén mẫu kèm mật khẩu; không giải nén mẫu trên Windows (Ubuntu tự giải nén)." }
+        # Chép vào tên tạm .<tên>.part rồi mới đổi tên: sandbox queue bỏ qua file ẩn nên không xếp hàng file đang chép dở
+        Say "PS> scp `"$($f.FullName)`" $(Target):$inbox/.$name.part; ssh $(Target) mv .$name.part $name"
+        $a = (SshArgs) + @("-q", $f.FullName, "$(Target):$inbox/.$name.part")
+        & scp @a
+        if ($LASTEXITCODE -ne 0) { Bad "chép $($f.Name) lỗi"; continue }
+        $a = (SshArgs) + @((Target), "mv -f -- '$inbox/.$name.part' '$inbox/$name'")
+        & ssh @a
+        if ($LASTEXITCODE -ne 0) { Bad "đổi tên $name trong Ubuntu lỗi"; continue }
+        if ($move) {
+            $sent = Join-Path $script:SamplesDir "sent"
+            New-Item -ItemType Directory -Force -Path $sent | Out-Null
+            Move-Item -Force -Path $f.FullName -Destination $sent
+        }
+        $n++
+    }
+    $tail = if ($move) { ", bản trên laptop chuyển vào $(Join-Path $script:SamplesDir 'sent')" } else { "" }
+    Say "Đã chép $n file vào $inbox$tail. Xếp hàng + chạy: .\lab.ps1 run"
 }
 function CmdPull {
     NeedSsh
+    $var = RemotePath "var"
     $dst = Join-Path $script:PullDir (Get-Date -Format "yyyyMMdd_HHmmss")
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
     # network.pcap chứa cả lượt máy IoT tải mẫu về qua HTTP (như CIC) → -NoPcap nếu không muốn có bản mẫu trong pcap
@@ -385,8 +439,8 @@ function CmdPull {
     # Gói thành 1 file trong Ubuntu rồi scp về: không đưa dữ liệu nhị phân qua ống dẫn của PowerShell 5.1 (làm hỏng byte)
     $remote = "/tmp/sandbox_pull_$(Get-Date -Format 'yyyyMMddHHmmss').tar.gz"
     $tarFile = Join-Path $dst "pull.tar.gz"
-    Say "PS> ssh $(Target) 'tar -C ~/sandbox_var -czf $remote ${ex}features runs logs'; scp $(Target):$remote .; tar -xzf pull.tar.gz"
-    $a = (SshArgs) + @((Target), "tar -C ~/sandbox_var -czf $remote ${ex}features runs logs")
+    Say "PS> ssh $(Target) `"tar -C '$var' -czf $remote ${ex}features runs logs`"; scp $(Target):$remote .; tar -xzf pull.tar.gz"
+    $a = (SshArgs) + @((Target), "tar -C '$var' -czf $remote ${ex}features runs logs")
     & ssh @a
     if ($LASTEXITCODE -ne 0) { Die "tar trong Ubuntu lỗi" }
     $a = (SshArgs) + @("$(Target):$remote", $tarFile)

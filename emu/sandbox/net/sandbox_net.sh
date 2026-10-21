@@ -78,6 +78,12 @@ up_chip() {
   uid="$(id -u "$SBX_USER")"
   say "  netns $ns: br0 $wip/24, gateway $gw ($h), tap0 thuộc user $SBX_USER"
 
+  # File /run/netns/<ns> còn nhưng namespace đã mất (khởi động lại mà /run không bị xoá): xoá rồi tạo lại
+  if ip netns list | grep -qw "^$ns" && ! ip netns exec "$ns" true 2>/dev/null; then
+    say "  $ns: netns cũ hỏng (còn file, mất namespace), tạo lại"
+    ip netns del "$ns" 2>/dev/null || rm -f "/run/netns/$ns"
+    ip link del "$h" 2>/dev/null || true
+  fi
   ip netns list | grep -qw "^$ns" || ip netns add "$ns"
   local nx=(ip netns exec "$ns")
   # Tắt IPv6 trước khi có card: container Docker mặc định cũng tắt, và để br0 không gửi RS/MLD ra tap0 (lọt vào pcap).
@@ -174,8 +180,8 @@ verify_chip() {
   local c="$1" ns h gw wip uid
   ns="$(sbx_ns "$c")"; h="$(sbx_hveth "$c")"; gw="$(sbx_gw "$c")"; wip="$(sbx_wip "$c")"
   uid="$(id -u "$SBX_USER")"
-  if ! ip netns list | grep -qw "^$ns"; then
-    VERIFY_FAIL=1; [ "$QUIET" = 1 ] || bad "$c: chưa có netns $ns"; return
+  if ! ip netns list | grep -qw "^$ns" || ! ip netns exec "$ns" true 2>/dev/null; then
+    VERIFY_FAIL=1; [ "$QUIET" = 1 ] || bad "$c: chưa có netns $ns (hoặc netns hỏng)"; return
   fi
   local nxs="ip netns exec $ns"
   vchk "$c: $h có $gw/24 và đang bật" has_line "inet $gw/24" ip addr show dev "$h" up
