@@ -1,10 +1,11 @@
-# Intent: thiết kế lại hệ thống phát hiện mã độc IoT theo yêu cầu GVHD (Python trên thiết bị biên ảo hóa) - Draft
+# Intent: thiết kế lại hệ thống phát hiện mã độc IoT theo yêu cầu GVHD (Python trên môi trường ảo hóa) - Draft
 
 2026-10-20 · Trạng thái: **đã duyệt 2026-10-20**.
 
 ## Vấn đề và bằng chứng
 
-- **Yêu cầu mới của GVHD (2026-10-20):** không dùng C/C++/C#; mô hình ML chạy trên thiết bị biên được ảo hóa.
+- **Yêu cầu mới của GVHD (2026-10-20):** mô hình ML chạy trên môi trường ảo hóa, chỉ dùng Python, không dùng C/C++/C#.
+  Đặt mô hình ở thiết bị biên là đề xuất của Tâm (`docs/research_notes/Tâm/tom_tat_nghien_cuu_trien_khai.md`).
 - **`spec.md` hiện tại trái yêu cầu này:** T7 thiết kế bằng C (`detectord`, TL2cgen sinh `model.c`, `make parity`,
   `build_cross.sh`), đo trên 2 chip ARM và MIPSEL.
 - **`reports/Báo cáo tổng hợp - Kiến trúc phát hiện mã độc IoT.md`** viết Phần B theo hướng xuất mô hình sang C

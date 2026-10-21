@@ -129,7 +129,7 @@ Kết quả đầu ra: **1.147 đặc trưng (features)** (gồm 577 đặc trư
 
 - `drop_rare_classes`: Loại bỏ các lớp có ít hơn 2 mã `Hash` (đảm bảo thuật toán phân tầng `stratify` không phát sinh lỗi).
 - Phân chia dữ liệu theo tỷ lệ **80/20, phân tầng theo `Hash`** (`split_by_hash`), thực hiện **một lần duy nhất trước mọi bước học thống kê từ dữ liệu**. Mỗi mã `Hash` chỉ xuất hiện ở một tập duy nhất (Train hoặc Test). Danh sách `Hash` được lưu vào `outputs/results/split.json` kèm mã định danh `split_id`. Mô hình LSTM tái sử dụng chính tệp này để đảm bảo mọi mô hình đều được đánh giá trên **cùng một tập kiểm thử (Test Set)**.
-- `fit_transform(train)`: Hàm **duy nhất** trích xuất tham số tiền xử lý và chỉ học trên tập Train, bao gồm: giá trị trung bình (*mean*) dùng để điền khuyết (*impute NaN/Inf*), bộ lọc loại bỏ các cột có phương sai gần bằng không (*Near-Zero Variance — NZV* < $10^{-6}$), và danh sách nhãn phân loại. Kết quả sinh ra một **bản đặc tả đặc trưng (*Feature Contract*)** lưu tại `outputs/models/feature_contract.json` (quy định thứ tự cột, giá trị điền khuyết, ánh xạ nhãn). Chương trình C trên thiết bị biên sẽ sử dụng tệp đặc tả này để tái tạo chính xác vector đặc trưng.
+- `fit_transform(train)`: Hàm **duy nhất** trích xuất tham số tiền xử lý và chỉ học trên tập Train, bao gồm: giá trị trung bình (*mean*) dùng để điền khuyết (*impute NaN/Inf*), bộ lọc loại bỏ các cột có phương sai gần bằng không (*Near-Zero Variance — NZV* < $10^{-6}$), và danh sách nhãn phân loại. Kết quả sinh ra một **bản đặc tả đặc trưng (*Feature Contract*)** lưu tại `outputs/models/feature_contract.json` (quy định thứ tự cột, giá trị điền khuyết, ánh xạ nhãn). Mã Python trên thiết bị biên dùng bản đặc tả theo cùng cách (mô hình chỉ pcap ghi ở `edge_contract.json`, xem `docs/200lab/system-design/plan.md`) để tái tạo chính xác vector đặc trưng.
 - `transform(df, contract)`: Áp dụng bản đặc tả (`contract`) vào tập Test hoặc dữ liệu mới. Được sử dụng thống nhất bởi cả `train_tree_models.py` và `cross_architecture_test.py`.
 - `sanitize_column_names`: Chuẩn hóa tên cột bằng cách thay thế các ký tự `[ ] < >` thành `_` (đáp ứng ràng buộc cú pháp của XGBoost).
 - Kiểm thử tự động (*Unit Test*): Chạy lệnh `python src/test_preprocess.py` để xác nhận tập Test không làm thay đổi `contract` và không có mã `Hash` nào trùng lặp giữa tập Train và Test.
@@ -284,7 +284,7 @@ flowchart LR
 
 ### 6.2 Lựa chọn ngôn ngữ trên thiết bị biên
 
-Đề tài không sử dụng C/C++/C#. Trên thiết bị biên, mô hình chạy bằng **Python của OpenWrt** (ARM: Python 3.6; MIPS, MIPSEL, x86: Python 3.11). Môi trường này chỉ có thư viện chuẩn, nên mô hình phải được xuất sang mã Python thuần trước khi đưa vào máy ảo. Kết quả chạy thử với mô hình LightGBM 100 cây, 50 đặc trưng trên máy ảo ARM và MIPSEL: dự đoán khớp với LightGBM trên máy trạm (sai lệch dưới 1e-16), khoảng 1 ms mỗi cửa sổ (đo trong QEMU), dưới 20 MB RAM.
+Theo yêu cầu GVHD, đề tài chỉ dùng Python, không sử dụng C/C++/C#. Trên thiết bị biên, mô hình chạy bằng **Python của OpenWrt** (ARM: Python 3.6; MIPS, MIPSEL, x86: Python 3.11). Môi trường này chỉ có thư viện chuẩn, nên mô hình phải được xuất sang mã Python thuần trước khi đưa vào máy ảo. Kết quả chạy thử với mô hình LightGBM 100 cây, 50 đặc trưng trên máy ảo ARM và MIPSEL: dự đoán khớp với LightGBM trên máy trạm (sai lệch dưới 1e-16), khoảng 1 ms mỗi cửa sổ (đo trong QEMU), dưới 20 MB RAM.
 
 ### 6.3 Lộ trình triển khai kỹ thuật
 

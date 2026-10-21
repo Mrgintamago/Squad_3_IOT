@@ -15,7 +15,7 @@ File này gộp và thay thế ba báo cáo cũ: `Sơ đồ kiến trúc.md`, `K
 **Trả lời ngắn:**
 - Đồ án làm hai phần. **Phần A** chạy ngoại tuyến trên máy chủ và đáp ứng T1 đến T6 của req: tiền xử lý, chọn đặc trưng, so sánh nhiều mô hình, SHAP, đánh giá bằng Acc/P/R/F1. **Phần B** là bản demo thời gian thực cho **Mirai** và đáp ứng T7: mô hình **chỉ dùng đặc trưng pcap** (thứ thiết bị biên thụ động thấy được) được xuất sang Python thuần, chạy trong máy ảo OpenWrt ARM đóng vai thiết bị biên, nhận dữ liệu test phát lại. Mô hình đầy đủ (strace + sar + pcap) dùng để so sánh ở mức mẫu. SHAP giải thích từng cảnh báo trên máy chủ.
 - Theo hướng của Tâm, "thời gian thực" được chứng minh bằng ba số đo: **thời gian đến khi phát hiện (TTD)**, **độ trễ mỗi lần chấm**, **kích thước mô hình rút gọn**.
-- Chạy mô hình trên thiết bị biên ảo hóa là yêu cầu của GVHD, req không nhắc tới. Đề tài không dùng C/C++/C# theo yêu cầu GVHD.
+- Chạy mô hình trên môi trường ảo hóa, chỉ bằng Python (không C/C++/C#), là yêu cầu của GVHD, req không nhắc tới. Đặt mô hình ở thiết bị biên là đề xuất của Tâm.
 - Thiết kế chi tiết: `docs/200lab/system-design/intent.md`, `spec.md`, `plan.md`.
 
 ---
@@ -52,8 +52,8 @@ Các mục này nằm trong phần viết báo cáo, không có trên sơ đồ.
 
 | Nội dung | Lý do | Lưu ý khi trình bày |
 |---|---|---|
-| Mô hình chạy trên **thiết bị biên ảo hóa**: máy ảo OpenWrt ARM trên QEMU | Yêu cầu của GVHD. Cùng image CIC đã dùng để sinh bộ dữ liệu, không cần phần cứng thật | Số đo thời gian ghi là "số đo trên giả lập" |
-| Mô hình chạy bằng **Python của OpenWrt** | Yêu cầu của GVHD. Python OpenWrt chỉ có thư viện chuẩn nên mô hình xuất sang Python thuần (m2cgen) | Không nói "req yêu cầu" |
+| Mô hình chạy trên **môi trường ảo hóa**: máy ảo OpenWrt ARM trên QEMU, đóng vai **thiết bị biên** | Ảo hóa là yêu cầu của GVHD; thiết bị biên là đề xuất của Tâm (kiến trúc 3 tầng). Cùng image CIC đã dùng để sinh bộ dữ liệu, không cần phần cứng thật | Số đo thời gian ghi là "số đo trên giả lập" |
+| Mô hình chạy bằng **Python của OpenWrt** | GVHD yêu cầu chỉ dùng Python. Python OpenWrt chỉ có thư viện chuẩn nên mô hình xuất sang Python thuần (m2cgen) | Không nói "req yêu cầu" |
 | Phản ứng sau cảnh báo (chặn giả lập có khôi phục, kịch bản theo họ, vòng lặp huấn luyện lại) | Tâm đề xuất để XAI có giá trị thực tế | Phần mở rộng, không bắt buộc. Chi tiết ở 5b |
 
 ---
