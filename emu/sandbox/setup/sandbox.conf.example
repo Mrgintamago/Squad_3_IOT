@@ -9,6 +9,12 @@ HOSTONLY_IP=""
 # `sandbox run` và `lab run` không vượt quá số này.
 MAX_PARALLEL="4"
 
+# Số máy IoT mỗi chip (mỗi máy 1 netns + 1 worker, như CIC nhân bản sandbox-worker-N). Dataset CIC chạy theo đợt
+# từng chip, trung vị 3 máy cùng chip chạy chồng nhau (ARM 2), xem cic_sandbox_doi_chieu.md. `sandbox run` mặc định
+# chạy hết chip này rồi mới sang chip khác, mỗi lúc tối đa min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. 1–10.
+# Đổi xong: sandbox check (dựng thêm/bớt netns).
+SLOTS_PER_CHIP="3"
+
 # Tham số của worker CIC (worker/config/settings.py), ghi vào .env của từng worker.
 # Code CIC ghi 30 s, nhưng sar trong dataset trải ~120 s mỗi mẫu → đoán 110–115 s, CHƯA CHỐT (README mục 4).
 # Giá trị cuối cùng ghi vào worker/CHANGES.md.
