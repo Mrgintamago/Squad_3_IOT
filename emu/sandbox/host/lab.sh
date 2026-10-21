@@ -212,12 +212,18 @@ doctor() {
   command -v ssh >/dev/null && command -v scp >/dev/null && ok "có ssh/scp" || bad "thiếu ssh/scp: sudo apt install openssh-client"
   if ssh_ok; then ok "SSH vào $(target) được (khoá $SSH_KEY)"
   else
-    if ! vm_running; then
+    if [ "$MODE" != ssh ] && ! vm_running; then
       bad "Máy Ubuntu chưa bật / chưa tới được"
       [ "$MODE" = vmware ] || [ "$MODE" = virtualbox ] && ask_yn "    Thử lab start?" y && { cmd_start || true; }
     fi
     if ! ssh_ok; then
-      if timeout 5 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null; then
+      if ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>&1 | grep -q 'HOST IDENTIFICATION HAS CHANGED'; then
+        bad "Host key của Ubuntu ở $VM_IP đã đổi so với lần trước laptop lưu (thường do vừa cài lại Ubuntu / SSH server)"
+        info "    Chỉ đồng ý nếu bạn vừa cài lại máy ảo Ubuntu này; nếu không thì dừng lại hỏi nhóm (có thể là máy khác trùng IP)."
+        fix "xoá host key cũ của $VM_IP trong known_hosts của laptop" "ssh-keygen -R '$VM_IP'" && FAILS=$((FAILS - 1))
+      fi
+      if ssh_ok; then ok "SSH được"
+      elif timeout 5 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null; then
         bad "Ubuntu mở cổng 22 nhưng SSH bằng khoá không được"
         local cmds=()
         [ -f "$SSH_KEY" ] || cmds+=("mkdir -p '$(dirname "$SSH_KEY")'" "chmod 700 '$(dirname "$SSH_KEY")'" "ssh-keygen -t ed25519 -N '' -f '$SSH_KEY'")
