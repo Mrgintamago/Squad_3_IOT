@@ -1,0 +1,3 @@
+model,n_features,size_kb,test_macro_f1,ci_lo,ci_hi,test_mcc,mirai_tp,mirai_fn,mirai_fp_benign,mirai_fp_other_family,mirai_recall,mirai_precision
+K*=5,5,582.3154,0.9997,0.9988,1.0000,0.9994,1474,0,1,0,1.0000,0.9993
+đầy đủ,1078,388.7168,0.9997,0.9991,1.0000,0.9994,1473,1,0,0,0.9993,1.0000

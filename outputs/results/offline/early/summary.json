@@ -1,0 +1,230 @@
+{
+ "split_id": "12c71c5d",
+ "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
+ "mirai_tpr_at_fpr1": {
+  "strace_N10": 1.0,
+  "strace_N50": 1.0,
+  "strace_N200": 1.0,
+  "strace_N1000": 1.0,
+  "sar_T10": 1.0,
+  "sar_T60": 1.0,
+  "pcap_N10": 0.8711
+ },
+ "mirai_fpr_test": {
+  "strace_N10": 0.0,
+  "strace_N50": 0.0075,
+  "strace_N200": 0.0091,
+  "strace_N1000": 0.0086,
+  "sar_T10": 0.0091,
+  "sar_T60": 0.0097,
+  "pcap_N10": 0.0129
+ },
+ "mirai_tpr_full_run": {
+  "strace": 1.0,
+  "sar": 1.0,
+  "pcap": 0.9206
+ },
+ "control_full_on_prefix_tpr": {
+  "strace_N10": 1.0,
+  "strace_N50": 1.0,
+  "strace_N200": 1.0,
+  "strace_N1000": 1.0,
+  "sar_T10": 1.0,
+  "sar_T60": 1.0,
+  "pcap_N10": 0.8779
+ },
+ "control_full_on_prefix_fpr": {
+  "strace_N10": 1.0,
+  "strace_N50": 0.0048,
+  "strace_N200": 0.0038,
+  "strace_N1000": 0.0043,
+  "sar_T10": 0.6139,
+  "sar_T60": 0.2097,
+  "pcap_N10": 0.0638
+ },
+ "family_macro_f1": {
+  "strace_N10": 0.5466,
+  "strace_N50": 0.6891,
+  "strace_N200": 0.7165,
+  "strace_N1000": 0.7681,
+  "sar_T10": 0.6942,
+  "sar_T60": 0.629,
+  "pcap_N10": 0.3781
+ },
+ "family_macro_f1_full_run": {
+  "strace": 0.763,
+  "sar": 0.6313,
+  "pcap": 0.4417
+ },
+ "ttd_strace_moc_1pct": {
+  "n_mirai": 1474,
+  "median_N": 2.0,
+  "p90_N": 2.0,
+  "median_obs": 2.0,
+  "p90_obs": 2.0,
+  "pct_never_by_last_N": 0.0,
+  "cum_fpr_benign": 0.0279
+ },
+ "ttd_strace_tich_luy_1pct": {
+  "n_mirai": 1474,
+  "median_N": 2.0,
+  "p90_N": 2.0,
+  "median_obs": 2.0,
+  "p90_obs": 2.0,
+  "pct_never_by_last_N": 0.0,
+  "cum_fpr_benign": 0.0134,
+  "alpha": 0.003
+ },
+ "ttd_strace_moc_1pct_nhom": {
+  "ngan_<50": {
+   "n_mirai": 413,
+   "median_N": 2.0,
+   "p90_N": 2.0,
+   "median_obs": 2.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0054
+  },
+  "dai_>=50": {
+   "n_mirai": 1061,
+   "median_N": 2.0,
+   "p90_N": 2.0,
+   "median_obs": 2.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0335
+  },
+  "ARM": {
+   "n_mirai": 544,
+   "median_N": 2.0,
+   "p90_N": 2.0,
+   "median_obs": 2.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0463
+  },
+  "MIPS": {
+   "n_mirai": 309,
+   "median_N": 2.0,
+   "p90_N": 2.0,
+   "median_obs": 2.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0144
+  },
+  "MIPSEL": {
+   "n_mirai": 297,
+   "median_N": 2.0,
+   "p90_N": 2.0,
+   "median_obs": 2.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0274
+  },
+  "x86": {
+   "n_mirai": 324,
+   "median_N": 2.0,
+   "p90_N": 2.0,
+   "median_obs": 2.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0272
+  }
+ },
+ "ttd_pcap_moc_1pct": {
+  "n_mirai": 1474,
+  "median_N": 1.0,
+  "p90_N": 10.0,
+  "median_obs": 1.0,
+  "p90_obs": 10.0,
+  "pct_never_by_last_N": 0.0529,
+  "cum_fpr_benign": 0.0584
+ },
+ "ttd_pcap_tich_luy_1pct": {
+  "n_mirai": 1474,
+  "median_N": 1.0,
+  "p90_N": 50.0,
+  "median_obs": 1.0,
+  "p90_obs": 25.0,
+  "pct_never_by_last_N": 0.0821,
+  "cum_fpr_benign": 0.0107,
+  "alpha": 0.002
+ },
+ "ttd_pcap_moc_1pct_nhom": {
+  "ngan_<50": {
+   "n_mirai": 395,
+   "median_N": 5.0,
+   "p90_N": null,
+   "median_obs": 5.0,
+   "p90_obs": null,
+   "pct_never_by_last_N": 0.1975,
+   "cum_fpr_benign": 0.0581
+  },
+  "dai_>=50": {
+   "n_mirai": 1079,
+   "median_N": 1.0,
+   "p90_N": 2.0,
+   "median_obs": 1.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0909
+  },
+  "ARM": {
+   "n_mirai": 544,
+   "median_N": 2.0,
+   "p90_N": null,
+   "median_obs": 2.0,
+   "p90_obs": null,
+   "pct_never_by_last_N": 0.1415,
+   "cum_fpr_benign": 0.2057
+  },
+  "MIPS": {
+   "n_mirai": 309,
+   "median_N": 1.0,
+   "p90_N": 2.0,
+   "median_obs": 1.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0185
+  },
+  "MIPSEL": {
+   "n_mirai": 297,
+   "median_N": 1.0,
+   "p90_N": 2.0,
+   "median_obs": 1.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0,
+   "cum_fpr_benign": 0.0084
+  },
+  "x86": {
+   "n_mirai": 324,
+   "median_N": 1.0,
+   "p90_N": 2.0,
+   "median_obs": 1.0,
+   "p90_obs": 2.0,
+   "pct_never_by_last_N": 0.0031,
+   "cum_fpr_benign": 0.0311
+  }
+ },
+ "startup_rule": {
+  "rule": "2 syscall đầu != execve+set_thread_area",
+  "tpr": 0.9932,
+  "fpr": 0.0,
+  "share_benign_with_sig": 1.0,
+  "share_mirai_with_sig": 0.0067
+ },
+ "runtime_s": 426.7,
+ "notes": {
+  "nhan_qua": "Đặc trưng ở tầm N chỉ tính trên N syscall / T giây / N bản ghi đầu; Hash ngắn hơn tầm dùng phần đã có. n_avail_* và n_sar/n_pcap/n_strace không dùng làm đặc trưng. STRACE: dòng k = cửa sổ 20 syscall KẾT THÚC ở syscall k (đã kiểm: tổng dòng k = k+1 khi k < 19) -> N dòng đầu = đúng N syscall đầu, không nhìn trước. N=1 chỉ có 1 syscall (execve) nên gần như không có thông tin.",
+  "khong_dong_bo": "3 nguồn không đồng bộ thời gian: N syscall, T giây SAR, N bản ghi PCAP là 3 trục khác nhau, không so 'cùng thời điểm' được. Đường pcap+strace (cùng chỉ số N) chỉ để tham khảo.",
+  "nguong": "τ chọn trên validation (split chính) để FPR lành tính <= 0.01; test chỉ để báo cáo.",
+  "doi_chung": "full_on_prefix = mô hình học trên đặc trưng cả lần chạy áp lên tiền tố, giữ ngưỡng của cả lần chạy (như khi triển khai nguyên mô hình offline). _rethr: chọn lại ngưỡng trên val tiền tố.",
+  "ttd": "TTD tính trên mốc N (lưới PREFIX_*_N) và số dòng thực đã thấy lúc cảnh báo (obs: syscall / bản ghi PCAP). Kiểm tra ở mỗi mốc khi bản ghi còn tiếp + 1 lần khi bản ghi kết thúc. None = chưa phát hiện tới mốc cuối (N=1000 syscall / N=50 bản ghi PCAP).",
+  "fpr_tich_luy": "moc_1pct giữ FPR <= 1% ở TỪNG mốc nên FPR tích lũy (cảnh báo ở bất kỳ mốc nào) có thể cao hơn nhiều; tich_luy_1pct mới là ngưỡng dùng được khi giám sát liên tục.",
+  "shortcut": "Benign thu 01/2026, mã độc thu 2025 -> bài toán mirai có thể học 'đợt thu thập'. SAR: 34% Hash lành tính có < 10 dòng trong 10 giây đầu (khuyết giây) so với 4% Mirai - một dấu vết đợt thu thập nữa (không dùng n_avail_sar làm đặc trưng, nhưng thống kê có thể vẫn mang dấu vết này).",
+  "arm": "ARM: 69% Hash có bản ghi STRACE trùng Hash khác; Mirai ARM trung vị 34 syscall -> phần lớn Mirai ARM là 'ngắn', bản ghi kết thúc trước N=50.",
+  "khoi_dong": "Toàn bộ lành tính có 2 syscall đầu = execve + set_thread_area (set_tls trên ARM), gần như không Mirai nào như vậy -> TPR ~1 từ N=2 và TTD trung vị 2 syscall là dấu vân tay mã khởi động (libc / trình nạp / cách biên dịch của tập lành tính), KHÔNG chứng minh phát hiện hành vi độc hại sớm. Xem startup_signature.csv và dòng rule_startup.",
+  "pcap": "PCAP là nguồn duy nhất có đường tăng dần theo tầm (không có dấu vân tay khởi động); nhưng Mirai MIPS/MIPSEL/x86 đã bị tách từ 1-2 bản ghi đầu - có thể vẫn là dấu vết đợt thu thập (lưu lượng nền sandbox 2025 vs 2026). ARM khó hơn nhiều (Mirai ARM gần như không có Telnet). Ngưỡng chọn chung mọi kiến trúc nên FPR theo từng kiến trúc KHÔNG được khống chế (xem horizon_arch.csv, ttd_summary.csv).",
+  "mo_hinh": "lgbm {'n_estimators': 150, 'learning_rate': 0.2} (nhanh hơn mặc định 300 cây/lr 0.1) cho mọi tầm VÀ mô hình cả lần chạy."
+ }
+}
