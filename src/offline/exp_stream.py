@@ -24,6 +24,7 @@ Chạy (từ src/):  python -m offline.exp_stream            # train + validatio
   horizon_val.csv      chất lượng từng mô hình tầm trên validation (AUC / macro-F1 theo dòng, để kiểm tra)
   alpha.json           α đã chọn cho mỗi (bài toán, cách, luật, giả định giờ) + tỉ lệ đạt trên validation
   ttd_val.csv          tỉ lệ đã bắt theo giây, TTD trung vị/p90, bỏ lọt, báo động giả theo lần chạy, theo nhóm
+                       (cả lần chạy, từng chip, từng họ, và ho_macro = trung bình đều các họ)
   per_run_val.parquet  kết quả từng lần chạy validation, đủ chữ số (để replay đối chiếu; CSV sẽ ~12 MB)
   ttd_test.csv, per_run_test.parquet   (chỉ khi --final)
 Mô hình + hiệu chỉnh cho bộ phát lại: outputs/models/stream/bundle_<bài toán>.pkl (không đưa lên git).
@@ -348,13 +349,22 @@ def evaluate(scores, info, split, final):
                         if not rows:
                             pr["n_at_alarm"] = np.nan                  # số dòng chỉ có nghĩa với 1 nguồn
                         per_run[part].append(pr.assign(**key))
+                        fam_rows = []
                         for gname, g in _groups(pr, task).items():
                             row = {**key, "group": gname, "alpha": a, **_summ(g, task, rows)}
                             summ[part].append(row)
+                            if gname.startswith("ho_"):
+                                fam_rows.append(row)
                             if gname == "tat_ca":
                                 alphas.append({**key, "part": part, "alpha": a, **{
                                     k: row[k] for k in ("fpr_run", "wrong_first_alarm", "caught_by_10s",
                                                         "caught_total", "median_ttd_s") if k in row}})
+                        if fam_rows:
+                            # Mirai chiếm ~96% mẫu mã độc: trung bình đều các họ để họ hiếm không bị che
+                            keys = [k for k in fam_rows[0] if k.startswith("caught_") and not k.endswith(("_lo", "_hi"))]
+                            summ[part].append({**key, "group": "ho_macro", "alpha": a, "n_pos": len(pr), **{
+                                k: float(np.mean([r[k] for r in fam_rows]))
+                                for k in keys + ["no_alarm", "wrong_first_alarm"]}})
                         if part == "val":
                             r = alphas[-1]
                             print(f"[stream] {task:6s} {variant:5s} {rule:6s} {tm:3s} α={a:.4g}: "
