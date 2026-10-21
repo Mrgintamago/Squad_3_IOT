@@ -1,7 +1,7 @@
 # Đặc tả thí nghiệm của pipeline offline
 
 Dùng để viết tiếp các bước còn thiếu (`src/offline/exp_<tên>.py`, mỗi file có hàm `run()` trả về dict).
-Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` đã có, `response` đã có (8/8; chưa phản biện độc lập).
+Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` đã có, `response` đã có (8/8). Phản biện độc lập: đã xong 2026-10-21, xem `docs/review/phan_bien_doc_lap_offline.md` (chưa sửa code theo phản biện).
 
 ## Quy tắc chung (đã giao cho từng agent)
 
@@ -137,3 +137,12 @@ Mục tiêu: mô phỏng chuỗi phản ứng theo nấc (log -> cảnh báo -> 
 5) Tỉ lệ cơ sở: từ TPR/FPR đo được, tính precision giả định nếu tỉ lệ mã độc thực tế là 1% và 0.1% (ví dụ trong review mục 12).
 6) Hình: cột chồng mức cao nhất đạt được theo nhãn thật x chính sách; histogram tầm lúc chặn.
 run() trả về % chặn mã độc, % chặn nhầm Benign theo chính sách, precision ở tỉ lệ cơ sở 1%.
+
+## Phản biện độc lập (2026-10-21)
+
+Báo cáo: `docs/review/phan_bien_doc_lap_offline.md`; số liệu + script của người phản biện: `outputs/results/offline/review/`.
+Kết luận chính cần nhớ khi đọc mọi thí nghiệm trên:
+- `mirai` / `binary` tách được gần như hoàn hảo ở mọi đoạn bản ghi STRACE (kể cả bỏ 100 syscall đầu) -> không dùng làm bằng chứng phát hiện hành vi hay phát hiện SỚM; "chặn ở N=2" của E5 / TTD 2 syscall của E1 là dấu vân tay khởi động (100% lành tính có syscall 2 = set_thread_area/set_tls).
+- macro-F1 `family` / `malfam` bị chi phối bởi Gafgyt (12 Hash test) và Generic (10) -> chênh lệch nhỏ giữa mô hình / K / nhóm đặc trưng là nhiễu.
+- `metrics.threshold_at_fpr` dùng hết ngân sách FPR 1% kể cả khi đã tách hoàn hảo -> FPR / chặn nhầm báo cáo bị phóng đại.
+- Đề xuất sửa (chưa làm, cần nhóm đồng ý): mục 6 của báo cáo.
