@@ -53,7 +53,9 @@ def row_time(k, n, D, tm: str = "U"):
 
 
 def pcap_clock(number, iat, D: float) -> np.ndarray:
-    """Giờ tới tay của từng dòng pcap: tổng cộng dồn Number × IAT, cắt ở D (≈1% lần chạy có tổng > D)."""
+    """Giờ tới tay của từng dòng pcap: tổng cộng dồn Number × IAT, cắt ở D. Trên validation ~13% lần chạy có tổng > D
+    (2,5% vượt > 5%, thường là sar dừng sớm): khi đó đồng hồ pcap (và strace U/F50, cũng rải trên D) bị nén, lạc quan;
+    ảnh hưởng lên kết quả chính <= 0,2 điểm % (phản biện lần 2)."""
     w = np.asarray(number, dtype=np.float64) * np.asarray(iat, dtype=np.float64)
     w = np.where(np.isfinite(w), np.maximum(w, 0.0), 0.0)
     return np.minimum(np.cumsum(w), float(D))
