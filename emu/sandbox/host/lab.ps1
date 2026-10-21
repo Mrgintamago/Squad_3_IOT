@@ -320,14 +320,22 @@ function Doctor {
     }
     if (SshOk) { Ok "SSH vào $(Target) được (khoá $($script:SshKey))" }
     else {
-        if (-not (VmRunning)) {
+        if ($script:Mode -ne "ssh" -and -not (VmRunning)) {
             Bad "Máy Ubuntu chưa bật / chưa tới được"
             if (($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") -and (AskYN "    Thử lab start?" "y")) { try { CmdStart } catch { } }
         }
         if (-not (SshOk)) {
             $port = $false
             try { $t = New-Object Net.Sockets.TcpClient; $port = $t.ConnectAsync($script:VmIp, 22).Wait(4000); $t.Close() } catch { }
-            if ($port) {
+            $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "true")
+            $hk = (& ssh @a 2>&1 | Out-String)
+            if ($hk -match "HOST IDENTIFICATION HAS CHANGED") {
+                Bad "Host key của Ubuntu ở $($script:VmIp) đã đổi so với lần trước laptop lưu (thường do vừa cài lại Ubuntu / SSH server)"
+                Info "    Chỉ đồng ý nếu bạn vừa cài lại máy ảo Ubuntu này; nếu không thì dừng lại hỏi nhóm (có thể là máy khác trùng IP)."
+                if (Fix "xoá host key cũ của $($script:VmIp) trong known_hosts của laptop" @("ssh-keygen -R '$($script:VmIp)'")) { $script:Fails-- }
+            }
+            if (SshOk) { Ok "SSH được" }
+            elseif ($port) {
                 Bad "Ubuntu mở cổng 22 nhưng SSH bằng khoá không được"
                 $k = $script:SshKey
                 $cmds = @()
