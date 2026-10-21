@@ -159,6 +159,9 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 
 ## 10. Dựng môi trường (script ở `setup/`, `net/`, `host/`)
 
+Người mới, chỉ có VMware + Ubuntu: đọc **`huong_dan_cai_dat.md`** (từng bước, kèm cách tạo máy ảo, khoá SSH,
+đường dẫn mẫu, mật khẩu zip, lỗi hay gặp). Phần dưới là tóm tắt cho người đã quen.
+
 **Máy ảo VMware** (Workstation Pro, miễn phí từ 11/2024): Ubuntu Server 24.04 hoặc 22.04, **4 vCPU, 8 GB RAM**
 (6 GB → tối đa 2 máy IoT cùng lúc, dưới 6 GB → 1), ổ ≥ 40 GB. Hai card mạng: card 1 **NAT** (tạm, để tải gói), card 2
 **Host-only** (VMnet1). Không dùng WSL. Laptop Windows: tắt Hyper-V/VBS để VMware chạy thẳng trên VT-x (`lab doctor`
@@ -219,5 +222,6 @@ ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (
 | Cô lập | Máy dò: mọi phép thử đạt ở cả 4 chip; đối chứng âm (gỡ luật) thì báo HỎNG đúng. Từ trong 4 máy IoT thật (`--boot-test`): tới được cổng worker, bị chặn tới Ubuntu (gateway, IP Host-only), máy IoT khác, Internet | Trên Ubuntu có Docker/ufw chạy cùng |
 | `analysis.py` CIC | `sandbox selftest` 4 chip song song, `ANALYSIS_DURATION=30`: đủ `strace.log`, `sar.out`, `network.pcap` (10–38 gói), `qemu.log`, 95–141 s mỗi chip | Hiệu chỉnh `ANALYSIS_DURATION` (~120 s sar) |
 | RAM | `--boot-test --all`: QEMU 465/627/658/626 MB (ARM/MIPS/MIPSEL/x86), tshark+dumpcap 151, analysis 43, server.py 50 MB mỗi chip | RAM Ubuntu nền trên VMware (`UBUNTU_BASE` vẫn là ước lượng) |
+| Từ máy trắng (theo `huong_dan_cai_dat.md`) | Gỡ hết gói/cấu hình, user mới `team` (sudo có mật khẩu), clone repo, 1 lệnh `sandbox_env.sh` → `sandbox selftest` 4 chip ĐẠT. Laptop mới (chưa có khoá SSH, host key cũ đã đổi): `lab doctor` xoá key cũ, tạo khoá, chép lên, chạy `sandbox check`; rồi `status`, `console`, `push` zip AES, `run` (từ chối đúng), `pull` | Như các dòng trên: VMware, systemd, Windows |
 | `lab.sh` | `status`, `console`, `push`, `pull`, `doctor` (chế độ `VIRT=ssh`) qua SSH vào Ubuntu thử | `vmrun`, `VBoxManage`, `vmware-networks` |
 | `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |
