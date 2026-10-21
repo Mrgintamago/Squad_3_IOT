@@ -307,5 +307,67 @@
    "x86|Mirai": 9
   }
  },
- "seconds": 210.9
+ "startup_tls": {
+  "frac_tls_syscall_2": {
+   "Agent": 0.0,
+   "Benign": 1.0,
+   "DarkNexus": 0.0,
+   "Gafgyt": 0.0,
+   "Generic": 0.0,
+   "Mirai": 0.0067,
+   "Rudedevil": 0.0,
+   "Tsunami": 0.0
+  }
+ },
+ "skip_startup_tpr_fpr": {
+  "S21|N10|bo_khoi_dong": [
+   1.0,
+   0.0133
+  ],
+  "S21|N10|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0127
+  ],
+  "S21|N50|bo_khoi_dong": [
+   1.0,
+   0.008
+  ],
+  "S21|N50|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.008
+  ],
+  "S21|N200|bo_khoi_dong": [
+   1.0,
+   0.0107
+  ],
+  "S21|N200|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0107
+  ],
+  "S100|N10|bo_khoi_dong": [
+   0.9961,
+   0.0081
+  ],
+  "S100|N10|bo_khoi_dong_khong_tls": [
+   0.9961,
+   0.0081
+  ],
+  "S100|N50|bo_khoi_dong": [
+   1.0,
+   0.0122
+  ],
+  "S100|N50|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0122
+  ],
+  "S100|N200|bo_khoi_dong": [
+   1.0,
+   0.0075
+  ],
+  "S100|N200|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0081
+  ]
+ },
+ "seconds": 259.8
 }

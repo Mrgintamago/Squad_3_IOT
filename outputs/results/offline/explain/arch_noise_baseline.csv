@@ -1,0 +1,5 @@
+arch,jaccard_nua_vs_nua
+ARM,0.2121
+MIPS,0.2121
+MIPSEL,0.1429
+x86,0.1429

@@ -43,6 +43,28 @@
    "all": 0.746
   }
  },
+ "macro_f1_lop_lon": {
+  "family": {
+   "length": 0.8101,
+   "pcap": 0.6329,
+   "sar": 0.8945,
+   "strace": 0.9698,
+   "pcap+sar": 0.8974,
+   "pcap+strace": 0.9666,
+   "sar+strace": 0.9739,
+   "all": 0.9711
+  },
+  "malfam": {
+   "length": 0.7647,
+   "pcap": 0.492,
+   "sar": 0.8426,
+   "strace": 0.9596,
+   "pcap+sar": 0.8563,
+   "pcap+strace": 0.9615,
+   "sar+strace": 0.9718,
+   "all": 0.9608
+  }
+ },
  "logreg_macro_f1": {
   "family": {
    "pcap": 0.3545,
@@ -168,7 +190,7 @@
   }
  },
  "logreg_not_converged": [],
- "seconds": 433.2,
+ "seconds": 399.0,
  "figures": [
   "/home/user/Squad_3_IOT/outputs/figures/offline/modality/heatmap_macro_f1.png",
   "/home/user/Squad_3_IOT/outputs/figures/offline/modality/mirai_tpr_fpr.png",
@@ -177,6 +199,7 @@
   "/home/user/Squad_3_IOT/outputs/figures/offline/modality/per_arch_mirai.png"
  ],
  "notes": {
+  "lop_lon": "test_macro_f1_lop_lon = macro-F1 bỏ Gafgyt, Generic (~10 Hash test mỗi lớp): hiệu nhỏ giữa các nhóm đặc trưng ở macro-F1 đầy đủ thường chỉ do vài Hash của 2 lớp này (phản biện độc lập 2026-10-21).",
   "shortcut_ngay_thu_thap": "Benign thu 01/2026, mã độc thu 2025 (mọi kiến trúc) -> binary và mirai có thể học 'đợt thu thập' (trạng thái hệ thống, độ dài bản ghi) thay vì hành vi; điểm gần 1.0 ở các bài toán này, kể cả với 'length', KHÔNG chứng minh nguồn đó phát hiện được mã độc. malfam (chỉ mã độc, cùng năm 2025) là bài toán sạch hơn để so nguồn.",
   "length": "'length' = chỉ số dòng n_sar/n_pcap/n_strace: baseline lối tắt, cần cả 3 nguồn để đếm, không phải bộ phát hiện triển khai được.",
   "fusion": "Ghép nguồn = nối đặc trưng tổng hợp mỗi Hash (mean/std/max); 3 nguồn không đồng bộ thời gian.",
