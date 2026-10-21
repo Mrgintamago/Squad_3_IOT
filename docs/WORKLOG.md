@@ -16,6 +16,7 @@
 
 | Ngày | Người | Việc đã làm | Kết quả / link | Giờ |
 |------|-------|-------------|----------------|-----|
+| 2026-10-21 | Claude | Thí nghiệm đọc realtime từ RAM máy IoT (`/proc/<pid QEMU>/mem`), không đổi gì trong máy IoT | `rt_ram.py`, `ket_qua_ram_2026-10-21.md`: 4 chip trễ < 1 s, ~95–96% dòng strace ngay, 0 dòng sai, quét 0,12–0,37 s; trang sar.out đủ trong RAM; handoff mục 12 | 1,5h |
 | 2026-10-21 | Claude | Ảnh giao diện `lab`; đo độ trễ Wazuh / Splunk sau khi gửi; script tự cài Splunk (index `iot_sandbox`, HEC, token qua API 8089, ghim vân tay) gắn vào menu cả 2 OS | Wazuh 0,1–0,5 s, Splunk 0,5–1 s, dồn 2000: 0,3–0,6 s / 1,2 s, không mất sự kiện; tự cài thử với Splunk 9.3.1 thật (đúng/sai vân tay, sai mật khẩu, chạy lại); handoff mục 11 | 2h |
 | 2026-10-21 | Claude | Menu `lab` gộp theo cây tuần tự (Chuẩn bị → Bật → Gửi mẫu → Chạy → Theo dõi → Lấy kết quả → Tắt); Cài đặt realtime → Tự tìm Wazuh OVA / Splunk Enterprise trên mạng Host-only | `sandbox realtime --discover`; thử dò với Wazuh + Splunk thật trên 2 IP giả, menu cả 2 OS bằng bàn phím giả; handoff mục 10 | 1h |
 | 2026-10-21 | Claude | `lab.sh` / `lab.ps1`: menu chọn bằng số thay cờ (chạy mẫu hỏi chip, mạng, realtime; Cài đặt realtime hỏi Wazuh/Splunk, IP, cổng, token, tốc độ); bỏ chữ SIEM; gửi Wazuh bằng JSON trần + luật Wazuh mẫu | Thử với Wazuh 4.14.9 thật (logtest + remoted: 200/200 cảnh báo) và Splunk 9.3.1 thật (HEC: 300/300 sự kiện, đúng sourcetype); menu thử bằng bàn phím giả cả 2 OS; handoff mục 9 | 2h |

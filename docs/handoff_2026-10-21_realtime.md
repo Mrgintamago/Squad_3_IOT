@@ -294,3 +294,22 @@ Thay cho phần giao diện ở mục 8 (`lab siem`, khoá `SIEM_*`, cờ `--ine
 - **Chưa kiểm:** trên Wazuh OVA / Splunk Enterprise thật qua mạng Host-only của VMware; `lab.ps1` trên Windows
   PowerShell 5.1 (`Read-Host -AsSecureString` + ống tới `ssh.exe`).
 
+## 12. Lần 7 (2026-10-21): đọc realtime từ RAM máy IoT (thí nghiệm)
+
+Yêu cầu: realtime nhanh hơn 10–40 s mà **không đổi số đo so với dataset**. Đọc đĩa phải chờ kernel máy IoT ghi xuống
+(30 s); hạ thời gian ghi (`RT_DIRTY_CENTISECS`) thì thêm lệnh, lệch `sar_disk_*`, `memory.dirty`. Cài chương trình đọc
+vào máy IoT cũng lệch (thêm tiến trình, CPU, gói tin hoặc ngắt serial).
+
+Cách mới: đọc page cache trong RAM máy IoT qua `/proc/<pid QEMU>/mem` từ phía Ubuntu
+(`experiments/realtime_read/rt_ram.py`, kết quả `ket_qua_ram_2026-10-21.md`): 4 chip, trễ < 1 s, thấy ~95–96% dòng
+strace ngay, 0 dòng sai (khi bỏ ghép dòng vắt trang), mỗi lần quét 0,12 s (128 MB) / 0,37 s (512 MB); mọi trang của
+`sar.out` có trong RAM. Không đổi gì trong máy IoT.
+
+**Chưa làm (cần quyết):**
+1. Đưa vào forwarder: `RT_READ="ram"` (dòng trong RAM ngay, phần còn lại từ đĩa / strace.log thật như hiện nay). Cần
+   quyền đọc bộ nhớ QEMU: forwarder chạy bằng root (sudo, như `sandbox_net.sh`) — không hạ `kernel.yama.ptrace_scope`.
+2. sar từ RAM: xếp trang `sar.out` theo bố cục file + bộ đọc sysstat 11.6.0 / 12.7.5.
+3. Thiết bị thật không có QEMU để đọc RAM từ ngoài: cách này chỉ dùng trong sandbox (thu dữ liệu, thử mô hình). Trên
+   thiết bị thật: realtime dựa vào pcap ở máy biên (đã ~1–2 s), hoặc agent trên thiết bị (eBPF / strace) và chấp nhận số
+   đo lệch dataset (báo cáo tổng hợp, kiến trúc B1/B2).
+
