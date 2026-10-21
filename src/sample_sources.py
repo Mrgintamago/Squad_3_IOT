@@ -11,7 +11,7 @@ Cách chạy (mỗi nguồn một lệnh, ngắt giữa chừng chạy lại đ�
     python src/sample_sources.py malshare     # hashlookup hàng loạt, rồi details cho hash trúng
     python src/sample_sources.py urlhaus      # 1 request/hash, ~1 giờ cho 8.423 hash
     python src/sample_sources.py yaraify      # 1 request/hash, ~1 giờ
-    python src/sample_sources.py hybrid       # Hybrid Analysis, giới hạn 200 request/phút, ~45 phút
+    python src/sample_sources.py hybrid       # Hybrid Analysis, giới hạn 2.000 request/giờ, ~3,2 giờ cho 6.000 hash
     python src/sample_sources.py virusshare   # 4 request/phút, chỉ tra hash chưa thấy ở MB/MalShare/URLhaus/YARAify
     python src/sample_sources.py merge        # gộp kết quả vào outputs/results/mb_lookup.csv
 
@@ -30,14 +30,18 @@ vài request. Hash trúng hashlookup được gọi thêm details để xác nh�
 script dừng khi đã dùng ~1.900 request trong ngày (UTC) hoặc getlimit báo còn <= 100.
 
 MalShare, URLhaus tra mọi hash MB không có. YARAify, Hybrid Analysis, VirusShare chỉ tra hash chưa có
-mẫu ở nguồn nào (đã có link thì bỏ qua, không tốn request).
+mẫu ở nguồn nào (đã có link thì bỏ qua, không tốn request). Trong lúc chạy, cache được đọc lại (VirusShare mỗi
+request, YARAify/Hybrid Analysis mỗi 50 hash) nên chạy song song các nguồn thì hash nguồn kia vừa tìm thấy cũng được bỏ qua.
 
 YARAify: lookup_hash trả metadata và danh sách task (mỗi lần quét). Chỉ tính là có mẫu
 (yf_found=1) khi ít nhất 1 task có share_file=1; hash YARAify biết nhưng không task nào chia sẻ
 file thì yf_status=known_not_shared.
 
-Hybrid Analysis: API v2 search/hash (header api-key), giới hạn 200 request/phút -> nghỉ 0.35s.
-Có báo cáo cho hash = có mẫu (tải được với tài khoản đã xác minh).
+Hybrid Analysis: API v2 overview/{sha256} (header api-key). HTTP 200 = Hybrid Analysis có file (trang mẫu,
+tải được với tài khoản đã xác minh), 404 "Not Found" = không có. Không dùng search/hash: nó chỉ trả báo cáo
+sandbox (dict {"sha256s", "reports"}), nhiều mẫu chỉ được quét đa engine (tên file bounty-...) có overview
+nhưng reports rỗng. API không có endpoint tra nhiều hash một lần (search/hashes trả 404, search/hash chỉ nhận
+1 hash). Giới hạn 200 request/phút và 2.000 request/giờ (header api-limits) -> nghỉ 1.85s (~1.950/giờ).
 
 VirusShare: API v2 /quick, response 0 = không có, 1 = malware, 2 = benign. Giới hạn 4 request/phút
 (nghỉ 16s giữa 2 request). HTTP 204 = vượt giới hạn: nghỉ 5 phút rồi thử lại, 3 lần 204 liên tiếp
@@ -74,7 +78,7 @@ UH_API = "https://urlhaus-api.abuse.ch/v1/payload/"
 UH_PAGE = "https://urlhaus.abuse.ch/browse.php?search={}"
 YF_API = "https://yaraify-api.abuse.ch/api/v1/"
 YF_PAGE = "https://yaraify.abuse.ch/sample/{}/"
-HA_API = "https://www.hybrid-analysis.com/api/v2/search/hash"
+HA_API = "https://www.hybrid-analysis.com/api/v2/overview/{}"
 HA_PAGE = "https://www.hybrid-analysis.com/sample/{}"
 VS_API = "https://virusshare.com/apiv2/quick"
 VS_PAGE = "https://virusshare.com/file?{}"
@@ -278,6 +282,7 @@ def run_abusech(args, name, source, prefix, request, parse, key_name="MB_AUTH_KE
     targets = load_targets()["Hash"].tolist()
     cache = load_cache(source)
     todo = [h for h in targets if h not in cache or cache[h].get(f"{prefix}_status") == "request_failed"]
+    have = set()
     if skip_found:
         have = found_anywhere()
         n0 = len(todo)
@@ -287,7 +292,13 @@ def run_abusech(args, name, source, prefix, request, parse, key_name="MB_AUTH_KE
         todo = todo[:args.limit]
     print(f"{len(targets)} hash, lần này tra {len(todo)} trên {name}")
 
+    skipped = 0
     for i, h in enumerate(todo, 1):
+        if skip_found and i % 50 == 0:
+            have = found_anywhere()  # nguồn khác chạy song song có thể vừa tìm thấy hash
+        if h in have:
+            skipped += 1
+            continue
         rec = {"hash": h, f"{prefix}_status": "request_failed", f"{prefix}_found": 0, f"{prefix}_url": ""}
         for attempt in range(4):
             try:
@@ -310,8 +321,9 @@ def run_abusech(args, name, source, prefix, request, parse, key_name="MB_AUTH_KE
         append(source, rec)
         cache[h] = rec
         if i % 200 == 0 or i == len(todo):
-            found = sum(1 for x in todo[:i] if cache[x].get(f"{prefix}_found"))
-            print(f"  {i}/{len(todo)}  có trên {name}: {found}", flush=True)
+            found = sum(1 for x in todo[:i] if cache.get(x, {}).get(f"{prefix}_found"))
+            print(f"  {i}/{len(todo)}  có trên {name}: {found}, bỏ qua vì nguồn khác vừa tìm thấy: {skipped}",
+                  flush=True)
         time.sleep(args.sleep)
 
     statuses = pd.Series([cache[h][f"{prefix}_status"] for h in targets if h in cache]).value_counts()
@@ -354,25 +366,25 @@ def parse_yaraify(h, body):
 
 
 def parse_hybrid(h, body):
-    """search/hash trả danh sách báo cáo (bản cũ) hoặc dict có 'reports' (bản mới)."""
-    if isinstance(body, dict):
-        reports = body.get("reports") or body.get("result") or []
-    elif isinstance(body, list):
-        reports = body
-    else:
+    """overview/{sha256}: dict thông tin file nếu có, {"message": "Not Found"} (HTTP 404) nếu không."""
+    if not isinstance(body, dict):
         raise ValueError(f"Hybrid Analysis trả kiểu lạ: {type(body).__name__}")
-    rec = {"ha_status": "ok" if reports else "no_results", "ha_found": int(bool(reports)),
-           "ha_url": HA_PAGE.format(h) if reports else ""}
-    if reports:
-        r0 = reports[0] if isinstance(reports[0], dict) else {}
-        rec.update({"ha_reports": len(reports), "ha_verdict": r0.get("verdict") or "",
-                    "ha_vx_family": r0.get("vx_family") or "", "ha_type": r0.get("type_short") or r0.get("type") or ""})
-    return rec
+    if str(body.get("sha256", "")).lower() != h.lower():
+        if body.get("message") == "Not Found":
+            return {"ha_status": "not_found", "ha_found": 0, "ha_url": ""}
+        raise ValueError(f"Hybrid Analysis trả nội dung lạ: {sorted(body)[:5]}")
+    return {
+        "ha_status": "ok", "ha_found": 1, "ha_url": HA_PAGE.format(h),
+        "ha_verdict": body.get("verdict") or "", "ha_vx_family": body.get("vx_family") or "",
+        "ha_type": body.get("type") or "", "ha_size": body.get("size"),
+        "ha_submitted_at": body.get("submitted_at") or "", "ha_multiscan": body.get("multiscan_result"),
+        "ha_reports": len(body.get("reports") or []),
+    }
 
 
 def run_hybrid(args):
     run_abusech(args, "Hybrid Analysis", "hybrid", "ha",
-                lambda s, h: s.get(HA_API, params={"hash": h}, timeout=60), parse_hybrid,
+                lambda s, h: s.get(HA_API.format(h), timeout=60), parse_hybrid,
                 key_name="HYBRID_ANALYSIS_API_KEY", key_header="api-key")
 
 
@@ -428,9 +440,16 @@ def run_virusshare(args):
 
     n204 = 0
     i = 0
+    skipped = 0
     last = 0.0
     while i < len(todo):
         h = todo[i]
+        # Hybrid Analysis chạy song song có thể vừa tìm thấy hash, khỏi tốn request VirusShare
+        have = found_anywhere()
+        if h in have:
+            skipped += 1
+            i += 1
+            continue
         wait = args.sleep - (time.time() - last)
         if wait > 0:
             time.sleep(wait)
@@ -465,10 +484,10 @@ def run_virusshare(args):
         cache[h] = rec
         i += 1
         if i % 20 == 0 or i == len(todo):
-            found = sum(cache[x]["vs_found"] for x in todo[:i])
-            left = total - sum(1 for x in queue["Hash"] if x in cache)
-            print(f"  {i}/{len(todo)}  có trên VirusShare: {found}  còn {left} hash (~{left * args.sleep / 3600:.1f} giờ)",
-                  flush=True)
+            found = sum(cache.get(x, {}).get("vs_found", 0) for x in todo[:i])
+            left = sum(1 for x in queue["Hash"] if x not in cache and x not in have)
+            print(f"  {i}/{len(todo)}  có trên VirusShare: {found}, bỏ qua vì nguồn khác vừa tìm thấy: {skipped}  "
+                  f"còn {left} hash (~{left * args.sleep / 3600:.1f} giờ)", flush=True)
 
 
 # ---------------------------------------------------------------- Gộp
@@ -537,13 +556,13 @@ def main():
     ap.add_argument("source", choices=["malshare", "urlhaus", "yaraify", "hybrid", "virusshare", "merge"])
     ap.add_argument("--limit", type=int, default=None, help="chỉ tra N hash chưa có trong cache")
     ap.add_argument("--sleep", type=float, default=None,
-                    help="giây giữa 2 request (mặc định: malshare 1, urlhaus/yaraify 0.3, hybrid 0.35, virusshare 16)")
+                    help="giây giữa 2 request (mặc định: malshare 1, urlhaus/yaraify 0.3, hybrid 1.85, virusshare 16)")
     ap.add_argument("--max-prio", type=int, default=None,
                     help="VirusShare: chỉ tra mức ưu tiên <= N (0 = họ ít mẫu, 1 = thêm chip MIPS, 2 = tất cả)")
     ap.add_argument("--batch", type=int, default=1000, help="số hash mỗi request hashlookup MalShare")
     args = ap.parse_args()
     if args.sleep is None:
-        args.sleep = {"malshare": 1.0, "urlhaus": 0.3, "yaraify": 0.3, "hybrid": 0.35,
+        args.sleep = {"malshare": 1.0, "urlhaus": 0.3, "yaraify": 0.3, "hybrid": 1.85,
                       "virusshare": 16.0}.get(args.source, 0)
     if args.source == "virusshare" and args.sleep < 15:
         sys.exit("VirusShare cần nghỉ >= 15s giữa 2 request.")
