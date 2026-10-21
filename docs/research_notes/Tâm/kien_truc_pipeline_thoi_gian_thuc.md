@@ -26,22 +26,24 @@ Ký hiệu nguồn: **[đọc từ file]** (đọc trong repo), **[đo]** (đã 
   busybox có sẵn.
 - Xem xét độc lập code mới: 17 lỗi xác nhận (chủ yếu ở cách đối chiếu và báo cáo, không đổi đặc trưng), đã sửa hết; thêm
   biến thể `nonet` (sar bỏ cột mạng và ngắt, 7.5).
+- E9 `src/offline/exp_stream.py` chạy trên validation (mô hình theo tầm, ngưỡng theo lần chạy, hợp nhất, kiểm soát lối
+  tắt). Phản biện kết quả lần 1 (41 điểm): đã sửa đồng hồ pcap (dùng `Number × IAT`), hiệu chỉnh bỏ-một-ra, khoảng tin
+  cậy, kiểm tra chia đôi, nhóm theo họ / chip / dấu strace, đầu dò không nhìn trước tương lai, trễ forwarder, bộ phát lại
+  gửi theo khối và đo CPU đúng. Kết quả: mục 10.5.
+- Bộ phát lại `src/realtime/replay.py` chạy lại với mô hình mới (mục 10.5.8).
 
-**Đang làm**
-- `src/offline/exp_stream.py` (mô hình theo tầm, ngưỡng theo lần chạy, hợp nhất, kiểm soát lối tắt): chạy trên
-  validation. Bộ phát lại `src/realtime/replay.py`: chạy sau đó. Test chỉ mở 1 lần ở cuối.
-
-**Tiếp theo**: bộ phát lại (đối chiếu kết quả, đo trễ và sức xử lý) → mở test 1 lần → điền kết quả vào tài liệu → gửi
-Quang câu hỏi ở mục 14.
+**Tiếp theo**: phản biện độc lập lần 2 → mở test 1 lần (khi Tâm đồng ý) → gửi Quang câu hỏi ở mục 14.
 
 ## 1. Tóm tắt
 
 - **Mục tiêu đo** (Tâm, 2026-10-21): chạy một mẫu mã độc, thu đặc trưng của dataset **trong lúc nó chạy**, và đo mô
   hình phát hiện ra **sau bao nhiêu giây**. Kết quả chính: thời gian tới khi phát hiện (TTD, giây) ở một mức báo
   động giả cố định trên các lần chạy lành tính, và đường "tỉ lệ mẫu đã bị bắt theo từng giây".
-- **Không cần đa luồng.** Kể cả khi cả 3 nguồn đều sống, lúc bận nhất cả pipeline chỉ cần khoảng **0,1 nhân CPU**. Một
-  vòng lặp sự kiện (event loop) đọc được cả 12 luồng dữ liệu (3 nguồn × 4 máy) và chạy mô hình, vì mỗi lần chấm chỉ
-  mất dưới 1 ms. Chỉ phần giải thích SHAP (mất vài giây) cần một tiến trình phụ riêng. Đa luồng là một lựa chọn,
+- **Không cần đa luồng.** Kể cả khi cả 3 nguồn đều sống, lúc bận nhất cả pipeline chỉ cần khoảng **0,1 nhân CPU**. Bộ
+  phát lại đã đo: 12 lần chạy nặng nhất cùng lúc ở nhịp thật chỉ tốn **≤ 3% một nhân**; từ lúc dữ liệu tới tới lúc có
+  điểm trung vị ~1 ms ở tải thường, 5–11 ms ở tải nặng nhất (mục 10.5.8). Phần tách gói pcap và giải mã sar chưa có
+  trong bộ phát lại, ước lượng thêm 3–9%. Một vòng lặp sự kiện (event loop) đọc được cả 12 luồng dữ liệu (3 nguồn × 4
+  máy) và chạy mô hình. Chỉ phần giải thích SHAP (mất vài giây) cần một tiến trình phụ riêng. Đa luồng là một lựa chọn,
   không phải yêu cầu (mục 8.2).
 - **Mỗi máy IoT chạy 1 mẫu một lúc, và được reset sau mỗi mẫu** (đĩa mới, boot mới, RAM trống) ở cả CIC lẫn sandbox
   của Quang. Mẫu trước không để lại gì trong máy cho mẫu sau. Cái có thể làm lệch số đo là **các máy khác chạy cùng lúc
@@ -58,7 +60,13 @@ Quang câu hỏi ở mục 14.
   khi bỏ 100 syscall đầu. Nên kết quả chính báo cáo trên **bài toán họ mã độc** (không có lành tính), còn Mirai/lành
   tính chỉ tin khi chạy trên dữ liệu của Quang (lành tính và Mirai chạy **cùng điều kiện**).
 - **Làm ngay được, không cần Quang**: bộ **phát lại** (replay) các lần chạy trong dataset theo đúng nhịp thời gian, qua
-  đúng pipeline sống, để đo TTD trên tập validation (mục 10.1).
+  đúng pipeline sống, để đo TTD trên tập validation (mục 10.1). Đã làm: cho đúng từng báo động như E9 trên cả 3.902
+  lần chạy validation (mục 10.5.8).
+- **Kết quả validation (E9, mục 10.5; test chưa mở).** Đoán họ mã độc: luật "nguồn nào trước" bắt đúng họ 83% lần chạy
+  trong 10 s đầu (trung vị 2,5 s nếu syscall rải đều; 0,5 s nếu dồn đầu), báo sai họ 0,6%. Nhưng gần như đó là **nhận ra
+  Mirai** (96% mẫu); trung bình đều 4 họ chỉ 29%, Generic không lần nào đúng. Mirai/lành tính: sar "bắt" 99,8% ở giây 1,
+  là lối tắt (C5), không phải hành vi; FPR gộp 0,94% nhưng ARM 3,5%. Trên lần chạy mới, báo giả xoay quanh 1%, không
+  chắc dưới 1%.
 
 ## 2. Mục tiêu đo và các từ dùng trong tài liệu
 
@@ -216,6 +224,10 @@ hàng trăm lần, nên **ở bài này không cần** song song để kịp t�
 
 Tổng ở tải xấu nhất, cả 3 nguồn: ~63 ms (pcap) + ~6 ms (strace) + ~15 ms (sar) + ~15 ms (chấm) ≈ **0,1 nhân CPU**
 **[ước lượng từ số đo]**. Ubuntu VMware chậm hơn máy trạm và còn chia CPU với 4 QEMU: đo lại tại chỗ (RT1).
+
+Bộ phát lại đo phần strace + cửa sổ + chấm + luật trên đường sống thật (mục 10.5.8): 12 lần chạy nặng nhất cùng lúc
+(~11.200 dòng/giây) tốn 2,5–3,0% một nhân; phát nhanh hết mức nhận ~240–320 nghìn dòng/giây trên 1 nhân. Phần lớn chi
+phí 63 ms của pcap ở trên là đọc gói bằng dpkt, chưa có trong bộ phát lại (O7).
 
 ### 6.4 Thiết bị biên OpenWrt (hướng demo cũ)
 
@@ -426,7 +438,8 @@ Máy IoT (QEMU, 1 vCPU)                       Ubuntu (máy chủ của 4 QEMU)
 
 **Không.** Lý do:
 
-- Tải tổng ~0,1 nhân (mục 6.3). Một vòng lặp đủ sức.
+- Tải tổng ~0,1 nhân (mục 6.3). Một vòng lặp đủ sức. Đã đo bằng bộ phát lại: ≤ 3% một nhân ở tải nặng nhất, hàng đợi
+  dài nhất 19 khối, không bỏ dòng nào (mục 10.5.8).
 - Mọi nguồn đều là **socket** (TCP từ relay, AF_PACKET trên `tap0`), nên một vòng lặp `selectors`/`asyncio` chờ được cả
   12 luồng cùng lúc mà không cái nào chặn cái nào.
 - Lần chấm lâu nhất (lô 128 dòng strace) ~0,3 ms; `sadf` ~4 ms. Trong lúc đó dữ liệu mới nằm chờ trong bộ đệm socket của
@@ -503,10 +516,13 @@ kết nối thì relay vẫn chạy, mẫu vẫn được ghi như CIC.
 
 Lấy các lần chạy có sẵn trong dataset, **phát lại** qua đúng pipeline sống như thể đang chạy thật:
 
-- **Nhịp thời gian**: sar có giờ thật (1 dòng/giây) → dùng đúng giờ đó. strace và pcap **không có giờ** trong dataset →
-  giả định chia đều trên khoảng thời gian sar của lần chạy (giả định U). Vì giả định này, TTD của strace và pcap báo
-  cáo **cả bằng số syscall / số cửa sổ** (không cần giả định) **và** bằng giây theo U (ghi rõ là ước lượng). Thêm một
-  giả định khác để xem kết quả nhạy thế nào (ví dụ dồn 50% syscall vào 10 s đầu).
+- **Nhịp thời gian**: sar có giờ thật (1 dòng/giây) → dùng đúng giờ đó. pcap có **đồng hồ riêng** trong dataset: mỗi
+  dòng là 1 cửa sổ `Number` gói với `IAT` là khoảng cách trung bình giữa 2 gói, nên tổng cộng dồn `Number × IAT` cho giờ
+  tới của từng dòng (tổng cả bản ghi / thời lượng sar có trung vị 0,992; cắt ở thời lượng sar). Đồng hồ này đếm từ gói
+  đầu tiên bắt được, nên là **cận dưới** của giờ thật. strace **không có giờ** trong dataset → hai giả định: U (chia đều
+  trên thời lượng sar của lần chạy) và F50 (một nửa số dòng trong 10 s đầu). Hai giả định này **không chặn hai phía**
+  của giờ thật, nên TTD của strace báo cáo **chính bằng số syscall** và chỉ phụ bằng giây (ghi rõ giả định). Khi chạy
+  sống thì strace có giờ thật (`-tt`), không cần giả định.
 - **Tập dữ liệu**: phát triển và chọn ngưỡng trên **validation** của split chính. **Test chỉ mở 1 lần** ở cuối, theo
   luật của đặc tả offline.
 - **Tốc độ phát**: ×1 (đúng nhịp, đo trễ của pipeline), ×10, ×100 (đo sức chịu tải, RT1). TTD tính theo giờ sự kiện nên
@@ -544,10 +560,185 @@ Không chạy mã độc thật trong container này; ở đây chỉ dùng chư
 
 - **Ngưỡng theo cả lần chạy.** Nếu chấm mỗi giây trong 120 s, một ngưỡng có FPR 1% mỗi lần chấm có thể cho FPR theo
   lần chạy gần 100%. Ngưỡng τ (và k-trong-m) chọn trên validation sao cho **FPR theo lần chạy ≤ 1%**.
-- **Khoảng tin cậy** bootstrap theo Hash cho TTD và tỉ lệ bắt được.
+- **Hiệu chỉnh trung thực.** π của một lần chạy validation tính kiểu bỏ-một-ra (bỏ chính nó khỏi đuôi, giữ mẫu số để π
+  có cùng lưới giá trị với lần chạy mới), rồi mới chọn α và báo cáo. Nếu không, lần chạy được chấm nằm trong đuôi của
+  chính nó và tỉ lệ báo giả đo được thấp hơn thật: ở cùng α, Mirai/lành tính luật sar cho 0,47% "trong mẫu" so với
+  0,87% bỏ-một-ra; luật "nguồn nào trước" cho 0% so với 0,94% (`alpha.json`). Kiểm tra thêm bằng chia đôi validation
+  20 lần: hiệu chỉnh và chọn α trên nửa A, đo trên nửa B (mục 10.5.6).
+- **Khoảng tin cậy**: Clopper–Pearson 95% (chính xác) cho các tỉ lệ (bắt được, báo giả, báo sai họ), bootstrap theo
+  Hash cho TTD trung vị. Cả hai giữ cố định π và α; độ lệch do hiệu chỉnh xem ở kiểm tra chia đôi.
 - **Mẫu số đúng**: TTD chỉ tính trên mẫu mã độc; mẫu không bị bắt ghi là "bỏ lọt" (không bỏ khỏi bảng); FPR chỉ tính trên
   lành tính.
 - **Trễ báo cáo p50/p95/p99**, không dùng trung bình.
+
+### 10.5 Kết quả E9 trên validation (test chưa mở)
+
+**[đo]** `src/offline/exp_stream.py` → `outputs/results/offline/stream/` (`ttd_val.csv`, `alpha.json`,
+`confusion_val.csv`, `splithalf_val_summary.csv`), chạy 9,3 phút. Mỗi (bài toán, nguồn, tầm) một LightGBM 150 cây học
+trên tiền tố của train. Mọi tỉ lệ đo trên validation với π bỏ-một-ra; trong ngoặc vuông là khoảng tin cậy 95%.
+
+#### 10.5.1 Cách đọc
+
+- **malfam** (kết quả chính, C1): 1.232 lần chạy mã độc (Mirai 1.179, DarkNexus 35, Gafgyt 10, Generic 8). "Bắt" = báo
+  động đầu tiên đoán **đúng họ**. Mục tiêu chọn ngưỡng: ≤ 1% lần chạy có báo động đầu tiên **sai họ**, tính gộp. Mirai
+  chiếm 96%, nên con số gộp gần như chỉ nói về Mirai: đọc bảng theo họ (10.5.3) trước.
+- **mirai** (Mirai/lành tính, có lối tắt): 1.179 Mirai + 1.491 lành tính; FPR theo lần chạy ≤ 1% tính gộp 4 chip.
+- **Giờ**: sar giờ thật; pcap đồng hồ `Number × IAT` (cận dưới); strace theo giả định U (F50 để so). Số giây của strace
+  và của luật "nguồn nào trước" **phụ thuộc giả định này**; đơn vị chắc chắn của strace là số syscall.
+- Bảng chính **chưa cộng** trễ forwarder và trễ xử lý (10.5.7, 10.5.8).
+- Luật: từng nguồn; **nguồn nào trước** (`any`: báo khi nguồn bất kỳ vượt ngưỡng); **2 trong 3** (chỉ mirai).
+
+#### 10.5.2 Họ mã độc (malfam), cả 1.232 lần chạy
+
+| Luật | Báo sai họ | Bắt ≤ 2 s | Bắt ≤ 10 s | Bắt trong cả lần chạy | TTD trung vị |
+|---|---|---|---|---|---|
+| strace (U) | 0,97% [0,50–1,70] | 60,4% [57,6–63,1] | 68,0% [65,3–70,6] | 86,5% | 0,80 s [0,69–1,00] |
+| strace (F50) | 0,97% | 68,3% | 77,4% | 86,5% | 0,13 s |
+| sar | 0,73% [0,33–1,38] | 64,8% [62,0–67,4] | 80,8% [78,5–83,0] | 88,7% | 2,0 s |
+| pcap | 0,65% [0,28–1,28] | 6,7% [5,4–8,3] | 21,6% [19,3–24,0] | 32,7% | không có (bỏ lọt > 50%) |
+| **nguồn nào trước (U)** | 0,57% [0,23–1,17] | 45,9% [43,1–48,8] | **83,4% [81,2–85,4]** | 90,9% | **2,54 s [2,10–3,01]** |
+| nguồn nào trước (F50) | 0,57% | 63,3% | 86,3% | 90,9% | 0,52 s |
+
+- "Nguồn nào trước" phải dùng ngưỡng chặt hơn (α = 0,0008, so với 0,0016–0,0032 của từng nguồn) vì một lần chạy có
+  nhiều lần chấm hơn. Vì vậy nó **bắt sớm (≤ 2 s) kém sar một mình**, nhưng bắt nhiều hơn ở 10 s và trong cả lần chạy.
+  Báo động đầu tiên của luật này: 65% từ strace, 26% từ sar, 9% từ pcap.
+- Theo chip (nguồn nào trước, U, bắt ≤ 10 s): ARM 73,9%, MIPS 91,1%, MIPSEL 92,3%, x86 83,8%. ARM kém vì strace ARM gần
+  như rỗng (mục 13).
+- pcap một mình gần như không giúp đoán họ: chất lượng theo dòng (macro-F1 0,24–0,26) chỉ hơn đầu dò "không nội dung"
+  (0,22–0,24) một chút (10.5.5).
+
+#### 10.5.3 Theo họ: thực chất là nhận ra Mirai
+
+| Họ (số lần chạy) | Nguồn nào trước (U): bắt ≤ 10 s · cả lần chạy · báo sai họ | strace (U): bắt ≤ 10 s · cả lần chạy · báo sai họ |
+|---|---|---|
+| Mirai (1.179) | 86,4% [84,3–88,3] · 93,1% · 0% | 69,3% [66,6–71,9] · 87,5% · 0,3% |
+| DarkNexus (35) | 20,0% [8,4–36,9] · 51,4% · 2,9% | 45,7% [28,8–63,3] · 74,3% · 0% |
+| Gafgyt (10) | 10,0% [0,3–44,5] · 40,0% · 20% | 50,0% [18,7–81,3] · 80,0% · 20% |
+| Generic (8) | 0% [0–36,9] · 0% · 50% | 0% [0–36,9] · 0% · 75% |
+| Các họ khác Mirai gộp (53) | 15,1% [6,8–27,6] · 41,5% · 13,2% | 39,6% [26,5–54,0] · 64,1% · 15,1% |
+| Trung bình đều 4 họ | 29,1% · 46,1% · 18,2% | 41,2% · 60,5% · 23,8% |
+
+- Ma trận nhầm lẫn (nguồn nào trước, U; `confusion_val.csv`): Generic **không lần nào** được đoán đúng (4 lần bị báo là
+  Mirai, 4 lần không báo); Gafgyt 4 đúng, 2 thành Mirai, 4 không báo; DarkNexus 18 đúng, 1 thành Mirai, 16 không báo.
+- Với các họ ít mẫu, strace một mình tốt hơn luật hợp nhất: ngưỡng hợp nhất chặt hơn, và sar/pcap gần như chỉ biết Mirai.
+- **Không chọn được α cân bằng theo họ.** Muốn trung bình tỉ lệ báo sai họ của 4 họ ≤ 1% thì Generic (8 lần chạy) không
+  được sai lần nào (1 lần = 12,5%, tức 3,1% trên trung bình). Ở mọi ngưỡng còn bắt được gì, đã có lần chạy họ nhỏ bị báo
+  sai, nên α = 0. Cần thêm mẫu họ nhỏ, hoặc một lớp "Khác", trước khi báo cáo được theo họ.
+- Vì vậy "83% bắt trong 10 s" phải nói là **phát hiện và nhận ra Mirai**. Với các họ khác, dataset quá ít mẫu (khoảng
+  tin cậy rộng 30–60 điểm).
+
+#### 10.5.4 Mirai/lành tính (có lối tắt, chỉ để tham khảo)
+
+| Luật | FPR theo lần chạy | Bắt ≤ 1 s | Bắt ≤ 10 s | Bắt trong cả lần chạy | TTD trung vị |
+|---|---|---|---|---|---|
+| strace (U) | 0,94% [0,51–1,57] | 68,9% | 76,1% [73,5–78,5] | 100% | 0,07 s; 99,3% bị bắt ở syscall thứ 2 |
+| sar | 0,87% [0,47–1,49] | 99,8% | 100% | 100% | 1,0 s |
+| pcap | 0,94% [0,51–1,57] | 20,1% | 78,0% [75,5–80,3] | 91,9% | 2,04 s [2,00–2,10] |
+| nguồn nào trước (U) | 0,94% [0,51–1,57] | 100% | 100% | 100% | 0,07 s |
+| 2 trong 3 (U) | 0,94% [0,51–1,57] | 72,1% | 87,4% [85,3–89,2] | 100% | 1,0 s |
+
+- **FPR 1% là con số gộp; ARM vượt xa.** Luật nguồn nào trước: ARM 3,5% [1,8–6,2] (11/311), MIPS/MIPSEL/x86 chỉ
+  0,24–0,26%. 283/311 lần chạy lành tính ARM trong validation có dấu strace **trùng** một lần chạy trong train (bản ghi
+  gần như sao chép; ở chip khác gần như không có): nhóm này FPR 1,8%. Với 28 lần chạy lành tính ARM **không trùng**,
+  FPR là 6/28 = 21% [8–41]. Tức là với chương trình lành tính ARM thật sự mới, báo nhầm có thể cao hơn 3,5% nhiều.
+- **Chọn α để từng chip ≤ 1%**: với sar, pcap và nguồn nào trước thì không được. Ở mỗi tầm, lần chạy lành tính có điểm
+  cao nhất luôn nhận π nhỏ nhất có thể; qua 8 tầm sar đã có hơn 3 lần chạy lành tính ARM chạm mức đó (1% của 311 là 3),
+  nên ngưỡng phải nhỏ hơn mọi π và không bắt được gì. strace một mình làm được (FPR 0,27%, vẫn bắt 76,1% trong 10 s);
+  2 trong 3 cũng được (FPR 0,07%, bắt 86,6% trong 10 s).
+- **C5 đã kích hoạt.** sar bắt 99,8% Mirai ngay ở giây đầu tiên; mô hình sar ở T = 1 s đã có AUC 1,000. Một giây không
+  đủ để thấy hành vi, nên nhiều khả năng sar đọc ra **đợt thu / môi trường** (CIC thu lành tính và Mirai cách nhau
+  nhiều tháng). Bỏ cột mạng và ngắt (`nonet`) vẫn bắt 99,2% ở 1 s, nên lối tắt không nằm ở các cột đó. Không dùng số sar
+  này làm kết quả.
+- strace bắt ở syscall thứ 2 là dấu vân tay khởi động (mục 11).
+
+#### 10.5.5 Kiểm soát lối tắt
+
+| Kiểm soát | Kết quả | Đọc là |
+|---|---|---|
+| C2 bỏ 100 syscall đầu, Mirai/lành tính, lần chạy có > 119 syscall (830 Mirai) | Vẫn bắt 100% trong cả lần chạy (FPR 0,86%), nhưng TTD trung vị 3,2 s [3,1–3,5] thay vì 0,05 s; bắt ≤ 10 s 92,1% thay vì 100% | Tách Mirai/lành tính không chỉ nhờ đoạn khởi động, nhưng tốc độ "ngay lập tức" là nhờ dấu vân tay |
+| C2, malfam (876 lần chạy > 119 syscall) | Cả lần chạy 82,5% thay vì 96,6%; trung vị 4,4 s thay vì 0,41 s | Như trên; đoán họ cũng dựa nhiều vào đoạn đầu |
+| C3 đầu dò không nội dung (số dòng, giờ thật, chip) | Mirai/lành tính, bắt ≤ 10 s: nguồn nào trước 24,7% (thật 100%), sar 0,5%, strace 0%, pcap 26,4% (thật 78,0%). malfam: nguồn nào trước 9,6% (thật 83,4%), pcap 14,9% (thật 21,6%) | Nội dung đặc trưng làm nên kết quả, **trừ pcap ở malfam**: phần lớn cái pcap "bắt" được là nhờ số gói / nhịp tới, không nhờ nội dung |
+| `nonet` (sar bỏ cột mạng và ngắt) | Mirai sar bắt ≤ 1 s 99,2% (thật 99,8%); malfam sar bắt ≤ 10 s 83,9% (thật 80,8%) | Các cột forwarder làm lệch không phải nguồn của kết quả sar. Chỉ là kiểm soát một phần (7.5) |
+
+Phần "đoán đợt thu" của C3 chưa làm ở E9 (mục 11).
+
+#### 10.5.6 Ngưỡng có giữ được trên lần chạy mới không (chia đôi 20 lần)
+
+Hiệu chỉnh và chọn α trên nửa A (bỏ-một-ra), rồi áp dụng nguyên như vậy lên nửa B:
+
+| Bài toán, luật | Báo giả / sai họ trên B: trung bình (p10–p90) | Tỉ lệ lần chia (trong 20) có B vượt 1% |
+|---|---|---|
+| malfam, nguồn nào trước | 0,65% (0–1,34%) | 25% |
+| malfam, strace | 1,12% (0,48–1,50%) | 55% |
+| malfam, sar | 1,08% (0,65–1,50%) | 50% |
+| malfam, pcap | 0,74% (0,16–1,13%) | 20% |
+| mirai, strace | 0,87% (0,25–1,61%) | 40% |
+| mirai, sar | 1,02% (0,52–1,61%) | 65% |
+| mirai, pcap | 0,70% (0,36–1,10%) | 15% |
+| mirai, 2 trong 3 | 0,97% (0,51–1,39%) | 45% |
+
+- Trên lần chạy mới, tỉ lệ báo giả **xoay quanh 1%**, không chắc dưới 1%: trung bình 0,65–1,12%, 10% lần chia xấu nhất
+  tới ~1,5–1,6%. Lý do: α là giá trị lớn nhất còn đạt 1% trên A, nên trên B hay vượt nhẹ. Validation đầy đủ có gấp đôi
+  số lần chạy nên lệch này nhỏ hơn một chút. Báo cáo test nên ghi "mục tiêu 1%, đo được X% [CI]", không ghi "≤ 1%".
+- Mirai/lành tính "nguồn nào trước" ở nửa cỡ không có α nào đạt mục tiêu (lưới π thô gấp đôi), nên không so được.
+- Tỉ lệ bắt trên B bằng trên A (ví dụ mirai sar 99,9% bắt ≤ 2 s; malfam strace 58,8%).
+
+#### 10.5.7 Giả định giờ và trễ forwarder
+
+- strace không có giờ trong dataset: đổi U → F50 làm TTD trung vị malfam (nguồn nào trước) từ 2,54 s xuống 0,52 s và
+  bắt ≤ 2 s từ 45,9% lên 63,3%. "Bao nhiêu giây" của strace chỉ trả lời được bằng giờ thật (`-tt`) trên dữ liệu của
+  Quang (mục 14, câu 11).
+- Cộng trễ forwarder đã đo (+0,6 s ≈ p50, +1,1 s ≈ p99, mục 7.2) vào mọi báo động: malfam nguồn nào trước (U) bắt
+  ≤ 10 s 83,4% → 78,5% → 78,0%; ≤ 5 s 75,3% → 58,4% → 56,1%. Giảm mạnh ở mốc 5 s và 10 s vì lần chấm sar rơi **đúng**
+  giây 5 và 10, nên trễ đẩy các báo động đó sang ngay sau mốc.
+
+#### 10.5.8 Bộ phát lại
+
+**[đo]** `src/realtime/replay.py` → `outputs/results/realtime/replay_*.json` (log từng lần chấm `.jsonl`; log của các lần
+phát cả validation không đưa lên git vì 10–20 MB mỗi file, chạy lại là có). Một tiến trình, một vòng lặp `asyncio`,
+12 máy giả (forwarder giả gửi theo khối), LightGBM 1 luồng. Máy trạm x86_64 4 nhân, không phải máy chủ của Quang.
+
+1. **Khớp từng báo động (RT5).** Ở chế độ giờ sự kiện, bộ phát lại đi qua đường sống (dựng đặc trưng cộng dồn, lịch
+   chấm, π, luật) và cho **đúng** giờ báo động, họ đoán, nguồn và tầm như E9 (`per_run_val_deployed.parquet`) ở mọi lần
+   chạy: malfam 1.232 lần chạy (U, F50, và khi tách dòng strace dạng chữ), mirai 2.670 lần chạy (U, F50), 400 lần chạy
+   có strace tới 20.000 dòng, và 48 lần chạy ở nhịp thật. Tức là con số của E9 là con số mà pipeline sống sẽ cho, nếu
+   dữ liệu tới giống dataset.
+2. **Mô phỏng forwarder (`--live`).** `tail -F` đọc mỗi 1 s (pha ngẫu nhiên) + 0,10–0,15 s, pcap + 5 ms, hẹn giờ sar
+   T + 1,5 s. Mọi lần chạy có báo động ở chế độ sự kiện vẫn có báo động, cùng họ đoán. Báo động tới muộn hơn: trung vị
+   0,56–0,64 s, p99 ~1,1 s (strace, sar), pcap 5 ms; đúng như số đo trong máy MIPS (mục 7.2), vì đây là mô phỏng theo
+   số đó chứ không phải đo mới. Luật "2 trong 3" nhạy với thứ tự các nguồn tới: có thêm 1 báo động giả (1 lần chạy lành
+   tính ARM, ở giây 120), FPR 15/1.491 thay vì 14/1.491.
+3. **Nhịp thật, tải thường** (36 lần chạy malfam, 12 máy, mỗi máy bắt đầu lệch nhau tới 120 s, 476 s): pipeline dùng
+   **1,4% một nhân CPU**. Từ lúc dữ liệu tới tới lúc có điểm: trung vị 0,97 ms, p99 3,2 ms, lớn nhất 29 ms.
+4. **Nhịp thật, tải nặng nhất** (12 lần chạy có nhiều syscall/giây nhất, cùng lúc, không giới hạn số dòng strace;
+   11.200 dòng/giây, cỡ mức 12 máy cùng chạy mẫu nặng ở mục 5: ~10.800 syscall/giây): pipeline dùng **2,5–3,0% một
+   nhân** (cả khi tách dòng strace dạng chữ). Dữ liệu tới → có điểm: trung vị 5–11 ms, p99 37–103 ms; tính từ lúc dòng đến hạn (gồm cả độ trễ của
+   forwarder giả trong cùng tiến trình) p99 64–188 ms. Hàng đợi dài nhất 11–19 khối, không bỏ gì. Tiến trình dùng tới
+   20–22% một nhân, phần lớn là forwarder giả (thứ không có trong pipeline thật).
+5. **Sức xử lý (RT1)**: phát nhanh hết mức, 400 lần chạy (strace tới 20.000 dòng): nhận **~320 nghìn dòng/giây**
+   (~240 nghìn khi tách dòng strace dạng chữ) trên 1 nhân. Tải xấu nhất ở mục 5 (~5.900–10.800 syscall/giây) chỉ bằng ~2–5%
+   sức này. Sau tầm cuối (strace 1.000 dòng, sar 120 s, pcap 50 cửa sổ) pipeline chỉ đếm dòng, không tính đặc trưng nữa.
+6. Đạt RT1 (tải ≤ 60–70% sức xử lý) và RT2 (p99 < 1 s). **RT3** (so vòng lặp đơn / nhiều luồng / nhiều tiến trình
+   trên bộ phát lại) **chưa làm**: với ≤ 3% một nhân thì không cần; chỉ có bench chấm điểm ở mục 6.2.
+7. Giới hạn: pcap ở đây là dòng có sẵn của dataset (cửa sổ 10 gói). Tính 39 đặc trưng từ gói thật (O7) chưa làm; đọc
+   gói bằng dpkt tốn ~10 µs/gói (mục 6.3), tức ~14 ms CPU mỗi giây ở 1.400 gói/giây. sar ở đây cũng là dòng có sẵn,
+   chưa gồm `sadf` (~4 ms mỗi lần gọi, 1 lần/giây mỗi máy). Hai phần này thêm ~3% một nhân với 4 máy, ~9% với 12 máy
+   **[ước lượng từ số đo]**; cộng 3% đã đo ở trên thì tổng ~6–12% một nhân, khớp ước lượng 0,1 nhân ở mục 6.3.
+
+#### 10.5.9 Không nên viết
+
+- "Phát hiện Mirai trong 0,07 s": đó là dấu vân tay ở syscall thứ 2 cộng giả định giờ U.
+- "sar phát hiện Mirai trong 1 s" như một kết quả hành vi: C5 đã kích hoạt.
+- "Nhận ra họ mã độc trong 10 s với 83%" mà không nói đó là Mirai; trung bình đều 4 họ chỉ 29%.
+- "FPR ≤ 1%": đúng hơn là ~1% gộp; ARM 3,5%; lành tính ARM không trùng train 21%; trên lần chạy mới xoay quanh 1%.
+- Bất kỳ số nào ở cột `*_insample` của `alpha.json` (đo trên chính dữ liệu dùng để hiệu chỉnh).
+- Số giây của strace mà không ghi giả định giờ.
+
+#### 10.5.10 Về tập test
+
+Test là split chung của pipeline offline; E0/E1 đã chấm trên test này (mô hình khác). Mở test cho E9 là lần đầu với các
+mô hình này, nhưng một số lựa chọn thiết kế được làm khi đã biết kết quả test của E0/E1, nên test không hoàn toàn "chưa
+thấy". Holdout thật sự là dữ liệu của Quang (RT8).
 
 ## 11. Chống lối tắt: không để "phát hiện ngay" giả làm kết quả
 
@@ -563,9 +754,9 @@ Cách đo để không báo cáo nhầm:
 |---|---|---|
 | C1 | **Kết quả chính là bài toán họ mã độc** (malfam: chỉ các mẫu mã độc, đoán họ). TTD = lúc đoán **đúng họ** với độ tin cậy ≥ τ lần đầu | Không có lành tính nên không có dấu vân tay lành tính, không có khác biệt đợt lành tính/mã độc |
 | C2 | Mirai/lành tính báo cáo **hai bản**: đủ dữ liệu, và **bỏ đoạn khởi động** (bỏ K syscall đầu, ví dụ K = 100; đồng hồ TTD vẫn tính từ 0) | Dấu vân tay syscall thứ 2 |
-| C3 | **Đầu dò lối tắt**: mô hình chỉ dùng đặc trưng "rỗng" (số dòng đã thấy, thời gian, kiến trúc) và mô hình đoán đợt thu từ sar/pcap. Nếu chúng bắt nhanh như mô hình thật thì tốc độ đó là giả | Đặc trưng độ dài, đợt thu |
+| C3 | **Đầu dò lối tắt**: mô hình chỉ dùng đặc trưng "rỗng" (số dòng đã thấy, thời gian, kiến trúc) và mô hình đoán đợt thu từ sar/pcap. Nếu chúng bắt nhanh như mô hình thật thì tốc độ đó là giả. **E9 mới làm nửa đầu** (probe số dòng / giờ / chip, chỉ dùng giờ thật: sar, đồng hồ pcap; strace không có giờ thật nên probe strace chỉ có số dòng + chip). Probe đoán đợt thu chưa làm ở E9 (E0 có probe tháng thu thập trên cả lần chạy) | Đặc trưng độ dài, đợt thu (một phần) |
 | C4 | **Mirai/lành tính chỉ coi là kết quả thật trên dữ liệu của Quang**, nơi lành tính và Mirai chạy cùng điều kiện, cùng đợt | Đợt thu; một phần dấu vân tay (nếu chương trình lành tính của Quang build khác) |
-| C5 | Báo cáo TTD **theo từng nguồn**. sar bắt ở giây 1 với độ chính xác gần tuyệt đối là dấu hiệu nghi lối tắt (ít hành vi nào hiện rõ trong 1 giây CPU) | Đọc nhầm nguồn |
+| C5 | Báo cáo TTD **theo từng nguồn**. sar bắt ở giây 1 với độ chính xác gần tuyệt đối là dấu hiệu nghi lối tắt (ít hành vi nào hiện rõ trong 1 giây CPU). **Đã kích hoạt ở E9**: sar bắt 99,8% Mirai ở giây 1 (mục 10.5.4) | Đọc nhầm nguồn |
 | C6 | Kiểm dấu vân tay trên dữ liệu của Quang trước khi chạy: chương trình lành tính của Quang có `set_tls` ở syscall 2 không? Nếu có, báo cho Quang để build lành tính giống kiểu mã độc (tĩnh, cùng libc) hoặc ghi rõ | Dấu vân tay mang sang dữ liệu mới |
 
 ## 12. Pipeline offline phải đổi gì
@@ -574,7 +765,7 @@ Tâm đã đồng ý (2026-10-21). Theo luật đặc tả offline: không sửa
 `zoo`, `report`, `config`), chỉ thêm file `exp_*` mới, kết quả ghi vào `outputs/`, test mở 1 lần.
 
 Trạng thái: **O1–O5 xong** (`src/offline/exp_stream.py`, `src/realtime/stream_features.py`, `src/realtime/stream_policy.py`;
-kiểm khớp O4 đạt trên toàn bộ validation). **O6** xong cho tên syscall (`SyscallWindow`, `parse_strace_line`; còn chờ Quang
+kiểm khớp O4 đạt trên toàn bộ validation; kết quả validation ở mục 10.5, test chưa mở). **O6** xong cho tên syscall (`SyscallWindow`, `parse_strace_line`; còn chờ Quang
 xác nhận cách đếm dòng `resumed`, mục 14). **O7** chưa làm (tính 39 đặc trưng pcap từ gói sống). **O8** chờ dữ liệu của
 Quang.
 
@@ -624,6 +815,10 @@ Không cần đổi: cách chia theo Hash, bộ mô hình (`zoo`), chỉ số (`
    syscall 1 lần ở dòng bắt đầu, bỏ dòng `resumed`. Nếu CIC tính khác, đặc trưng sống sẽ lệch dataset.
 10. **An toàn bộ nhận**: bộ nhận trong worker chỉ mở 1 cổng cho forwarder, giới hạn độ dài dòng, và coi dữ liệu sống là
     không đáng tin (mã độc có thể gửi dòng giả); file pha 2 vẫn là bản gốc (mục 7.3).
+11. **Giờ của strace và pcap**: giữ `-tt` trong lệnh strace (giờ từng syscall) và cho biết giờ bắt đầu chạy mẫu theo đồng
+    hồ của máy chủ. Dataset không có giờ cho strace (phải giả định U/F50, mục 10.1), nên giờ thật từ dữ liệu của Quang là
+    thứ duy nhất trả lời được "strace bắt sau bao nhiêu giây". Với pcap: cho biết gói đầu tiên tới sau lúc chạy mẫu bao
+    lâu (đồng hồ pcap của dataset đếm từ gói đầu tiên, nên thiếu đoạn này).
 
 ## 15. Kế hoạch làm
 
@@ -637,7 +832,8 @@ Không cần đổi: cách chia theo Hash, bộ mô hình (`zoo`), chỉ số (`
 | 6 | Đặc trưng pcap/strace từ dữ liệu thô, đối chiếu dataset | Quang + O6, O7 | `convert/` dùng chung |
 | 7 | RT4–RT8 trên dữ liệu của Quang | 5, 6 | TTD sống, kết quả cuối |
 
-Bước 1–3 làm ngay được.
+Trạng thái (2026-10-21): bước 1, 2 xong; bước 4 xong trên validation (mục 10.5), còn mở test 1 lần; bước 3: RT1, RT2
+xong (mục 10.5.8), RT3 chưa làm (không cần ở mức tải này). Bước 5–7 chờ Quang.
 
 ## 16. Nguồn
 
@@ -648,7 +844,10 @@ Bước 1–3 làm ngay được.
   kết quả offline `outputs/results/offline/early/horizon_mirai.csv`, `horizon_malfam.csv` và
   `docs/review/phan_bien_doc_lap_offline.md` (nhánh của PR #2).
 - Số đo của tài liệu này: `src/realtime/bench_realtime.py` → `bench.json`; `src/realtime/exp_forwarder_qemu.py` →
-  `forwarder_qemu.json`; `src/realtime/exp_carryover_qemu.py` → `carryover_qemu.json` (trong `outputs/results/realtime/`).
+  `forwarder_qemu.json`; `src/realtime/exp_carryover_qemu.py` → `carryover_qemu.json`; `src/realtime/replay.py` →
+  `replay_*.json` (trong `outputs/results/realtime/`). E9: `src/offline/exp_stream.py` → `outputs/results/offline/stream/`
+  (`ttd_val.csv`, `alpha.json`, `confusion_val.csv`, `splithalf_val_summary.csv`, `per_run_val*.parquet`,
+  `horizon_val.csv`, `summary.json`).
 - Mirsky, Y. và cộng sự (2018). *Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection.* NDSS.
   https://arxiv.org/abs/1802.09089
 - Welsh, M., Culler, D., Brewer, E. (2001). *SEDA: An Architecture for Well-Conditioned, Scalable Internet Services.* SOSP.
