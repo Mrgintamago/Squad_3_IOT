@@ -18,6 +18,46 @@
 
 ---
 
+## 2026-10-20 — Lấy số đo trong máy ảo về máy chủ (Quang)
+
+**Bối cảnh:** Req yêu cầu phát hiện "đáp ứng thời gian thực", nên môi trường phải cho đo được độ trễ, RAM đỉnh, thời gian nạp mô hình và số khung bị từ chối trong máy ảo. Lấy file ra khỏi máy ảo thì Linux và Windows (WSL2) phải làm khác nhau.
+**Vấn đề / quyết định:** Không lấy file ra khỏi máy ảo. Số đo đi về máy chủ qua kết nối TCP sẵn có (khung chào: `load_ms`, `rss_peak_kb` đọc từ `VmHWM` trong `/proc/self/status`, `rejected_total`) và ghi ở `outputs/results/demo/`. Trong máy ảo chỉ in sự kiện ra console để xem và gỡ lỗi (Python của OpenWrt không có `logging`). Số đo trên WSL2 và trên Linux không gộp chung một dòng so sánh, vì QEMU trong WSL2 chạy chậm hơn. Phần ghi và tính số liệu (`detector.py`, `replay_feeder.py`) thuộc pipeline của Tâm.
+**Đã thử:** Chưa build, mới ghi vào spec và plan.
+**Kết luận / bài học:** Đưa số đo qua kết nối có sẵn thì Linux và Windows làm giống nhau. Giới hạn của môi trường (đã ghi vào spec): console máy ảo không được lưu (cần thì dùng `script -c "bash emu/run_vm.sh ARM qemu" .../console.log`); `VmHWM` chỉ tính cho tiến trình cuối, nên lần chạy có khởi động lại không dùng để báo RAM đỉnh; thời gian xử lý do thiết bị biên tự báo.
+**Câu hỏi mở:** Trên thiết bị thật cần đo đối chiếu thời gian xử lý.
+
+## 2026-10-20 — Thiết bị biên giả lập chạy Python thay C (Quang)
+
+**Bối cảnh:** GVHD yêu cầu (2026-10-20): mô hình chạy trên môi trường ảo hóa, chỉ dùng Python, không dùng C/C++/C#. Môi trường lúc đó đang dựng cho C (toolchain OpenWrt, `detectord`).
+**Vấn đề / quyết định:** Môi trường chạy mô hình bằng Python có sẵn trong gói của OpenWrt, chỉ dùng thư viện chuẩn: `setup_env.sh` tải gói Python cho từng máy ảo (ghim SHA-256), bỏ toolchain C. Theo đề xuất máy biên của Tâm, ARM là thiết bị biên chính (Tâm: 1 thiết bị biên ARM), MIPSEL, MIPS, x86 là mở rộng. Spec, báo cáo, REVIEW bỏ hẳn C, chỉ ghi một dòng là không dùng theo yêu cầu GVHD.
+**Đã thử:** Kiểm môi trường bằng mô hình thử (LightGBM 100 cây, 50 đặc trưng, dữ liệu tổng hợp, xuất ra Python thuần 415 KB chỉ cần `import math`). ARM (OpenWrt 18.06.1, Python 3.6.12): p50 0,9–1,1 ms, p99 2,3–3,7 ms, RAM đỉnh 18 MB. MIPSEL (OpenWrt SNAPSHOT, Python 3.11.16): p50 0,3–0,9 ms, p99 2,3–2,9 ms, RAM 6–20 MB; nạp mô hình lần đầu khoảng 7 s. Lệch tối đa so với LightGBM 5,6e-17 trên 200 dòng; 20/20 kết quả khớp trên cả hai máy ảo (số đo trên giả lập).
+**Kết luận / bài học:** Môi trường đáp ứng được yêu cầu GVHD và thời gian thực của req với mô hình cây cỡ này. Toolchain C vừa dựng không còn dùng cho demo. Ràng buộc môi trường đặt ra cho pipeline: code chạy trong máy ảo phải chạy được trên Python 3.6 (ARM 18.06) và không có numpy/shap/lightgbm/logging, nên mô hình phải xuất ra Python thuần, còn SHAP chạy trên máy chủ. Thời gian đo trong QEMU chỉ dùng để so sánh tương đối.
+**Câu hỏi mở:** Chưa thử Python trên máy ảo MIPS và x86. Chưa thử cả luồng trên Windows (WSL2).
+
+## 2026-10-20 — Máy ảo đóng vai máy biên (gateway), không phải thiết bị IoT (Quang)
+
+**Bối cảnh:** Tâm đề xuất kiến trúc 3 tầng (`docs/research_notes/Tâm/tom_tat_nghien_cuu_trien_khai.md`): suy luận đặt ở máy biên (gateway), thiết bị IoT nằm ngoài phạm vi. Spec lúc đó lại gọi máy ảo OpenWrt là "thiết bị IoT giả lập".
+**Vấn đề / quyết định:** Dựng máy ảo theo đề xuất này. Cùng một image OpenWrt dùng cho 2 vai: **máy biên** (vai chính, chạy mô hình; laptop đóng vai thiết bị IoT gửi dữ liệu) và thiết bị IoT giống CIC (chỉ khi cần thu thêm dữ liệu). Bỏ kiểm tra "mạng cô lập" khỏi spec vì demo chỉ phát lại đặc trưng, không chạy mã độc; thay bằng mở riêng cổng 9000 trên firewall OpenWrt.
+**Đã thử:** ARM và MIPSEL, chuyển cổng 9000 của laptop vào máy ảo (`hostfwd`): laptop gửi/nhận được qua `127.0.0.1:9000`. Firewall khác nhau giữa các image: ARM 18.06 dùng iptables, các image còn lại dùng nft.
+**Kết luận / bài học:** Máy biên thụ động chỉ tự thấy lưu lượng mạng, không tự thu được strace/sar của thiết bị khác, nên pipeline phải ghi rõ phần nào dùng dữ liệu thiết bị gửi lên. Không nhận là "chạy trực tiếp trên thiết bị IoT" (Tâm: `strace` dùng `ptrace` làm chậm tiến trình, mã độc có thể chống theo dõi, thiết bị chỉ có 32–64 MB RAM).
+**Câu hỏi mở:** Không có.
+
+## 2026-10-20 — Mạng máy ảo: từ chặn Internet sang giống CIC (`tap0` + NAT) (Quang)
+
+**Bối cảnh:** Commit `e9575b4` chặn Internet cho máy ảo (`-netdev user,restrict=on`). Khi viết `setup_env.sh`, phần thu dữ liệu cần giống cách CIC đã ghi.
+**Vấn đề / quyết định:** Dựng mạng giống CIC: `tap0` có IP `192.168.40.1`, bật `ip_forward`, NAT `MASQUERADE` cho `192.168.40.0/24`, bắt gói bằng `tshark -i tap0`. Chạy nguyên sandbox CIC với mẫu mã độc thật thì phải đặt `ALLOW_VM_INTERNET=false`.
+**Đã thử:** Máy ảo MIPSEL hỏi DNS `8.8.8.8`, gói ra ngoài qua `eth0` đã NAT và có phản hồi. Máy có Docker cần thêm 2 luật `FORWARD` vì Docker đặt mặc định là DROP. So `tshark -i tap0` với `filter-dump` của QEMU (25 gói): cùng nội dung, nhưng `filter-dump` đệm gói ngắn lên 60 byte, lệch giờ cố định khoảng 0,24 s và ra pcap thay vì pcapng → `filter-dump` chỉ dùng dự phòng.
+**Kết luận / bài học:** Bắt gói khác cách CIC thì đặc trưng có thể lệch so với dataset; muốn so được phải ghi giống CIC.
+**Câu hỏi mở:** Máy cloud không ra Internet trực tiếp nên chưa thử tải trang web thật. Chưa thử `filter-dump` và mạng trên Windows.
+
+## 2026-10-20 — Boot image CIC: MIPS không có FPU, đĩa `needs_recovery` (Quang)
+
+**Bối cảnh:** Thử boot 4 image QEMU của CIC và chạy chương trình biên dịch chéo bên trong, để chuẩn bị script cài đặt.
+**Vấn đề / quyết định:** File tĩnh build bằng gcc Ubuntu chạy được trên ARM và x86 nhưng MIPS/MIPSEL báo `Illegal instruction`: CPU 24Kc không có FPU còn glibc Ubuntu bản MIPS là hard-float (thêm `-msoft-float` thì ld báo lệch ABI). Chọn toolchain OpenWrt 24.10.8 target `malta` (gcc 13.3.0, musl, soft-float) vì cùng kernel 6.6 với image CIC.
+**Đã thử:** qemu-user mặc định giả lập CPU có FPU nên không lộ lỗi, phải chạy `qemu-mipsel-static -cpu 24Kc` mới thấy. Toolchain OpenWrt: chương trình softmax 7 lớp chạy được cả bản tĩnh (244 KB) lẫn động (8,8 KB), khớp từng bit với x86. `root.ext4` của MIPS, MIPSEL, x86 có cờ `needs_recovery`: ghi file bằng `debugfs` mà chưa `e2fsck -fy` thì kernel phát lại journal và xoá file (đã gặp với x86). Phải chờ `br-lan` lên (MIPSEL khoảng giây 29) rồi mới đặt IP. Trong Docker, `apt-get install --no-install-recommends qemu-system-mips` thiếu ROM (`vgabios-cirrus.bin`, `efi-pcnet.rom`).
+**Kết luận / bài học:** Phải thử trong image thật, không tin kết quả của qemu-user. Luôn `e2fsck -fy` trên bản sao đĩa trước khi ghi file vào. (Về sau đề tài bỏ C nên toolchain này không còn dùng cho demo, xem entry "Thiết bị biên giả lập chạy Python thay C".)
+**Câu hỏi mở:** Chưa thử boot và Docker Desktop trên Windows.
+
 ## 2026-10-20 — Chung một tập test cho mọi mô hình (Quang)
 
 **Bối cảnh:** REVIEW lần 2 (#2): LSTM tự chia train/test riêng, mô hình cây chia theo dòng, cả hai ghi chung `tree_models_comparison.csv` → F1 không so được với nhau (T3).
