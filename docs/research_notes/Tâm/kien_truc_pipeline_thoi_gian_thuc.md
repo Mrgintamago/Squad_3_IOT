@@ -570,8 +570,13 @@ Cách đo để không báo cáo nhầm:
 
 ## 12. Pipeline offline phải đổi gì
 
-Tâm đã đồng ý (2026-10-21); chưa bắt đầu. Theo luật đặc tả offline: không sửa module nền (`features`, `data`,
-`splits`, `metrics`, `zoo`, `report`, `config`), chỉ thêm file `exp_*` mới, kết quả ghi vào `outputs/`, test mở 1 lần.
+Tâm đã đồng ý (2026-10-21). Theo luật đặc tả offline: không sửa module nền (`features`, `data`, `splits`, `metrics`,
+`zoo`, `report`, `config`), chỉ thêm file `exp_*` mới, kết quả ghi vào `outputs/`, test mở 1 lần.
+
+Trạng thái: **O1–O5 xong** (`src/offline/exp_stream.py`, `src/realtime/stream_features.py`, `src/realtime/stream_policy.py`;
+kiểm khớp O4 đạt trên toàn bộ validation). **O6** xong cho tên syscall (`SyscallWindow`, `parse_strace_line`; còn chờ Quang
+xác nhận cách đếm dòng `resumed`, mục 14). **O7** chưa làm (tính 39 đặc trưng pcap từ gói sống). **O8** chờ dữ liệu của
+Quang.
 
 | # | Thay đổi | Vì sao | Làm ở đâu |
 |---|---|---|---|

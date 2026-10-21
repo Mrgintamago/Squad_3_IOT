@@ -1,0 +1,54 @@
+{
+ "task": "mirai",
+ "part": "val",
+ "speed": 0.0,
+ "n_runs": 400,
+ "devices": 12,
+ "time_model": "U",
+ "rules": [
+  "strace",
+  "sar",
+  "pcap",
+  "any",
+  "2of3"
+ ],
+ "wall_s": 14.23,
+ "cpu_s": 33.57,
+ "cpu_share_of_wall": 2.359,
+ "rows_processed": 1354078,
+ "rows_per_s": 95169.1,
+ "pipeline_busy_s": 11.64,
+ "n_checks": 9004,
+ "latency_s": {
+  "wait_s": {
+   "p50": 0.09789012849978462,
+   "p95": 0.19798075174990118,
+   "p99": 0.23360318808043304,
+   "max": 0.27274118900004396
+  },
+  "proc_s": {
+   "p50": 0.0071768939997127745,
+   "p95": 0.01114864899955137,
+   "p99": 0.013706652000109898,
+   "max": 0.0686448169999494
+  },
+  "total_s": {
+   "p50": 0.10625288699975499,
+   "p95": 0.20521355290020438,
+   "p99": 0.2424316700201598,
+   "max": 0.2736971790000098
+  }
+ },
+ "batch": {
+  "mean": 1.3689471346068414,
+  "max": 7
+ },
+ "match_exp_stream": {
+  "n": 2000,
+  "same_alarm_time": 2000,
+  "same_pred": 2000,
+  "all_match": true
+ },
+ "log": "outputs/results/realtime/replay_mirai_val_U_x0_400runs.jsonl",
+ "note": "giờ sự kiện strace/pcap theo giả định U; trễ = từ lúc forwarder giả gửi dòng tới lúc có điểm"
+}
