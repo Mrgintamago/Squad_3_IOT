@@ -5,6 +5,12 @@ So sánh 4 cách lấy strace/sar ra khỏi máy ảo trong lúc mẫu đang ch�
              ổ đĩa ảo bằng debugfs mỗi 2 s (không chạy gì thêm trong máy ảo) để xem log hiện ra trễ bao lâu.
   tail_nc  : thêm trong máy ảo `tail -F /strace.log | nc` và `tail -F -c +1 sar.out | nc` (busybox có sẵn).
   pipe_nc  : strace ghi thẳng vào ống `-o '|tee /strace.log | nc ...'` (đổi lệnh strace), sar như tail_nc.
+  dirty1s  : không gửi gì ra; thêm 1 lệnh hạ thời gian ghi đĩa của máy ảo xuống 1 s (cách Quang thử trên ARM,
+             nhánh feature/realtime) để máy chủ đọc ổ đĩa ảo thấy log sớm hơn.
+  tail_serial: như tail_nc nhưng gửi qua 2 cổng nối tiếp phụ của máy ảo (QEMU `-serial tcp:...`) thay vì mạng, để
+             lưu lượng forwarder không hiện trong sar -n và pcap (tail_nc làm lệch mạnh các cột mạng của sar).
+Sau mỗi lần chạy, sar.out trong máy ảo được chép ra (sar_<cách>_<tải>_<lượt>.bin) để so đặc trưng sar giữa các cách
+(exp_forwarder_shift.py).
 Mỗi cách chạy với 2 tải: heavy (dd bs=1, rất nhiều syscall) và light (vòng lặp cat + sleep 1).
 
 Đo: số syscall máy ảo làm được trong DUR giây (tải bị chậm lại bao nhiêu), CPU và mạng trong sar, độ trễ từ lúc
@@ -105,12 +111,14 @@ def summarize(v):
     return {"n": len(v), "p50": pct(v, .5), "p95": pct(v, .95), "p99": pct(v, .99), "max": max(v) if v else None}
 
 
-def run_once(image_dir, arch, variant, workload, dur, scratch):
+def run_once(image_dir, arch, variant, workload, dur, scratch, rep=0):
     rootfs = scratch / "run.ext4"
     shutil.copy(image_dir / "root.ext4", rootfs)  # image mới mỗi lần, như CIC
     kernel = image_dir / "vmlinux"
     qemu = (f"qemu-system-{arch} -M malta -kernel {kernel} -hda {rootfs} -append \"root=/dev/sda\" -nographic "
             f"-no-reboot -device pcnet,netdev=net0 -netdev user,id=net0")
+    if variant == "tail_serial":
+        qemu += f" -serial mon:stdio -serial tcp:127.0.0.1:{PORT_STRACE} -serial tcp:127.0.0.1:{PORT_SAR}"
     rs, rr = Receiver(PORT_STRACE), Receiver(PORT_SAR)
     rs.start(); rr.start()
     p = pexpect.spawn(qemu, encoding="utf-8", timeout=240, codec_errors="replace")
@@ -126,10 +134,20 @@ def run_once(image_dir, arch, variant, workload, dur, scratch):
     sh("ifconfig br-lan 10.0.2.15 netmask 255.255.255.0 up")
     sh("cd /")
     cmds = []
+    if variant == "dirty1s":
+        cmds.append("echo 100 > /proc/sys/vm/dirty_expire_centisecs; echo 100 > /proc/sys/vm/dirty_writeback_centisecs")
     if variant in ("tail_nc", "pipe_nc"):
         cmds.append(f"tail -F -c +1 sar.out 2>/dev/null | nc 10.0.2.2 {PORT_SAR} &")
     if variant == "tail_nc":
         cmds.append(f"tail -F -n +1 /strace.log 2>/dev/null | nc 10.0.2.2 {PORT_STRACE} &")
+    serial = {}
+    if variant == "tail_serial":
+        # QEMU -serial thứ 2, 3 -> ttyS1 (I/O 0x2f8), ttyS2 (MMIO, CBUS) trên malta. busybox không có stty nên tty để
+        # mặc định (ONLCR: mỗi \n thành \r\n); máy chủ đổi ngược \r\n -> \n, chính xác vì chỉ \n gốc sinh ra \n.
+        ports = ["/dev/ttyS1", "/dev/ttyS2"]
+        serial = {"ports": ports, "note": "không có stty trong máy ảo; đổi ngược ONLCR ở máy chủ"}
+        cmds.append(f"tail -F -c +1 sar.out 2>/dev/null > {ports[1]} &")
+        cmds.append(f"tail -F -n +1 /strace.log 2>/dev/null > {ports[0]} &")
     cmds.append("sar -o sar.out 1 >/dev/null 2>&1 & echo $! > sar_pid")
     if variant == "pipe_nc":
         cmds.append(f"{STRACE} -o '|tee /strace.log | nc 10.0.2.2 {PORT_STRACE}' {WORKLOADS[workload]} & echo $! > strace_pid")
@@ -160,15 +178,17 @@ def run_once(image_dir, arch, variant, workload, dur, scratch):
     except pexpect.TIMEOUT:
         p.terminate(force=True)
     rs.close(); rr.close()
+    sar_dump = scratch / f"sar_{variant}_{workload}_{rep}.bin"
+    subprocess.run(["debugfs", "-R", f"dump /sar.out {sar_dump}", str(rootfs)], capture_output=True)
 
     res = {"arch": arch, "variant": variant, "workload": workload, "dur_s": dur,
            "guest_lines": n_guest, "guest_syscalls_per_s": n_guest / dur,
            "qemu_host_cpu_s_per_s": (cpu1 - cpu0) / dur if cpu0 is not None else None,
            "sar_cpu_average": cpu_avg.strip().splitlines()[-1] if cpu_avg.strip() else "",
            "sar_net_average": [l.strip() for l in net_avg.splitlines() if "Average" in l and "IFACE" not in l],
-           "sar_bytes_guest": sar_size}
+           "sar_bytes_guest": sar_size, "sar_dump": str(sar_dump), **({"serial": serial} if serial else {})}
     # Độ trễ dòng strace tới máy chủ
-    arr = line_arrivals(rs.chunks)
+    arr = line_arrivals(rs.chunks)          # tail_serial: dòng kết thúc bằng \r\n, phần đầu dòng vẫn đọc được
     lat = []
     day0 = datetime.fromtimestamp(t_start, timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
     for t, ln in arr:
@@ -178,9 +198,13 @@ def run_once(image_dir, arch, variant, workload, dur, scratch):
     res["forwarded_lines"] = len(arr)
     res["forward_latency_s"] = summarize(lat)
     # sar: số byte nhận và độ trễ giữa 2 lần nhận
-    res["sar_bytes_received"] = sum(len(b) for _, b in rr.chunks)
-    if rr.chunks:
-        (scratch / f"sar_recv_{variant}_{workload}.bin").write_bytes(b"".join(b for _, b in rr.chunks))
+    sar_recv = b"".join(b for _, b in rr.chunks)
+    if variant == "tail_serial":
+        sar_recv = sar_recv.replace(b"\r\n", b"\n")
+    res["sar_bytes_received"] = len(sar_recv)
+    if sar_recv:
+        (scratch / f"sar_recv_{variant}_{workload}.bin").write_bytes(sar_recv)
+        res["sar_recv_identical_prefix"] = sar_dump.exists() and sar_dump.read_bytes()[:len(sar_recv)] == sar_recv
     # Đọc ổ đĩa ảo: dòng thứ i hiện ra lần đầu ở lần đọc nào -> trễ so với giờ của dòng trong log cuối
     final = subprocess.run(["debugfs", "-R", "cat /strace.log", str(rootfs)], capture_output=True).stdout.split(b"\n")
     ev = [tt_seconds(l) for l in final]
@@ -216,20 +240,24 @@ def main():
     ap.add_argument("--scratch", type=Path, required=True)
     ap.add_argument("--variants", default="base,tail_nc,pipe_nc")
     ap.add_argument("--workloads", default="heavy,light")
+    ap.add_argument("--rep-start", type=int, default=0, help="số thứ tự lượt đầu (chạy tiếp sau khi tạm dừng)")
     a = ap.parse_args()
     a.scratch.mkdir(parents=True, exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     runs = []
-    for rep in range(a.reps):
+    for rep in range(a.rep_start, a.rep_start + a.reps):
         for wl in a.workloads.split(","):
             for v in a.variants.split(","):
-                r = run_once(a.image_dir, a.arch, v, wl, a.dur, a.scratch)
+                r = run_once(a.image_dir, a.arch, v, wl, a.dur, a.scratch, rep)
                 r["rep"] = rep
                 runs.append(r)
+                # ghi ngay từng lần chạy, để dừng giữa chừng không mất kết quả
+                with open(OUT / "forwarder_qemu_runs.jsonl", "a") as f:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 print(json.dumps({k: r[k] for k in ["variant", "workload", "rep", "guest_syscalls_per_s",
                                                      "forwarded_lines", "forward_latency_s", "hostread_latency_s",
                                                      "sar_cpu_average", "qemu_host_cpu_s_per_s"]}, ensure_ascii=False),
                       flush=True)
-    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "forwarder_qemu.json").write_text(json.dumps(
         {"env": "QEMU TCG trên máy trạm 4 nhân (container), mạng user-mode, image CIC " + a.arch.upper()
                 + "; KHÔNG phải sandbox thật của Quang", "runs": runs}, indent=1, ensure_ascii=False))

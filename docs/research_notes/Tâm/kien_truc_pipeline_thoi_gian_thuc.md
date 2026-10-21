@@ -232,36 +232,59 @@ mục 4 README sandbox). Không có Python trong máy IoT. `tail -f` của busyb
 
 ### 7.2 Đo chi phí trong máy MIPS thật **[đo]**
 
-`src/realtime/exp_forwarder_qemu.py` → `outputs/results/realtime/forwarder_qemu.json`. QEMU `-M malta` đúng lệnh CIC,
+`src/realtime/exp_forwarder_qemu.py` → `outputs/results/realtime/forwarder_qemu.json` (gộp mọi lần chạy). QEMU `-M malta` đúng lệnh CIC,
 image MIPS của CIC (giải nén mới mỗi lần), đúng lệnh `strace -f -tt -T -y -yy -s 2048` và `sar -o sar.out 1`. Mạng là
 user-mode của QEMU (máy IoT gọi `10.0.2.2` = máy chủ), **không phải** `tap0`/`br0` của sandbox: chỉ dùng để đo chi phí
 bên trong máy IoT. 60 s mỗi lần, 2 tải: **nặng** (`dd bs=1`, ~1.000 syscall/s) và **nhẹ** (vòng lặp `cat` + `sleep 1`,
 ~75 syscall/s). Độ trễ = giờ máy chủ nhận dòng − giờ `-tt` của dòng (giờ máy IoT đặt theo máy chủ lúc boot, sai số
 khoảng 0,1 s).
 
-**ĐANG LÀM DỞ**: bảng dưới mới là lượt 1 (1 lần chạy mỗi ô); lượt 2 mới có "gốc, tải nặng" = 952 syscall/s, tức
-2 lần chạy gốc đã lệch nhau ~5%. Vậy mức chậm −3% của `tail -F` + `nc` **nằm trong độ dao động** giữa các lần chạy.
+Mỗi ô là 2–3 lần chạy (`outputs/results/realtime/forwarder_qemu_runs.jsonl` + `forwarder_qemu_partial.jsonl`).
+Lượt 2 trở đi (đánh dấu *) chạy lúc máy chủ đang bận việc khác (2 nhân), nên tải nhẹ chậm hơn ~6% ở **mọi** cách; so
+cách nào thì so trong cùng lượt.
 
+| Cách | Trong máy IoT thêm gì | Tải nặng: syscall/s | Tải nhẹ: syscall/s | Trễ tới máy chủ p50 / p99 | Đủ dòng |
+|---|---|---|---|---|---|
+| Gốc (quy trình CIC) | Không | 1.004; 952 (TB 978) | 74,8; 74,5; 70,1* | — | — |
+| **`tail -F` + `nc` (qua mạng)** | 4 tiến trình busybox | 977; 981 (**0%**) | 74,5; 74,4; 71,7* (**0%**) | **0,62–0,72 s / 1,1–1,4 s** | 100% |
+| `tail -F` vào **cổng nối tiếp phụ** (QEMU `-serial tcp:…`) | 2 tiến trình busybox, 2 cổng nối tiếp | 468* (**−52%**) | 70,3*; 64,6* (0 đến −8%) | 0,64–0,91 s / 1,2–1,3 s | 100% |
+| strace ghi thẳng vào ống `-o '\|tee … \| nc …'` | Đổi lệnh strace + 2 tiến trình | 445; 444 (**−55%**) | 66,7; 66,2 (**−11%**) | 0,10–0,17 s / 0,12–1,2 s | 100% |
+| Máy chủ đọc ổ đĩa ảo (`debugfs`, mỗi 2 s) | Không | như gốc | như gốc | **không thấy dòng nào trong 60 s** | 0% |
+| Như trên + hạ thời gian ghi đĩa xuống 1 s (`dirty1s`, cách Quang thử trên ARM) | 1 lệnh `echo` vào `/proc/sys/vm` | — | 70,1*; 70,3* (0%) | **vẫn không thấy dòng nào trong 60 s** | 0% |
 
-| Cách | Trong máy IoT thêm gì | Tải nặng: syscall/s (so với gốc) | Trễ tới máy chủ p50 / p99 | Ghi chú |
-|---|---|---|---|---|
-| Gốc (quy trình CIC) | Không | 1.004 | — | |
-| **`tail -F` + `nc`** | 2 tiến trình busybox (strace) + 2 (sar) | 977 (**−3%**) | **0,65 s / 1,11 s** | Đủ 100% dòng. Lệnh strace giữ nguyên |
-| strace ghi thẳng vào ống `-o '\|tee … \| nc …'` | Đổi lệnh strace + 2 tiến trình | 445 (**−56%**) | 0,11 s / 0,12 s | Mỗi dòng phải đi qua ống trước khi chương trình chạy tiếp |
-| Máy chủ đọc thẳng ổ đĩa ảo (`debugfs`, mỗi 2 s) | Không | (như gốc) | **không thấy dòng nào trong 60 s** | Dữ liệu và kích thước file nằm trong cache và journal ext4 của máy IoT, chưa xuống phần chính của ổ đĩa |
+Đọc ổ đĩa ảo không được trên image MIPS kể cả khi hạ thời gian ghi đĩa: ổ là ext4 **có journal**, file mới và kích thước
+của nó nằm trong journal, `debugfs` chỉ đọc phần chính của ổ đĩa nên không thấy. Quang đo trên ARM thấy log sau 26 s
+(trung vị), và 1,3 s khi hạ thời gian ghi đĩa (nhánh `feature/realtime`); khác nhau có thể do image ARM khác (OpenWrt
+18.06). Tức là cách này **phụ thuộc chip**, và khi chạy được thì vẫn đổi đặc trưng đĩa (xem dưới): không dùng.
 
-Tải nhẹ: gốc 74,8 syscall/s; `tail -F` + `nc` 74,5 (không đổi), trễ p50 0,72 s, p99 1,36 s; ghi thẳng vào ống 66,7
-(−11%), trễ p50 0,10 s.
+**Forwarder có làm lệch đặc trưng sar không** (`src/realtime/exp_forwarder_shift.py` →
+`outputs/results/realtime/forwarder_sar_shift_light.{csv,json}`). Lấy `sar.out` của từng lần chạy tải nhẹ, giải mã bằng
+`sadf` 12.7.5, tính trung bình mỗi cột trong lần chạy, rồi chia độ lệch so với gốc cho độ lệch chuẩn giữa các Hash lành
+tính MIPS của dataset (gọi là "mức lệch"; 1 = lệch bằng khác biệt thường gặp giữa 2 chương trình lành tính). Hàng "gốc"
+là độ lệch giữa 2 lần chạy gốc (nhiễu tự nhiên).
+
+| Cách | Số cột lệch > 0,2 (> 0,5) | Cột mạng lệch > 0,2, mức lệch lớn nhất | Lệch rõ nhất |
+|---|---|---|---|
+| Gốc so với gốc (nhiễu) | 22 (15) | 3, tối đa 4,5 | `ldavg`, `runq-sz`, `kstack` (tải hệ thống dao động) |
+| **`tail -F` + `nc`** | 68 (43) | **32, tối đa 87** | Gói TCP gửi/nhận 0 → 14/s, `txkB` 0,08 → 13,6 kB/s; thêm `kernel.file-nr` +30, `memory.pgtbl`/`slab` tăng (4 tiến trình thêm) |
+| Cổng nối tiếp phụ | 31 (14) | 4, tối đa 2,5 (như nhiễu) | Ngắt (`interrupts[0]` 53 → 364/s), CPU hệ thống 14% → 24% |
+| Ghi thẳng vào ống | 57 (42) | 31, tối đa 520 | Như `tail -F` + `nc` nhưng gửi từng dòng nên nhiều gói hơn |
+| `dirty1s` | 39 (17) | 8, tối đa 4,9 | Đĩa: `io-writes.wtps` lệch 27, `disk[0].tps`, `areq-sz` lệch 2,6–2,9 |
 
 sar: gửi nguyên **byte** của `sar.out` (`tail -F -c +1 sar.out | nc`) nhận được **giống hệt từng byte** file trong máy
-IoT. Máy chủ giải mã được bằng `sadf -j` **cùng phiên bản** (12.7.5 cho MIPS big-endian: ra đủ 15 nhóm như dataset:
-cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io, queue, kernel, hugepages,
-power-management, swap-pages, process-and-context-switch). `sadf` 12.6.1 của Ubuntu 24.04 đọc **không ra bản ghi nào**.
-File đang ghi dở: `sadf` đọc được các bản ghi đủ, báo cuối file thiếu, không lỗi.
+IoT. Qua cổng nối tiếp cũng giống hệt, sau khi bỏ 45 byte lời chào console mà OpenWrt in ra cổng đó và đổi ngược `\r\n`
+→ `\n` (busybox không có `stty` để đặt chế độ raw). Máy chủ giải mã được bằng `sadf -j` **cùng phiên bản** (12.7.5 cho
+MIPS big-endian: ra đủ 15 nhóm như dataset: cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io,
+queue, kernel, hugepages, power-management, swap-pages, process-and-context-switch). `sadf` 12.6.1 của Ubuntu 24.04 đọc
+**không ra bản ghi nào**. File đang ghi dở: `sadf` đọc được các bản ghi đủ, báo cuối file thiếu, không lỗi.
 
-Kết luận đo: `tail -F` + `nc` là cách rẻ nhất, không cài gì, giữ nguyên lệnh strace/sar; trễ ~1 s là do busybox đọc lại
-mỗi 1 giây. Cái giá phải trả: 4 tiến trình busybox nhỏ trong máy IoT (hiện trong số tiến trình và CPU của sar) và lưu
-lượng gửi ra (hiện trong pcap và đếm mạng của sar), xem 7.5.
+**Kết luận đo.** Không có cách nào vừa nhanh, vừa rẻ, vừa không để lại dấu:
+- `tail -F` + `nc`: nhanh (~0,65 s), **không làm chậm** chương trình, nhưng **lưu lượng của chính forwarder hiện trong ~30
+  cột mạng của sar** (và trong pcap nếu không lọc). Mô hình đọc các cột này, nên đây là lệch lớn nhất.
+- Cổng nối tiếp: mạng sạch, nhưng mỗi byte gửi ra tốn CPU của máy IoT 1 vCPU: CPU hệ thống +10 điểm, ngắt tăng, và
+  chương trình nhiều syscall **chạy chậm một nửa**.
+- Ghi thẳng vào ống: chậm một nửa. Đọc ổ đĩa ảo: không thấy gì trên MIPS.
+Cách xử lý đề xuất ở 7.5.
 
 ### 7.3 So sánh các công cụ forwarder
 
@@ -280,8 +303,29 @@ Phía máy chủ, Wazuh manager và Splunk Enterprise là hệ thống lớn (v�
 
 ### 7.4 Dư âm khi không reset **[đo]**
 
-**CHƯA CHẠY** (tạm dừng). Script: `src/realtime/exp_carryover_qemu.py` (chương trình vô hại thay cho mã độc: vòng lặp
-bận CPU + 20 MB trong `/tmp` + 1 kết nối TCP mở, rồi ghi mẫu sau mà không boot lại).
+`src/realtime/exp_carryover_qemu.py` → `outputs/results/realtime/carryover_qemu.json`. Máy MIPS thật (image CIC), 60 s
+mỗi lần ghi, chỉ dùng chương trình vô hại. "Mẫu" A = vòng lặp bận CPU + 20 MB trong `/tmp` + 1 kết nối TCP mở. Kết thúc
+ghi A đúng như CIC (kill -9 strace và sar, A vẫn chạy tiếp), rồi **không boot lại** mà ghi ngay "mẫu" B (vòng lặp
+`cat` + `sleep 1`). So với B ghi trên máy vừa boot:
+
+| Đặc trưng của B | Máy mới boot | Ngay sau A, không reset | Thay đổi |
+|---|---|---|---|
+| CPU người dùng (sar `%user` trung bình) | 13,2% | 95,6% | A còn chạy nền chiếm CPU |
+| CPU rảnh (`%idle`) | 72,7% | 0% | |
+| Bộ nhớ trống (`kbmemfree`) | 86,8 MB | 66,3 MB | −20 MB (file của A trong `/tmp`) |
+| Bộ nhớ cache (`kbcached`) | 12,0 MB | 32,9 MB | +21 MB |
+| Tải trung bình 1 phút (`ldavg-1`) | 0,77 | 1,37 | |
+| Số socket TCP (`tcpsck`) | 3 | 4 | kết nối của A còn mở |
+| syscall/s của B | 73,0 | 64,4 | −12% |
+| Thời gian trung vị 1 syscall (`-T`) | 0,212 ms | 0,213 ms | không đổi |
+
+Vậy nếu **không** reset, sar của mẫu sau bị lệch rất mạnh (CPU, bộ nhớ, socket) và strace chậm đi; Tâm lo đúng. Nhưng CIC
+và sandbox của Quang **đều reset** (đĩa mới, boot mới) cho mỗi mẫu (mục 4.2), nên trong dataset và trong dữ liệu của
+Quang không có dư âm này. Điều cần giữ: **không bỏ bước reset** khi làm forwarder hay khi chạy nhanh hơn.
+
+Thêm một ảnh hưởng đo được: lượt 2 của phép đo forwarder chạy cùng lúc với một việc nặng khác trên máy chủ (2 nhân bận),
+và tải nhẹ trong máy IoT chạy chậm hơn ~6% (70 so với 74,5 syscall/s ở lượt 1). Tức là **máy chủ bận cũng làm lệch số đo**
+trong máy IoT, giống chuyện nhiều máy IoT chạy song song (mục 4.2).
 
 ### 7.5 Khuyến nghị forwarder
 
@@ -293,9 +337,19 @@ bận CPU + 20 MB trong `/tmp` + 1 kết nối TCP mở, rồi ghi mẫu sau mà
    yêu cầu GVHD.
 3. **Giữ nguyên pha 2 của CIC** (curl gửi log): dùng để **kiểm** forwarder không mất dòng nào (so số dòng, SHA-256) và
    làm **dự phòng** khi forwarder lỗi. File pha 2 cũng là bản giống dataset nhất, dùng cho train.
-4. **Ghi rõ cái giá** và đo nó (RT4): forwarder là thay đổi so với quy trình CIC (thêm 4 tiến trình, thêm lưu lượng), nên
-   ghi vào `worker/CHANGES.md` và báo cáo. Lưu lượng forwarder đi tới 1 cổng riêng của IP worker: lọc khỏi đặc trưng pcap
-   theo cổng; với đếm mạng của sar thì không lọc được, chỉ đo được mức lệch.
+4. **Xử lý dấu vết của forwarder** (đo ở 7.2), vì mô hình đọc đúng những cột bị lệch:
+   - **pcap**: lọc gói tới/từ cổng forwarder trước khi tính đặc trưng (chính xác, vì biết cổng).
+   - **Đếm mạng của sar** (~30 cột: gói/byte của card mạng, IP, TCP, softnet, ngắt của card mạng): sar chỉ đếm tổng, không
+     lọc theo cổng được. Hai cách: (a) **mô hình sar sống bỏ các cột mạng và ngắt** (đổi lại mất bao nhiêu độ chính xác
+     thì đo trên validation, biến thể `nonet` của `exp_stream.py`); (b) **trừ lưu lượng forwarder**: máy biên đọc `tap0`
+     nên đếm được chính xác số gói và byte của cổng forwarder trong từng giây, trừ khỏi các cột gói/byte tương ứng của
+     sar (đúng cho gói/byte, chỉ gần đúng cho ngắt). Nên làm (a) trước vì chắc chắn, thử (b) bằng RT4.
+   - **4 tiến trình thêm** (`kernel.file-nr` +30, `plist-sz` +2–4, `memory.pgtbl`/`slab` tăng): gần như hằng số, đo trên
+     một tập lành tính có/không có forwarder (RT4) rồi trừ, hoặc ghi rõ là lệch đã biết.
+   - Ghi thay đổi này vào `worker/CHANGES.md` và báo cáo.
+5. **Không dùng cổng nối tiếp phụ** làm cách chính: mạng sạch thật, nhưng chương trình nhiều syscall chậm một nửa (−52%) và
+   CPU hệ thống +10 điểm. Mirai quét mạng rất nhiều syscall, nên đây là lệch lớn hơn. Chỉ đáng thử nếu Quang muốn pcap/sar
+   mạng hoàn toàn sạch cho mẫu nhẹ.
 
 ## 8. Kiến trúc đề xuất (bản 2: cả 3 nguồn sống)
 

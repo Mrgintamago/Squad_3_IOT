@@ -1,0 +1,2120 @@
+{
+ "env": "QEMU TCG trên máy trạm 4 nhân (container), mạng user-mode, image CIC MIPS; KHÔNG phải sandbox thật của Quang. Gộp mọi lần chạy (forwarder_qemu_partial.jsonl: phiên 1, forwarder_qemu_runs.jsonl: phiên 2). Từ lượt 2, máy chủ bận thêm 1 việc (2 nhân).",
+ "runs": [
+  {
+   "variant": "base",
+   "workload": "heavy",
+   "rep": 0,
+   "guest_syscalls_per_s": 1003.6166666666667,
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     40.83      0.00     59.17      0.00      0.00      0.00",
+   "qemu_host_cpu_s_per_s": 1.0091666666666668
+  },
+  {
+   "variant": "tail_nc",
+   "workload": "heavy",
+   "rep": 0,
+   "guest_syscalls_per_s": 976.7,
+   "forwarded_lines": 58602,
+   "forward_latency_s": {
+    "n": 58602,
+    "p50": 0.6477687358856201,
+    "p95": 1.0618181228637695,
+    "p99": 1.112684965133667,
+    "max": 1.1640920639038086
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     41.82      0.00     58.18      0.00      0.00      0.00",
+   "qemu_host_cpu_s_per_s": 1.0136666666666667
+  },
+  {
+   "variant": "pipe_nc",
+   "workload": "heavy",
+   "rep": 0,
+   "guest_syscalls_per_s": 444.9166666666667,
+   "forwarded_lines": 26695,
+   "forward_latency_s": {
+    "n": 26695,
+    "p50": 0.11050295829772949,
+    "p95": 0.11470723152160645,
+    "p99": 0.12491130828857422,
+    "max": 0.18524765968322754
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     27.67      0.00     72.33      0.00      0.00      0.00",
+   "qemu_host_cpu_s_per_s": 1.0241666666666667
+  },
+  {
+   "variant": "base",
+   "workload": "light",
+   "rep": 0,
+   "guest_syscalls_per_s": 74.76666666666667,
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     12.33      0.00     10.69      0.03      0.00     76.95",
+   "qemu_host_cpu_s_per_s": 0.26333333333333336
+  },
+  {
+   "variant": "tail_nc",
+   "workload": "light",
+   "rep": 0,
+   "guest_syscalls_per_s": 74.45,
+   "forwarded_lines": 4467,
+   "forward_latency_s": {
+    "n": 4467,
+    "p50": 0.7239515781402588,
+    "p95": 1.1634657382965088,
+    "p99": 1.3579936027526855,
+    "max": 2.167534589767456
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     11.48      0.00     11.19      0.03      0.00     77.29",
+   "qemu_host_cpu_s_per_s": 0.26233333333333336
+  },
+  {
+   "variant": "pipe_nc",
+   "workload": "light",
+   "rep": 0,
+   "guest_syscalls_per_s": 66.71666666666667,
+   "forwarded_lines": 4003,
+   "forward_latency_s": {
+    "n": 4003,
+    "p50": 0.10304498672485352,
+    "p95": 0.11294913291931152,
+    "p99": 1.1035854816436768,
+    "max": 1.127504825592041
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     13.02      0.00     20.49      0.00      0.00     66.50",
+   "qemu_host_cpu_s_per_s": 0.36350000000000005
+  },
+  {
+   "variant": "base",
+   "workload": "heavy",
+   "rep": 1,
+   "guest_syscalls_per_s": 951.7833333333333,
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_cpu_average": "Average:        all     43.87      0.00     56.13      0.00      0.00      0.00",
+   "qemu_host_cpu_s_per_s": 1.012
+  },
+  {
+   "arch": "mips",
+   "variant": "tail_nc",
+   "workload": "heavy",
+   "dur_s": 60,
+   "guest_lines": 58836,
+   "guest_syscalls_per_s": 980.6,
+   "qemu_host_cpu_s_per_s": 1.0146666666666666,
+   "sar_cpu_average": "Average:        all     42.99      0.00     57.01      0.00      0.00      0.00",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.88      1.88      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0     76.21     76.24      4.49     78.04      0.00      0.00      0.00      6.76",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan     76.21     76.24      3.45     78.04      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "forwarded_lines": 58836,
+   "forward_latency_s": {
+    "n": 58836,
+    "p50": 0.6168346405029297,
+    "p95": 1.0312671661376953,
+    "p99": 1.0821008682250977,
+    "max": 1.1341192722320557
+   },
+   "sar_bytes_received": 190700,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "pipe_nc",
+   "workload": "heavy",
+   "dur_s": 60,
+   "guest_lines": 26651,
+   "guest_syscalls_per_s": 444.18333333333334,
+   "qemu_host_cpu_s_per_s": 1.025,
+   "sar_cpu_average": "Average:        all     27.86      0.00     72.14      0.00      0.00      0.00",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.91      1.91      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0    512.40    512.45     30.05     62.80      0.00      0.00      0.00      7.61",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan    512.40    512.45     23.04     62.80      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "forwarded_lines": 26651,
+   "forward_latency_s": {
+    "n": 26651,
+    "p50": 0.10260987281799316,
+    "p95": 0.10629510879516602,
+    "p99": 0.11714982986450195,
+    "max": 0.34804272651672363
+   },
+   "sar_bytes_received": 190700,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "base",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4468,
+   "guest_syscalls_per_s": 74.46666666666667,
+   "qemu_host_cpu_s_per_s": 0.28150000000000003,
+   "sar_cpu_average": "Average:        all     13.03      0.00     11.75      0.03      0.00     75.19",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.90      1.90      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.82      0.85      0.07      0.08      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.82      0.85      0.06      0.08      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_base_light_1.bin",
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_bytes_received": 0,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "tail_nc",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4462,
+   "guest_syscalls_per_s": 74.36666666666666,
+   "qemu_host_cpu_s_per_s": 0.296,
+   "sar_cpu_average": "Average:        all     13.24      0.00     12.90      0.00      0.00     73.86",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.80      1.80      0.14      0.14      0.00      0.00      0.00      0.00",
+    "Average:         eth0     15.13     15.17      0.91     13.71      0.00      0.00      0.00      1.20",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan     15.13     15.17      0.70     13.71      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_tail_nc_light_1.bin",
+   "forwarded_lines": 4462,
+   "forward_latency_s": {
+    "n": 4462,
+    "p50": 0.6639599800109863,
+    "p95": 1.1187570095062256,
+    "p99": 1.3320541381835938,
+    "max": 2.145089864730835
+   },
+   "sar_bytes_received": 190700,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "pipe_nc",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 3969,
+   "guest_syscalls_per_s": 66.15,
+   "qemu_host_cpu_s_per_s": 0.3681666666666666,
+   "sar_cpu_average": "Average:        all     13.32      0.00     21.79      0.00      0.00     64.89",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.86      1.86      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0     86.24     86.28      5.08     16.43      0.00      0.00      0.00      1.76",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan     86.24     86.28      3.90     16.43      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 187600,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_pipe_nc_light_1.bin",
+   "forwarded_lines": 3969,
+   "forward_latency_s": {
+    "n": 3969,
+    "p50": 0.1709749698638916,
+    "p95": 0.1860215663909912,
+    "p99": 1.1713545322418213,
+    "max": 1.1926536560058594
+   },
+   "sar_bytes_received": 187600,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "base",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4207,
+   "guest_syscalls_per_s": 70.11666666666666,
+   "qemu_host_cpu_s_per_s": 0.2884999999999999,
+   "sar_cpu_average": "Average:        all     14.12      0.00     16.02      0.10      0.00     69.75",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.95      1.95      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.80      0.83      0.07      0.08      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.80      0.83      0.06      0.08      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 187600,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_base_light_2.bin",
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_bytes_received": 0,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 2
+  },
+  {
+   "arch": "mips",
+   "variant": "tail_nc",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4299,
+   "guest_syscalls_per_s": 71.65,
+   "qemu_host_cpu_s_per_s": 0.2991666666666666,
+   "sar_cpu_average": "Average:        all     14.37      0.00     15.47      0.42      0.00     69.74",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.83      1.83      0.14      0.14      0.00      0.00      0.00      0.00",
+    "Average:         eth0     14.83     14.88      0.89     13.47      0.00      0.00      0.00      1.18",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan     14.83     14.88      0.69     13.47      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_tail_nc_light_2.bin",
+   "forwarded_lines": 4299,
+   "forward_latency_s": {
+    "n": 4299,
+    "p50": 0.6200973987579346,
+    "p95": 1.0723521709442139,
+    "p99": 1.2290968894958496,
+    "max": 2.095837116241455
+   },
+   "sar_bytes_received": 190700,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 2
+  },
+  {
+   "arch": "mips",
+   "variant": "dirty1s",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4204,
+   "guest_syscalls_per_s": 70.06666666666666,
+   "qemu_host_cpu_s_per_s": 0.2983333333333333,
+   "sar_cpu_average": "Average:        all     14.62      0.00     15.78      0.07      0.00     69.53",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.88      1.88      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.74      0.78      0.07      0.07      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.74      0.78      0.06      0.07      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 187600,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_dirty1s_light_2.bin",
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_bytes_received": 0,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 2
+  },
+  {
+   "arch": "mips",
+   "variant": "dirty1s",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4216,
+   "guest_syscalls_per_s": 70.26666666666667,
+   "qemu_host_cpu_s_per_s": 0.29850000000000004,
+   "sar_cpu_average": "Average:        all     14.39      0.00     16.24      0.08      0.00     69.28",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.93      1.93      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.75      0.78      0.07      0.07      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.75      0.78      0.06      0.07      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_dirty1s_light_3.bin",
+   "forwarded_lines": 0,
+   "forward_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "sar_bytes_received": 0,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 3
+  },
+  {
+   "arch": "mips",
+   "variant": "tail_serial",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 4217,
+   "guest_syscalls_per_s": 70.28333333333333,
+   "qemu_host_cpu_s_per_s": 0.3421666666666667,
+   "sar_cpu_average": "Average:        all     14.93      0.00     22.01      0.13      0.00     62.92",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.91      1.91      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.80      0.83      0.07      0.08      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.80      0.83      0.06      0.08      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_tail_serial_light_1.bin",
+   "serial": {
+    "ports": [
+     "/dev/ttyS1",
+     "/dev/ttyS2"
+    ],
+    "note": "không có stty trong máy ảo; đổi ngược ONLCR ở máy chủ"
+   },
+   "forwarded_lines": 4218,
+   "forward_latency_s": {
+    "n": 4217,
+    "p50": 0.6370975971221924,
+    "p95": 1.0711886882781982,
+    "p99": 1.217078685760498,
+    "max": 2.103200912475586
+   },
+   "sar_bytes_received": 190745,
+   "sar_recv_identical_prefix": false,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "tail_serial",
+   "workload": "heavy",
+   "dur_s": 60,
+   "guest_lines": 28084,
+   "guest_syscalls_per_s": 468.06666666666666,
+   "qemu_host_cpu_s_per_s": 0.9328333333333333,
+   "sar_cpu_average": "Average:        all     31.80      0.00     68.20      0.00      0.00      0.00",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.89      1.89      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.73      0.76      0.07      0.07      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.73      0.76      0.06      0.07      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 190700,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_tail_serial_heavy_1.bin",
+   "serial": {
+    "ports": [
+     "/dev/ttyS1",
+     "/dev/ttyS2"
+    ],
+    "note": "không có stty trong máy ảo; đổi ngược ONLCR ở máy chủ"
+   },
+   "forwarded_lines": 28085,
+   "forward_latency_s": {
+    "n": 28084,
+    "p50": 0.9052655696868896,
+    "p95": 1.112874984741211,
+    "p99": 1.1468229293823242,
+    "max": 1.2003905773162842
+   },
+   "sar_bytes_received": 190745,
+   "sar_recv_identical_prefix": false,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 1
+  },
+  {
+   "arch": "mips",
+   "variant": "tail_serial",
+   "workload": "light",
+   "dur_s": 60,
+   "guest_lines": 3874,
+   "guest_syscalls_per_s": 64.56666666666666,
+   "qemu_host_cpu_s_per_s": 0.4081666666666667,
+   "sar_cpu_average": "Average:        all     18.76      0.00     26.75      0.02      0.00     54.48",
+   "sar_net_average": [
+    ":/# sar -n DEV -f sar.out | grep Average",
+    "Average:           lo      1.93      1.93      0.15      0.15      0.00      0.00      0.00      0.00",
+    "Average:         eth0      0.83      0.86      0.07      0.08      0.00      0.00      0.00      0.01",
+    "Average:       hwsim0      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00",
+    "Average:       br-lan      0.83      0.86      0.06      0.08      0.00      0.00      0.00      0.00"
+   ],
+   "sar_bytes_guest": 187600,
+   "sar_dump": "/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fwd_mips2/sar_tail_serial_light_2.bin",
+   "serial": {
+    "ports": [
+     "/dev/ttyS1",
+     "/dev/ttyS2"
+    ],
+    "note": "không có stty trong máy ảo; đổi ngược ONLCR ở máy chủ"
+   },
+   "forwarded_lines": 3875,
+   "forward_latency_s": {
+    "n": 3874,
+    "p50": 0.7399823665618896,
+    "p95": 1.1902258396148682,
+    "p99": 1.3316216468811035,
+    "max": 2.210693359375
+   },
+   "sar_bytes_received": 187645,
+   "sar_recv_identical_prefix": false,
+   "hostread_polls": 30,
+   "hostread_errors": 0,
+   "hostread_visible_lines": 0,
+   "hostread_latency_s": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+   },
+   "hostread_visible_curve": [
+    [
+     0.0,
+     0
+    ],
+    [
+     2.0,
+     0
+    ],
+    [
+     4.0,
+     0
+    ],
+    [
+     6.0,
+     0
+    ],
+    [
+     8.0,
+     0
+    ],
+    [
+     10.0,
+     0
+    ],
+    [
+     12.0,
+     0
+    ],
+    [
+     14.0,
+     0
+    ],
+    [
+     16.0,
+     0
+    ],
+    [
+     18.0,
+     0
+    ],
+    [
+     20.0,
+     0
+    ],
+    [
+     22.0,
+     0
+    ],
+    [
+     24.0,
+     0
+    ],
+    [
+     26.0,
+     0
+    ],
+    [
+     28.0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     32.0,
+     0
+    ],
+    [
+     34.0,
+     0
+    ],
+    [
+     36.0,
+     0
+    ],
+    [
+     38.0,
+     0
+    ],
+    [
+     40.0,
+     0
+    ],
+    [
+     42.0,
+     0
+    ],
+    [
+     44.0,
+     0
+    ],
+    [
+     46.0,
+     0
+    ],
+    [
+     48.0,
+     0
+    ],
+    [
+     50.0,
+     0
+    ],
+    [
+     52.0,
+     0
+    ],
+    [
+     54.0,
+     0
+    ],
+    [
+     56.0,
+     0
+    ],
+    [
+     58.0,
+     0
+    ]
+   ],
+   "rep": 2
+  }
+ ]
+}
