@@ -2,14 +2,14 @@
 
 ## Tổng quan setup môi trường
 
-**Thiết bị biên.** Mô hình ML chạy trên thiết bị biên được ảo hóa: một máy ảo OpenWrt (hệ điều hành router) trên
-QEMU. Máy ảo dùng đúng image mà CIC đã dùng để tạo dataset CIC-YNU-IoTMal 2026 (`cic_images/`, mỗi chip một
+**Thiết bị biên.** Mô hình ML chạy trên máy ảo (yêu cầu GVHD), máy ảo đóng vai thiết bị biên (đề xuất của Tâm,
+`docs/research_notes/Tâm/tom_tat_nghien_cuu_trien_khai.md`): một máy ảo OpenWrt (hệ điều hành router) trên QEMU. Máy ảo dùng đúng image mà CIC đã dùng để tạo dataset CIC-YNU-IoTMal 2026 (`cic_images/`, mỗi chip một
 image: ARM, MIPS, MIPSEL, x86; thiết bị biên chính là ARM). Laptop đóng vai thiết bị IoT và máy chủ: `replay_feeder.py` phát lại các cửa sổ
 đặc trưng từ `dataset/*.parquet` qua TCP cổng 9000, thiết bị biên chấm điểm và trả kết quả về. Thiết bị biên thụ
 động không tự thu được `strace`/`sar` của thiết bị khác, nên mô hình dùng 2 nguồn này được ghi là có thiết bị hỗ
 trợ (host-assisted). Thiết kế chi tiết: `docs/200lab/system-design/spec.md`.
 
-**Dùng Python.** Đề tài không dùng C/C++/C#. Trong máy ảo, mô hình chạy bằng Python của OpenWrt (ARM: 3.6; MIPS,
+**Dùng Python.** Đề tài chỉ dùng Python, không dùng C/C++/C# (yêu cầu GVHD). Trong máy ảo, mô hình chạy bằng Python của OpenWrt (ARM: 3.6; MIPS,
 MIPSEL, x86: 3.11). Python này chỉ có thư viện chuẩn, không có numpy hay lightgbm, nên mô hình LightGBM được xuất
 sang mã Python thuần (ví dụ `m2cgen.export_to_python`). Đã chạy thử trên ARM và MIPSEL với mô hình 100 cây, 50 đặc
 trưng: kết quả khớp với laptop, khoảng 1 ms mỗi cửa sổ, dưới 20 MB RAM. MIPS và x86 chưa chạy thử Python.
