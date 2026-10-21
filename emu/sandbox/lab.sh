@@ -1,25 +1,17 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015,SC2029
-# Điều khiển sandbox (VMware Ubuntu + 4 máy IoT QEMU) từ laptop Linux, qua SSH trên mạng Host-only.
-# Bản Windows: lab.ps1, cùng bộ lệnh. Thiết kế: emu/sandbox/README.md mục 6, 7.
-#
-#   lab.sh                    menu
-#   lab.sh doctor             kiểm laptop + máy ảo, mục nào hỏng thì hỏi y/N có sửa không (in lệnh trước khi chạy)
-#   lab.sh start | stop       bật / tắt máy Ubuntu (vmrun hoặc VBoxManage) và worker trong đó
-#   lab.sh status | watch     bảng trạng thái các máy IoT
-#   lab.sh run [--inetsim] [chip...]   chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL), theo đợt từng chip;
-#                             --inetsim: bật mạng giả lúc chạy mẫu (mặc định cô lập). Cờ khác của `sandbox run` cũng nhận
-#   lab.sh console <chip|máy> xem console máy IoT (arm, mips, mipsel, x86: máy đang chạy của chip; arm-2: đúng máy đó)
-#   lab.sh push [file|thư mục]  chép mẫu (zip có mật khẩu) vào inbox của Ubuntu (sandbox path inbox). Không kèm gì:
-#                             gửi mọi file trong SAMPLES_DIR (lab.conf, mặc định ~/sandbox_samples) rồi chuyển vào sent/
-#   lab.sh pull [--no-pcap]   chép kết quả + log về PULL_DIR; KHÔNG chép mẫu (samples/, data/)
-#
-# Cấu hình: lab.conf cạnh file này (chép từ lab.conf.example). Cờ -y: tự trả lời "có".
+# lab.sh — LỆNH DUY NHẤT của sandbox trên Linux (bản Windows: lab.ps1, cùng bộ lệnh).
+# Chạy ở đâu cũng được:
+#   - trên laptop Linux: điều khiển máy ảo Ubuntu qua SSH (mạng Host-only)
+#   - trong chính Ubuntu sandbox (sau `lab.sh install`): làm tại chỗ, không SSH
+# Tự nhận biết (có /etc/iot-sandbox.conf trỏ đúng repo này = đang ở trong Ubuntu); ép bằng --here / --laptop.
+# `lab.sh help` in đủ lệnh. Các file trong setup/, net/, cli/ là phần bên trong, không cần gọi trực tiếp.
+# Thiết kế: emu/sandbox/README.md. Cấu hình laptop: lab.conf cạnh file này (chép từ lab.conf.example). -y: tự trả lời "có".
 set -euo pipefail
 
 HOST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF="$HOST_DIR/lab.conf"
-PROFILE="$HOST_DIR/../setup/ram_profile.conf"
+PROFILE="$HOST_DIR/setup/ram_profile.conf"
 LOG="$HOST_DIR/lab.log"
 CHIPS=(arm mips mipsel x86)
 YES=0
@@ -61,6 +53,8 @@ conf_set() {
   if grep -q "^$1=" "$CONF"; then sed -i "s|^$1=.*|$1=$2|" "$CONF"; else echo "$1=$2" >> "$CONF"; fi
 }
 load_conf() {
+  # lab.conf của bản cũ nằm ở host/: chuyển sang chỗ mới
+  [ -f "$CONF" ] || [ ! -f "$HOST_DIR/host/lab.conf" ] || { mv "$HOST_DIR/host/lab.conf" "$CONF"; warn "Đã chuyển host/lab.conf → $CONF"; }
   [ -f "$CONF" ] || { cp "$HOST_DIR/lab.conf.example" "$CONF"; warn "Chưa có lab.conf, đã tạo từ lab.conf.example: $CONF (sửa VM_IP, VM_USER, VMX_PATH)"; }
   VM_IP="$(conf_get VM_IP)"; VM_USER="$(conf_get VM_USER)"; SSH_KEY="$(conf_get SSH_KEY)"
   VIRT="$(conf_get VIRT)"; VMX_PATH="$(conf_get VMX_PATH)"; VBOX_NAME="$(conf_get VBOX_NAME)"
@@ -68,6 +62,7 @@ load_conf() {
   SAMPLES_DIR="${SAMPLES_DIR:-$HOME/sandbox_samples}"; case "$SAMPLES_DIR" in "~"*) SAMPLES_DIR="$HOME${SAMPLES_DIR#\~}" ;; esac
   SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"; VIRT="${VIRT:-auto}"; MAX_PARALLEL="${MAX_PARALLEL:-4}"
   PULL_DIR="${PULL_DIR:-sandbox_pull}"; case "$PULL_DIR" in /*) ;; *) PULL_DIR="$HOST_DIR/$PULL_DIR" ;; esac
+  SIEM_VMX="$(conf_get SIEM_VMX_PATH)"; SIEM_VBOX="$(conf_get SIEM_VBOX_NAME)"; SIEM_IP="$(conf_get SIEM_IP)"
 }
 prof() { sed -n "s/^$1=\([^#]*\).*/\1/p" "$PROFILE" | tr -d ' \r'; }
 
@@ -249,6 +244,7 @@ doctor() {
 # ---------------------------------------------------------------- lệnh
 cmd_start() {
   load_conf; ssh_opts; detect_virt
+  { [ -n "$SIEM_VMX" ] || [ -n "$SIEM_VBOX" ]; } && siem_cmd start
   if ssh_ok; then say "Ubuntu đang chạy."
   else
     case "$MODE" in
@@ -274,7 +270,7 @@ cmd_stop() {
   esac
 }
 need_ssh() { load_conf; ssh_opts; ssh_ok || die "Không SSH được vào $(target). Chạy: lab.sh start hoặc lab.sh doctor"; }
-REPO_DIR="$(cd "$HOST_DIR/../../.." && pwd)"
+REPO_DIR="$(cd "$HOST_DIR/../.." && pwd)"
 in_repo() { local d; d="$(cd "$1" 2>/dev/null && pwd -P)" || return 1; case "$d/" in "$(cd "$REPO_DIR" && pwd -P)/"*) return 0 ;; esac; return 1; }
 remote_path() {   # đường dẫn trong Ubuntu (thư mục dữ liệu đổi được lúc cài): var | inbox
   local r; r="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "sandbox path $1" 2>/dev/null | tr -d '\r' | tail -1)"
@@ -318,44 +314,187 @@ cmd_pull() {
   ssh "${SSH_OPTS[@]}" "$(target)" "tar -C '$var' -cf - ${ex[*]} features runs logs" | tar -xf - -C "$dst"
   say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs/results/sandbox/ rồi commit."
 }
+# ---------------------------------------------------------------- VM Wazuh/Splunk (máy nhận realtime, headless)
+siem_running() {
+  case "$MODE" in
+    vmware) [ -n "$SIEM_VMX" ] && "$VMRUN" list 2>/dev/null | grep -qF "$SIEM_VMX" ;;
+    virtualbox) [ -n "$SIEM_VBOX" ] && "$VBOXM" list runningvms 2>/dev/null | grep -qF "\"$SIEM_VBOX\"" ;;
+    *) return 1 ;;
+  esac
+}
+siem_cmd() {
+  load_conf; ssh_opts; detect_virt
+  local what="${1:-status}"
+  case "$what" in
+    start)
+      if siem_running; then say "VM SIEM đang chạy."
+      else case "$MODE" in
+        vmware) [ -f "$SIEM_VMX" ] || die "lab.conf: SIEM_VMX_PATH chưa đúng (file .vmx của VM Wazuh/Splunk)"
+                say "\$ vmrun -T ws start $SIEM_VMX nogui"; "$VMRUN" -T ws start "$SIEM_VMX" nogui ;;
+        virtualbox) [ -n "$SIEM_VBOX" ] || die "lab.conf: SIEM_VBOX_NAME chưa có"
+                say "\$ VBoxManage startvm $SIEM_VBOX --type headless"; "$VBOXM" startvm "$SIEM_VBOX" --type headless ;;
+        *) warn "Chế độ $MODE: tự bật VM SIEM bằng tay." ;;
+      esac; fi ;;
+    stop)
+      case "$MODE" in
+        vmware) say "\$ vmrun -T ws stop $SIEM_VMX soft"; "$VMRUN" -T ws stop "$SIEM_VMX" soft ;;
+        virtualbox) say "\$ VBoxManage controlvm $SIEM_VBOX acpipowerbutton"; "$VBOXM" controlvm "$SIEM_VBOX" acpipowerbutton ;;
+        *) warn "Chế độ $MODE: tự tắt VM SIEM bằng tay." ;;
+      esac ;;
+    status)
+      if siem_running; then ok "VM SIEM đang chạy"; else info "VM SIEM: không thấy chạy (hoặc chưa khai báo SIEM_VMX_PATH / SIEM_VBOX_NAME)"; fi
+      if [ -n "$SIEM_IP" ]; then
+        local port
+        for port in 514 1514 8088 443 5601 8000; do
+          timeout 2 bash -c "exec 3<>/dev/tcp/$SIEM_IP/$port" 2>/dev/null && ok "$SIEM_IP:$port mở (từ laptop)"
+        done
+      fi
+      if ssh_ok; then rsh "sandbox realtime --test" || true; fi ;;
+    *) die "Cách dùng: lab.sh siem start|stop|status" ;;
+  esac
+}
+
+# ---------------------------------------------------------------- chạy tại chỗ (trong Ubuntu) hay qua SSH (laptop)
+ETC_CONF=/etc/iot-sandbox.conf
+WHERE=""        # here | laptop
+detect_where() {
+  [ -n "$WHERE" ] && return 0
+  if [ -r "$ETC_CONF" ] && [ "$(sed -n 's/^SBX_REPO=//p' "$ETC_CONF" | tr -d '"')" = "$REPO_DIR" ]; then WHERE=here
+  else WHERE=laptop; fi
+}
+# sb <lệnh sandbox...>: trong Ubuntu thì chạy luôn, trên laptop thì qua SSH
+sb() {
+  detect_where
+  if [ "$WHERE" = here ]; then
+    if command -v sandbox >/dev/null; then sandbox "$@"; else python3 "$HOST_DIR/cli/sandbox.py" "$@"; fi
+  else
+    need_ssh
+    rsh "sandbox $(printf '%q ' "$@")"
+  fi
+}
+laptop_only() { detect_where; [ "$WHERE" = laptop ] || die "'$1' chỉ dùng trên laptop. Đang ở trong Ubuntu: $2"; }
+
+# ---------------------------------------------------------------- giao diện
+HELP=(
+  "Máy ảo|doctor|kiểm laptop + máy ảo, mục nào hỏng thì hỏi y/N có sửa (trong Ubuntu: = check)"
+  "Máy ảo|start / stop [--force]|bật / tắt Ubuntu (và VM SIEM nếu khai báo) + worker; trong Ubuntu: chỉ worker"
+  "Máy ảo|siem start|stop|status|VM Wazuh/Splunk riêng (headless): bật, tắt, kiểm cổng + gửi sự kiện thử"
+  "Mẫu|push [file|thư mục]|chép mẫu (.zip có mật khẩu) vào Ubuntu; không kèm gì: mọi file trong SAMPLES_DIR"
+  "Mẫu|run [--inetsim] [--realtime] [chip...]|chạy hàng đợi theo đợt từng chip (cô lập; --inetsim: mạng giả)"
+  "Mẫu|selftest [--inetsim] [--realtime] [máy...]|chạy 1 chương trình lành tính / chip, kiểm đủ 4 log"
+  "Mẫu|queue|xếp mẫu trong inbox vào hàng đợi (run tự gọi)"
+  "Mẫu|pull [--no-pcap]|chép kết quả + log về laptop (không chép mẫu)"
+  "Theo dõi|status / watch|bảng trạng thái các máy IoT (1 lần / tự làm mới)"
+  "Theo dõi|console <chip|máy>|xem console máy IoT (arm: máy đang chạy của chip; arm-2: đúng máy đó)"
+  "Theo dõi|tmux|1 ô bảng trạng thái + 4 ô console"
+  "Realtime|realtime [chip|máy] [--follow]|đọc strace/sar/pcap lúc mẫu đang chạy, gửi Wazuh/Splunk"
+  "Realtime|realtime --test|gửi 1 sự kiện thử tới Wazuh/Splunk (RT_SYSLOG / RT_HEC_URL trong sandbox.conf)"
+  "Cài & kiểm|install|cài môi trường (chạy TRONG Ubuntu; máy Linux thật làm sandbox: thêm --here)"
+  "Cài & kiểm|check [--boot-test [--all]]|kiểm lại môi trường Ubuntu, hỏi sửa; --boot-test: bật thử máy IoT"
+  "Cài & kiểm|net up|down|verify|probe|status [máy...]|mạng riêng mỗi máy IoT + luật cô lập"
+)
+# pad "chuỗi" độ_rộng: canh lề theo SỐ KÝ TỰ (printf %-Ns của bash đếm byte, chữ có dấu bị lệch)
+pad() { local LC_ALL=C.UTF-8 s="$1"; local n=$(($2 - ${#s})); printf '%s%*s' "$s" $((n > 0 ? n : 0)) ""; }
+banner() {
+  detect_where
+  local where
+  if [ "$WHERE" = here ]; then where="trong Ubuntu sandbox ($(hostname)), làm tại chỗ"
+  elif [ -f "$CONF" ]; then where="laptop → $(conf_get VM_USER)@$(conf_get VM_IP) qua SSH"
+  else where="laptop, chưa có lab.conf (lab doctor tạo)"; fi
+  printf '%s━━━ IoT sandbox ━━━%s  %s\n' "$C_B" "$C_0" "$where"
+}
+show_help() {
+  banner
+  local g="" e grp cmd desc
+  for e in "${HELP[@]}"; do
+    IFS='|' read -r grp cmd desc <<< "$e"
+    # "siem start|stop|status" / "net up|down|..." có dấu | trong tên lệnh: phần mô tả là trường cuối
+    desc="${e##*|}"; cmd="${e#*|}"; cmd="${cmd%|*}"
+    [ "$grp" = "$g" ] || { printf '\n  %s%s%s\n' "$C_B" "$grp" "$C_0"; g="$grp"; }
+    printf '    %s%s%s %s\n' "$C_OK" "$(pad "lab $cmd" 46)" "$C_0" "$desc"
+  done
+  printf '\n  %sMáy IoT:%s arm, mips, mipsel, x86 (máy 1) hoặc <chip>-k (arm-2...). Cờ chung: -y (tự trả lời có),\n' "$C_DIM" "$C_0"
+  printf '  %s--here / --laptop (ép chạy tại chỗ / qua SSH). Windows: powershell -ExecutionPolicy Bypass -File lab.ps1 <lệnh>%s\n' "$C_DIM" "$C_0"
+}
+MENU=(
+  "Máy ảo|doctor|Kiểm & sửa môi trường"
+  "Máy ảo|start|Bật Ubuntu (+ VM SIEM) và worker"
+  "Máy ảo|stop|Dừng worker, tắt Ubuntu"
+  "Mẫu|push|Gửi mẫu (.zip) vào Ubuntu"
+  "Mẫu|run|Chạy hàng đợi (cô lập)"
+  "Mẫu|run --inetsim|Chạy hàng đợi, mạng giả INetSim"
+  "Mẫu|run --realtime|Chạy hàng đợi + realtime → Wazuh/Splunk"
+  "Mẫu|selftest|Selftest 4 chip (lành tính)"
+  "Mẫu|pull|Lấy kết quả về laptop"
+  "Theo dõi|watch|Bảng trạng thái (tự làm mới)"
+  "Theo dõi|console|Console 1 máy IoT"
+  "Realtime|realtime --follow|Theo dõi realtime mọi máy"
+  "Realtime|siem status|VM SIEM: trạng thái + gửi thử"
+  "Cài & kiểm|check|Kiểm môi trường Ubuntu"
+)
 menu() {
-  local items=("doctor" "start" "status" "watch" "run" "run --inetsim" "console arm" "console mips" "console mipsel" "console x86" "pull" "stop")
   while true; do
-    echo; local i=1 x
-    for x in "${items[@]}"; do printf '  %2d) lab %s\n' $i "$x"; i=$((i + 1)); done
-    echo "   0) Thoát"
+    echo; banner
+    local items=() e g="" i=1 grp cmd desc x
+    for e in "${MENU[@]}"; do
+      IFS='|' read -r grp cmd desc <<< "$e"
+      if [ "$WHERE" = here ]; then case "$cmd" in push|pull|siem*|doctor) continue ;; esac; fi
+      [ "$grp" = "$g" ] || { printf '  %s%s%s\n' "$C_B" "$grp" "$C_0"; g="$grp"; }
+      printf '    %s%2d%s  %s %s%s%s\n' "$C_OK" "$i" "$C_0" "$(pad "$desc" 42)" "$C_DIM" "lab $cmd" "$C_0"
+      items+=("$cmd"); i=$((i + 1))
+    done
+    printf '     %s0%s  Thoát   %s(lab help: đủ lệnh)%s\n' "$C_OK" "$C_0" "$C_DIM" "$C_0"
     read -r -p "Chọn: " x || return 0
     [ -z "$x" ] || [ "$x" = 0 ] && return 0
     [[ "$x" =~ ^[0-9]+$ ]] && [ "$x" -le ${#items[@]} ] || continue
-    # shellcheck disable=SC2086
-    main ${items[$((x - 1))]} || true
+    if [ "${items[$((x - 1))]}" = console ]; then
+      read -r -p "Máy (arm, mips, mipsel, x86, arm-2...): " x || continue
+      main console "$x" || true
+    else
+      # shellcheck disable=SC2086
+      main ${items[$((x - 1))]} || true
+    fi
   done
 }
 
 main() {
   local c="${1:-menu}"; shift || true
+  detect_where
   case "$c" in
-    doctor) doctor ;;
-    start) cmd_start ;;
-    stop) cmd_stop "$@" ;;
-    status) need_ssh; rsh "sandbox status" ;;
-    watch) need_ssh; rsh "sandbox watch" ;;
+    doctor) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else doctor; fi ;;
+    start) if [ "$WHERE" = here ]; then sb start "$@"; else cmd_start; fi ;;
+    stop) if [ "$WHERE" = here ]; then sb stop "$@"; else cmd_stop "$@"; fi ;;
+    siem) laptop_only siem "VM SIEM do laptop bật/tắt; gửi thử: lab realtime --test"; siem_cmd "$@" ;;
+    install)
+      [ "$WHERE" = here ] || [ "${FORCE_HERE:-0}" = 1 ] || [ -n "${SSH_CONNECTION:-}" ] || ask_yn \
+        "install cài sandbox lên CHÍNH máy này ($(hostname)). Đây là Ubuntu sandbox (không phải laptop)?" n \
+        || die "Trên laptop: tạo máy ảo Ubuntu, clone repo trong đó rồi chạy 'bash emu/sandbox/lab.sh install' (README mục 10)."
+      bash "$HOST_DIR/setup/sandbox_env.sh" install "$@" ;;
+    check)
+      if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else sb check "$@"; fi ;;
+    status|watch|queue|selftest|tmux|realtime|path|net) sb "$c" "$@" ;;
     run)
-      local x; for x in "$@"; do [[ "$x" =~ ^[A-Za-z0-9=_-]+$ ]] || die "Tham số lạ cho run: $x"; done
-      need_ssh; rsh "sandbox run --max-parallel $MAX_PARALLEL $*" ;;
+      if [ "$WHERE" = here ]; then sb run "$@"; else load_conf; sb run --max-parallel "$MAX_PARALLEL" "$@"; fi ;;
     console)
       local m="${1:-}" re
       re="^($(IFS='|'; echo "${CHIPS[*]}"))(-([1-9]|10))?$"
-      [[ "$m" =~ $re ]] || die "Cách dùng: lab.sh console <arm|mips|mipsel|x86>[-k]  (vd arm, arm-2)"
-      need_ssh; rsh "sandbox console $m" ;;
-    push) cmd_push "$@" ;;
-    pull) cmd_pull "$@" ;;
+      [[ "$m" =~ $re ]] || die "Cách dùng: lab console <arm|mips|mipsel|x86>[-k]  (vd arm, arm-2)"
+      sb console "$@" ;;
+    push) laptop_only push "chép mẫu thẳng vào $(sb path inbox), rồi: lab run"; cmd_push "$@" ;;
+    pull) laptop_only pull "kết quả nằm ở $(sb path var)/runs"; cmd_pull "$@" ;;
     menu) menu ;;
-    -h|--help|help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
-    *) die "Lệnh lạ: $c (lab.sh help)" ;;
+    -h|--help|help) show_help ;;
+    *) die "Lệnh lạ: $c (lab help)" ;;
   esac
 }
 
 args=()
-for a in "$@"; do [ "$a" = -y ] && YES=1 || args+=("$a"); done
+for a in "$@"; do
+  case "$a" in
+    -y) YES=1 ;;
+    --here) WHERE=here; FORCE_HERE=1 ;;
+    --laptop) WHERE=laptop ;;
+    *) args+=("$a") ;;
+  esac
+done
 main "${args[@]}"

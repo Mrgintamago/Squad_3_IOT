@@ -34,6 +34,7 @@ UNIT_WORKER=iot-sandbox-worker@.service
 NETPLAN_FILE=/etc/netplan/60-iot-sandbox-hostonly.yaml
 NM_FILE=/etc/NetworkManager/conf.d/90-iot-sandbox.conf
 CMD_FILE=/usr/local/bin/sandbox
+LAB_FILE=/usr/local/bin/lab
 PROFILE_MARK_BEGIN="# >>> iot-sandbox >>>"
 PROFILE_MARK_END="# <<< iot-sandbox <<<"
 
@@ -325,13 +326,18 @@ fix_etc_conf() { fix "ghi user, đường dẫn repo và thư mục dữ liệu 
 cmd_content() {
   printf '#!/bin/sh\n# Sinh bởi emu/sandbox/setup/sandbox_env.sh, đừng sửa tay\nexec "%s/bin/python" "%s/cli/sandbox.py" "$@"\n' "$SBX_VENV" "$SBX_DIR"
 }
+# `lab` trong Ubuntu = emu/sandbox/lab.sh (cùng lệnh như trên laptop, chạy tại chỗ); `sandbox` là phần bên trong
+lab_content() {
+  printf '#!/bin/sh\n# Sinh bởi emu/sandbox/setup/sandbox_env.sh, đừng sửa tay\nexec bash "%s/lab.sh" "$@"\n' "$SBX_DIR"
+}
 chk_cmd() {
-  [ "$(cat "$CMD_FILE" 2>/dev/null)" = "$(cmd_content)" ] && [ -x "$CMD_FILE" ] && { REASON="$CMD_FILE"; return 0; }
-  REASON="chưa có lệnh $CMD_FILE (hoặc trỏ repo khác)"; return 1
+  [ "$(cat "$CMD_FILE" 2>/dev/null)" = "$(cmd_content)" ] && [ -x "$CMD_FILE" ] \
+    && [ "$(cat "$LAB_FILE" 2>/dev/null)" = "$(lab_content)" ] && [ -x "$LAB_FILE" ] && { REASON="$LAB_FILE, $CMD_FILE"; return 0; }
+  REASON="chưa có lệnh $LAB_FILE / $CMD_FILE (hoặc trỏ repo khác)"; return 1
 }
 fix_cmd() {
-  local t; t="$(mktemp)"; cmd_content > "$t"; chmod 644 "$t"
-  fix "cài lệnh sandbox" "sudo install -m 755 '$t' '$CMD_FILE'"
+  local t u; t="$(mktemp)"; u="$(mktemp)"; cmd_content > "$t"; lab_content > "$u"; chmod 644 "$t" "$u"
+  fix "cài lệnh lab và sandbox" "sudo install -m 755 '$t' '$CMD_FILE'" "sudo install -m 755 '$u' '$LAB_FILE'"
 }
 
 # ---------------------------------------------------------------- systemd: mạng riêng tự có lại sau khi khởi động lại
@@ -635,7 +641,7 @@ section_files() {
   item "số máy IoT chạy cùng lúc" chk_max_parallel fix_max_parallel || true
   item "venv Python" chk_venv fix_venv || true
   item "/etc/iot-sandbox.conf" chk_etc_conf fix_etc_conf || true
-  item "lệnh sandbox" chk_cmd fix_cmd || true
+  item "lệnh lab / sandbox" chk_cmd fix_cmd || true
 }
 section_net() {
   step "Mạng riêng mỗi máy IoT và luật cô lập"
@@ -666,8 +672,10 @@ summary() {
     say "  ${C_BAD}$FAILS mục còn hỏng${C_0}, ${WARNS} lưu ý. Sửa rồi chạy lại: bash $SBX_SETUP_DIR/sandbox_env.sh check"
     say "  Nhật ký: $SBX_LOG"
   fi
-  say "  Laptop: điền vào emu/sandbox/host/lab.conf  VM_IP=${HOSTONLY_IP%/*}  VM_USER=$SBX_USER  MAX_PARALLEL=$MAX_PARALLEL"
-  say "  Tiếp: sandbox status | sandbox start | sandbox selftest (chạy 1 chương trình lành tính qua analysis.py)"
+  say "  Laptop: điền vào emu/sandbox/lab.conf  VM_IP=${HOSTONLY_IP%/*}  VM_USER=$SBX_USER  MAX_PARALLEL=$MAX_PARALLEL"
+  say "  Tiếp (ở đây hoặc từ laptop): lab status | lab start | lab selftest | lab help"
+  local siem; siem="$(sbx_siem_host)"
+  [ -n "$siem" ] && say "  Realtime gửi tới $siem: thử bằng  lab realtime --test"
 }
 
 # ---------------------------------------------------------------- main

@@ -419,6 +419,11 @@ probe_chip() {
   tests+=("ping gateway ($gw)|ping|$gw||blocked")
   local hip="${HOSTONLY_IP%/*}"
   [ -n "$hip" ] && tests+=("Ubuntu qua IP Host-only ($hip:22)|tcp|$hip|22|blocked")
+  local siem; siem="$(sbx_siem_host)"
+  if [ -n "$siem" ]; then
+    tests+=("máy nhận realtime Wazuh/Splunk ($siem:514)|tcp|$siem|514|blocked")
+    tests+=("máy nhận realtime Wazuh/Splunk ($siem:8088)|tcp|$siem|8088|blocked")
+  fi
   local d
   for d in $(sbx_slots); do
     [ "$d" = "$c" ] && continue

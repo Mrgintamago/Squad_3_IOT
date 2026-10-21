@@ -33,3 +33,24 @@ SAMPLE_INBOX=""
 # (MalwareBazaar, VirusShare). Giải nén bằng 7z trong Ubuntu nên đọc được cả zip AES. Một lần dùng mật khẩu khác:
 # sandbox queue --password <mk>. Zip sai mật khẩu bị chuyển sang samples/rejected/ kèm lý do.
 SAMPLE_ZIP_PASSWORD="infected"
+
+# ---- Realtime (sandbox realtime, sandbox run --realtime) ----
+# Cách đọc strace/sar trong lúc mẫu chạy (docs/handoff_2026-10-21_realtime.md mục 5, 8):
+#   trống (mặc định) = giữ nguyên máy IoT như CIC: trễ ~26 s (tối đa ~53 s), số đo giống dataset
+#   "100"            = trước khi bật sar/strace, máy IoT chạy thêm 1 lệnh hạ dirty_expire/dirty_writeback xuống 1 s:
+#                      trễ ~1–2 s, nhưng lệch nhóm sar_disk_* (mức lệch: handoff mục 8). Ghi vào run.json (rt_dirty_cs).
+# Đổi xong: sandbox stop && sandbox start (worker đọc lúc bật).
+RT_DIRTY_CENTISECS=""
+# Đọc image thế nào: "replay" (mặc định, chép thưa ra RAM + replay journal, ~0,1 s/lượt, đúng cho cả 4 chip) hoặc
+# "direct" (đọc thẳng, rẻ hơn, nhưng MIPS/MIPSEL/x86 gần như không thấy gì mới: cỡ file nằm trong journal ext4).
+RT_READ="replay"
+
+# Gửi sự kiện realtime sang Wazuh / Splunk chạy trên 1 VM riêng (headless, cùng mạng Host-only). Để trống = chỉ ghi
+# file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên Ubuntu cũng đọc được file này).
+#   Wazuh manager nhận syslog: RT_SYSLOG="192.168.56.20:514/tcp"   (ossec.conf của manager: <remote><connection>syslog
+#                              </connection><port>514</port><protocol>tcp</protocol><allowed-ips>IP Ubuntu</allowed-ips></remote>)
+#   Splunk HEC:                RT_HEC_URL="https://192.168.56.20:8088/services/collector/event"  RT_HEC_TOKEN="<token>"
+# Máy IoT KHÔNG tới được máy này (sandbox check kiểm thật, như với IP Host-only của Ubuntu).
+RT_SYSLOG=""
+RT_HEC_URL=""
+RT_HEC_TOKEN=""
