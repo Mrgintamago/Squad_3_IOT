@@ -53,6 +53,7 @@ TASK_TITLE = {"family": "family - Lành tính + 4 họ mã độc",
               "malfam": "malfam - chỉ mã độc, phân họ"}
 COLOR = {"bar": "#2a78d6", "alt": "#eb6834", "third": "#1baf7a", "ink": "#52514e"}
 TEST_COLS = ["accuracy", "macro_f1", "mcc", "balanced_accuracy"]
+RARE = ("Gafgyt", "Generic")
 
 
 # ----------------------------------------------------------------------
@@ -78,6 +79,17 @@ def _macro_f1_ci(y_true, y_pred, labels, n=cfg.N_BOOTSTRAP):
         den = c[:k, :].sum(1) + c[:, :k].sum(0)
         return float(np.mean(np.where(den > 0, 2 * tp / np.maximum(den, 1), 0.0)))
     return metrics.bootstrap_ci(enc(y_true), enc(y_pred), fn=fn, n=n)
+
+
+def _major_f1(y_true, y_pred, labels) -> float:
+    """macro-F1 'lớp lớn': bỏ Gafgyt, Generic (mỗi lớp ~10 Hash test, 1 Hash đổi ~0,02 macro-F1).
+    Thêm theo phản biện độc lập 2026-10-21. Chỉ tính trên Hash có nhãn thật thuộc các lớp còn lại."""
+    major = [c for c in labels if c not in RARE]
+    keep = np.isin(np.asarray(y_true, dtype=object), major)
+    if len(major) == len(labels) or not keep.any():
+        return np.nan
+    return metrics.evaluate(np.asarray(y_true, dtype=object)[keep], np.asarray(y_pred, dtype=object)[keep],
+                            major)["macro_f1"]
 
 
 def _score(y_true, y_pred, labels, ci: bool = True) -> dict:
@@ -142,6 +154,7 @@ def _run_config(task, name, fset, xy, split):
            "labels": "|".join(labels), "dropped_labels": "|".join(dropped),
            "fit_s": fit_s, "converged": converged, "size_bytes": model.size_bytes(),
            **{f"test_{k}": res_te[k] for k in TEST_COLS + ["macro_f1_lo", "macro_f1_hi"]},
+           "test_macro_f1_lop_lon": _major_f1(y[te], pred_te, labels),
            **{f"val_{k}": res_va[k] for k in TEST_COLS},
            **_extra(task, y[te], pred_te)}
     pc = metrics.per_class_table(res_te).assign(task=task, model=name, fset=fset)
@@ -374,7 +387,9 @@ def _run() -> dict:
     dd_lgbm = dedup[(dedup["model"] == "lgbm") & (dedup["fset"] == FSET)].iloc[0]
     out = {
         "split_id": split["split_id"], "fset": FSET,
-        "test": {t: {m: {"macro_f1": round(r["test_macro_f1"], 4), "mcc": round(r["test_mcc"], 4)}
+        "test": {t: {m: {"macro_f1": round(r["test_macro_f1"], 4), "mcc": round(r["test_mcc"], 4),
+                         "macro_f1_lop_lon": (round(r["test_macro_f1_lop_lon"], 4)
+                                              if pd.notna(r["test_macro_f1_lop_lon"]) else None)}
                      for m, r in main[main["task"] == t].set_index("model").iterrows()}
                  for t in data.TASKS},
         "mirai_breakdown_lgbm": {
@@ -395,6 +410,9 @@ def _run() -> dict:
     report.save_json({**out, "figures": figs,
                       "notes": {"cost": "Python trên máy trạm (n_jobs=%d), KHÔNG phải thiết bị IoT" % cfg.N_JOBS,
                                 "hyperparams": "cấu hình mặc định của zoo, không tinh chỉnh",
+                                "lop_lon": "test_macro_f1_lop_lon = macro-F1 bỏ Gafgyt, Generic (~10 Hash test mỗi lớp); "
+                                           "chênh lệch macro-F1 đầy đủ giữa mô hình (VD xgb vs lgbm) nằm trong CI - "
+                                           "xem exp_robust (phản biện độc lập 2026-10-21).",
                                 "vs_old": "pipeline cũ điền mean trên toàn bộ dữ liệu trước khi chia, "
                                           "split chỉ phân tầng theo nhãn, có 7 lớp (gồm Agent, Tsunami); "
                                           "tập test khác split chính."}}, EXP, "summary")

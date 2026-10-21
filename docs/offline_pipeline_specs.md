@@ -1,7 +1,7 @@
 # Đặc tả thí nghiệm của pipeline offline
 
 Dùng để viết tiếp các bước còn thiếu (`src/offline/exp_<tên>.py`, mỗi file có hàm `run()` trả về dict).
-Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` đã có, `response` đã có (8/8). Phản biện độc lập: đã xong 2026-10-21, xem `docs/review/phan_bien_doc_lap_offline.md` (chưa sửa code theo phản biện).
+Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` đã có, `response` đã có (8/8), cộng `robust` (thêm sau phản biện). Phản biện độc lập: đã xong 2026-10-21, xem `docs/review/phan_bien_doc_lap_offline.md`; mọi đề xuất sửa (mục 6) đã làm và chạy lại cùng ngày, kết quả ở mục 6b của báo cáo.
 
 ## Quy tắc chung (đã giao cho từng agent)
 
@@ -138,6 +138,15 @@ Mục tiêu: mô phỏng chuỗi phản ứng theo nấc (log -> cảnh báo -> 
 6) Hình: cột chồng mức cao nhất đạt được theo nhãn thật x chính sách; histogram tầm lúc chặn.
 run() trả về % chặn mã độc, % chặn nhầm Benign theo chính sách, precision ở tỉ lệ cơ sở 1%.
 
+## Phản biện - CV lặp và mất cân bằng lớp — `exp_robust.py` (đã có, thêm sau phản biện)
+
+Mục tiêu: ước lượng độ nhiễu của macro-F1 family/malfam và thử các cách xử lý mất cân bằng lớp, KHÔNG dùng tập test.
+1) CV phân tầng 5 fold trên train+val của split chính; lgbm 200 cây, lr 0,1, min_child_samples 5 (ổn định cả khi không trọng số).
+2) Cấu hình family: can_bang (trọng số balanced), khong_trong_so, can_bang_sqrt, lap_mau (lặp mẫu lớp nhỏ lên 500), nguong_lop (hệ số xác suất theo lớp, chọn trên 20% tách từ train của fold), xgb, k_sao (K* của select), gop_khac (Gafgyt+Generic -> "Khác"). malfam: can_bang, khong_trong_so.
+3) Chỉ số mỗi fold: macro-F1, macro-F1 3 lớp lớn (bỏ Gafgyt/Generic), F1 từng lớp; so ghép cặp với can_bang (chênh lệch TB, độ lệch, số fold hơn).
+4) Đầu ra: folds.csv, summary.csv, paired.csv, class_counts.csv, summary.json; hình macro_f1_folds, per_class_f1.
+Kết quả (2026-10-21): can_bang 0,792 ± 0,029; nguong_lop 0,811 (+0,019, hơn 4/5 fold); các cách cân bằng khác không hơn; 3 lớp lớn 0,965-0,969 ở mọi cấu hình; Generic F1 ~0,2-0,3 ở mọi cấu hình.
+
 ## Phản biện độc lập (2026-10-21)
 
 Báo cáo: `docs/review/phan_bien_doc_lap_offline.md`; số liệu + script của người phản biện: `outputs/results/offline/review/`.
@@ -145,4 +154,11 @@ Kết luận chính cần nhớ khi đọc mọi thí nghiệm trên:
 - `mirai` / `binary` tách được gần như hoàn hảo ở mọi đoạn bản ghi STRACE (kể cả bỏ 100 syscall đầu) -> không dùng làm bằng chứng phát hiện hành vi hay phát hiện SỚM; "chặn ở N=2" của E5 / TTD 2 syscall của E1 là dấu vân tay khởi động (100% lành tính có syscall 2 = set_thread_area/set_tls).
 - macro-F1 `family` / `malfam` bị chi phối bởi Gafgyt (12 Hash test) và Generic (10) -> chênh lệch nhỏ giữa mô hình / K / nhóm đặc trưng là nhiễu.
 - `metrics.threshold_at_fpr` dùng hết ngân sách FPR 1% kể cả khi đã tách hoàn hảo -> FPR / chặn nhầm báo cáo bị phóng đại.
-- Đề xuất sửa (chưa làm, cần nhóm đồng ý): mục 6 của báo cáo.
+- Đề xuất sửa (mục 6 báo cáo): **đã làm hết 2026-10-21** theo đồng ý của Tâm:
+  - `early`/`response` thêm ngưỡng nghiêm (FPR val = 0) và cận trên Wilson; `early` thêm tầm phát hiện `malfam`.
+  - `audit` mục 10: TLS ở syscall 2 + phép thử bỏ S syscall đầu.
+  - `benchmark`/`modality`/`select` thêm cột `test_macro_f1_lop_lon` (3 lớp lớn).
+  - `select` bước 1 giữ cột hằng-có-NaN (1.558 cột, K* = 100).
+  - `explain` thêm nền nhiễu Jaccard và SHAP trên validation.
+  - Thêm `exp_robust` (CV 5 fold, mất cân bằng lớp); ghim phiên bản thư viện.
+- Còn mở: một kiểm chứng chưa từng nhìn cho con số cuối (G6).

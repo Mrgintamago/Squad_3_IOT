@@ -3,7 +3,8 @@ T2/E2 - Chọn đặc trưng KHÔNG rò rỉ, ổn định, có tính chi phí t
 
 Quy trình 6 bước (test chỉ mở ở bước 6, đúng 1 lần):
   0. Split chính 64/16/20 theo Hash (splits.get_split). Bài toán chính: family.
-  1. Chỉ trên train: bỏ cột hằng / toàn NaN (feature set 'all').
+  1. Chỉ trên train: bỏ cột toàn NaN và cột hằng KHÔNG có NaN (feature set 'all'); giữ cột hằng-có-NaN
+     (theo phản biện độc lập: bỏ chúng làm mất thông tin "thiếu theo kiến trúc", 477 cột SAR).
   2. Chỉ trên train, 5-fold: 3 cách xếp hạng
        mi   - mutual information (điền trung vị học trên phần train của fold)
        gain - LightGBM gain
@@ -37,6 +38,13 @@ FAST = dict(n_estimators=150, learning_rate=0.2)   # lgbm nhanh cho các vòng l
 TOL = 0.01                                          # dung sai macro-F1 khi chọn K* / cấu hình gọn
 MI_ROWS, SHAP_ROWS, CORR_ROWS, CORR_TOP = 4000, 1500, 5000, 600
 N_CI = 500
+RARE = ("Gafgyt", "Generic")   # mỗi lớp ~10 Hash test -> báo thêm macro-F1 "lớp lớn" không tính 2 lớp này
+
+
+def _informative(Xtr: pd.DataFrame) -> pd.Index:
+    """Cột mang thông tin trên train: không toàn NaN, và có > 1 giá trị HOẶC có NaN.
+    Cột hằng-có-NaN được giữ: cây vẫn tách được theo 'thiếu / không thiếu' (VD cột SAR chỉ có ở ARM)."""
+    return Xtr.columns[Xtr.notna().any() & ((Xtr.nunique() > 1) | Xtr.isna().any())]
 
 
 def _f1(y_true, y_pred, labels):
@@ -158,8 +166,10 @@ def _test_row(name, m, cols, Xte, yte, labels) -> dict:
     p = m.predict(Xte[cols])
     r = metrics.evaluate(yte, p, labels)
     lo, hi = metrics.bootstrap_ci(yte, p, n=N_CI, labels=labels)
+    major = [c for c in labels if c not in RARE]
     return {"model": name, "n_features": len(cols), "size_kb": m.size_bytes() / 1024,
             "test_macro_f1": r["macro_f1"], "ci_lo": lo, "ci_hi": hi, "test_mcc": r["mcc"],
+            "test_macro_f1_lop_lon": metrics.evaluate(yte, p, major)["macro_f1"],
             **{f"mirai_{k}": v for k, v in metrics.mirai_breakdown(yte, p).items() if k != "target"}}
 
 
@@ -190,7 +200,7 @@ def _mirai_short(df, split, rng) -> dict:
     X, y, info = data.get_xy(df, "mirai", "all")
     tr, va, te = splits.masks(info["Hash"], split)
     Xtr, ytr = X[tr], y[tr]
-    keep = Xtr.columns[Xtr.notna().any() & (Xtr.nunique() > 1)]
+    keep = _informative(Xtr)
     X, Xtr = X[keep], Xtr[keep]
     ranks = []
     for a, _ in splits.kfold(ytr):
@@ -219,7 +229,7 @@ def run() -> dict:
 
     # Bước 1 - chỉ nhìn train
     n_before = X.shape[1]
-    keep = X.columns[X[tr].notna().any() & (X[tr].nunique() > 1)]
+    keep = _informative(X[tr])
     X = X[keep]
     Xtr, ytr, Xva, yva, Xte, yte = X[tr], y[tr], X[va], y[va], X[te], y[te]
     print(f"[select] bước 1: {len(keep)}/{n_before} cột còn lại sau khi bỏ cột hằng/NaN trên train")
@@ -297,7 +307,7 @@ def run() -> dict:
             f"Các vòng xếp hạng / đường K / mirai dùng lgbm nhanh {FAST}; mô hình test cuối dùng cấu hình đã chọn.",
             f"MI lấy mẫu {MI_ROWS} dòng, SHAP {SHAP_ROWS} dòng mỗi fold; tỉa tương quan trên {CORR_TOP} đặc trưng đầu, {CORR_ROWS} dòng.",
             "Bài toán mirai chỉ xếp hạng bằng gain (rút gọn). Độ trễ đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
-            "Chưa qua phản biện độc lập.",
+            "Bước 1 giữ cột hằng-có-NaN (sửa theo phản biện độc lập 2026-10-21); cột này mang dấu kiến trúc.",
         ],
         "runtime_s": round(time.time() - t0, 1),
     }

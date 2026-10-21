@@ -27,13 +27,22 @@
  "method_jaccard_top20": {
   "shap~gain": 0.29,
   "shap~permutation": 0.29,
-  "gain~permutation": 0.212
+  "shap~shap_val": 0.739,
+  "gain~permutation": 0.212,
+  "gain~shap_val": 0.379,
+  "permutation~shap_val": 0.333
  },
  "arch_jaccard_mean": 0.113,
  "arch_jaccard_min": 0.053,
  "arch_common_top20": [
   "strace_sem_mmap_max"
  ],
+ "arch_jaccard_nua_vs_nua": {
+  "ARM": 0.212,
+  "MIPS": 0.212,
+  "MIPSEL": 0.143,
+  "x86": 0.143
+ },
  "local_cases": {
   "mirai_dung": {
    "hash": "aabf262265eca3dd1785dd1d618c1229cd4064cb92685a8d93a27207cc9c0040",
@@ -63,14 +72,14 @@
  },
  "length_flags": [],
  "cost": {
-  "predict_p50_ms": 9.848,
-  "shap_p50_ms": 12.748,
-  "shap_p95_ms": 16.053,
-  "ti_le_shap_tren_predict": 1.294,
+  "predict_p50_ms": 4.844,
+  "shap_p50_ms": 6.212,
+  "shap_p95_ms": 10.313,
+  "ti_le_shap_tren_predict": 1.283,
   "n_mau": 50
  },
  "compact": {
-  "K": 200,
+  "K": 100,
   "config": {
    "n_estimators": 50,
    "max_depth": 4
@@ -78,14 +87,14 @@
   "top10": [
    "strace_sem_mmap_max",
    "strace_sem_set_tid_address_mean",
-   "pcap_Header_Length_mean",
    "strace_sem_sigprocmask_max",
-   "strace_sem_mprotect_std",
-   "strace_sem_readlink_mean",
    "strace_sem_sendto_mean",
-   "pcap_Telnet_mean",
+   "strace_sem_readlink_mean",
+   "strace_sem_mprotect_std",
+   "strace_sem_set_tid_address_std",
    "sar_network_net_sock_tcpsck_mean",
-   "strace_sem_nanosleep_std"
+   "pcap_Rate_mean",
+   "strace_sem_munmap_mean"
   ]
  },
  "caveats": [
@@ -94,9 +103,9 @@
   "Mô hình riêng kiến trúc bỏ lớp < 5 Hash trong train của kiến trúc đó (xem arch_top.csv).",
   "Thời gian đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
   "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME.",
-  "Chưa qua phản biện độc lập."
+  "Phản biện độc lập 2026-10-21: thêm nền nhiễu Jaccard (2 nửa train cùng kiến trúc) và SHAP trên validation để so với permutation cùng tập."
  ],
- "runtime_s": 571.2,
+ "runtime_s": 440.1,
  "notes": {
   "nhan_qua": "SHAP chỉ cho biết MÔ HÌNH dựa vào đặc trưng nào để ra quyết định, không chứng minh đặc trưng đó gây ra hành vi độc hại; đặc trưng có SHAP lớn vẫn có thể là dấu vết đợt thu thập.",
   "can_bang": "Tầm quan trọng 'cân bằng' = trung bình đều giữa các lớp của mean|SHAP| (lớp c, trên Hash lớp c), để họ hiếm (Gafgyt, Generic) có trọng số ngang Mirai/Benign.",
