@@ -12,13 +12,13 @@ mở đường mạng ra ngoài). Nguồn:
   - network.pcap: tshark của worker ghi ở phía Ubuntu → thấy gói gần như ngay.
 Đích:
   - luôn ghi: ~/sandbox_var/live/events.jsonl (mọi máy, 1 dòng JSON / sự kiện) và live/<máy>/<sha>/events.jsonl
-  - RT_SYSLOG="host:port[/tcp|/udp]"  → Wazuh manager (remote syslog), RFC 5424, thông điệp là JSON
+  - RT_SYSLOG="host:port[/tcp|/udp]"  → Wazuh manager (remote syslog), mỗi sự kiện 1 dòng JSON trần
   - RT_HEC_URL + RT_HEC_TOKEN        → Splunk HTTP Event Collector
   Máy nhận nên là 1 VM riêng (headless) cùng mạng Host-only; máy IoT không tới được nó (sandbox check kiểm thật).
 
   realtime.py follow <máy> [--sha SHA] [--interval 2] [--quiet]   theo 1 lượt chạy mẫu tới khi worker lấy xong log
   realtime.py test                                                 gửi 1 sự kiện thử tới mọi đích đã cấu hình
-Thường gọi qua: sandbox realtime <máy|chip> [--follow], sandbox run --realtime, sandbox realtime --test.
+Người dùng gọi qua menu của lab.sh / lab.ps1 (Chạy mẫu → Theo dõi realtime: Có; Cài đặt realtime; Gửi thử).
 """
 import argparse
 import datetime
@@ -259,8 +259,10 @@ class JsonlSink:
 
 
 class SyslogSink:
-    """Wazuh manager nhận syslog từ xa (ossec.conf <remote><connection>syslog</connection>). Mỗi sự kiện 1 thông điệp
-    RFC 5424, phần thông điệp là JSON (decoder json của Wazuh đọc được). TCP: mỗi thông điệp kết thúc bằng '\\n'."""
+    """Wazuh manager nhận syslog từ xa (ossec.conf <remote><connection>syslog</connection>). Mỗi sự kiện 1 dòng JSON
+    trần (không header syslog): decoder `json` có sẵn của Wazuh chỉ bắt dòng bắt đầu bằng '{' — có header
+    "<pri>Mmm dd hh:mm:ss máy iot-sandbox:" thì không khớp decoder nào (đã thử bằng wazuh-logtest 4.14.9). remoted tự
+    ghi IP nguồn. Luật: realtime/wazuh_local_rules.xml. TCP: mỗi sự kiện kết thúc bằng '\\n'."""
 
     def __init__(self, spec):
         hp, _, proto = spec.partition("/")
@@ -270,7 +272,7 @@ class SyslogSink:
         self.sock, self.me = None, socket.gethostname()
 
     def _msg(self, e):
-        return f"<134>1 {e['@timestamp']} {self.me} iot-sandbox - {e.get('type', '-')} - {json.dumps(e, ensure_ascii=False)}"
+        return json.dumps(dict(e, sandbox=dict(e.get("sandbox", {}), host=self.me)), ensure_ascii=False)
 
     def send(self, events):
         if self.proto == "udp":
@@ -488,7 +490,8 @@ def test(conf=None):
         return 1
     rc = 0
     for s in sinks:
-        e = {"@timestamp": now_iso(), "type": "status", "status": "test", "note": "iot-sandbox: sự kiện thử", "_t": time.time()}
+        e = {"@timestamp": now_iso(), "type": "status", "status": "test", "note": "iot-sandbox: sự kiện thử",
+             "sandbox": {"slot": "test", "chip": "-", "sha256": "test"}, "_t": time.time()}
         try:
             s.send([e] if isinstance(s, HecSink) else [{k: v for k, v in e.items() if k != "_t"}])
             print(f"  ĐẠT: {s.name} nhận sự kiện thử (tìm type=status status=test bên Wazuh/Splunk)")

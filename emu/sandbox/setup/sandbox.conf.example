@@ -34,7 +34,7 @@ SAMPLE_INBOX=""
 # sandbox queue --password <mk>. Zip sai mật khẩu bị chuyển sang samples/rejected/ kèm lý do.
 SAMPLE_ZIP_PASSWORD="infected"
 
-# ---- Realtime (sandbox realtime, sandbox run --realtime) ----
+# ---- Realtime ----  Không cần sửa tay: menu "Cài đặt realtime" (lab realtime-setup) hỏi và ghi các dòng dưới.
 # Cách đọc strace/sar trong lúc mẫu chạy (docs/handoff_2026-10-21_realtime.md mục 5, 8):
 #   trống (mặc định) = giữ nguyên máy IoT như CIC: trễ ~26 s (tối đa ~53 s), số đo giống dataset
 #   "100"            = trước khi bật sar/strace, máy IoT chạy thêm 1 lệnh hạ dirty_expire/dirty_writeback xuống 1 s:
@@ -47,9 +47,9 @@ RT_READ="replay"
 
 # Gửi sự kiện realtime sang Wazuh / Splunk chạy trên 1 VM riêng (headless, cùng mạng Host-only). Để trống = chỉ ghi
 # file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên Ubuntu cũng đọc được file này).
-#   Wazuh manager nhận syslog: RT_SYSLOG="192.168.56.20:514/tcp"   (ossec.conf của manager: <remote><connection>syslog
-#                              </connection><port>514</port><protocol>tcp</protocol><allowed-ips>IP Ubuntu</allowed-ips></remote>)
-#   Splunk HEC:                RT_HEC_URL="https://192.168.56.20:8088/services/collector/event"  RT_HEC_TOKEN="<token>"
+#   Wazuh: RT_SYSLOG="192.168.56.20:514/tcp" (1 dòng JSON / sự kiện qua cổng syslog; cấu hình phía Wazuh: menu in ra,
+#          luật: emu/sandbox/realtime/wazuh_local_rules.xml)
+#   Splunk: RT_HEC_URL="http://192.168.56.20:8088/services/collector/event"  RT_HEC_TOKEN="<token>" (https: RT_HEC_CA)
 # Máy IoT KHÔNG tới được máy này (sandbox check kiểm thật, như với IP Host-only của Ubuntu).
 RT_SYSLOG=""
 RT_HEC_URL=""

@@ -25,10 +25,8 @@ SAMPLES_DIR=
 # Nơi `lab pull` chép kết quả về (mỗi lần một thư mục con theo giờ). Không phải outputs/: tự chọn rồi chép tay.
 PULL_DIR=sandbox_pull
 
-# VM Wazuh / Splunk riêng (headless, cùng mạng Host-only) nhận sự kiện realtime. Để trống nếu không dùng.
-# `lab start` bật nó trước Ubuntu sandbox; `lab siem start|stop|status`. Địa chỉ gửi tới đặt TRONG Ubuntu:
-# RT_SYSLOG (Wazuh) hoặc RT_HEC_URL + RT_HEC_TOKEN (Splunk) trong ~/sandbox_var/sandbox.conf.
-SIEM_VMX_PATH=
-SIEM_VBOX_NAME=
-# IP của VM SIEM: `lab siem status` thử các cổng 514/1514 (Wazuh), 8088 (Splunk HEC), 443/5601/8000 (giao diện web)
-SIEM_IP=
+# Máy ảo Wazuh hoặc Splunk riêng (headless, cùng mạng Host-only) nhận sự kiện realtime. Để trống nếu không dùng.
+# `lab start` bật nó trước Ubuntu sandbox, `lab stop` hỏi có tắt không. Không cần sửa tay: menu
+# "Cài đặt realtime" (lab realtime-setup) hỏi và tự ghi dòng này; địa chỉ, token... ghi trong sandbox.conf của Ubuntu.
+WAZUH_SPLUNK_VMX_PATH=
+WAZUH_SPLUNK_VBOX_NAME=

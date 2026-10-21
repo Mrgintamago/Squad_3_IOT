@@ -215,3 +215,38 @@ Sửa thêm: cảnh báo "emu/sandbox có sửa chưa commit" cắt mất chữ 
 2. Wazuh hay Splunk; VM SIEM cấp bao nhiêu RAM (Wazuh ≥ 4 GB) trên laptop nào.
 3. Có gửi hết strace lên SIEM không (mẫu thật có thể vài MB strace mỗi lượt) hay chỉ gửi pcap + điểm của mô hình.
 
+## 9. Lần 4 (2026-10-21): chọn trong script thay cho cờ; chỉ gọi Wazuh / Splunk; thử với Wazuh, Splunk thật
+
+Thay cho phần giao diện ở mục 8 (`lab siem`, khoá `SIEM_*`, cờ `--inetsim` / `--realtime` cho người dùng: bỏ).
+
+### 9.1 Đổi
+
+| File | Đổi gì |
+|---|---|
+| `lab.sh`, `lab.ps1` | Menu chọn bằng số. "Chạy mẫu" / "Chạy thử" hỏi: chip, mạng (cô lập / mạng giả), realtime (không / có / đổi cài đặt trước), in tóm tắt rồi hỏi "Bắt đầu?". "Cài đặt realtime" (`lab realtime-setup`): gửi tới (không / Wazuh / Splunk), IP, cổng, TCP/UDP hoặc http/https + token, tốc độ (chuẩn / nhanh), file .vmx máy Wazuh/Splunk; lưu; đổi tốc độ thì hỏi khởi động lại worker; in việc cần làm bên Wazuh/Splunk; gửi thử. "Xem console" chọn máy từ danh sách. `lab start` bật máy Wazuh/Splunk nếu đã khai, `lab stop` hỏi có tắt. Cờ vẫn nhận (cho script tự động) nhưng không hiện trong menu / help. Trong Ubuntu không tạo `lab.conf` |
+| `cli/sandbox.py` | `sandbox conf get|set` (chỉ các khoá `RT_*` được sửa, giá trị kiểm theo mẫu vì `sandbox.conf` được bash `source`) |
+| `cli/realtime.py` | Gửi Wazuh: 1 dòng **JSON trần** mỗi sự kiện (bản trước có header syslog → Wazuh không giải mã, xem 9.2); sự kiện thử có `sandbox.*` để khớp luật |
+| `realtime/wazuh_local_rules.xml` (mới) | Luật Wazuh `100200`–`100203` (level 3; máy IoT mở kết nối TCP ra ngoài: level 5) |
+| `lab.conf.example` | `WAZUH_SPLUNK_VMX_PATH`, `WAZUH_SPLUNK_VBOX_NAME` (thay `SIEM_*`) |
+
+### 9.2 Đã kiểm (container)
+
+- **Wazuh 4.14.9 thật** (`wazuh-manager` từ packages.wazuh.com): `wazuh-logtest` với dòng do forwarder tạo từ sự kiện
+  thật (bài thử ARM 8.4): có header syslog (`<134>Oct 21 ... iot-sandbox: {json}`) thì **không decoder nào khớp**; JSON
+  trần thì decoder `json` tách đủ trường, luật khớp đúng (strace → `100201`, pcap → `100200`, status → `100203`, SYN ra
+  1.2.3.4:23 → `100202` level 5). Toàn tuyến qua `remoted` (khối `<remote>` syslog TCP như menu in ra): gửi 200 sự kiện
+  → **200 cảnh báo** trong `alerts.json`, `data.sandbox.slot`, `data.syscall` đúng.
+- **Splunk Enterprise 9.3.1 thật**: HEC http cổng 8088, token mới; gửi 300 sự kiện → search `source=iot-sandbox | stats
+  count by sourcetype` ra đúng strace 267 / pcap 32 / status 1, trường `sandbox.slot`, `syscall`, `lag_s` tách đúng.
+- Menu "Cài đặt realtime" của `lab.sh` (chế độ trong Ubuntu, bàn phím giả qua `script`): chọn Wazuh → lưu `sandbox.conf`
+  đúng, in khối `<remote>`, "gửi thử" → 1 cảnh báo mới trong Wazuh thật. "Chạy thử" hỏi đủ 3 câu, tóm tắt đúng.
+- `lab.ps1` (PowerShell 7.4.6, SSH thay bằng gọi `sandbox.py` tại chỗ): "Cài đặt realtime" chọn Splunk → `sandbox.conf`
+  đúng, đổi tốc độ → hỏi khởi động lại worker; "Chạy mẫu" MIPS + mạng giả + realtime → `sandbox run --max-parallel 4
+  mips --inetsim --realtime`; "Xem console" máy khác → `arm-3`.
+- `sandbox conf set` chặn giá trị lạ (`RT_HEC_TOKEN=a$(id)` → từ chối), không cho đọc khoá ngoài danh sách.
+
+### 9.3 Chưa kiểm
+
+- `lab.ps1` qua SSH thật và trên Windows PowerShell 5.1; `lab.sh` trên laptop qua SSH thật (chỉ thử chế độ trong Ubuntu).
+- Dashboard Wazuh (indexer + dashboard; mới có manager) và giao diện web Splunk; https + CA của Splunk.
+

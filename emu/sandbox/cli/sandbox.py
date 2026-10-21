@@ -26,6 +26,7 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox realtime --test    gửi 1 sự kiện thử tới máy nhận realtime
   (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
+  sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
   sandbox tmux               1 ô bảng trạng thái + 4 ô console (tự mở khi đăng nhập ở cửa sổ VMware)
   sandbox check [...]        = setup/sandbox_env.sh check [...]
 
@@ -1203,6 +1204,60 @@ def cmd_realtime(args):
         return 0
 
 
+# Khoá lab được sửa qua `sandbox conf set` (từ laptop qua SSH). sandbox.conf được bash `source` (setup/lib.sh) nên
+# giá trị chỉ được chứa ký tự an toàn, kiểm theo mẫu dưới đây.
+CONF_SETTABLE = {
+    "RT_SYSLOG": r"([A-Za-z0-9.-]+:[0-9]{1,5}/(tcp|udp))?",
+    "RT_HEC_URL": r"(https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9/_.-]*)?",
+    "RT_HEC_TOKEN": r"[A-Za-z0-9-]*",
+    "RT_HEC_CA": r"(/[A-Za-z0-9._/-]+)?",
+    "RT_DIRTY_CENTISECS": r"([1-9][0-9]{0,3})?",
+    "RT_READ": r"replay|direct",
+}
+CONF_READABLE = set(CONF_SETTABLE) | {"HOSTONLY_IP", "HOSTONLY_IFACE", "MAX_PARALLEL", "SLOTS_PER_CHIP",
+                                      "ANALYSIS_DURATION", "SAMPLE_RUN_APPROVED"}
+
+
+def conf_set(pairs):
+    """Sửa hoặc thêm dòng KHOÁ="giá trị" trong sandbox.conf (giữ nguyên chú thích và các dòng khác)."""
+    try:
+        lines = open(CONF_PATH).read().splitlines()
+    except OSError:
+        lines = []
+    for k, v in pairs:
+        new = f'{k}="{v}"'
+        for i, line in enumerate(lines):
+            if re.match(rf"^{k}=", line):
+                lines[i] = new
+                break
+        else:
+            lines.append(new)
+    with open(CONF_PATH, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def cmd_conf(args):
+    if args.action == "get":
+        conf = load_conf()
+        for k in args.items:
+            if k not in CONF_READABLE:
+                print(f"không đọc được khoá {k}", file=sys.stderr)
+                return 2
+            print(f"{k}={conf.get(k, '')}")
+        return 0
+    pairs = []
+    for it in args.items:
+        k, sep, v = it.partition("=")
+        if not sep or k not in CONF_SETTABLE or not re.fullmatch(CONF_SETTABLE[k], v):
+            print(f"giá trị không hợp lệ: {it}", file=sys.stderr)
+            return 2
+        pairs.append((k, v))
+    conf_set(pairs)
+    for k, v in pairs:
+        log(f"sandbox.conf: {k}=\"{'***' if k == 'RT_HEC_TOKEN' and v else v}\"")
+    return 0
+
+
 def cmd_net(args):
     os.execvp(sudo(["bash"])[0], sudo(["bash", NET_SH] + args.rest))
 
@@ -1407,6 +1462,9 @@ def main():
     p.add_argument("--test", action="store_true", help="gửi 1 sự kiện thử tới Wazuh/Splunk")
     p = sub.add_parser("net")
     p.add_argument("rest", nargs=argparse.REMAINDER)
+    p = sub.add_parser("conf")
+    p.add_argument("action", choices=["get", "set"])
+    p.add_argument("items", nargs="+")
     p = sub.add_parser("console")
     p.add_argument("machine", help="chip (máy đang chạy của chip đó) hoặc máy (arm-2; arm-1 = máy 1)")
     p.add_argument("--follow", action="store_true", help="chờ và xem lần chạy kế tiếp (ô tmux dùng)")
@@ -1435,7 +1493,7 @@ def main():
         ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
           "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
-          "realtime": cmd_realtime, "net": cmd_net, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
+          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 
 

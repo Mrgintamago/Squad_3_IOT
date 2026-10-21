@@ -18,6 +18,14 @@
 
 ---
 
+## 2026-10-21 — Chọn trong script thay cho cờ; Wazuh cần JSON trần (Claude)
+
+**Bối cảnh:** Nhóm không muốn nhớ cờ (`--inetsim`, `--realtime`, `-Inetsim`...) và không muốn chữ "SIEM": chỉ có Wazuh hoặc Splunk.
+**Vấn đề / quyết định:** Mọi lựa chọn hỏi trong menu bằng số; cài đặt realtime lưu trong `sandbox.conf` của Ubuntu (laptop sửa qua `sandbox conf set`, chỉ khoá `RT_*`, giá trị kiểm chặt vì file được bash `source`). Cờ chỉ còn cho script tự động.
+**Đã thử:** Gửi Wazuh theo kiểu syslog có header (`<134>... iot-sandbox: {json}`, cả RFC 5424 lẫn 3164) thì `wazuh-logtest` báo "No decoder matched": decoder `json` có sẵn chỉ bắt dòng bắt đầu bằng `{`. Đổi sang JSON trần: Wazuh 4.14.9 thật ra đủ cảnh báo, Splunk 9.3.1 thật index đủ.
+**Kết luận / bài học:** Đích gửi phải thử với phần mềm thật, máy nhận giả chỉ kiểm được giao thức, không kiểm được Wazuh có hiểu hay không.
+**Câu hỏi mở:** Như handoff mục 8.6 (keep hay dirty, Wazuh hay Splunk, có gửi hết strace không).
+
 ## 2026-10-21 — Realtime: forwarder phía Ubuntu thay vì agent trong máy IoT; 1 lệnh mỗi OS (Claude)
 
 **Bối cảnh:** Nhóm muốn mọi chức năng nằm trong 1 script, chỉ chia Windows / Linux, và muốn realtime kiểu agent trace rồi forward sang Wazuh hoặc Splunk (1 VM riêng, headless).
