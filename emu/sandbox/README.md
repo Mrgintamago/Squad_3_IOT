@@ -1,8 +1,9 @@
 # emu/sandbox/ — Pipeline 4 thiết bị IoT giả lập + 1 máy biên (làm giống sandbox CIC)
 
-Trạng thái: **mới có khung thư mục**, chưa có code. File này nói mỗi thứ nằm ở đâu, làm gì, và những điều **không
-được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số liệu đối chiếu:
-`docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`.
+Trạng thái (2026-10-21): **đã có script dựng môi trường** (`setup/`, `net/`, `host/`) và lệnh `sandbox` bản đầu
+(`cli/`: start/stop/status/watch/queue/run/selftest/console/tmux). Chưa có: `convert/`, `edge/`, `benign/`. File này nói
+mỗi thứ nằm ở đâu, làm gì, và những điều **không được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số
+liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng: mục 10.
 
 Hướng cũ (thiết bị biên OpenWrt nhận đặc trưng phát lại qua TCP) vẫn ở `emu/README.md`, `emu/run_vm.sh`, không đổi.
 
@@ -30,10 +31,10 @@ máy ảo, không tốn RAM. Cần vì code CIC luôn dùng tên `tap0`, và đ�
 | Thư mục | Chạy ở | Chứa gì | Thay cho gì bên CIC |
 |---|---|---|---|
 | `host/` | Laptop | `lab.ps1` (Windows), `lab.sh` (Linux), `lab.conf.example`; lệnh `lab doctor` kiểm máy | Không có (CIC chạy trên server) |
-| `setup/` | Ubuntu | Cài gói apt, venv Python, IP cố định Host-only, tự mở `tmux` khi đăng nhập; `sandbox doctor` kiểm Ubuntu | `sandbox-worker/Dockerfile`, `requirements.txt` |
-| `net/` | Ubuntu | Tạo / xoá 4 netns: `veth` (gateway `.1`), `tap0`, `br0`, luật `iptables` cô lập | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
+| `setup/` | Ubuntu | `sandbox_env.sh` (cài + `check`): gói apt, venv, systemd unit, IP cố định Host-only, `tmux` khi đăng nhập; `boottest.py` (bật thử máy IoT, kiểm cô lập từ trong máy IoT, đo RAM); `ram_profile.conf` (bảng RAM, dùng chung với `lab`); `sandbox.conf.example` | `sandbox-worker/Dockerfile`, `requirements.txt` |
+| `net/` | Ubuntu | `sandbox_net.sh`: tạo / xoá / kiểm 4 netns (`veth` gateway `.1`, `tap0`, `br0`), luật `iptables` cô lập, `probe` kiểm thật bằng máy dò | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
 | `worker/` | Ubuntu, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
-| `cli/` | Ubuntu | Lệnh `sandbox`: `queue`, `run`, `status`, `watch`, `console`, `menu`, `doctor` | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
+| `cli/` | Ubuntu | `sandbox.py` (lệnh `sandbox`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `menu`, `check`), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
 | `convert/` | Ubuntu | `sar.out` → JSON (chạy `sadf` **trong máy ảo**); `strace.log`, `sar.json`, `network.pcap` → bảng cửa sổ giống parquet | CIC không công bố |
 | `edge/` | Ubuntu | Máy biên: đọc pcap live, nhận strace/sar sau pha 2, chấm điểm theo cửa sổ, kết luận theo hash | Không có |
 | `benign/` | Ubuntu (build) | Mã nguồn chương trình lành tính, script build ELF cho 4 chip, server cục bộ (HTTP/MQTT) cho chúng gọi tới | CIC sinh bằng LLM, chưa công bố |
@@ -46,14 +47,18 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 
 ```
 ~/sandbox_var/
+├── sandbox.conf          cấu hình (IP Host-only, MAX_PARALLEL, ANALYSIS_DURATION, SAMPLE_RUN_APPROVED...)
 ├── samples/
 │   ├── inbox/            ← BỎ MẪU VÀO ĐÂY (lab push <file> từ laptop, hoặc chép tay trong Ubuntu)
 │   ├── queue/<chip>/     tự xếp: tên file = SHA-256, chip nhận bằng lệnh `file` như CIC
+│   ├── done/<chip>/      mẫu đã chạy xong
 │   └── rejected/         không phải ELF của 4 chip, kèm lý do
-├── data/<sha256>/        thư mục làm việc của worker (đúng cấu trúc CIC: data/<id>/<id>)
-├── runs/<chip>/<sha256>/ strace.log  sar.out  sar.json  network.pcap  qemu.log  run.json
+├── data/<sha256>/        thư mục làm việc của worker (đúng cấu trúc CIC: data/<id>/<id>), xoá sau khi chép log
+├── runs/<chip>/<sha256>/ strace.log  sar.out  network.pcap  qemu.log  run.json  (sar.json: việc của convert/)
 ├── features/             bảng cửa sổ (giống parquet) + điểm của máy biên
-└── logs/                 nhật ký lệnh `sandbox`: bước nào, lúc nào, lỗi gì
+├── selftest/<chip>/      busybox lấy từ image, dùng cho `sandbox selftest`
+├── logs/                 nhật ký: setup_*, net_*, sandbox_*, worker_<chip>.log, boottest/
+├── venv/  worker/<chip>/ (.env + liên kết image)  tmp/<chip>/ (/tmp riêng của worker)  run/ (trạng thái)
 ```
 
 - Mẫu chép vào ở dạng nén có mật khẩu; `sandbox queue` giải nén trong Ubuntu. Không giải nén mẫu trên Windows.
@@ -97,7 +102,7 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 Kiểm tự động sau mỗi lần chạy (lệnh `sandbox check <sha256>`): đủ 4 file log, sar trải ~120 s, tên card mạng
 đúng thứ tự ở bảng mục 4, tập cột strace/sar nằm trong tập cột dataset của chip đó, pcap có gói.
 
-## 6. Kiểm máy và tự sửa (`lab doctor`, `sandbox doctor`)
+## 6. Kiểm máy và tự sửa (`lab doctor`, `sandbox check`)
 
 Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y/N), in đúng lệnh sẽ chạy trước khi chạy, ghi vào
 `logs/`. Mục nào script không tự sửa được thì in cách sửa tay.
@@ -112,20 +117,25 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
 | Thiếu `ssh`/`scp` trên Windows | Có, cần admin | Bật OpenSSH Client của Windows |
 | Không SSH được vào Ubuntu | Một phần | Thử `lab start`, kiểm IP Host-only |
 | Ubuntu thiếu gói, venv, `/dev/net/tun`, image sai SHA-256, netns chưa có, luật cô lập chưa bật | Có (`sudo`) | Cài / tạo lại; luật cô lập chưa bật thì **không cho chạy mẫu** |
+| Luật cô lập có nhưng không chặn thật | Có (dựng lại) | `sandbox check` và mỗi lần `sandbox run` gắn 1 máy dò vào `br0` (chỗ của máy IoT) rồi thử kết nối: phải tới được cổng worker, phải bị chặn tới Ubuntu, máy IoT khác, Internet; kèm đối chứng ARP. `check --boot-test` thử lại từ **bên trong** máy IoT thật |
+| RAM, vCPU không đủ cho 4 máy | Ghi `MAX_PARALLEL` | In số cụ thể (cần / đang có, ghi rõ số nào đo thật, số nào ước lượng) theo `setup/ram_profile.conf`; `check --boot-test` đo lại và ghi đè |
 
 ## 7. Điều khiển và theo dõi
 
 - Laptop: `lab start | stop | status | watch | run | console <chip> | push <file> | pull | menu | doctor`.
 - Trong Ubuntu: `sandbox <lệnh>` giống hệt; gõ `sandbox` không kèm gì thì hiện menu.
-- Mở thẳng cửa sổ VMware: Ubuntu tự đăng nhập vào `tmux`, 1 ô bảng trạng thái + 4 ô console 4 máy IoT.
+- Mở thẳng cửa sổ VMware: đăng nhập ở tty1 thì tự mở `tmux` (`sandbox tmux`), 1 ô bảng trạng thái + 4 ô console 4
+  máy IoT. Tự đăng nhập tty1 là tuỳ chọn lúc cài (mặc định không bật). Console chỉ xem `qemu.log` khi worker đang
+  điều khiển máy IoT; chip rảnh thì `sandbox console <chip>` hỏi bật 1 máy (image mới) để thao tác tay.
 - Bảng trạng thái: chip, trạng thái (rảnh / khởi động / pha 1 đang chạy x/y s / pha 2 lấy log / chuyển đổi / lỗi),
-  mẫu đang chạy, số gói pcap, cỡ `strace.log`, số dòng sar, số mẫu đang chờ mỗi chip. Dùng `rich`, có chế độ chữ thường.
+  mẫu đang chạy, số gói pcap, cỡ `strace.log`, cỡ `sar.out` (số dòng sar chỉ biết sau khi `convert/` chạy `sadf`),
+  số mẫu đang chờ mỗi chip. Dùng `rich`, có chế độ chữ thường (`--plain`, hoặc tự chuyển khi không có màn hình).
 
 ## 8. Thứ tự làm
 
 | # | Việc | Thư mục | Xong khi |
 |---|---|---|---|
-| 1 | Cài môi trường Ubuntu + `sandbox doctor` | `setup/` | doctor đạt hết |
+| 1 | Cài môi trường Ubuntu + `sandbox check` | `setup/` | check đạt hết |
 | 2 | 4 netns cô lập | `net/` | Máy IoT ping được `.1`, không tới được gì khác |
 | 3 | Đưa worker CIC vào, chạy 1 chương trình lành tính | `worker/` | Đủ 4 file log |
 | 4 | Lệnh `sandbox` + bảng trạng thái | `cli/` | Chạy hàng đợi 4 chip song song |
@@ -146,3 +156,51 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
   Internet. Hai khác biệt này không tái hiện được.
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
+
+## 10. Dựng môi trường (script ở `setup/`, `net/`, `host/`)
+
+**Máy ảo VMware** (Workstation Pro, miễn phí từ 11/2024): Ubuntu Server 24.04 hoặc 22.04, **4 vCPU, 8 GB RAM**
+(6 GB → tối đa 2 máy IoT cùng lúc, dưới 6 GB → 1), ổ ≥ 40 GB. Hai card mạng: card 1 **NAT** (tạm, để tải gói), card 2
+**Host-only** (VMnet1). Không dùng WSL. Laptop Windows: tắt Hyper-V/VBS để VMware chạy thẳng trên VT-x (`lab doctor`
+kiểm và đề nghị tắt).
+
+**Trong Ubuntu** (cửa sổ VMware hoặc SSH):
+
+```bash
+git clone https://github.com/Mrgintamago/Squad_3_IOT.git && cd Squad_3_IOT
+bash emu/sandbox/setup/sandbox_env.sh      # cài: gói apt, venv, 4 netns + luật cô lập, systemd, IP cố định Host-only
+sandbox selftest                            # chạy busybox của image (lành tính) qua analysis.py, kiểm đủ 4 file log
+# tắt card NAT trong VMware (VM Settings → Network Adapter NAT → bỏ "Connected")
+sandbox check                               # kiểm lại; mục nào hỏng thì hỏi y/N có sửa không
+sandbox check --boot-test --all             # tuỳ chọn: bật thử 4 máy IoT, kiểm cô lập từ trong máy IoT, đo RAM thật
+```
+
+`sandbox_env.sh` chạy bằng user thường (tự `sudo`), in đúng lệnh trước khi chạy, ghi nhật ký
+`~/sandbox_var/logs/setup_*.log`, chạy lại bao nhiêu lần cũng được. Cuối cùng nó in `VM_IP` để điền vào `lab.conf`.
+
+**Trên laptop:**
+
+```bash
+cp emu/sandbox/host/lab.conf.example emu/sandbox/host/lab.conf    # sửa VM_IP, VM_USER, VMX_PATH
+bash emu/sandbox/host/lab.sh doctor                                # Windows: .\emu\sandbox\host\lab.ps1 doctor
+```
+
+Chế độ theo phần mềm ảo hoá tìm thấy: có `vmrun` → `lab start/stop` tự bật/tắt máy; VMware Player cũ (không `vmrun`)
+→ chỉ SSH, tự bật máy; VirtualBox → `VBoxManage`; không có gì → dừng, in link tải VMware Workstation Pro.
+
+**Cô lập** (`net/sandbox_net.sh`, chi tiết ở `worker/CHANGES.md`): trong netns, gói vào `br0` chỉ được tới TCP 8011
+của worker; phía Ubuntu, mọi gói vào/ra card `sbx-*` bị DROP ở `INPUT`/`FORWARD` (IPv4 + IPv6), luật đứng đầu chuỗi;
+IPv6 tắt trong netns. `iot-sandbox-net.service` dựng lại sau mỗi lần khởi động; worker (`iot-sandbox-worker@<chip>`)
+không chạy nếu cấu hình cô lập sai. `sandbox run` kiểm thật bằng máy dò trước mỗi lượt và từ chối nếu không đạt;
+ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (chỉ đổi khi lab/GVHD cho phép).
+
+### Đã kiểm ở đâu (2026-10-21)
+
+| Phần | Đã chạy thật | Chưa kiểm |
+|---|---|---|
+| `sandbox_env.sh` cài từ gần sạch, chạy lại lần 2 | Ubuntu 24.04 (container Docker, 4 nhân, 16 GB, QEMU 8.2.2): lần 2 không đổi gì (so `iptables-save`, netns, file cấu hình) | VMware Ubuntu thật; `netplan apply`; systemd unit (container không có systemd nên mục "tự dựng lại sau khi khởi động lại" báo HỎNG ở đó) |
+| Cô lập | Máy dò: mọi phép thử đạt ở cả 4 chip; đối chứng âm (gỡ luật) thì báo HỎNG đúng. Từ trong 4 máy IoT thật (`--boot-test`): tới được cổng worker, bị chặn tới Ubuntu (gateway, IP Host-only), máy IoT khác, Internet | Trên Ubuntu có Docker/ufw chạy cùng |
+| `analysis.py` CIC | `sandbox selftest` 4 chip song song, `ANALYSIS_DURATION=30`: đủ `strace.log`, `sar.out`, `network.pcap` (10–38 gói), `qemu.log`, 95–141 s mỗi chip | Hiệu chỉnh `ANALYSIS_DURATION` (~120 s sar) |
+| RAM | `--boot-test --all`: QEMU 465/627/658/626 MB (ARM/MIPS/MIPSEL/x86), tshark+dumpcap 151, analysis 43, server.py 50 MB mỗi chip | RAM Ubuntu nền trên VMware (`UBUNTU_BASE` vẫn là ước lượng) |
+| `lab.sh` | `status`, `console`, `push`, `pull`, `doctor` (chế độ `VIRT=ssh`) qua SSH vào Ubuntu thử | `vmrun`, `VBoxManage`, `vmware-networks` |
+| `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |

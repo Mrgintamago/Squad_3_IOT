@@ -1,0 +1,433 @@
+﻿<#
+Điều khiển sandbox (VMware Ubuntu + 4 máy IoT QEMU) từ laptop Windows, qua SSH trên mạng Host-only.
+Bản Linux: lab.sh, cùng bộ lệnh. Thiết kế: emu/sandbox/README.md mục 6, 7. Chạy được trên Windows PowerShell 5.1.
+
+  .\lab.ps1                    menu
+  .\lab.ps1 doctor             kiểm laptop + máy ảo, mục nào hỏng thì hỏi y/N có sửa không (in lệnh trước khi chạy)
+  .\lab.ps1 start | stop       bật / tắt máy Ubuntu (vmrun hoặc VBoxManage) và worker trong đó
+  .\lab.ps1 status | watch     bảng trạng thái 4 máy IoT
+  .\lab.ps1 run                chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL)
+  .\lab.ps1 console <chip>     xem console máy IoT (arm, mips, mipsel, x86)
+  .\lab.ps1 push <file>        chép 1 file mẫu (nên là zip có mật khẩu) vào ~/sandbox_var/samples/inbox/ của Ubuntu
+  .\lab.ps1 pull [-NoPcap]     chép kết quả + log về PULL_DIR; KHÔNG chép mẫu (samples/, data/)
+
+Cấu hình: lab.conf cạnh file này (chép từ lab.conf.example). -Yes: tự trả lời "có".
+Bị chặn chạy script: powershell -ExecutionPolicy Bypass -File .\lab.ps1 doctor
+#>
+param(
+    [Parameter(Position = 0)][string]$Command = "menu",
+    [Parameter(Position = 1)][string]$Arg = "",
+    [switch]$Yes,
+    [switch]$NoPcap,
+    [switch]$Force
+)
+# "Continue": với "Stop", PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài (ssh, vmrun) là lỗi và dừng script
+$ErrorActionPreference = "Continue"
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+$HostDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ConfPath = Join-Path $HostDir "lab.conf"
+$ProfilePath = Join-Path $HostDir "..\setup\ram_profile.conf"
+$LogPath = Join-Path $HostDir "lab.log"
+$Chips = @("arm", "mips", "mipsel", "x86")
+$script:Fails = 0
+
+function Log([string]$m) { try { Add-Content -Path $LogPath -Value ("{0} {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $m) -Encoding UTF8 } catch { } }
+function Say([string]$m) { Write-Host $m; Log $m }
+function Step([string]$m) { Write-Host ""; Write-Host "==== $m ====" -ForegroundColor White; Log "==== $m" }
+function Ok([string]$m) { Write-Host "  [ĐẠT] " -ForegroundColor Green -NoNewline; Write-Host $m; Log "[ĐẠT] $m" }
+function Bad([string]$m) { Write-Host "  [HỎNG] " -ForegroundColor Red -NoNewline; Write-Host $m; Log "[HỎNG] $m"; $script:Fails++ }
+function Warn([string]$m) { Write-Host "  [LƯU Ý] " -ForegroundColor Yellow -NoNewline; Write-Host $m; Log "[LƯU Ý] $m" }
+function Info([string]$m) { Write-Host "  $m" -ForegroundColor DarkGray; Log $m }
+function Die([string]$m) { Write-Host ""; Write-Host "[LỖI] $m" -ForegroundColor Red; Log "[LỖI] $m"; exit 1 }
+
+function AskYN([string]$q, [string]$def = "n") {
+    $hint = if ($def -eq "y") { "[Y/n]" } else { "[y/N]" }
+    if ($Yes) { Write-Host "$q $hint y (-Yes)"; return $true }
+    while ($true) {
+        $a = Read-Host "$q $hint"
+        if ([string]::IsNullOrWhiteSpace($a)) { $a = $def }
+        switch -Regex ($a.Trim().ToLower()) {
+            '^(y|yes|c|co|có)$' { Log "HỎI $q -> y"; return $true }
+            '^(n|no|k|khong|không)$' { Log "HỎI $q -> n"; return $false }
+        }
+    }
+}
+
+function IsAdmin {
+    $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Fix "mô tả" @("lệnh PowerShell", ...) [-Admin]: in đúng lệnh, hỏi, chạy (cần admin thì mở 1 cửa sổ quyền admin chạy các lệnh đó)
+function Fix([string]$desc, [string[]]$cmds, [switch]$Admin) {
+    Write-Host "    Cách sửa: $desc" -ForegroundColor White
+    foreach ($c in $cmds) { Write-Host "      PS> $c" -ForegroundColor DarkGray }
+    if ($Admin -and -not (IsAdmin)) { Write-Host "      (cần quyền Administrator: Windows sẽ hỏi UAC)" -ForegroundColor DarkGray }
+    if (-not (AskYN "    Chạy các lệnh trên?" "n")) { Info "    bỏ qua"; return $false }
+    foreach ($c in $cmds) { Log "PS> $c" }
+    if ($Admin -and -not (IsAdmin)) {
+        $script = ($cmds -join "; ") + "; Write-Host 'Xong. Đóng cửa sổ này.'; Start-Sleep 3"
+        $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+        $p = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", $enc)
+        return ($p.ExitCode -eq 0)
+    }
+    try { foreach ($c in $cmds) { Invoke-Expression $c } ; return $true }
+    catch { Bad "lệnh lỗi: $($_.Exception.Message)"; return $false }
+}
+
+# ---------------------------------------------------------------- cấu hình
+function ReadKV([string]$path) {
+    $h = @{}
+    if (Test-Path $path) {
+        foreach ($line in Get-Content -Path $path -Encoding UTF8) {
+            if ($line -match '^\s*([A-Za-z0-9_]+)=([^#]*)') { $h[$Matches[1]] = $Matches[2].Trim().Trim('"') }
+        }
+    }
+    return $h
+}
+function SetConf([string]$k, [string]$v) {
+    if (-not (Test-Path $ConfPath)) { Copy-Item (Join-Path $HostDir "lab.conf.example") $ConfPath }
+    $lines = @(Get-Content -Path $ConfPath -Encoding UTF8)
+    $found = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match "^$k=") { $lines[$i] = "$k=$v"; $found = $true } }
+    if (-not $found) { $lines += "$k=$v" }
+    Set-Content -Path $ConfPath -Value $lines -Encoding UTF8
+}
+function LoadConf {
+    if (-not (Test-Path $ConfPath)) {
+        Copy-Item (Join-Path $HostDir "lab.conf.example") $ConfPath
+        Warn "Chưa có lab.conf, đã tạo từ lab.conf.example: $ConfPath (sửa VM_IP, VM_USER, VMX_PATH)"
+    }
+    $c = ReadKV $ConfPath
+    $script:VmIp = $c["VM_IP"]; $script:VmUser = $c["VM_USER"]; $script:SshKey = $c["SSH_KEY"]
+    $script:Virt = $c["VIRT"]; $script:VmxPath = $c["VMX_PATH"]; $script:VboxName = $c["VBOX_NAME"]
+    $script:MaxParallel = 4; if ($c["MAX_PARALLEL"]) { $script:MaxParallel = [int]$c["MAX_PARALLEL"] }
+    if (-not $script:SshKey) { $script:SshKey = Join-Path $env:USERPROFILE ".ssh\id_ed25519" }
+    if (-not $script:Virt) { $script:Virt = "auto" }
+    $pd = $c["PULL_DIR"]; if (-not $pd) { $pd = "sandbox_pull" }
+    if (-not [IO.Path]::IsPathRooted($pd)) { $pd = Join-Path $HostDir $pd }
+    $script:PullDir = $pd
+}
+$Prof = ReadKV $ProfilePath
+function PI([string]$k) { return [int]$Prof[$k] }
+
+function Target { return "$($script:VmUser)@$($script:VmIp)" }
+function SshArgs { $a = @("-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15"); if (Test-Path $script:SshKey) { $a += @("-i", $script:SshKey) }; return $a }
+function SshOk {
+    if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) { return $false }
+    $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "true")
+    & ssh @a 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+# Lệnh tương tác qua SSH (bảng trạng thái, mật khẩu sudo): chạy thẳng trên console, không qua ống dẫn của PowerShell
+function Rsh([string]$cmd) {
+    $a = (SshArgs) + @("-t", (Target), $cmd)
+    $argStr = ($a | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join " "
+    $p = Start-Process -FilePath (Get-Command ssh).Source -ArgumentList $argStr -NoNewWindow -Wait -PassThru
+    return $p.ExitCode
+}
+
+# ---------------------------------------------------------------- phần mềm ảo hoá
+function FindExe([string[]]$names, [string[]]$paths) {
+    foreach ($n in $names) { $g = Get-Command $n -ErrorAction SilentlyContinue; if ($g) { return $g.Source } }
+    foreach ($p in $paths) { if ($p -and (Test-Path $p)) { return $p } }
+    return $null
+}
+function DetectVirt {
+    $pf86 = ${env:ProgramFiles(x86)}; $pf = $env:ProgramFiles
+    $script:Vmrun = FindExe @("vmrun") @("$pf86\VMware\VMware Workstation\vmrun.exe", "$pf\VMware\VMware Workstation\vmrun.exe")
+    $script:VmPlayer = FindExe @("vmplayer") @("$pf86\VMware\VMware Player\vmplayer.exe", "$pf86\VMware\VMware Workstation\vmplayer.exe")
+    $script:VBoxM = FindExe @("VBoxManage") @("$pf\Oracle\VirtualBox\VBoxManage.exe")
+    $script:Vnetlib = FindExe @("vnetlib64", "vnetlib") @("$pf86\VMware\VMware Workstation\vnetlib64.exe", "$pf86\VMware\VMware Workstation\vnetlib.exe")
+    switch ($script:Virt) {
+        "vmware" { $script:Mode = "vmware" } "virtualbox" { $script:Mode = "virtualbox" } "ssh" { $script:Mode = "ssh" }
+        default {
+            if ($script:Vmrun) { $script:Mode = "vmware" }
+            elseif ($script:VmPlayer) { $script:Mode = "ssh" }
+            elseif ($script:VBoxM) { $script:Mode = "virtualbox" }
+            else { $script:Mode = "none" }
+        }
+    }
+}
+function VmRunning {
+    switch ($script:Mode) {
+        "vmware" { return ((& $script:Vmrun list 2>$null) -match [regex]::Escape($script:VmxPath)).Count -gt 0 }
+        "virtualbox" { return ((& $script:VBoxM list runningvms 2>$null) -match [regex]::Escape("`"$($script:VboxName)`"")).Count -gt 0 }
+        default { return (SshOk) }
+    }
+}
+function VmxGet([string]$k) {
+    if (-not $script:VmxPath -or -not (Test-Path $script:VmxPath)) { return $null }
+    foreach ($l in Get-Content $script:VmxPath) { if ($l -match "^$([regex]::Escape($k))\s*=\s*`"(.*)`"") { $v = $Matches[1] } }
+    return $v
+}
+
+# ---------------------------------------------------------------- doctor
+function Doctor {
+    LoadConf; DetectVirt
+    Say "lab doctor (lab.conf: $ConfPath, nhật ký: $LogPath)"
+
+    Step "CPU, RAM, ổ đĩa của laptop"
+    $cpu = @(Get-CimInstance Win32_Processor)
+    $cores = ($cpu | Measure-Object -Property NumberOfCores -Sum).Sum
+    $threads = ($cpu | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum
+    $cs = Get-CimInstance Win32_ComputerSystem
+    $mem = [int]($cs.TotalPhysicalMemory / 1MB)
+    $allowed = 4
+    if ($cores -ge (PI "VCPU_MIN")) { Ok "CPU $cores nhân / $threads luồng" }
+    else { Warn "CPU chỉ $cores nhân (cần ≥ $(PI 'VCPU_MIN')): mỗi máy IoT QEMU chiếm gần trọn 1 nhân. Đề nghị chạy ít máy IoT cùng lúc."; $allowed = 2 }
+    if ($mem -ge (PI "LAPTOP_RAM_MIN")) { Ok "RAM laptop $mem MB" }
+    else { Warn "RAM laptop $mem MB (< 16 GB): Windows chiếm khoảng $(PI 'WINDOWS_RESERVE') MB, cấp 8 GB cho VMware sẽ làm laptop chậm hoặc dùng swap." }
+    $vmmem = 0; $vcpus = 0
+    $m = VmxGet "memsize"; if ($m) { $vmmem = [int]$m }
+    $v = VmxGet "numvcpus"; if ($v) { $vcpus = [int]$v } elseif ($script:VmxPath) { $vcpus = 1 }
+    if ($vmmem -gt 0) { Say "  Máy ảo Ubuntu ($($script:VmxPath)): $vmmem MB RAM, $vcpus vCPU" }
+    $vmTotal = 0
+    if (SshOk) {
+        $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "awk '/^MemTotal:/{print int(`$2/1024)}' /proc/meminfo; nproc")
+        $out = @(& ssh @a 2>$null)
+        if ($out.Count -ge 2) { $vmTotal = [int]$out[0]; $vcpus = [int]$out[1]; Say "  Ubuntu báo: MemTotal $vmTotal MB, $vcpus vCPU (đo qua SSH)" }
+    }
+    if ($vmTotal -gt 0) {
+        if ($vmTotal -lt (PI "RAM_OK_TWO")) { $allowed = 1 } elseif ($vmTotal -lt (PI "RAM_OK_ALL")) { $allowed = [Math]::Min($allowed, 2) }
+    } elseif ($vmmem -gt 0) {
+        if ($vmmem -lt 6144) { $allowed = 1 } elseif ($vmmem -lt 8192) { $allowed = [Math]::Min($allowed, 2) }
+    }
+    $q = @((PI "QEMU_RSS_ARM"), (PI "QEMU_RSS_MIPS"), (PI "QEMU_RSS_MIPSEL"), (PI "QEMU_RSS_X86")) | Sort-Object -Descending
+    $base = PI "UBUNTU_BASE"; $ex = PI "PER_CHIP_EXTRA"
+    $need1 = $base + $q[0] + $ex; $need2 = $need1 + $q[1] + $ex; $need4 = $need2 + $q[2] + $q[3] + 2 * $ex
+    $lq = if ($Prof["QEMU_RSS_SRC"] -eq "measured") { "đo thật $($Prof['QEMU_RSS_AT'])" } else { "ƯỚC LƯỢNG" }
+    $lb = if ($Prof["UBUNTU_BASE_SRC"] -eq "measured") { "đo thật" } else { "ƯỚC LƯỢNG" }
+    Say "  RAM Ubuntu cần khoảng: 1 máy IoT $need1 MB, 2 máy $need2 MB, 4 máy $need4 MB (QEMU: $lq; Ubuntu + worker: $lb; lúc chạy mẫu có thể cao hơn)."
+    Say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1."
+    if ($allowed -lt 4) { Warn "Đề nghị chạy tối đa $allowed máy IoT cùng lúc." } else { Ok "đủ RAM cho 4 máy IoT cùng lúc" }
+    if ($vcpus -gt 0 -and $vcpus -lt (PI "VCPU_MIN")) { Warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(PI 'VCPU_MIN')): máy IoT chạy chậm, số đo lệch dataset. Tăng ở VM Settings → Processors." }
+    if ($vmmem -gt 0 -and ($vmmem + (PI "WINDOWS_RESERVE")) -gt $mem) { Warn "Máy ảo $vmmem MB + Windows ~$(PI 'WINDOWS_RESERVE') MB > RAM laptop $mem MB: sẽ dùng swap." }
+    if ($script:MaxParallel -gt $allowed) {
+        Bad "lab.conf MAX_PARALLEL=$($script:MaxParallel) lớn hơn mức đề nghị $allowed"
+        if (Fix "ghi MAX_PARALLEL=$allowed vào lab.conf (lab run sẽ tôn trọng)" @("SetConf MAX_PARALLEL $allowed")) { $script:Fails-- }
+    }
+    $drive = if ($script:VmxPath) { (Split-Path -Qualifier $script:VmxPath).TrimEnd(':') } else { $env:SystemDrive.TrimEnd(':') }
+    $free = [int]((Get-PSDrive $drive).Free / 1MB)
+    if ($free -ge 20000) { Ok "ổ ${drive}: trống $free MB" } else { Warn "ổ ${drive}: chỉ trống $free MB (máy ảo Ubuntu nên có ≥ 20 GB)" }
+
+    Step "Ảo hoá phần cứng và Hyper-V"
+    $hv = [bool]$cs.HypervisorPresent
+    if ($hv) { Ok "VT-x/AMD-V đang bật (Windows đang chạy hypervisor nên không đọc trực tiếp được)" }
+    elseif (($cpu | Where-Object { $_.VirtualizationFirmwareEnabled }).Count -gt 0) { Ok "VT-x/AMD-V đang bật" }
+    else { Bad "VT-x/AMD-V chưa bật. Không tự sửa được: vào BIOS/UEFI (phím F2/Del/F10 lúc khởi động, hoặc Settings → Recovery → Advanced startup → UEFI) → bật 'Intel Virtualization Technology' / 'SVM Mode'." }
+    $feats = @()
+    # Get-WindowsOptionalFeature cần quyền admin; không có thì dựa vào HypervisorPresent và trạng thái VBS
+    foreach ($f in @("Microsoft-Hyper-V-All", "VirtualMachinePlatform", "HypervisorPlatform", "Containers-DisposableClientVM")) {
+        try { $st = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction Stop; if ($st.State -eq "Enabled") { $feats += $f } } catch { }
+    }
+    $vbs = 0
+    try { $vbs = (Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction Stop).VirtualizationBasedSecurityStatus } catch { }
+    $hvlt = ""
+    try { $hvlt = ((bcdedit /enum "{current}" 2>$null) | Select-String "hypervisorlaunchtype").ToString() } catch { }
+    if ($feats.Count -eq 0 -and $vbs -ne 2 -and -not $hv) { Ok "Hyper-V / VBS tắt: VMware chạy thẳng trên VT-x" }
+    else {
+        $why = @($feats)
+        if ($vbs -eq 2) { $why += "VBS đang chạy" }
+        if ($hv) { $why += "hypervisor có mặt" }
+        Bad ("Hyper-V/VBS đang bật (" + ($why -join ", ") + "): VMware phải chạy trên Hyper-V, chậm hơn và lệch hiệu năng")
+        Warn "Tắt Hyper-V thì WSL2, Docker Desktop, Windows Sandbox NGỪNG chạy cho tới khi bật lại; Memory integrity (Core isolation) cũng tắt. Cần khởi động lại."
+        $cmds = @("bcdedit /set hypervisorlaunchtype off")
+        # Không có quyền admin thì không đọc được danh sách tính năng: tắt cả 4 (tính năng đã tắt / không có thì bỏ qua)
+        foreach ($f in @("Microsoft-Hyper-V-All", "VirtualMachinePlatform", "HypervisorPlatform", "Containers-DisposableClientVM")) {
+            $cmds += "Disable-WindowsOptionalFeature -Online -FeatureName $f -NoRestart -ErrorAction SilentlyContinue | Out-Null"
+        }
+        $cmds += "reg add HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 0 /f"
+        $cmds += "reg add HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v Enabled /t REG_DWORD /d 0 /f"
+        if (Fix "tắt Hyper-V, nền tảng máy ảo và VBS (cần khởi động lại)" $cmds -Admin) {
+            Warn "Đã tắt. KHỞI ĐỘNG LẠI Windows rồi chạy lại: .\lab.ps1 doctor. Nếu VBS vẫn chạy (Credential Guard bật bằng UEFI lock/Group Policy) thì phải tắt theo hướng dẫn của Microsoft cho Credential Guard."
+            $script:Fails--
+        }
+        if ($hvlt) { Info "  bcdedit hiện tại: $hvlt" }
+    }
+
+    Step "Phần mềm ảo hoá"
+    switch ($script:Mode) {
+        "vmware" { Ok "VMware có vmrun ($($script:Vmrun)): chế độ đầy đủ, lab start/stop tự bật/tắt máy" }
+        "ssh" {
+            if ($script:Virt -eq "ssh") { Warn "VIRT=ssh trong lab.conf: chế độ chỉ SSH, tự bật máy Ubuntu bằng tay rồi dùng lab" }
+            else { Warn "Chỉ có VMware Player (không vmrun): chế độ chỉ SSH, tự bật máy Ubuntu bằng tay rồi dùng lab" }
+        }
+        "virtualbox" { Ok "VirtualBox ($($script:VBoxM)): lab start/stop dùng VBoxManage" }
+        "none" { Bad "Không có VMware/VirtualBox. Tải VMware Workstation Pro (miễn phí cho cá nhân từ 11/2024, cần tài khoản Broadcom): https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion" }
+    }
+    if ($script:Mode -eq "vmware") {
+        if (-not $script:VmxPath -or -not (Test-Path $script:VmxPath)) {
+            Bad "lab.conf chưa có VMX_PATH đúng (file .vmx của máy Ubuntu)"
+            $docs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Virtual Machines"
+            if (Test-Path $docs) { Get-ChildItem -Path $docs -Filter *.vmx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 | ForEach-Object { Info "    Tìm thấy: $($_.FullName)" } }
+        } else { Ok "VMX_PATH: $($script:VmxPath)" }
+    }
+    if ($script:Mode -eq "virtualbox") {
+        if ($script:VboxName -and ((& $script:VBoxM list vms) -match [regex]::Escape("`"$($script:VboxName)`"")).Count -gt 0) { Ok "VirtualBox VM: $($script:VboxName)" }
+        else { Bad "lab.conf VBOX_NAME chưa đúng. Có: $((& $script:VBoxM list vms) -join ' ')" }
+    }
+
+    Step "Mạng Host-only"
+    if ($script:Mode -eq "vmware" -or $script:Mode -eq "ssh") {
+        $ad = Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*VMnet1" -or $_.InterfaceDescription -like "*VMnet1*" }
+        if ($ad) { Ok "card Host-only VMnet1: $((Get-NetIPAddress -InterfaceIndex $ad[0].ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress)" }
+        else {
+            Bad "Không có card Host-only VMnet1"
+            if ($script:Vnetlib) {
+                $vl = $script:Vnetlib
+                $cmds = @("& '$vl' -- add adapter vmnet1", "& '$vl' -- set vnet vmnet1 addr 192.168.56.0", "& '$vl' -- set vnet vmnet1 mask 255.255.255.0", "& '$vl' -- update adapter vmnet1", "& '$vl' -- update dhcp vmnet1")
+                if (Fix "thử tạo VMnet1 Host-only 192.168.56.0/24 bằng vnetlib (không chắc chạy trên mọi bản VMware)" $cmds -Admin) {
+                    if (Get-NetAdapter -IncludeHidden | Where-Object { $_.Name -like "*VMnet1" }) { Ok "đã có VMnet1"; $script:Fails-- }
+                }
+            }
+            Info "    Làm tay: VMware → Edit → Virtual Network Editor → Change Settings → Add Network → VMnet1 → Host-only, Subnet 192.168.56.0. Rồi VM Settings → Network Adapter → Custom: VMnet1."
+        }
+    } elseif ($script:Mode -eq "virtualbox") {
+        $ifs = & $script:VBoxM list hostonlyifs 2>$null | Select-String "^Name:"
+        if ($ifs) { Ok "VirtualBox Host-only: $(($ifs | ForEach-Object { $_.ToString().Substring(5).Trim() }) -join ', ')" }
+        else {
+            Bad "VirtualBox chưa có card Host-only"
+            $vb = $script:VBoxM
+            if (Fix "tạo card Host-only" @("& '$vb' hostonlyif create") -Admin) { $script:Fails-- }
+        }
+    }
+    if ($script:VmIp) {
+        $pre = ($script:VmIp -replace '\.\d+$', '.')
+        if (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress.StartsWith($pre) }) { Ok "laptop có IP cùng mạng với Ubuntu ($($script:VmIp))" }
+        else { Warn "laptop không có IP nào cùng mạng ${pre}0/24 với VM_IP=$($script:VmIp): kiểm lại card Host-only và VM_IP trong lab.conf" }
+    } else { Bad "lab.conf chưa có VM_IP (IP cố định của Ubuntu, sandbox_env.sh in ra ở cuối)" }
+
+    Step "SSH"
+    if ((Get-Command ssh -ErrorAction SilentlyContinue) -and (Get-Command scp -ErrorAction SilentlyContinue)) { Ok "có ssh/scp (OpenSSH Client)" }
+    else {
+        Bad "Thiếu OpenSSH Client của Windows"
+        if (Fix "bật OpenSSH Client" @("Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0 | Out-Null") -Admin) { $script:Fails--; Warn "Mở cửa sổ PowerShell mới để có lệnh ssh." }
+    }
+    if (SshOk) { Ok "SSH vào $(Target) được (khoá $($script:SshKey))" }
+    else {
+        if (-not (VmRunning)) {
+            Bad "Máy Ubuntu chưa bật / chưa tới được"
+            if (($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") -and (AskYN "    Thử lab start?" "y")) { try { CmdStart } catch { } }
+        }
+        if (-not (SshOk)) {
+            $port = $false
+            try { $t = New-Object Net.Sockets.TcpClient; $port = $t.ConnectAsync($script:VmIp, 22).Wait(4000); $t.Close() } catch { }
+            if ($port) {
+                Bad "Ubuntu mở cổng 22 nhưng SSH bằng khoá không được"
+                $k = $script:SshKey
+                $cmds = @()
+                if (-not (Test-Path $k)) { $cmds += "ssh-keygen -t ed25519 -N '""""' -f '$k'" }
+                $cmds += "Get-Content '$k.pub' | ssh $(Target) 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'"
+                if (Fix "tạo khoá (nếu chưa có) và chép lên Ubuntu (hỏi mật khẩu Ubuntu 1 lần)" $cmds) { if (SshOk) { Ok "SSH được"; $script:Fails-- } }
+            } else {
+                Bad "Không tới được $($script:VmIp):22. Kiểm: Ubuntu đã bật? card mạng của máy ảo là Host-only? sandbox_env.sh đã đặt IP $($script:VmIp)? (cửa sổ VMware: ip -br a)"
+            }
+        }
+    }
+    if (SshOk) { Step "Kiểm trong Ubuntu (sandbox check)"; if ((Rsh "sandbox check") -ne 0) { $script:Fails++ } }
+
+    Step "Kết quả"
+    if ($script:Fails -le 0) { Write-Host "  lab doctor: đạt" -ForegroundColor Green } else { Write-Host "  lab doctor: $($script:Fails) mục còn hỏng (nhật ký $LogPath)" -ForegroundColor Red }
+}
+
+# ---------------------------------------------------------------- lệnh
+function CmdStart {
+    LoadConf; DetectVirt
+    if (SshOk) { Say "Ubuntu đang chạy." }
+    else {
+        switch ($script:Mode) {
+            "vmware" {
+                if (-not $script:VmxPath -or -not (Test-Path $script:VmxPath)) { Die "lab.conf: VMX_PATH chưa đúng. Chạy: .\lab.ps1 doctor" }
+                Say "PS> vmrun -T ws start `"$($script:VmxPath)`" nogui"; & $script:Vmrun -T ws start $script:VmxPath nogui
+            }
+            "virtualbox" { Say "PS> VBoxManage startvm `"$($script:VboxName)`" --type headless"; & $script:VBoxM startvm $script:VboxName --type headless }
+            "ssh" { Say "Chế độ chỉ SSH: hãy bật máy Ubuntu trong VMware Player."; Read-Host "Bật xong thì Enter" | Out-Null }
+            default { Die "Không có VMware/VirtualBox. Chạy: .\lab.ps1 doctor" }
+        }
+        Say "Chờ SSH $(Target) (tối đa 3 phút)..."
+        $end = (Get-Date).AddMinutes(3)
+        while (-not (SshOk)) { if ((Get-Date) -gt $end) { Die "Không SSH được sau 3 phút. Chạy: .\lab.ps1 doctor" }; Start-Sleep 3 }
+    }
+    Rsh "sandbox start" | Out-Null
+}
+function CmdStop {
+    LoadConf; DetectVirt
+    if (SshOk) {
+        if ((Rsh "sandbox stop") -ne 0) {
+            if (-not $Force) { Warn "Còn mẫu đang chạy; chưa tắt máy. Huỷ mẫu và tắt: .\lab.ps1 stop -Force"; return }
+            Rsh "sandbox stop --force" | Out-Null
+        }
+    }
+    switch ($script:Mode) {
+        "vmware" { Say "PS> vmrun -T ws stop `"$($script:VmxPath)`" soft"; & $script:Vmrun -T ws stop $script:VmxPath soft }
+        "virtualbox" { Say "PS> VBoxManage controlvm `"$($script:VboxName)`" acpipowerbutton"; & $script:VBoxM controlvm $script:VboxName acpipowerbutton }
+        default { if (AskYN "Tắt máy Ubuntu (sudo poweroff)?" "n") { Rsh "sudo poweroff" | Out-Null } }
+    }
+}
+function NeedSsh { LoadConf; if (-not (SshOk)) { Die "Không SSH được vào $(Target). Chạy: .\lab.ps1 start hoặc .\lab.ps1 doctor" } }
+function CmdPush([string]$f) {
+    if (-not $f -or -not (Test-Path $f)) { Die "Cách dùng: .\lab.ps1 push <file>" }
+    NeedSsh
+    if ($f -notmatch '\.zip$') { Warn "File không phải .zip: nên nén mẫu kèm mật khẩu (SAMPLE_ZIP_PASSWORD trong Ubuntu); không giải nén mẫu trên Windows." }
+    Say "PS> scp `"$f`" $(Target):sandbox_var/samples/inbox/"
+    $a = (SshArgs) + @($f, "$(Target):sandbox_var/samples/inbox/")
+    & scp @a
+    if ($LASTEXITCODE -eq 0) { Say "Đã chép. Xếp hàng + chạy: .\lab.ps1 run" }
+}
+function CmdPull {
+    NeedSsh
+    $dst = Join-Path $script:PullDir (Get-Date -Format "yyyyMMdd_HHmmss")
+    New-Item -ItemType Directory -Force -Path $dst | Out-Null
+    # network.pcap chứa cả lượt máy IoT tải mẫu về qua HTTP (như CIC) → -NoPcap nếu không muốn có bản mẫu trong pcap
+    $ex = if ($NoPcap) { "--exclude='*.pcap' " } else { "" }
+    # Gói thành 1 file trong Ubuntu rồi scp về: không đưa dữ liệu nhị phân qua ống dẫn của PowerShell 5.1 (làm hỏng byte)
+    $remote = "/tmp/sandbox_pull_$(Get-Date -Format 'yyyyMMddHHmmss').tar.gz"
+    $tarFile = Join-Path $dst "pull.tar.gz"
+    Say "PS> ssh $(Target) 'tar -C ~/sandbox_var -czf $remote ${ex}features runs logs'; scp $(Target):$remote .; tar -xzf pull.tar.gz"
+    $a = (SshArgs) + @((Target), "tar -C ~/sandbox_var -czf $remote ${ex}features runs logs")
+    & ssh @a
+    if ($LASTEXITCODE -ne 0) { Die "tar trong Ubuntu lỗi" }
+    $a = (SshArgs) + @("$(Target):$remote", $tarFile)
+    & scp @a
+    $rc = $LASTEXITCODE
+    $a = (SshArgs) + @((Target), "rm -f $remote")
+    & ssh @a
+    if ($rc -ne 0) { Die "scp lỗi" }
+    tar -xzf $tarFile -C $dst
+    Remove-Item $tarFile
+    Say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs\results\sandbox\ rồi commit."
+}
+function Menu {
+    $items = @("doctor", "start", "status", "watch", "run", "console arm", "console mips", "console mipsel", "console x86", "pull", "stop")
+    while ($true) {
+        Write-Host ""
+        for ($i = 0; $i -lt $items.Count; $i++) { Write-Host ("  {0,2}) lab {1}" -f ($i + 1), $items[$i]) }
+        Write-Host "   0) Thoát"
+        $x = Read-Host "Chọn"
+        if (-not $x -or $x -eq "0") { return }
+        if ($x -match '^\d+$' -and [int]$x -le $items.Count) {
+            $p = $items[[int]$x - 1].Split(" ")
+            try { Main $p[0] $(if ($p.Count -gt 1) { $p[1] } else { "" }) } catch { Write-Host $_ -ForegroundColor Red }
+        }
+    }
+}
+
+function Main([string]$c, [string]$a) {
+    switch ($c) {
+        "doctor" { Doctor }
+        "start" { CmdStart }
+        "stop" { CmdStop }
+        "status" { NeedSsh; Rsh "sandbox status" | Out-Null }
+        "watch" { NeedSsh; Rsh "sandbox watch" | Out-Null }
+        "run" { NeedSsh; Rsh "sandbox run --max-parallel $($script:MaxParallel)" | Out-Null }
+        "console" { if ($Chips -notcontains $a) { Die "Cách dùng: .\lab.ps1 console <arm|mips|mipsel|x86>" }; NeedSsh; Rsh "sandbox console $a" | Out-Null }
+        "push" { CmdPush $a }
+        "pull" { CmdPull }
+        "menu" { Menu }
+        default { Get-Help $PSCommandPath -ErrorAction SilentlyContinue; Write-Host "Lệnh: doctor start stop status watch run console push pull menu" }
+    }
+}
+
+Main $Command $Arg
