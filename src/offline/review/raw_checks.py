@@ -2,8 +2,8 @@
 (A) ngữ nghĩa cửa sổ STRACE, (B) syscall thứ 1-2 của từng Hash, (C) có gọi set_thread_area/set_tls cả lần chạy."""
 import os
 import duckdb, pandas as pd, numpy as np, sys
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../dataset")
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../dataset")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../outputs/results/offline/review")
 con = duckdb.connect(); con.sql("SET threads=2")
 out = []
 for arch in ["arm", "mips", "mipsel", "x86"]:

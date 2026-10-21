@@ -67,8 +67,10 @@ NOTES = {
                 "để họ hiếm (Gafgyt, Generic) có trọng số ngang Mirai/Benign.",
     "permutation": "Permutation importance tính trên validation; đặc trưng không có trong cây nào (gain = 0) có "
                    "importance đúng bằng 0 nên bỏ qua khi tính (không phải xấp xỉ).",
-    "kien_truc": "Mô hình riêng từng kiến trúc chỉ học trên kiến trúc đó (all:common), nên Jaccard thấp nghĩa là "
-                 "các kiến trúc dựa vào đặc trưng khác nhau - liên quan tới việc sụp đổ khi giữ lại ARM (E4).",
+    "kien_truc": "Mô hình riêng từng kiến trúc chỉ học trên kiến trúc đó (all:common). Jaccard giữa kiến trúc chỉ "
+                 "đọc được khi so với nền nhiễu cùng kiến trúc (arch_noise_baseline.csv): đo được TB 0,11 giữa kiến "
+                 "trúc so với 0,14-0,21 cùng kiến trúc, nên KHÔNG đủ để kết luận các kiến trúc dựa vào đặc trưng "
+                 "khác nhau; phần lớn là top-20 SHAP không ổn định. Các kiến trúc còn có tập lớp khác nhau.",
     "loi_tat": "Đặc trưng có |Spearman| > 0.8 với n_strace / n_sar / n_pcap là ứng viên lối tắt độ dài bản ghi "
                "(VD strace_sem_*_mean tỉ lệ với 1/n_strace khi bản ghi ngắn).",
     "lime": "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME.",
