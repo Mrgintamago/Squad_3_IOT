@@ -574,6 +574,29 @@ function RtDiscover {
     return @{ ip = $f[1]; kind = $f[2]; port = $f[3]; proto = $f[4] }
 }
 
+# SplunkAuto: tạo index iot_sandbox + bật HEC + token qua API 8089 (chạy trong Ubuntu). Ghim vân tay chứng chỉ 8089 do
+# người dùng xác nhận; mật khẩu gõ ẩn, đi qua stdin của ssh, không lưu.
+function SplunkAuto([string]$hostn, [string]$port, [string]$scheme) {
+    $fp = @(Sbq "splunk-setup --host $hostn --fingerprint") | Where-Object { $_ -like "FINGERPRINT|*" } | Select-Object -First 1
+    if (-not $fp) { Warn "Không kết nối được $($hostn):8089 (cổng quản trị Splunk)."; return $false }
+    $fp = $fp.Substring(12)
+    Say "  Vân tay chứng chỉ cổng 8089 của Splunk: $fp"
+    Say "  So trên máy Splunk: sudo /opt/splunk/bin/splunk cmd openssl x509 -in /opt/splunk/etc/auth/server.pem -noout -fingerprint -sha256"
+    if (-not (AskYN "  Vân tay khớp?" "n")) { Warn "Chưa xác nhận vân tay: không gửi mật khẩu, chuyển sang làm tay."; return $false }
+    $sec = Read-Host "  Mật khẩu admin Splunk (không hiện, không lưu)" -AsSecureString
+    $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)
+    $https = if ($scheme -eq "https") { " --https" } else { "" }
+    NeedSsh
+    $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "sandbox splunk-setup --host $hostn --pin $fp --hec-port $port$https")
+    $out = @($plain | & ssh @a 2>$null)
+    $plain = $null
+    $out | Where-Object { $_ -notlike "INDEX|*" } | ForEach-Object { Write-Host "  $_" }
+    if (-not ($out | Where-Object { $_ -like "INDEX|*" })) { Warn "Tự động chưa xong, chuyển sang làm tay."; return $false }
+    return $true
+}
+
 function WizRealtime {
     LoadConf; DetectVirt
     Title "Cài đặt realtime"
@@ -613,16 +636,23 @@ function WizRealtime {
                 $scheme = "https"
                 $ca = AskStr "Đường dẫn file CA của Splunk TRONG Ubuntu (vd /home/sandbox/splunk_ca.pem)" "" '^/[A-Za-z0-9._/-]+$'
             }
-            if (-not $r.RT_HEC_TOKEN) {
-                Say "  Lấy token trên Splunk Enterprise (web http://$($hostn):8000, đăng nhập admin):"
-                $ssl = if ($scheme -eq "http") { ", BỎ chọn Enable SSL (đang chọn http)" } else { "" }
-                Say "    1. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
-                Say "       cổng $port$ssl → Save"
-                Say "    2. New Token → Name: iot-sandbox → Next → Index: main (hoặc index riêng) → Review → Submit → chép Token Value"
+            $how = Choose "Cài phía Splunk (index, HEC, token)" 1 @("Tự động: script tạo index iot_sandbox, bật HEC, tạo token (cần mật khẩu admin Splunk, không lưu)",
+                "Tự làm trên web Splunk rồi dán token")
+            if ($how -eq 1 -and (SplunkAuto $hostn $port $scheme)) {
+                $pairs = @("RT_HEC_CA=$ca")       # RT_HEC_URL, RT_HEC_TOKEN đã được ghi trong Ubuntu
+            } else {
+                if (-not $r.RT_HEC_TOKEN) {
+                    Say "  Trên Splunk Enterprise (web http://$($hostn):8000, đăng nhập admin):"
+                    $ssl = if ($scheme -eq "http") { ", BỎ chọn Enable SSL (đang chọn http)" } else { "" }
+                    Say "    1. Settings → Indexes → New Index → Index Name: iot_sandbox → Save"
+                    Say "    2. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
+                    Say "       cổng $port$ssl → Save"
+                    Say "    3. New Token → Name: iot-sandbox → Next → Index: iot_sandbox → Review → Submit → chép Token Value"
+                }
+                $hint = if ($r.RT_HEC_TOKEN) { " (Enter giữ token cũ $($r.RT_HEC_TOKEN.Substring(0, [Math]::Min(4, $r.RT_HEC_TOKEN.Length)))…)" } else { "" }
+                $tok = AskStr "Token HEC$hint" $r.RT_HEC_TOKEN '^[A-Za-z0-9-]+$'
+                $pairs = @("RT_SYSLOG=", "RT_HEC_URL=$($scheme)://$($hostn):$port/services/collector/event", "RT_HEC_TOKEN=$tok", "RT_HEC_CA=$ca")
             }
-            $hint = if ($r.RT_HEC_TOKEN) { " (Enter giữ token cũ $($r.RT_HEC_TOKEN.Substring(0, [Math]::Min(4, $r.RT_HEC_TOKEN.Length)))…)" } else { "" }
-            $tok = AskStr "Token HEC$hint" $r.RT_HEC_TOKEN '^[A-Za-z0-9-]+$'
-            $pairs = @("RT_SYSLOG=", "RT_HEC_URL=$($scheme)://$($hostn):$port/services/collector/event", "RT_HEC_TOKEN=$tok", "RT_HEC_CA=$ca")
         }
         default { $pairs = @("RT_SYSLOG=", "RT_HEC_URL=", "RT_HEC_TOKEN=") }
     }
@@ -660,7 +690,7 @@ function WizRealtime {
         Say "  và chép emu\sandbox\realtime\wazuh_local_rules.xml vào cuối /var/ossec/etc/rules/local_rules.xml"
         Say "  (để sự kiện thành cảnh báo trên dashboard https://$hostn, mục Threat Hunting, lọc rule.groups: iot-sandbox)."
     } else {
-        Say "  HEC đã bật và có token (bước 1). Xem sự kiện trên Splunk: Search → source=iot-sandbox | stats count by sourcetype"
+        Say "  HEC đã bật, token gắn index iot_sandbox. Xem trên Splunk: Search → index=iot_sandbox | stats count by sourcetype"
     }
     if ($hostn -eq $lip) { LaptopFirewall $port $proto }
     if (AskYN "  Gửi thử 1 sự kiện tới $(RtTo)?" "y") {

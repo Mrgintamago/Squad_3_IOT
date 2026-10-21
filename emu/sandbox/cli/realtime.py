@@ -305,6 +305,11 @@ class HecSink:
         if url.startswith("https://"):
             import ssl
             self.ctx = ssl.create_default_context(cafile=ca or None)
+            if ca:
+                # CA riêng chỉ để tin đúng máy Splunk này: chứng chỉ mặc định của Splunk có CN=SplunkServerDefaultCert
+                # (không khớp IP) và thiếu phần mở rộng mà Python 3.13 đòi khi kiểm chặt → vẫn kiểm chuỗi theo CA đó
+                self.ctx.check_hostname = False
+                self.ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
 
     def send(self, events):
         body = "".join(json.dumps({"time": e["_t"], "host": socket.gethostname(), "source": "iot-sandbox",

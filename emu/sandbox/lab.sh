@@ -75,7 +75,7 @@ ssh_opts() {
   if [ -f "$SSH_KEY" ]; then SSH_OPTS+=(-i "$SSH_KEY"); fi
 }
 target() { echo "$VM_USER@$VM_IP"; }
-ssh_ok() { ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>/dev/null; }
+ssh_ok() { ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>/dev/null; }
 rsh() { ssh "${SSH_OPTS[@]}" -t "$(target)" "$@"; }        # lệnh tương tác (có thể hỏi mật khẩu sudo)
 
 # ---------------------------------------------------------------- phần mềm ảo hoá
@@ -460,6 +460,24 @@ rt_discover() {
   IFS='|' read -r _f FOUND_IP FOUND_KIND FOUND_PORT FOUND_PROTO desc <<< "${lines[$((CHOICE - 1))]}"
 }
 
+# splunk_auto <host> <cổng HEC> <http|https>: tạo index iot_sandbox + bật HEC + token qua API 8089 (chạy trong Ubuntu).
+# Ghim vân tay chứng chỉ 8089 do người dùng xác nhận; mật khẩu admin gõ ẩn, đi qua stdin, không lưu.
+splunk_auto() {
+  local host="$1" port="$2" scheme="$3" fp pw out extra=()
+  fp="$(sbq splunk-setup --host "$host" --fingerprint | sed -n 's/^FINGERPRINT|//p')"
+  [ -n "$fp" ] || { warn "Không kết nối được $host:8089 (cổng quản trị Splunk)."; return 1; }
+  say "  Vân tay chứng chỉ cổng 8089 của Splunk: $fp"
+  say "  So trên máy Splunk: sudo /opt/splunk/bin/splunk cmd openssl x509 -in /opt/splunk/etc/auth/server.pem -noout -fingerprint -sha256"
+  ask_yn "  Vân tay khớp?" n || { warn "Chưa xác nhận vân tay: không gửi mật khẩu, chuyển sang làm tay."; return 1; }
+  if [ "$YES" = 1 ] || [ ! -t 0 ]; then warn "Cần gõ mật khẩu: chạy lại có bàn phím."; return 1; fi
+  read -r -s -p "  Mật khẩu admin Splunk (không hiện, không lưu): " pw; echo
+  [ "$scheme" = https ] && extra+=(--https)
+  out="$(printf '%s\n' "$pw" | sbq splunk-setup --host "$host" --pin "$fp" --hec-port "$port" "${extra[@]}" || true)"
+  pw=""
+  printf '%s\n' "$out" | grep -v '^INDEX|' | sed 's/^/  /'
+  printf '%s\n' "$out" | grep -q '^INDEX|' || { warn "Tự động chưa xong, chuyển sang làm tay."; return 1; }
+}
+
 wiz_realtime() {
   load_conf; ssh_opts; detect_where
   title "Cài đặt realtime"
@@ -497,14 +515,22 @@ wiz_realtime() {
         scheme=https
         ask "Đường dẫn file CA của Splunk TRONG Ubuntu (vd /home/sandbox/splunk_ca.pem)" "" '^/[A-Za-z0-9._/-]+$'; ca="$ANSWER"
       fi
-      if [ -z "$RT_HEC_TOKEN" ]; then
-        say "  Lấy token trên Splunk Enterprise (web http://$host:8000, đăng nhập admin):"
-        say "    1. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
-        say "       cổng $port$([ "$scheme" = http ] && echo ', BỎ chọn Enable SSL (đang chọn http)') → Save"
-        say "    2. New Token → Name: iot-sandbox → Next → Index: main (hoặc index riêng) → Review → Submit → chép Token Value"
-      fi
-      ask "Token HEC${RT_HEC_TOKEN:+ (Enter giữ token cũ ${RT_HEC_TOKEN:0:4}…)}" "$RT_HEC_TOKEN" '^[A-Za-z0-9-]+$'; token="$ANSWER"
-      pairs=(RT_SYSLOG= "RT_HEC_URL=$scheme://$host:$port/services/collector/event" "RT_HEC_TOKEN=$token" "RT_HEC_CA=$ca") ;;
+      choose "Cài phía Splunk (index, HEC, token)" 1 \
+        "Tự động: script tạo index iot_sandbox, bật HEC, tạo token (cần mật khẩu admin Splunk, không lưu)" \
+        "Tự làm trên web Splunk rồi dán token"
+      if [ "$CHOICE" = 1 ] && splunk_auto "$host" "$port" "$scheme"; then
+        pairs=("RT_HEC_CA=$ca")          # RT_HEC_URL, RT_HEC_TOKEN đã được ghi trong Ubuntu
+      else
+        if [ -z "$RT_HEC_TOKEN" ]; then
+          say "  Trên Splunk Enterprise (web http://$host:8000, đăng nhập admin):"
+          say "    1. Settings → Indexes → New Index → Index Name: iot_sandbox → Save"
+          say "    2. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
+          say "       cổng $port$([ "$scheme" = http ] && echo ', BỎ chọn Enable SSL (đang chọn http)') → Save"
+          say "    3. New Token → Name: iot-sandbox → Next → Index: iot_sandbox → Review → Submit → chép Token Value"
+        fi
+        ask "Token HEC${RT_HEC_TOKEN:+ (Enter giữ token cũ ${RT_HEC_TOKEN:0:4}…)}" "$RT_HEC_TOKEN" '^[A-Za-z0-9-]+$'; token="$ANSWER"
+        pairs=(RT_SYSLOG= "RT_HEC_URL=$scheme://$host:$port/services/collector/event" "RT_HEC_TOKEN=$token" "RT_HEC_CA=$ca")
+      fi ;;
   esac
   cur=1; [ -n "$RT_DIRTY_CENTISECS" ] && cur=2
   choose "Bước 2/3 · Tốc độ realtime" "$cur" \
@@ -548,7 +574,7 @@ wiz_realtime() {
     say "  và chép emu/sandbox/realtime/wazuh_local_rules.xml vào cuối /var/ossec/etc/rules/local_rules.xml"
     say "  (để sự kiện thành cảnh báo trên dashboard https://$host, mục Threat Hunting, lọc rule.groups: iot-sandbox)."
   else
-    say "  HEC đã bật và có token (bước 1). Xem sự kiện trên Splunk: Search → source=iot-sandbox | stats count by sourcetype"
+    say "  HEC đã bật, token gắn index iot_sandbox. Xem trên Splunk: Search → index=iot_sandbox | stats count by sourcetype"
   fi
   [ "$host" = "$lip" ] && laptop_firewall "$port" "${proto:-tcp}"
   if ask_yn "  Gửi thử 1 sự kiện tới $(rt_to)?" y; then

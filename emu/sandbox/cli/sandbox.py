@@ -28,6 +28,9 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
   sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
+  sandbox splunk-setup --host IP --fingerprint             in vân tay chứng chỉ cổng 8089 của Splunk (xác nhận trước)
+  sandbox splunk-setup --host IP --pin VÂN_TAY [--https]   (mật khẩu admin qua stdin) tạo index iot_sandbox, bật HEC,
+                             tạo token gắn index đó, ghi RT_HEC_URL / RT_HEC_TOKEN vào sandbox.conf
   sandbox tmux               1 ô bảng trạng thái + 4 ô console (tự mở khi đăng nhập ở cửa sổ VMware)
   sandbox check [...]        = setup/sandbox_env.sh check [...]
 
@@ -1336,6 +1339,125 @@ def cmd_conf(args):
     return 0
 
 
+# ---------------------------------------------------------------- Splunk Enterprise: tự tạo index + HEC + token
+# Qua REST API cổng 8089 (splunkd). Chứng chỉ mặc định của Splunk là tự ký (CN=SplunkServerDefaultCert, không khớp IP)
+# nên không kiểm theo CA được: GHIM theo vân tay SHA-256 mà người dùng đã xác nhận (lab in ra, so với máy Splunk), kiểm
+# vân tay của kết nối TRƯỚC khi gửi mật khẩu. Mật khẩu đọc từ stdin, không nằm trong dòng lệnh, không lưu.
+SPLUNK_INDEX = "iot_sandbox"
+SPLUNK_TOKEN_NAME = "iot-sandbox"
+
+
+def splunk_fingerprint(host, port=8089):
+    import hashlib
+    import socket
+    import ssl
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE          # chỉ để đọc chứng chỉ ra và tính vân tay, không gửi gì
+    with socket.create_connection((host, port), timeout=10) as raw, ctx.wrap_socket(raw) as tls:
+        der = tls.getpeercert(binary_form=True)
+    fp = hashlib.sha256(der).hexdigest().upper()
+    return ":".join(fp[i:i + 2] for i in range(0, len(fp), 2))
+
+
+class SplunkApi:
+    def __init__(self, host, pin, user, password, port=8089):
+        import base64
+        import ssl
+        self.host, self.port, self.pin = host, port, pin.replace(":", "").upper()
+        self.ctx = ssl.create_default_context()
+        self.ctx.check_hostname = False
+        self.ctx.verify_mode = ssl.CERT_NONE     # thay bằng so vân tay đã ghim ở call()
+        self.auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+
+    def call(self, method, path, data=None):
+        import hashlib
+        import http.client
+        import urllib.parse
+        conn = http.client.HTTPSConnection(self.host, self.port, context=self.ctx, timeout=30)
+        conn.connect()
+        fp = hashlib.sha256(conn.sock.getpeercert(binary_form=True)).hexdigest().upper()
+        if fp != self.pin:
+            conn.close()
+            raise RuntimeError("vân tay chứng chỉ Splunk KHÔNG khớp vân tay đã xác nhận: dừng, không gửi mật khẩu")
+        body = urllib.parse.urlencode(dict(data or {}, output_mode="json")) if method == "POST" else None
+        q = "" if method == "POST" else "?output_mode=json"
+        conn.request(method, path + q, body=body, headers={"Authorization": self.auth,
+                                                           "Content-Type": "application/x-www-form-urlencoded"})
+        r = conn.getresponse()
+        raw = r.read().decode(errors="replace")
+        conn.close()
+        try:
+            js = json.loads(raw) if raw else {}
+        except ValueError:
+            js = {"raw": raw[:300]}
+        return r.status, js
+
+
+def cmd_splunk_setup(args):
+    host = args.host
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
+        print("IP / tên máy không hợp lệ")
+        return 2
+    if args.fingerprint:
+        try:
+            print("FINGERPRINT|" + splunk_fingerprint(host))
+            return 0
+        except OSError as e:
+            print(f"Không kết nối được {host}:8089 (Splunk đã bật, card Host-only đúng mạng?): {e}")
+            return 1
+    pw = sys.stdin.readline().rstrip("\n")
+    if not pw or not args.pin:
+        print("Thiếu mật khẩu (stdin) hoặc --pin")
+        return 2
+    api = SplunkApi(host, args.pin, args.user, pw)
+    hec_ssl = "1" if args.https else "0"
+    try:
+        st, js = api.call("GET", "/services/server/info")
+        if st == 401:
+            print("Sai tài khoản / mật khẩu admin Splunk")
+            return 1
+        ver = (js.get("entry") or [{}])[0].get("content", {}).get("version", "?")
+        log(f"Splunk {ver} tại {host}")
+        st, js = api.call("POST", "/servicesNS/nobody/search/data/indexes", {"name": SPLUNK_INDEX})
+        log(f"  index {SPLUNK_INDEX}: " + ("đã tạo" if st in (200, 201) else "đã có" if st == 409 else f"LỖI HTTP {st}"))
+        if st not in (200, 201, 409):
+            return 1
+        st, js = api.call("POST", "/servicesNS/nobody/splunk_httpinput/data/inputs/http/http",
+                          {"disabled": "0", "enableSSL": hec_ssl, "port": str(args.hec_port)})
+        log(f"  HEC: bật, cổng {args.hec_port}, {'https' if args.https else 'http (tắt SSL)'}" if st == 200
+            else f"  HEC: LỖI HTTP {st}")
+        if st != 200:
+            return 1
+        tok_path = f"/servicesNS/nobody/splunk_httpinput/data/inputs/http/{SPLUNK_TOKEN_NAME}"
+        st, js = api.call("POST", "/servicesNS/nobody/splunk_httpinput/data/inputs/http",
+                          {"name": SPLUNK_TOKEN_NAME, "index": SPLUNK_INDEX, "indexes": SPLUNK_INDEX})
+        if st == 409:                            # token đã có (cài lần trước): gắn lại đúng index, bật lên
+            st, js = api.call("POST", tok_path, {"index": SPLUNK_INDEX, "indexes": SPLUNK_INDEX, "disabled": "0"})
+        if st not in (200, 201):
+            log(f"  token: LỖI HTTP {st}")
+            return 1
+        st, js = api.call("GET", tok_path)
+        token = (js.get("entry") or [{}])[0].get("content", {}).get("token", "")
+        if not re.fullmatch(r"[A-Za-z0-9-]+", token or ""):
+            log("  token: không đọc được giá trị")
+            return 1
+        log(f"  token {SPLUNK_TOKEN_NAME}: {token[:4]}… gắn index {SPLUNK_INDEX}")
+    except (OSError, RuntimeError) as e:
+        print(f"LỖI: {e}")
+        return 1
+    scheme = "https" if args.https else "http"
+    url = f"{scheme}://{host}:{args.hec_port}/services/collector/event"
+    conf_set([("RT_SYSLOG", ""), ("RT_HEC_URL", url), ("RT_HEC_TOKEN", token)])
+    log(f"  sandbox.conf: RT_HEC_URL=\"{url}\", RT_HEC_TOKEN=\"{token[:4]}…\"")
+    if not args.https:
+        time.sleep(1)
+        proto, txt = hec_health(host, args.hec_port)
+        log(f"  HEC health: {txt or proto}")
+    print(f"INDEX|{SPLUNK_INDEX}")
+    return 0
+
+
 def cmd_net(args):
     os.execvp(sudo(["bash"])[0], sudo(["bash", NET_SH] + args.rest))
 
@@ -1541,6 +1663,13 @@ def main():
     p.add_argument("--discover", action="store_true", help="dò mạng Host-only tìm Wazuh / Splunk đã cài sẵn")
     p = sub.add_parser("net")
     p.add_argument("rest", nargs=argparse.REMAINDER)
+    p = sub.add_parser("splunk-setup")
+    p.add_argument("--host", required=True)
+    p.add_argument("--fingerprint", action="store_true", help="chỉ in vân tay chứng chỉ cổng 8089")
+    p.add_argument("--pin", default="", help="vân tay SHA-256 đã xác nhận")
+    p.add_argument("--user", default="admin")
+    p.add_argument("--https", action="store_true", help="HEC dùng https (mặc định http trong mạng Host-only)")
+    p.add_argument("--hec-port", type=int, default=8088)
     p = sub.add_parser("conf")
     p.add_argument("action", choices=["get", "set"])
     p.add_argument("items", nargs="+")
@@ -1572,7 +1701,7 @@ def main():
         ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
           "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
-          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
+          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "splunk-setup": cmd_splunk_setup, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 
 
