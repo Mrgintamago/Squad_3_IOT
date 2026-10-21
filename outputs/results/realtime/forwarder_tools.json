@@ -1,0 +1,1060 @@
+{
+ "note": "Nghiên cứu công cụ forwarder (web + mã nguồn + đo nhỏ), mỗi công cụ 1 bản nghiên cứu và 1 bản kiểm chứng chéo độc lập. Ngày 2026-10-21. Tóm tắt ở tài liệu kiến trúc mục 7.3.",
+ "date": "2026-10-21",
+ "options": [
+  {
+   "research": {
+    "option": "Wazuh agent (logcollector localfile tailing of /strace.log, plus command/full_command for sar) sending to a Wazuh manager on the Ubuntu host. The Python detector reads archives.json, alerts.json, integrations or the indexer.",
+    "runs_where": "Both. Guest: the wazuh-agent daemons (wazuh-agentd, wazuh-logcollector, wazuh-execd, wazuh-modulesd, wazuh-syscheckd) would run inside each OpenWrt guest, tail /strace.log and send events over the guest NIC (tap0) to TCP 1514 (enrollment on 1515; in 5.0 both move to HTTPS on 1517). Host: wazuh-manager (remoted + analysisd) on the Ubuntu VM. It must listen on the worker IP, because iptables only lets tap0 reach that address. Wazuh indexer (OpenSearch) and dashboard are optional and not needed for a Python consumer. The Python detector runs on the host and tails /var/ossec/logs/archives/archives.json.",
+    "guest_platform_support": "None of the four guests has an official package that runs on it. (1) MIPS BE 24kc and MIPSEL: Wazuh has never shipped a MIPS agent in any version (Linux arches listed are i386, x86_64, aarch64, armhf, powerpc). There is no OpenWrt package: GitHub code search finds no 'wazuh' or 'ossec' in openwrt/packages, and the OpenWrt forum thread 'Official Wazuh client possible?' shows no client. (2) ARMv7 and i386: 4.14.x (latest stable tag v4.14.9) still ships armhf and i386 DEB/RPM packages, but they link against glibc. The i386 DEB is built in i386/debian:7 (glibc 2.13) and the armhf DEB in arm32v7/debian:stretch. They will not run on OpenWrt's musl unless a glibc loader and libraries are added. (3) musl: official Alpine Linux v3.12+ .apk agents (x86, x86_64, aarch64, armv7, armhf, ppc64le, from packages.wazuh.com/4.x/alpine/v3.12/main) are listed only in the 4.4–4.8 docs (last 4.8.2-r1). They are gone from the 4.9+ package lists, and issue #25636 'Compile Wazuh Agent 4.9.0 in Alpine Linux' is open. Whether an Alpine 4.8.2 armv7 or x86 binary runs on OpenWrt 18.06.1 (musl 1.1.19) or a SNAPSHOT build (OpenWrt main ships musl 1.2.6) is untested. (4) Wazuh 5.0 (tag v5.0.0-rc1) lists Linux agents for x86_64 and aarch64 only, and its packaging tree has no i386 or armhf Dockerfiles, so 32-bit Linux is dropped. Bottom line: the only route is a self-built cross-compile of the C/C++ agent with the OpenWrt SDK for arm_cortex-a15 musl, mips_24kc, mipsel and i386 musl. I found no existing recipe for that.",
+    "guest_install_needed": true,
+    "guest_footprint": "RAM: the official docs say the agent 'requires 35 MB of RAM on average'. That is about 27% of the 128 MB ARM and MIPS guests and about 7% of the 512 MB guests. Disk/binary size: I could not verify it (packages.wazuh.com is unreachable from my environment, and no Installed-Size figure is published in the docs). CPU: there is no official figure. Sources of load in the default design: the logcollector wakes every 2 s with 4 input threads (logcollector.input_threads=4). Each event is zlib-compressed and AES-encrypted. agentd writes a state file every 5 s (agent.state_interval=5), and logcollector writes state every 60 s. The default agent config also enables syscheck (FIM hashing of /etc, /usr/bin, /usr/sbin, /bin, /sbin, /boot with scan_on_start=yes), rootcheck, syscollector (scan_on_start=yes) and active response. All of these would have to be disabled to keep load down. On a 1-vCPU TCG-emulated guest, the CPU cost at 15 versus 1,500 lines/s is unmeasured.",
+    "host_side_needed": "Wazuh 4.14 docs. The Wazuh server (manager) alone needs at least 2 GB RAM and 2 cores; recommended is 4 GB RAM and 8 cores. The Wazuh indexer needs at least 4 GB and 2 cores (recommended 16 GB and 8 cores). The Wazuh dashboard needs at least 4 GB and 2 cores (recommended 8 GB and 4 cores). An all-in-one quickstart for 1–25 agents is 4 vCPU, 8 GiB RAM and 50 GB storage (90 days). All central components need a 64-bit x86_64 or aarch64 Linux host. On a laptop VM with 8–16 GB and 4–8 vCPU that already runs 4 TCG QEMU guests (about 1.3 GB of guest RAM plus QEMU overhead) and 4 tshark captures, the full stack (OpenSearch JVM plus Node dashboard) would starve QEMU. Only the manager-only install (2–4 GB) is plausible. The Python detector does not need the indexer or dashboard: it reads archives.json directly. The manager's analysisd and remoted still use host CPU in proportion to EPS (up to about 4 × 1,000 EPS worst case), which competes with the QEMU TCG threads. There is no per-EPS CPU figure in the docs.",
+    "latency": "Path: strace writes a line → logcollector poll → local queue to agentd → client_buffer rate limiter → TCP 1514 → remoted/analysisd → archives.json (stdio buffer, flushed by a thread every 1 s) → Python tail.\n\nDefaults (v4.14.9 source and docs):\n- The logcollector input thread does sleep(logcollector.loop_timeout=2) between reads, so a line waits 0–2 s (about 1 s on average). It reads up to logcollector.max_lines=10000 lines per file per pass.\n- The internal output queue logcollector.queue_size=1024 drops lines when full ('Log lines may be lost').\n- client_buffer: disabled=no, queue_size=5000, events_per_second=500. The dispatcher sleeps 1/EPS (2 ms) between events and drops new events when the buffer is full.\n- analysisd flushes archives.json and alerts.json about every 1 s.\n- Typical end-to-end for light samples (<15 lines/s) is therefore about 1–3 s.\n- At the worst-case 1,500 lines/s, the 500 EPS cap leaves +1,000 lines/s of backlog. The 5000-event queue fills in about 5 s, after which about 2/3 of lines are dropped and latency grows.\n- notify_time keepalive is 20 s and time-reconnect 60 s.\n\nStartup gap, which is critical here: a localfile that does not exist when the agent starts is opened only at the next file check (logcollector.vcheck_files=64 s). On that first open, handle_file() seeks to END: with only-future-events=yes (the default), and also with 'no' when there is no saved file status, which is always the case on a fresh image. So by default up to the first about 64 s of strace.log can be skipped.\n\nMinimum achievable:\n- loop_timeout=1 (integer, range 1–120).\n- vcheck_files lowered (range 0–1024) to shrink the startup gap, at the cost of more frequent file checks.\n- events_per_second up to 1000 (range 1–1000) and queue_size up to 100000. Alternatively, client_buffer disabled=yes removes the rate limit and congestion control.\n- logcollector.queue_size up to 220000.\n- Python tailing every 50–100 ms.\n\nThe realistic floor is about 0.5–2 s (average about 1 s) per line, with per-agent throughput capped at 1,000 EPS while the buffer is on. Sub-second delivery cannot be guaranteed because collection is polling-based.\n\nsar: logcollector cannot read the binary sa file. It would need a full_command localfile (e.g. sadf -j on sar.out). The frequency default is 360 s, it runs no more often than the poll loop allows (about 1–2 s), and each run spawns a process on the guest. Output is capped at about 65 KB per event (OS_MAXSTR 65536 minus headers). The Wazuh 5.0 RC keeps loop_timeout=2, vcheck_files=64 and max_lines=10000.",
+    "python_consumption": "Best option: set <logall_json>yes</logall_json> in the manager's <global> (default no). Every event, whether or not it matches a rule, is then written as one JSON object per line to /var/ossec/logs/archives/archives.json. The strace line is in full_log, plus agent{id,name,ip}, location (the file path, e.g. /strace.log), timestamp, decoder and so on. The Python detector tails that file with a plain open/seek(0,2)/readline loop and must handle the daily rotation at midnight. The file is flushed about every 1 s.\n\nOther options:\n- alerts.json (jsonout_output, default yes): needs a custom rule of level ≥3 matching every strace or sar event. Same tail approach.\n- Integrations (integratord) with a 'custom-<name>' script, which can be Python: integratord tails alerts.json, sleeps 1 s when idle, and for each alert writes a /tmp/*.alert file and spawns the script, waiting for it to finish (wpopenv/wpclose). That is one process per alert, sequentially, so it is unusable at hundreds of events/s.\n- Wazuh indexer (OpenSearch REST, e.g. opensearch-py): needs Filebeat (the 4.x filebeat.yml has archives.enabled false by default). The index template sets refresh_interval 5s, so there are multi-second extra delay and heavy host RAM.\n- Wazuh server API (55000): has no endpoint to read or stream events. POST /events is for ingestion (max 30 requests/min, 100 events/request) and /logtest is for testing.\n- Logcollector <socket> targets: local UNIX sockets only, not a remote path.\n- Manager-side syslog output of alerts to a Python UDP listener: possible, alerts only, latency not verified.",
+    "python_only_fit": "On paper, yes for the host side: the team would write only XML config (ossec.conf, rules) and a Python consumer, or a Python custom integration (Wazuh ships its own Python 3 for integrations and the API). Wazuh itself is third-party C/C++ (agent) plus Python (manager framework/API). In practice no, for the guest side: there is no agent binary that runs on any of the four OpenWrt/musl guests, so the team would have to cross-compile Wazuh's C/C++ agent and its bundled dependencies with the OpenWrt SDK for four targets, and very likely patch C code for musl and MIPS. That breaks the spirit of the advisor's 'no C' rule and is a large maintenance burden.",
+    "readme_rule_conflicts": [
+     "Rule 1 (no image modification, no packages, fresh image per sample): the agent must either be baked into the image (direct violation) or downloaded and installed into the guest at runtime for every sample (adds software, needs a fresh enrollment and a new agent ID per sample).",
+     "Rule 5 (in-guest command sequence and order): agent download, configuration, enrollment and start commands must be added before strace starts. Even then, the logcollector startup behavior (file check every 64 s, seek to END on first open) means strace.log must already be monitored or the early lines are lost.",
+     "Rule 4 (network/isolation): the agent needs TCP 1514 (and 1515 for enrollment; 1517 HTTPS in 5.0) to the manager. That only works if the manager listens on the worker IP; any other address needs iptables changes. The extra traffic also crosses tap0.",
+     "Rule 6 (phase-1 end procedure): the agent keeps running and sending during the 30 s wait unless it is also killed, which adds a step that is not in the CIC procedure.",
+     "Rule 3 (no extra virtual devices): not violated as long as the existing NIC is used. Moving the traffic to a separate virtio-serial channel to avoid NIC pollution would violate this rule.",
+     "Rule 7 (phase 2 curl upload): not violated directly, but an agent installed on disk (rather than /tmp) would still be present and could auto-start on the phase-2 reboot and send traffic again."
+    ],
+    "observer_effects": [
+     "Guest RAM: about 35 MB on average (official figure). That is about 27% of the 128 MB ARM/MIPS guests, which shifts sar memory columns (kbmemfree, kbmemused, %memused, cache) and raises the risk of OOM for malware.",
+     "Guest CPU on a single TCG-emulated vCPU: logcollector polling (4 input threads, 2 s loop) plus per-event zlib and AES, plus agentd and modulesd. This shows up in sar CPU, cswch/s, proc/s, runq-sz and plist-sz, and slows the sample. The magnitude is unmeasured.",
+     "Default agent modules (syscheck FIM hashing of /etc, /bin, /sbin, /usr/bin, /boot with scan_on_start; rootcheck; syscollector scan_on_start; SCA) would add large CPU and disk I/O bursts at the start of every run unless they are explicitly disabled.",
+     "Network: a persistent TCP session to the manager with one encrypted message per event, spaced 1/EPS (up to 1,000 msgs/s with the buffer on, unlimited with it off), plus ACKs, a keepalive every notify_time=20 s, and enrollment traffic. All of it appears in the tap0 network.pcap (filterable by port afterwards) and in the sar network and socket counters (rxpck/s, txpck/s, rxkB/s, txkB/s, tcpsck, TCP segments), which cannot be separated from the malware's traffic.",
+     "Guest disk writes: ossec.log, queue files, agent state every 5 s and file_status.json at each file check. These change sar disk I/O columns. Installed size is unverified.",
+     "Process visibility: the extra wazuh-* processes are visible in /proc. IoT bots with 'killer' routines that scan /proc may kill them or behave differently, and the process count changes.",
+     "Data fidelity: strace lines arrive in 1–2 s batches, so detector arrival time is not syscall time (the -tt timestamp in the line is preserved). Lines are dropped when logcollector.queue_size=1024 or client_buffer queue_size=5000 overflow at 500 EPS on heavy samples. The startup gap (first open seeks to END) loses early strace lines by default.",
+     "Host CPU: manager remoted and analysisd (and the indexer JVM and dashboard if installed) compete with the 4 QEMU TCG processes and tshark. That changes guest execution speed and pcap timing features (IAT, Rate).",
+     "strace -f does not trace the agent (it is not a child of ./exec), so strace.log content itself is not polluted. The agent only competes for the vCPU."
+    ],
+    "licensing_cost": "Free and open source: Wazuh components are under GPLv2 (agent and manager) and Apache 2.0 (indexer and dashboard), per the quickstart docs. There is no licence fee. Paid options (Wazuh Cloud, commercial support) exist but are not needed.",
+    "verdict": "Poor fit for this sandbox. There is no official Wazuh agent for MIPS or MIPSEL in any version, and none for OpenWrt or musl in any current version. musl builds existed only as Alpine .apk files in 4.4–4.8. The 4.14.x i386 and armhf packages need glibc, and 5.0 drops 32-bit Linux entirely. So the team would have to cross-compile the C/C++ agent for four OpenWrt targets, which conflicts with the Python-only rule in spirit. Even if a build worked, installing and starting the agent per sample breaks README rules 1 and 5 (and touches 4 and 6). On the 128 MB guests it costs about 35 MB RAM on average. It sends one encrypted TCP message per event over tap0, which pollutes network.pcap and, inseparably, the sar network counters. Its polling design gives about 1–2 s latency with a 500 EPS default cap (1,000 EPS maximum) and drops lines on heavy samples. By default it can skip the first ~64 s of a log file that appears after the agent starts. On the host, the full manager + indexer + dashboard stack (8 GiB, 4 vCPU recommended) does not fit beside four TCG guests; manager-only (2–4 GB) could. Wazuh's rule engine, indexing and dashboard add nothing the Python detector needs, because the detector would just tail archives.json. If Wazuh must appear in the thesis, the least-bad variant is agentless: the manager receives syslog from existing busybox tools in the guest. That still changes the command sequence and the guest network traffic, and its handling of long strace lines is unverified. A purpose-built path using only the tools already in the guest, or a host-side capture approach, would be lighter and easier to justify.",
+    "confidence": "high",
+    "open_questions": [
+     "Do the Alpine v3.12 4.8.2-r1 armv7 or x86 .apk agents run on OpenWrt 18.06.1 (musl 1.1.19) or the SNAPSHOT guests (musl 1.2.x), and which shared libraries (libstdc++, libgcc, etc.) do they need? Untested; the apk dependency list could not be retrieved.",
+     "Can the 4.14 agent be cross-compiled for mips_24kc, mipsel, arm_cortex-a15 musl and i386 musl with the OpenWrt SDK (C++ modules, bundled deps, CMake)? No recipe exists: GitHub code search for 'wazuh' and 'ossec' in openwrt/packages returns 0 results.",
+     "Installed disk size of wazuh-agent (Installed-Size): not verified. packages.wazuh.com and documentation.wazuh.com were unreachable from my environment, so I read the docs' source in the wazuh-documentation GitHub repo instead.",
+     "Actual CPU use of the agent on a 1-vCPU TCG guest at about 15 and about 1,500 lines/s, and manager CPU per 1,000 EPS on the host: no official numbers; needs measurement.",
+     "The skip-on-first-open behavior (handle_file seeks to END when only-future-events=yes, or when there is no saved status) and the 64 s vcheck_files delay come from reading v4.14.9 logcollector.c. They should be confirmed empirically before relying on them.",
+     "Does the agent coalesce events into fewer TCP segments (Nagle/TCP_NODELAY)? The exact packets per event on tap0 is unverified.",
+     "Wazuh 5.0 GA status: the v5.0.0-rc1 tag exists and no v5.0.0 tag was found, while the docs' master branch already marks 5.0.0 as latest. Confirm before picking a version.",
+     "Can the Wazuh manager run on the host at the worker IP without changing the iptables isolation (rule 4)?",
+     "For the agentless syslog variant: OpenWrt logd/logread maximum message length for long (-s 2048) strace lines is unverified."
+    ],
+    "sources": [
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/packages-list.rst",
+      "supports": "4.14 agent packages: Linux DEB/RPM for i386, x86_64, aarch64, armhf, powerpc; no Alpine, MIPS or OpenWrt (rendered at documentation.wazuh.com/4.14/installation-guide/packages-list.html)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.8/source/installation-guide/packages-list.rst",
+      "supports": "Alpine Linux v3.12+ .apk agents for i386, x86_64, aarch64, armv7, armhf, powerpc listed in 4.4–4.8"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.8/source/_variables/replacements.py",
+      "supports": "Alpine apk repo URLs packages.wazuh.com/4.x/alpine/v3.12/main/{x86,x86_64,aarch64,armv7,armhf,ppc64le}"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.9/source/installation-guide/packages-list.rst",
+      "supports": "No Alpine/apk entries from 4.9 onward (also absent in 4.10–4.14, master, main)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/main/source/installation-guide/packages-list.rst",
+      "supports": "5.x Linux agent packages: x86_64/amd64 and aarch64/arm64 only"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/CHANGELOG.md",
+      "supports": "Latest stable 4.14.9; 'Wazuh Agent can now be built and run on Alpine Linux' added in v4.4.0 (#14726)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/5.0.0/CHANGELOG.md",
+      "supports": "5.0 HTTPS agent-manager transport replacing legacy protocol; removed agent-auth and agentlessd"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/packages/debs/i386/agent/Dockerfile",
+      "supports": "i386 agent built on i386/debian:7 (glibc 2.13), i.e. a glibc binary; armhf built on arm32v7/debian:stretch (packages/debs/armhf/agent/Dockerfile)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/etc/internal_options.conf",
+      "supports": "logcollector.loop_timeout=2, vcheck_files=64, max_lines=10000, queue_size=1024, input_threads=4, state_interval=60; agent.min_eps=50, agent.state_interval=5"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/logcollector/config.c",
+      "supports": "Allowed ranges: loop_timeout 1–120, vcheck_files 0–1024, max_lines 0–1000000, open_attempts 0–998"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/logcollector/logcollector.c",
+      "supports": "Input thread sleep(loop_timeout) polling; unopened files retried only at the vcheck_files file check; handle_file seeks to END on first open; output queue full drops lines"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/etc/ossec-agent.conf",
+      "supports": "Default client_buffer (queue_size 5000, events_per_second 500) and default-on syscheck, rootcheck and syscollector with scan_on_start"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/config/buffer-config.c",
+      "supports": "client_buffer limits: queue_size 1–100000, events_per_second 1–1000"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/client-agent/buffer.c",
+      "supports": "Agent dispatch delay of 1e9/events_persec ns per event; events dropped when buffer full"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/client-buffer.rst",
+      "supports": "client_buffer defaults and allowed values; disabled=yes means no congestion control"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/client.rst",
+      "supports": "notify_time default 20 s, time-reconnect 60 s, protocol tcp"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/wazuh-agent/index.rst",
+      "supports": "Agent requires 35 MB of RAM on average; supported OS families Linux, Windows, macOS, Solaris, AIX, HP-UX"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/quickstart.rst",
+      "supports": "All-in-one hardware: 1–25 agents 4 vCPU/8 GiB/50 GB; 64-bit x86_64/aarch64 only; GPLv2 and Apache 2.0 licences"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/wazuh-server/index.rst",
+      "supports": "Wazuh server minimum 2 GB/2 cores, recommended 4 GB/8 cores"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/wazuh-indexer/index.rst",
+      "supports": "Wazuh indexer minimum 4 GB/2 cores, recommended 16 GB/8 cores"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/wazuh-dashboard/index.rst",
+      "supports": "Wazuh dashboard minimum 4 GB/2 cores, recommended 8 GB/4 cores"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/agent/agent-enrollment/requirements.rst",
+      "supports": "Ports 1514/TCP (agent comms), 1515/TCP (enrollment), 55000/TCP (API)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/global.rst",
+      "supports": "logall_json default no writes all events to archives.json; jsonout_output default yes; limits/eps maximum default 0 (disabled)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/analysisd/analysisd.c",
+      "supports": "Writer thread flushes archives.json and alerts.json about every 1 s"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/integration.rst",
+      "supports": "Custom integrations must be named custom-*, filtered by level, rule_id, group or location (alerts only)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/os_integrator/integrator.c",
+      "supports": "integratord tails alerts.json, sleeps 1 s when idle, writes a /tmp/*.alert file and spawns the script for each alert"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/extensions/filebeat/7.x/filebeat.yml",
+      "supports": "Filebeat archives module disabled by default (alerts only)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/extensions/elasticsearch/7.x/wazuh-template.json",
+      "supports": "Index refresh_interval 5s, which adds delay to the indexer path"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/api/api/spec/spec.yaml",
+      "supports": "API /events is ingestion only (30 requests/min, 100 events per request); no event streaming endpoint"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/socket.rst",
+      "supports": "Logcollector socket targets are UNIX sockets (udp/tcp mode) only"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/localfile.rst",
+      "supports": "command/full_command frequency default 360 s; only-future-events default yes"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/logcollector/read_fullcommand.c",
+      "supports": "full_command output capped at about OS_MAXSTR minus headers (about 65 KB)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/reference/ossec-conf/remote.rst",
+      "supports": "Manager can accept syslog (connection=syslog, port 514, allowed-ips) for the agentless variant"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/wazuh/wazuh/v5.0.0-rc1/etc/internal_options.conf",
+      "supports": "5.0 RC keeps logcollector loop_timeout=2, vcheck_files=64, max_lines=10000"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/openwrt/openwrt/v18.06.1/toolchain/musl/common.mk",
+      "supports": "OpenWrt 18.06.1 uses musl 1.1.19 (main branch: musl 1.2.6)"
+     },
+     {
+      "url": "https://forum.openwrt.org/t/official-wazuh-client-possible/191441",
+      "supports": "No official Wazuh client for OpenWrt; the community suggests syslog forwarding (seen via search summary only; the page itself was not reachable)"
+     },
+     {
+      "url": "https://github.com/wazuh/wazuh/issues/25636",
+      "supports": "Open issue 'Compile Wazuh Agent 4.9.0 in Alpine Linux' (title only; body not readable from my environment)"
+     },
+     {
+      "url": "https://github.com/openwrt/packages",
+      "supports": "GitHub code search for 'wazuh' and 'ossec' in repo:openwrt/packages returned 0 results"
+     }
+    ]
+   },
+   "verify": {
+    "option": "Wazuh agent (logcollector tailing /strace.log, plus command/full_command for sar) in each OpenWrt guest, sending to a Wazuh manager on the Ubuntu host. The Python detector reads archives.json.",
+    "checked_claims": [
+     {
+      "claim": "Wazuh has never shipped a MIPS or MIPSEL agent in any version, and there is no OpenWrt package.",
+      "status": "confirmed",
+      "correction": "No correction needed. The packages-list docs for 3.13, 4.0, 4.3, 4.8, 4.14 and main have zero MIPS entries, and the v4.14.9 CHANGELOG never mentions MIPS. GitHub discussion #20041 (Nov 2023) asks how to cross-compile the agent for OpenWrt MIPS and has no reply. I could not check the OpenWrt package feed directly (downloads.openwrt.org and forum.openwrt.org are blocked from my environment), so 'no OpenWrt package' rests on searches, not on reading the feed index.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh-documentation/{3.13,4.0,4.3,4.8,4.14,main}/source/installation-guide/packages-list*.rst; raw.githubusercontent.com/wazuh/wazuh/v4.14.9/CHANGELOG.md; github.com/wazuh/wazuh/discussions/20041"
+     },
+     {
+      "claim": "The 4.14.x i386 and armhf agents are glibc builds (i386/debian:7, arm32v7/debian:stretch). musl builds existed only as Alpine .apk files in 4.4-4.8 and are gone from 4.9 on. 5.0 ships Linux agents for x86_64 and aarch64 only.",
+      "status": "confirmed",
+      "correction": "All three parts hold. (1) packages/debs/i386/agent/Dockerfile is FROM i386/debian:7 and armhf is FROM arm32v7/debian:stretch. (2) The 4.8 list has Alpine v3.12+ rows for i386, x86_64, aarch64, armv7, armhf and powerpc. The 4.9, 4.14 and master lists have none. (3) In the v5.0.0-rc1 tree, packages/debs holds only amd64 and arm64; v4.14.9 still has armhf/agent, i386/agent and ppc64le/agent. Things to add: 4.14.9 has been 'Latest' since 15 Oct 2026, but 4.14.10 RC1 came out on 21 Oct 2026, so pin the exact version. 5.0 is still a pre-release (rc1, 5 Oct 2026). The guest images rule out glibc entirely: their loaders are ld-musl-armhf.so.1, ld-musl-mips-sf.so.1, ld-musl-mipsel-sf.so.1 and ld-musl-i386.so.1. None of the four images has libstdc++; each has only libgcc_s, and TLS is mbedTLS, not OpenSSL.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh/v4.14.9/packages/debs/{i386,armhf}/agent/Dockerfile; github.com/wazuh/wazuh/tree/v5.0.0-rc1/packages/debs; github.com/wazuh/wazuh/releases; packages-list.rst for 4.8/4.9/4.14/main; debugfs listing of /lib and /usr/lib in emu/cic_images/*/image.zip root.ext4"
+     },
+     {
+      "claim": "The SNAPSHOT guests use musl 1.2.x ('OpenWrt main ships musl 1.2.6'). A self-built agent would very likely need C patches for musl, and no existing recipe exists.",
+      "status": "refuted",
+      "correction": "Three corrections. (1) The libc.so in the MIPS, MIPSEL and x86 images is musl 1.2.5, not 1.2.6. ARM is 1.1.19, which is correct. (2) musl itself is not the main blocker. The v4.14.9 src/Makefile already has a CHECK_ALPINE / -DALPINE path, and issue #25636 reports that 4.9.0 built natively on Alpine, with the only workaround being a copied db.h. The real blockers are cross-compiling and MIPS. The Makefile picks the architecture from the build host's `uname -m` and copies libstdc++.so.6 and libgcc_s from the native `g++ --print-file-name`. The MIPS targets are soft-float (ld-musl-mips-sf), and the x86 target is i386_pentium4. (3) Some community precedent exists. Search results point to a native build of agent 4.1.5 on an ARM Turris router (TurrisOS is derived from OpenWrt) that needed header fixes, and to a failed x86 OpenWrt build on the Wazuh Google Group. I saw both pages only through search snippets, because the pages were unreachable. I found no recipe for cross-compiling a current version with the OpenWrt SDK for MIPS.",
+      "source": "strings on /lib/libc.so extracted from emu/cic_images/{ARM,MIPS,MIPSEL,x86}/image.zip; raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/Makefile (lines 15-53, 190-192); github.com/wazuh/wazuh/issues/25636; search snippets for deadbadger.cz/blog/wazuh-and-suricata-on-turris and groups.google.com/g/wazuh/c/SMXhHWnKgMI"
+     },
+     {
+      "claim": "The agent 'requires 35 MB of RAM on average', which is about 27% of the 128 MB ARM and MIPS guests.",
+      "status": "confirmed",
+      "correction": "The docs say exactly this. It is a vendor average, not a measurement on 32-bit musl under TCG. Two things to add. If the agent is unpacked into /tmp to keep it off the ext4 image, /tmp on OpenWrt is tmpfs, so the installed files also use guest RAM on top of the 35 MB the processes use. On disk, the MIPS, MIPSEL and x86 root.ext4 is 104 MiB with about 80 MiB free (about 20.5k free 4 KiB blocks); ARM's is 256 MiB. The agent's installed size is still unverified, because packages.wazuh.com is unreachable.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/wazuh-agent/index.rst line 11; dumpe2fs -h on the four root.ext4 images"
+     },
+     {
+      "claim": "Logcollector defaults are loop_timeout=2, vcheck_files=64, max_lines=10000, queue_size=1024 and input_threads=4. A file that does not exist when the agent starts is opened only at the next file check and is read from END, so up to the first ~64 s of strace.log can be lost.",
+      "status": "confirmed",
+      "correction": "Confirmed in v4.14.9 internal_options.conf and logcollector.c. The input thread does sleep(loop_timeout) (line 2054). A file check runs when f_check >= vcheck_files (line 524), and for a file with no handle yet it calls handle_file(i,j,1,1) (about line 910). handle_file seeks to END when future=1, which is the default only-future-events=yes (lines 1080-1090). w_set_to_last_line_read also seeks to END when no saved status exists. The assessment misses that it is worse than stated: set_read() also opens files with do_fseek=1 when the agent starts. So even a strace.log that already exists is read only from END, and everything written before the agent started is lost too. One workaround is to create an empty /strace.log before starting the agent. strace -o then truncates the same inode, so offset 0 stays valid. That is one more added command (README rule 5).",
+      "source": "raw.githubusercontent.com/wazuh/wazuh/v4.14.9/etc/internal_options.conf (lines 95-146); raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/logcollector/logcollector.c (set_read, handle_file, w_set_to_last_line_read, main loop); src/config/localfile-config.c line 112 (future=1 default)"
+     },
+     {
+      "claim": "Default client_buffer is 5000 events at 500 EPS (maximums 100000 and 1000). Events are dropped when the buffer is full. Polling plus the 1 s archives.json flush gives about 1-2 s latency, and at 1,500 lines/s the buffer fills in about 5 s, after which about 2/3 of lines are dropped.",
+      "status": "confirmed",
+      "correction": "Confirmed. buffer-config.c limits queue_size to 100000 and events_per_second to 1000. buffer.c delay() sleeps 1e9/events_persec ns per event, and a full buffer drops the event. The docs say disabled=yes means 'no congestion control'. analysisd's w_log_rotate_thread calls w_log_flush() and then sleep(1), so the 1 s flush is real. logall_json defaults to no. Each event is zlib-compressed and AES-encrypted on its own (CreateSecMSG) and sent with its own OS_SendSecureTCP call. integratord spawns the script for each alert with wpopenv/wpclose. API /events takes at most 30 requests/min and 100 events per request. The 1,000-lines/s backlog and the 5 s fill time are correct arithmetic for steady state.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh/v4.14.9/src/config/buffer-config.c; src/client-agent/buffer.c; src/analysisd/analysisd.c (lines 2280-2333); src/os_crypto/shared/msgs.c; src/client-agent/sendmsg.c; src/os_integrator/integrator.c; api/api/spec/spec.yaml line 15903; wazuh-documentation 4.14 client-buffer.rst and global.rst"
+     },
+     {
+      "claim": "Host: the Wazuh server alone needs at least 2 GB RAM and 2 cores (recommended 4 GB and 8 cores). The indexer needs 4 GB/2 cores (recommended 16 GB/8 cores) and the dashboard 4 GB/2 cores (recommended 8 GB/4 cores). All-in-one for 1-25 agents is 4 vCPU, 8 GiB and 50 GB. Central components are 64-bit only, so only a manager-only install fits next to 4 TCG guests.",
+      "status": "confirmed",
+      "correction": "All figures match the 4.14 docs, and Ubuntu 16.04-24.04 are among the recommended OS versions. The assessment misses two host costs. (1) The same server page says /var/ossec needs at least 20 GB free on the manager's first start, because the vulnerability-detection database is unpacked there and takes about 11 GB afterwards. That is a lot of disk for a student-laptop VM. (2) The manager's default ossec-server.conf also turns on rootcheck, syscollector (scan_on_start=yes) and syscheck of /etc, /usr/bin, /usr/sbin, /bin, /sbin and /boot on the host itself. These periodic bursts compete with the QEMU TCG threads and must be disabled. For 5.0, manager packages exist only for Ubuntu 24.04/26.04, RHEL 9/10 and AL2023.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/installation-guide/wazuh-server/index.rst; .../wazuh-indexer/index.rst; .../wazuh-dashboard/index.rst; .../quickstart.rst; _templates/installations/wazuh/recommended-operating-systems.rst; raw.githubusercontent.com/wazuh/wazuh/v4.14.9/etc/ossec-server.conf; wazuh-documentation main packages-list.rst"
+     },
+     {
+      "claim": "README rule conflicts: rule 1 (agent baked in, or installed per sample), rule 5 (added commands), rule 4 (manager must listen on the worker IP, otherwise iptables must change; 5.0 moves to 1517 HTTPS) and rule 6 (agent keeps sending during the 30 s wait).",
+      "status": "unverified",
+      "correction": "The rule 1, 5 and 6 reasoning is sound. 1514/1515 for 4.x and 1517 HTTPS for 5.0 are confirmed. The 5.0 docs add that the 1517 and 1514 listeners bind to 127.0.0.1 by default, so they must be rebound. Whether 'listen on the worker IP' is enough cannot be checked in this repo. The repo's local setup (emu/setup_env.sh) puts 192.168.40.1 on tap0 with NAT and FORWARD ACCEPT, with no isolation rule. The CIC isolation rule itself, and whether it filters by port, is not in the repo. The assessment misses an enrollment conflict. With fresh images, every sample re-enrolls. authd's <force> defaults (enabled, disconnected_time 1h, after_registration_time 1h, and 'All conditions must be satisfied') refuse to replace an agent with the same name that registered less than 1 h earlier. The next sample on the same guest about 3 min later would fail to enroll, unless names are unique per sample (so the manager collects thousands of agent records) or the force timers are set to 0.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/user-manual/agent/agent-enrollment/requirements.rst; wazuh-documentation main requirements.rst (1517, 127.0.0.1 bind note); wazuh-documentation 4.14 ossec-conf/auth.rst (<force> section); /home/user/Squad_3_IOT/emu/setup_env.sh lines 597-612"
+     },
+     {
+      "claim": "Free and open source: GPLv2 (agent and manager) and Apache 2.0 (indexer and dashboard), with no licence fee.",
+      "status": "confirmed",
+      "correction": "The quickstart docs say this, and the v4.14.9 LICENSE is GPL version 2 with an OpenSSL linking exception. One caveat: if the team builds the agent themselves and hands out the binary (for example in thesis artifacts or a repo image), GPLv2 requires offering the matching source.",
+      "source": "raw.githubusercontent.com/wazuh/wazuh-documentation/4.14/source/quickstart.rst line 11; raw.githubusercontent.com/wazuh/wazuh/v4.14.9/LICENSE"
+     },
+     {
+      "claim": "The least-bad Wazuh variant is agentless: the manager receives syslog from the busybox tools already in the guest. How it handles long strace lines is unverified.",
+      "status": "refuted",
+      "correction": "Two errors. (1) In Wazuh, 'agentless' means wazuh-agentlessd, which SSHes into a device and runs commands or integrity checks on a schedule. It does not stream logs, and the assessment's own 5.0 CHANGELOG source says agentlessd was removed. What is described here is the remote connection=syslog listener. (2) The long-line question can be answered. OpenWrt logd (ubox) reads /dev/log with recv(fd, buf, LOG_LINE_SIZE - 1), and LOG_LINE_SIZE is 1024. This is true both in ubox master and in commit 128bc35, the one pinned by OpenWrt 18.06.1. So each syslog message is cut at 1023 bytes, and -s 2048 strace lines get truncated. logd's ring buffer is only 64 KB (ARM) or 128 KB (MIPS, x86) per /etc/config/system in the images. At the worst case of about 450 KB/s it wraps in well under 1 s, so remote forwarding with logread can lose lines. Each line is also one syslog packet on tap0. Bypassing logd with busybox `tail -f /strace.log | nc <worker> <port>` to a TCP syslog listener avoids the truncation, but then Wazuh adds nothing over a Python socket listener.",
+      "source": "raw.githubusercontent.com/openwrt/ubox/128bc35fa951ac3beff6e977bc3cced87c2e2600/log/syslog.h and log/syslog.c; raw.githubusercontent.com/openwrt/openwrt/v18.06.1/package/system/ubox/Makefile; /etc/config/system in the guest images (log_size 64/128); raw.githubusercontent.com/wazuh/wazuh/5.0.0/CHANGELOG.md; wazuh-documentation 4.14 ossec-conf/remote.rst"
+     }
+    ],
+    "missed_points": [
+     "Enrollment breaks with fresh images. authd <force> defaults (disconnected_time 1h, after_registration_time 1h, all conditions required) refuse to re-enroll the same agent name within 1 h. Each guest runs a sample every ~3 min, so the team must either use a unique name per sample (and the manager collects thousands of agent entries) or set the force timers to 0. Another route is to write a pre-made client.keys into the guest at runtime, which is yet another added command. Enrollment also adds a TLS session on 1515 (or 1517 in 5.0) to the traffic.",
+     "The sar plan does not work as described. `sadf -j sar.out -- -A` prints the whole file every time it runs, not only the newest record. Each record has about 400-460 metrics, so full_command output reaches the ~64 KB OS_MAXSTR cap after a few records and is truncated. Sending only the newest record needs a shell wrapper around sadf, which adds one more process per second on the single TCG vCPU. That shows up in sar's own proc/s, cswch/s and CPU columns.",
+     "The dataset's sar features that the agent's traffic would disturb go beyond packet counts. The ARM sar.parquet has 134 per-IRQ interrupt columns (interrupts[N].intr/.all), which include the NIC's IRQ. All arches have network.net-tcp.active/passive/iseg/oseg and network.net-sock.tcpsck. A persistent agent TCP session and per-event sends raise all of these, and they cannot be separated after the fact. Packets in the pcap can at least be filtered out by port.",
+     "Any 'host-side' alternative has its own catch. The MIPS, MIPSEL and x86 sar data include serial[N].rcvin/xmtin columns, so streaming out over the existing serial console would also change features on 3 of the 4 arches (ARM's PL011 has no such columns). Reading the raw ext4 image from the host sees only what the guest has written back to disk, with a 5-30 s delay and no consistency guarantee.",
+     "Cross-build specifics the assessment did not name: no guest has libstdc++ (Wazuh copies its libstdc++.so.6 from the build compiler); TLS on the guests is mbedTLS, so Wazuh's bundled OpenSSL and other src/external libraries must be cross-built too; the MIPS targets are soft-float (ld-musl-mips-sf.so.1); the x86 target is i386_pentium4; and the Makefile is written for native builds (it uses `uname -m` and `g++ --print-file-name`).",
+     "Guest disk and RAM limits: the MIPS, MIPSEL and x86 root.ext4 is 104 MiB with about 80 MiB free, and /tmp is tmpfs. The agent must go either onto the ext4 image (where it persists into phase 2 and changes disk I/O columns) or into /tmp (where its files also use the 128 MB guests' RAM).",
+     "On the host, the manager's default self-monitoring (syscheck with scan_on_start, rootcheck, syscollector) and the first-start vulnerability database unpack (at least 20 GB free in /var/ossec, about 11 GB afterwards) must be disabled or planned for. analysisd also runs every event through the full ruleset even when the goal is only archiving, so host CPU grows with EPS.",
+     "Versions to watch: 4.14.10 RC1 came out on 21 Oct 2026. 5.0 is rc1 only, binds its agent listeners to 127.0.0.1 by default, and its manager packages exist only for Ubuntu 24.04/26.04, RHEL 9/10 and AL2023. A 4.x agent can still reach a 5.0 manager through the legacy 1514/1515 listeners, so dropping 32-bit agents in 5.0 does not by itself block a 4.14 agent.",
+     "There is a cheaper fix for the startup gap than lowering vcheck_files: create an empty /strace.log before the agent starts. Logcollector then opens it at offset 0, and strace -o truncates the same inode. It still adds a command, but it removes the loss of the first ~64 s.",
+     "For the thesis: the CIC flow uploads strace.log and sar.out only in phase 2, after capture. That design keeps observation traffic off tap0 while capturing. Any in-guest live forwarder, Wazuh or a busybox pipe, breaks that, so the observer effect has to be measured, for example by recording benign baselines with and without the forwarder. It cannot simply be argued away."
+    ],
+    "corrected_verdict": "Poor fit. The assessment's conclusion holds, and its numbers and defaults check out against the v4.14.9 source and the 4.14 docs. Its fallback and a few platform details need correcting.\n\n1. **No agent for these guests.** There is no official binary for any of the four guest ABIs. There has never been a MIPS agent. The 4.14 i386 and armhf packages are glibc-only. Alpine musl packages stopped at 4.8.2 and never covered MIPS. 5.0 (still rc1) ships only x86_64 and aarch64 Linux agents.\n2. **Building it is a C/C++ cross-compile.** musl support exists in the source. The blockers are cross-building a Makefile written for native builds, with bundled libstdc++ and OpenSSL, for arm_cortex-a15 musl 1.1.19, soft-float mips_24kc and mipsel_24kc, and i386_pentium4 musl 1.2.5. That is C/C++ work, which goes against the advisor's Python-only rule in spirit.\n3. **It breaks the README rules.** Installing, enrolling and starting the agent on every fresh image breaks rules 1 and 5. Under default authd rules, re-enrolling the same name within 1 h is refused.\n4. **It disturbs the features.** About 35 MB RAM (a vendor figure) on 128 MB guests, CPU on the single TCG vCPU, and one TCP message per event over tap0. That traffic changes the pcap and, with no way to separate it later, sar's net-dev, net-tcp, net-sock and per-IRQ columns.\n5. **Delivery is slow and lossy.** Polling gives about 1-2 s latency. The default cap is 500 EPS (1,000 at most), so heavy samples lose lines. By default the agent reads strace.log only from its end: the first ~64 s are lost if the file appears after the agent starts, and earlier lines are lost even if it already exists.\n6. **The sar path does not work as proposed.** full_command with sadf prints the whole file on every run and hits the 64 KB cap after a few records.\n7. **Host side is possible but costly.** Manager-only is the only option that fits next to four TCG guests: at least 2 GB and 2 cores, plus 20 GB of disk on first start for the vulnerability database. Its own syscheck, rootcheck and syscollector must be turned off. Wazuh's rules, indexer and dashboard add nothing the Python detector needs.\n\n**The proposed fallback is wrong.** What the assessment calls 'agentless' is really the syslog listener; Wazuh's actual agentless mode is SSH polling and was removed in 5.0. Going through OpenWrt logd cuts each strace line at 1023 bytes, and its 64-128 KB ring buffer overflows on heavy samples. Piping busybox `tail -f | nc` past logd works, but then Wazuh contributes nothing over a Python socket listener.\n\n**Recommendation:** in the thesis, list Wazuh as a considered-and-rejected option, citing the reasons above. Build the forwarder from tools already in the guest (busybox tail/nc, sar/sadf) with a Python receiver on the host. Measure its observer effect directly against benign baselines recorded with and without the forwarder, and report the extra pcap and sar traffic on tap0 openly.\n\nConfidence: high."
+   }
+  },
+  {
+   "research": {
+    "option": "Splunk Universal Forwarder (UF) tailing strace.log/sar output and sending to Splunk Enterprise (splunktcp 9997) or HTTP Event Collector, with the Python detector reading from Splunk (real-time search via REST/SDK) or from the UF directly (raw TCP output, sendCookedData=false)",
+    "runs_where": "Host only. The UF cannot run inside any of the 4 guests, so it cannot tail /strace.log or sar.out where they are written. The only workable layout is: (a) a guest-side shipper built from the busybox tools already in the image (for example 'tail -f /strace.log | nc <worker> <port>', or curl POSTs to HEC) sends lines over tap0 to the worker IP; (b) on the Ubuntu host, a UF with a [tcp://port] input (or Splunk Enterprise with a TCP/HEC input) receives them; (c) the Python detector gets them either through Splunk search (REST or splunk-sdk) or straight from the UF's raw TCP output. Splunk does nothing for the guest-to-host leg, which is the hard part. pcap is already on the host (tshark writes network.pcap there). The UF skips binary files by default and cannot decode the sysstat format, so it adds nothing for pcap or binary sar.out.",
+    "guest_platform_support": "None of the four guests is supported, by official package or by a self-built one. The UF is closed source, so it cannot be self-built.\n- MIPS BE 24kc and MIPSEL: Splunk has never published a MIPS build. Current download architectures are Linux x86_64, ARM 64-bit, PPCLE and s390x.\n- ARMv7 32-bit (armvirt/32, OpenWrt 18.06.1): the only 32-bit ARM UF ever offered was an 'ARMv6' build. 7.3.x docs marked it 'available for download but no official support'. The 8.2 release notes list 'ARM Linux (ARMv6, 32-bit)' as Removed. That old build was glibc-linked: the Splunk employee who ran it on a Pi needed armhf libc6/libstdc++6 and a loader symlink. The current ARM build is aarch64 only, needs 'libc v2.21+' (a glibc version), and cannot run on a 32-bit armvirt kernel.\n- i386 (qemu-system-i386, kernel 6.12): current Splunk system-requirement tables list Linux only on x86 (64-bit), plus RHEL on s390x/PPCLE/ARM64. Splunk 7.0.0 removed UF support for 'Linux Kernel 2.6 x86-32'. An x86_64 binary cannot run on a 32-bit kernel and userland.\n- musl/OpenWrt: every Splunk Linux build is glibc-linked. OpenWrt uses musl, and no OpenWrt feed has a Splunk package.",
+    "guest_install_needed": true,
+    "guest_footprint": "Not deployable, and far above guest capacity even if a build existed. Splunk's UF prerequisites (9.1.7 and later):\n- Minimum: 1.0 GHz CPU, 512 MB RAM, 5 GB free disk.\n- Recommended: dual-core 1.5 GHz or faster, 1 GB or more RAM.\n- Package size: x86_64 .tgz is about 130 MB (10.4.x) and 168.34 MB (10.6.1.1). ARM64 .tgz is 152.34 MB. 9.4.2 ARM .tgz was 75.26 MB.\n- Compared with the guests: the minimum RAM is 4x the ARM and MIPS guests' 128 MB and equals all of the MIPSEL and x86 guests' 512 MB. The 5 GB disk exceeds a typical OpenWrt rootfs.\n- Community figure for a light UF: under 1% CPU and about 40 MB RAM, on a real CPU rather than TCG.\nWhat would actually run in the guest instead (busybox tail -f | nc, or a curl loop to HEC) is small in RAM. But it costs emulated-vCPU time per line or batch and sends the full log volume over eth0: worst case about 150-750 KB/s per guest (1,500 lines/s x 100-500 B). I have not measured the in-TCG CPU cost.",
+    "host_side_needed": "Splunk Enterprise:\n- Official 'reference hardware' (the minimum for a production single instance): x86-64, 12 physical cores (or 24 vCPU at 2 GHz or more), 12 GB RAM, 1 Gb NIC, 64-bit Linux. There is no official smaller 'evaluation' spec. SplunkTrust members say labs can be much smaller (one built lab VMs with 1 CPU and 2 GB) but give no supported minimum.\n- On x86_64 the KV store needs a Sandy Bridge or newer CPU with SSE4.2, AVX and AES-NI exposed to the VM (check the VMware CPU flags).\n- Indexing pauses when free disk falls below minFreeSpace, which defaults to 5000 MB. Searches also need that much free space on the dispatch filesystem.\n- Real-time searches are documented as 'resource intensive'.\nOn a 4-8 vCPU, 8-16 GB laptop VM that already runs 4 single-threaded TCG QEMU processes (about 1.3 GB guest RAM plus QEMU overhead), splunkd indexing plus a real-time search competes directly with the guests for CPU.\nUF only (as a relay into a Python socket, no Splunk Enterprise):\n- Much lighter: about 40 MB RAM and under 1% CPU (community); docs minimum is 512 MB RAM and 5 GB disk.\n- The UF's limits.conf [thruput] maxKBps defaults to 256 KB/s. Worst case across 4 guests is about 0.6-3 MB/s, so set maxKBps = 0.\n- Docker images: splunk/splunk is x86-64 only; splunk/universalforwarder is x86-64 and s390x.",
+    "latency": "Today's baseline: data reaches the detector only after phase 2, about 2.5-3 min after start.\nPath A (guest busybox shipper -> host UF -> raw TCP -> Python), the lowest-latency Splunk path:\n- busybox 'tail -f' polls with sleep(1), so up to about 1 s at the source. It can be shortened only if the build has FEATURE_FANCY_TAIL (-s option).\n- The UF tailing reader has no documented latency or SLA. time_before_close (default 3 s) only controls how long the UF waits after EOF before closing the file. multiline_event_extra_waittime (default false) can add delay, so leave it off.\n- Non-parsing forwarders send blocks of up to 64 KB, so lines can split across sends and Python must re-split on '\\n'.\n- Expected total is about 1-3 s. This is an estimate I have not verified.\nPath B (UF or HEC -> Splunk Enterprise -> real-time search -> REST/SDK -> Python):\n- Default real-time search runs before indexing.\n- Indexed real-time (indexed_realtime_use_by_default=true) always lags because of a built-in disk sync delay. indexed_realtime_disk_sync_delay was 60 s in the 6.0.3 default limits.conf, and community advice is not to go below 30 s. Keep indexed real-time off on Enterprise (that is the default).\n- Community users report REST search/jobs/export real-time results arriving about 30-40 s late, and nothing at all with some parameter combinations until auto_cancel.\n- Expect seconds at best and tens of seconds in practice. I have not measured it.\nKnobs to set:\n- inputs.conf: time_before_close; leave multiline_event_extra_waittime=false.\n- props.conf on UF: EVENT_BREAKER_ENABLE/EVENT_BREAKER, for line-aligned chunks.\n- limits.conf [thruput]: maxKBps=0.\n- limits.conf [realtime]: indexed_realtime_use_by_default=false.\n- outputs.conf: useACK=false, sendCookedData=false for the Python target.",
+    "python_consumption": "Three ways the Python detector can receive records:\n1. Raw TCP from the UF (best fit). outputs.conf: '[tcpout:py_gX] server=127.0.0.1:<port> sendCookedData=false'. The Python detector is a plain asyncio/socket server reading newline-delimited text.\n   - Splunk docs say any forwarder type, including the UF, can send raw TCP to a third-party system. Filtering or routing a subset with props/transforms needs a heavy forwarder, and syslog output is heavy-forwarder-only.\n   - Raw mode sends only the event text, with no host/source/sourcetype metadata. To tell the 4 guests apart, use one input and one tcpout group per guest (inputs.conf _TCP_ROUTING), or have the guest shipper prefix each line.\n   - The UF can clone to a Splunk indexer (cooked) and to Python (raw) at the same time.\n2. Splunk REST export endpoint: POST https://host:8089/services/search/jobs/export with search='search index=sandbox ...', earliest_time=rt, latest_time=rt, output_mode=json. This returns a streaming HTTP response that Python reads incrementally.\n3. splunk-sdk for Python: service.jobs.export(query, earliest_time='rt', latest_time='rt', search_mode='realtime', output_mode='json') parsed with splunklib.results.JSONResultsReader. Version 3.0.0 removed the old ResultsReader. The latest release, splunk-sdk 3.0.1 (9 Sep 2026), declares Requires-Python >=3.13, which is newer than stock Ubuntu 22.04/24.04 Python. Use an older 2.x release or plain HTTP (requests) instead.\nUnder a Free license, Splunk Enterprise itself cannot forward raw TCP/HTTP to non-Splunk software, and alerting/alert actions are disabled. So under Free, Python must either pull through REST/SDK or take the UF raw output.\nIn every case the detector still has to parse strace lines itself, and sar has to arrive as text: the UF skips binary files unless NO_BINARY_CHECK=true and cannot decode the sa format anyway.",
+    "python_only_fit": "Partly. The UF and Splunk Enterprise are third-party closed-source products configured with .conf files, so they are not 'team code' and do not break the Python-only rule. The detector side (socket server, REST, or splunk-sdk) is pure Python. The guest leg is the problem: the guest has no Python and the UF cannot run there, so the in-guest shipper would be busybox shell (tail/nc/curl/logger). That is not C, but it is not Python either, and the advisor needs to accept it. This problem is the same for every option, not specific to Splunk.",
+    "readme_rule_conflicts": [
+     "Rule 1 (no image change, no packages): a UF inside the guest is impossible anyway, and installing it, or downloading it at run time, would add a package and files to the image. Changing /etc/config/system to turn on logd remote syslog (log_ip/log_port/log_proto) as a transport would also modify the image.",
+     "Rule 5 (in-guest command sequence and order unchanged): any guest-side shipper the UF on the host depends on (tail -f /strace.log | nc, a curl-to-HEC loop, logger, a runtime uci set) adds commands to the CIC sequence.",
+     "Rule 3 (no virtual devices): the device-free alternatives to sending over tap0 all add hardware (virtio-serial, an extra serial port, a second disk), which is forbidden because sar would gain device columns.",
+     "Rule 2 (QEMU command unchanged): breaks too if a chardev or virtio-serial is added to the QEMU command for log transport.",
+     "Rule 4 (network/isolation): not broken if the Splunk/UF receiver listens on the worker IP, since iptables already allows tap0 to talk to the worker. Sending to any other IP or port target outside the worker would require changing the isolation iptables and break the rule. The forwarded traffic still appears on tap0 either way (see observer effects).",
+     "Rule 8 (no e2fsck) and Rule 1: having a host UF tail /strace.log by loop-mounting the guest's live ext4 image is unsafe. The host sees stale cache, the image is inconsistent while the guest writes, and it invites fsck or corruption, so it is not a valid workaround.",
+     "Rules 6, 7, 9: no direct conflict, provided the phase-1 end procedure and the phase-2 curl upload are kept unchanged alongside the live stream (do not replace the upload with the live feed)."
+    ],
+    "observer_effects": [
+     "Guest CPU: the UF cannot run in the guest, but the busybox shipper Splunk depends on uses the single emulated vCPU. tail wakes about once per second, nc writes, curl means a fork/exec per batch. This shows in sar CPU (%user/%system), cswch/s, proc/s and memory columns, and slows the malware under TCG. Cost grows with log rate, up to 1,500 lines/s.",
+     "Guest network: every forwarded byte crosses eth0/tap0 to the worker IP. The worst case is roughly 150-750 KB/s per guest. That adds packets to the CIC network.pcap captured on tap0 and to sar network counters (rxpck/s, txpck/s, rxkB/s, txkB/s, plus the TCP/SOCK families). A tshark capture filter could exclude the port from the pcap, but sar counters cannot be filtered.",
+     "Feedback loop: if the shipper's own socket traffic or activity were traced or counted, it would inflate the very features it reports. strace -f only follows ./exec, so strace.log stays clean, but sar does not.",
+     "Host CPU and RAM: Splunk Enterprise indexing plus real-time search ('resource intensive' per Splunk) on the same 4-8 vCPU VM steals cycles from the 4 TCG QEMU processes. That changes guest execution speed, strace -tt/-T timings, and the pcap IAT/Rate features. Reference hardware is 12 cores/12 GB, and the laptop VM is below that. A host UF alone is light (about 40 MB, under 1% CPU, community figure).",
+     "Throughput throttling: the UF's default maxKBps=256 would add backlog and latency in heavy samples unless set to 0.",
+     "License-enforcement side effect: under Free, 3 license warnings in a rolling 30 days disable search. A detector that reads through search would then stop working mid-experiment while indexing continues."
+    ],
+    "licensing_cost": "UF:\n- Free of charge. The Forwarder license is applied automatically, and because data is metered only at indexing, forwarders incur no license usage.\n- Download needs a splunk.com account and acceptance of the Splunk General Terms (10.x images require SPLUNK_GENERAL_TERMS in addition to --accept-license).\nSplunk Enterprise:\n- Trial: 60 days, 500 MB/day indexing, Enterprise features. After that a standalone instance can switch to Free.\n- Free: 500 MB/day and no expiry, but single instance only. Not available on Free: alerting, users/roles/authentication, distributed search, deployment management, indexer clustering, ingest actions, and 'forwarding in TCP/HTTP formats' to non-Splunk systems. Exceeding the cap gives warnings, and 3 warnings in 30 days disable search.\n- Developer license (dev.splunk.com): 10 GB/day for 6 months, re-apply to continue. This comes from community posts; check the current terms.\n- Academic Alliance: a free 10 GB, 1-year renewable Splunk Enterprise license for qualifying not-for-profit higher-education institutions. An official of the university must apply.\n- Paid Enterprise: no public price verified.\nVolume estimate (my arithmetic from the given rates, not measured):\n- Worst-case sample: 1,500 lines/s x 100-500 B x about 115 s, about 17-86 MB of strace per sample.\n- Median sample: under 15 lines/s, about 0.5 MB.\n- With 4 VMs running about 12-15 samples per hour each, around the clock, median ingest is about 0.6-0.7 GB/day, already over Free's 500 MB. Six worst-case samples alone exceed it. In practice Free or Trial forces a smaller run schedule, or a Developer or Academic license.",
+    "verdict": "Poor fit; do not use Splunk for the live path. The UF cannot run in any of the four guests:\n- no MIPS build has ever existed;\n- 32-bit ARM (ARMv6) was removed in 8.2;\n- current Linux builds are x86_64, aarch64, PPCLE and s390x only;\n- all builds are glibc-linked, while OpenWrt uses musl;\n- the minimum 512 MB RAM and 5 GB disk exceed the guests.\nInstalling it would also break rule 1. So Splunk could only be a host-side sink. The guest-to-host leg would still need a busybox shipper (tail -f | nc or curl to HEC), which has exactly the same in-guest CPU and tap0/sar network observer effects as a do-it-yourself forwarder. Splunk adds nothing there; it only adds a hop.\nOn the host, Splunk Enterprise is heavy for a laptop VM already running 4 TCG guests (12-core/12 GB reference hardware), and the Free license (500 MB/day) is likely to be exceeded. Free also blocks raw TCP forwarding to non-Splunk tools and has no alerting. Getting events into Python through real-time search and REST is seconds at best and reportedly 30-40 s in practice.\nThe only useful piece is the free UF on the host, as a relay that writes raw TCP into the Python detector. Even then, a Python socket server listening directly for the busybox shipper does the same job with one fewer process.\nIf the team wants Splunk dashboards for the thesis, run Splunk Enterprise off the sandbox VM, or after the fact on the phase-2 uploads. Keep it out of the live detection path.",
+    "confidence": "medium",
+    "open_questions": [
+     "My tools could not reach Splunk domains: WebFetch failed with DNS ENOTFOUND for help.splunk.com, docs.splunk.com and www.splunk.com. All Splunk facts here come from search-engine excerpts of the official pages (plus GitHub and PyPI). Re-check the exact numbers, especially UF RAM/disk minimums, package sizes and the Free feature list, on the live 10.x pages.",
+     "I could not find which release dropped the 32-bit x86 Linux UF for 3.x/4.x kernels. 7.0.0 removed only 'Linux Kernel 2.6 x86-32', and current tables list Linux on x86 64-bit only. It is untested whether an old i686 UF (7.x or earlier) could run on OpenWrt i386 musl with a separately supplied glibc loader. It would still break rule 1 and be unsupported.",
+     "No official figure exists for UF file-tail latency. Measure _indextime - _time, or timestamp lines at the Python receiver.",
+     "Real-time REST export lag: community reports 30-40 s. Measure it on the actual Splunk version. Also confirm the current default of indexed_realtime_disk_sync_delay (60 s in 6.0.3).",
+     "Confirm that the 10.x Free license still blocks 'forwarding in TCP/HTTP formats' (the 9.4 page says yes). This matters only if an indexer, rather than the UF, forwards to Python.",
+     "Does a Vietnamese public university qualify for the Splunk Academic Alliance 10 GB license, and is it per day? The sources say only '10GB'.",
+     "Which splunk-sdk 2.x release supports Ubuntu's stock Python (3.10/3.12)? Version 3.0.1 requires Python 3.13 or newer.",
+     "CPU cost in the TCG guest of busybox 'tail -f | nc' at 1,500 lines/s, and of a once-per-second curl to HEC. Needs measurement with sar on each architecture.",
+     "Does strace -o flush each line promptly to /strace.log? This affects any tailing approach, Splunk or not.",
+     "Size of one sadf -j record (about 400-460 columns), used in the volume estimate. Binary sar.out cannot be read by the UF, so sar would need text conversion somewhere.",
+     "Does the existing QEMU command already log the guest serial console to a host file? If so, a host UF could tail it without new devices, but strace output would have to be redirected to the console, which breaks rule 5."
+    ],
+    "sources": [
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/administer/install-and-upgrade/10.0/plan-your-splunk-enterprise-installation/system-requirements-for-use-of-splunk-enterprise-on-premises",
+      "supports": "10.0 OS/architecture tables: ARM not supported for Splunk Enterprise; UF rows limited to x86 64-bit plus RHEL s390x/PPCLE/ARM64; no MIPS, no 32-bit Linux"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/administer/install-and-upgrade/9.2/plan-your-splunk-enterprise-installation/system-requirements-for-use-of-splunk-enterprise-on-premises",
+      "supports": "9.2 Unix table lists Linux only as x86 (64-bit); Linux 3.x kernels marked D (deprecated)"
+     },
+     {
+      "url": "https://docs.splunk.com/Documentation/Splunk/7.3.5/Installation/Systemrequirements",
+      "supports": "ARM Linux ARMv6 UF 'available for download from splunk.com, but there is no official support'"
+     },
+     {
+      "url": "https://docs.splunk.com/Documentation/Splunk/8.2.9/ReleaseNotes/Deprecatedfeatures",
+      "supports": "Removed operating systems in 8.2: ARM Linux (ARMv6, 32-bit) Removed"
+     },
+     {
+      "url": "https://docs.splunk.com/Documentation/Splunk/7.0.0/ReleaseNotes/Deprecatedfeatures",
+      "supports": "Linux Kernel 2.6 x86-32: Universal Forwarder support is removed"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Installation/Splunk-Arm64-download/m-p/373882",
+      "supports": "ARMv6 32-bit UF needed armhf libc6/libstdc++6 (glibc) and loader symlink to run"
+     },
+     {
+      "url": "https://www.splunk.com/fr_fr/download/universal-forwarder.html",
+      "supports": "9.4.2 UF packages: s390x 31.01 MB, PPCLE 32.6 MB, ARM .tgz 75.26 MB for 4.14+/5.4+ kernels with libc v2.21+"
+     },
+     {
+      "url": "https://www.splunk.com/en_us/download/universal-forwarder.html",
+      "supports": "Current UF 10.6.1.1: Linux 64-bit .tgz 168.34 MB/.deb 111.04 MB/.rpm 157.25 MB; ARM 64-bit .tgz 152.34 MB"
+     },
+     {
+      "url": "https://www.splunk.com/en_us/download/previous-releases-universal-forwarder.html",
+      "supports": "10.4.x Linux 64-bit tarball about 130 MB, '4.x+, 5.x+, 6.x+ kernel Linux distributions'"
+     },
+     {
+      "url": "https://docs.splunk.com/Documentation/Forwarder/9.1.7/Forwarder/Prerequisites",
+      "supports": "UF hardware: minimum 1.0 GHz, 512 MB RAM, 5 GB free disk; recommended dual-core 1.5 GHz+, 1 GB+ RAM; x86_64 needs SSE4.2/AVX/AES-NI for KV store"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/get-started/deployment-capacity-manual/10.0/performance-reference",
+      "supports": "Reference hardware: x86-64, 12 physical cores or 24 vCPU at 2 GHz+, 12 GB RAM, 1 Gb NIC, 64-bit OS"
+     },
+     {
+      "url": "https://community.splunk.com/t5/All-Apps-and-Add-ons/Hardware-Specification-for-deploying-single-instance-splunk/m-p/691602",
+      "supports": "Lab sizing anecdote (1 CPU/2 GB VMs); hardware recommendations don't apply to labs"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/administer/manage-indexers-and-indexer-clusters/10.4/manage-index-storage/set-limits-on-disk-usage",
+      "supports": "minFreeSpace default 5000 MB; indexing pauses below it; searches also need free space"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Splunk-Search/Average-load-of-universal-forwarder-and-heavy-forwarder/td-p/286270",
+      "supports": "Community estimate: UF under 1% CPU and about 40 MB RAM"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/9.4/configure-splunk-licenses/about-splunk-free",
+      "supports": "Free: 500 MB/day, single instance, no alerting, no users/roles, no distributed search, no deployment management, no forwarding in TCP/HTTP formats; 3 warnings in 30 days disable search"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.4/configure-splunk-licenses/other-types-of-licenses",
+      "supports": "Enterprise trial 60 days, 500 MB/day; conversion to Free"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.4/configure-splunk-licenses/licenses-and-distributed-deployments",
+      "supports": "UF has Forwarder license applied automatically; forwarders do not incur license usage"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Installation/Developer-License-Extension/td-p/404130",
+      "supports": "Developer license 10 GB/day, 6 months, re-apply to renew (community/staff posts)"
+     },
+     {
+      "url": "https://www.splunk.com/en_us/about-us/splunk-pledge/academic-license-application.html",
+      "supports": "Academic Alliance: free 10GB 1-year renewable Splunk Enterprise license for qualifying universities"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/forward-and-process-data/forwarding-and-receiving-data/10.0/perform-advanced-configuration/forward-data-to-third-party-systems",
+      "supports": "Any forwarder incl. UF can send raw TCP to third party with sendCookedData=false; filtering/routing subsets and syslog output need heavy forwarder"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Getting-Data-In/Getting-metadata-such-as-host-source-and-source-type-when/td-p/468144",
+      "supports": "sendCookedData=false output loses host/source/sourcetype metadata"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Getting-Data-In/Event-breaker-vs-Line-breaker/m-p/419145",
+      "supports": "UF sends blocks up to 64KB; EVENT_BREAKER_ENABLE is UF-only chunked line breaking"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Splunk-Search/How-do-you-set-a-default-maximum-data-transfer-rate/m-p/99712",
+      "supports": "limits.conf [thruput] maxKBps default 256 on UF, 0 (unlimited) on Enterprise"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Splunk-Enterprise/Ignoring-file-due-to-binary/m-p/34980",
+      "supports": "Monitor input ignores binary files by default; NO_BINARY_CHECK in props.conf on forwarder"
+     },
+     {
+      "url": "https://answers.splunk.com/answers/523368/inputsconf-wait-time-t-monitor-file.html",
+      "supports": "time_before_close default 3 s; multiline_event_extra_waittime default false"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.0/search-and-report-in-real-time",
+      "supports": "Real-time search runs before indexing by default; indexed real-time lags due to sync delay; real-time searches are resource intensive; indexed_realtime_use_by_default"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Splunk-Search/Realtime-searches-in-ES-delayed/m-p/141765",
+      "supports": "indexed_realtime_disk_sync_delay = 60 in 6.0.3 default limits.conf; advice not below 30 s"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Splunk-Search/Why-am-I-not-getting-any-search-results-using-the-REST-API-to/m-p/214296",
+      "supports": "REST real-time export: results only with auto_cancel / about 30-40 s late (anecdotal)"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Getting-Data-In/REST-API-realtime-searches-with-output-mode-set-to-json/m-p/49208",
+      "supports": "curl example: services/search/jobs/export with earliest_time=rt-30m latest_time=rt output_mode=json"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/splunk/splunk-sdk-python/master/splunklib/client.py",
+      "supports": "Jobs.export streams preview events; use JSONResultsReader with output_mode='json'; no exec_mode allowed"
+     },
+     {
+      "url": "https://pypi.org/project/splunk-sdk/",
+      "supports": "splunk-sdk 3.0.1 (Sep 9, 2026), Requires-Python >=3.13"
+     },
+     {
+      "url": "https://github.com/splunk/splunk-sdk-python/releases",
+      "supports": "v3.0.0 removed ResultsReader and six"
+     },
+     {
+      "url": "https://community.splunk.com/t5/Getting-Data-In/Can-I-use-the-HTTP-Event-Collector-with-Splunk-Free/m-p/206565",
+      "supports": "HEC is supported on Free license; port 8088"
+     },
+     {
+      "url": "https://help.splunk.com/en/splunk-enterprise/get-started/get-data-in/9.4/get-data-from-network-sources",
+      "supports": "Forwarder can accept input on any TCP/UDP port and forward it"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/splunk/docker-splunk/develop/docs/SUPPORT.md",
+      "supports": "splunk/splunk image x86-64 only; splunk/universalforwarder x86-64 and s390x"
+     },
+     {
+      "url": "https://github.com/splunk/docker-splunk",
+      "supports": "10.x images require SPLUNK_GENERAL_TERMS acceptance in addition to --accept-license"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/mirror/busybox/master/coreutils/tail.c",
+      "supports": "busybox tail -f default sleep_period = 1 s; -s option only with FEATURE_FANCY_TAIL"
+     },
+     {
+      "url": "https://oldwiki.archive.openwrt.org/doc/uci/system",
+      "supports": "OpenWrt logd remote syslog options log_ip/log_port (514)/log_proto (udp)"
+     }
+    ]
+   },
+   "verify": {
+    "option": "Splunk Universal Forwarder (UF) / Splunk Enterprise as the live forwarder (busybox shipper in the guest, then UF or Enterprise on the host, then the Python detector via raw TCP or REST/SDK)",
+    "checked_claims": [
+     {
+      "claim": "None of the 4 guests can run the UF. No MIPS build has ever existed. The only 32-bit ARM build (ARMv6) was removed in 8.2. There is no 32-bit x86 Linux UF. All builds are glibc-linked, so they cannot run on musl/OpenWrt.",
+      "status": "confirmed",
+      "correction": "No refutation found. The 8.2.x 'Deprecated and removed' pages list 'ARM Linux (ARMv6, 32-bit) Removed'. 7.0.0 removed UF support for Linux 2.6 x86-32. A Splunk community moderator notes that no 32-bit Linux UF appears on the previous-releases page. The current download page offers a 64-bit x86 .tgz (about 168 MB) and an ARM 64-bit .tgz (about 152 MB, '4.14+/5.4+ kernel, libc v2.21+'). No MIPS build turns up anywhere. Small nitpick: the search excerpt shows 10.6.0.5 (not 10.6.1.1), and the s390x 31.01 MB / PPCLE 32.6 MB / ARM sizes the assessment gives for 9.4.2 appear on a 10.2.0 page. Neither changes the conclusion.",
+      "source": "https://docs.splunk.com/Documentation/Splunk/8.2.9/ReleaseNotes/Deprecatedfeatures ; https://docs.splunk.com/Documentation/Splunk/7.0.0/ReleaseNotes/Deprecatedfeatures ; https://community.splunk.com/t5/Getting-Data-In/Is-there-a-Splunk-Universal-Forwarder-for-Linux-i686/td-p/542639 ; https://www.splunk.com/en_us/download/universal-forwarder.html"
+     },
+     {
+      "claim": "UF minimum is 1.0 GHz CPU, 512 MB RAM and 5 GB free disk. Recommended is dual-core 1.5 GHz+ and 1 GB+ RAM. So the UF cannot fit in 128/512 MB guests.",
+      "status": "confirmed",
+      "correction": "The same figures appear in the UF prerequisites for 7.0.x, 8.1.x, 9.x and 10.0. One correction to the source list: the Sandy Bridge/SSE4.2/AVX/AES-NI requirement belongs to the Splunk Enterprise KV store, not the UF. The body of the assessment already places it under Enterprise.",
+      "source": "https://docs.splunk.com/Documentation/Forwarder/9.1.7/Forwarder/Prerequisites ; https://help.splunk.com/en/data-management/forward-data/universal-forwarder-manual/10.0/deploy-the-universal-forwarder"
+     },
+     {
+      "claim": "Splunk Enterprise reference hardware for a single instance is 12 physical cores (or 24 vCPU at 2 GHz or more) and 12 GB RAM, which is above the laptop VM.",
+      "status": "confirmed",
+      "correction": "The figures are unchanged in 10.0, 10.2 and 10.6. The 10.6 page calls this the S1 architecture. The repo's own measurement makes the host concern stronger: one heavy MIPS guest's QEMU used about 1.0 host core-second per second (qemu_host_cpu_s_per_s 1.01-1.03), so 4 heavy guests alone fill a 4-vCPU VM.",
+      "source": "https://help.splunk.com/en/splunk-enterprise/get-started/deployment-capacity-manual/10.0/performance-reference ; /home/user/Squad_3_IOT/outputs/results/realtime/forwarder_qemu_runs.jsonl"
+     },
+     {
+      "claim": "The UF's limits.conf [thruput] maxKBps defaults to 256 KB/s (0 on Enterprise), so it must be set to 0.",
+      "status": "confirmed",
+      "correction": "The spec excerpt gives 0 (unlimited) for Enterprise and 256 for the UF. The limit applies per ingestion pipeline. The advice to set 0 stands.",
+      "source": "https://community.splunk.com/t5/Splunk-Search/How-do-you-set-a-default-maximum-data-transfer-rate/m-p/99712"
+     },
+     {
+      "claim": "busybox 'tail -f' polls with sleep(1). It can be shortened only if the build has FEATURE_FANCY_TAIL (-s).",
+      "status": "refuted",
+      "correction": "The 1 s default is correct (sleep_period = 1; the loop is sleep(sleep_period)). But -s cannot shorten it in a useful way. It is parsed with getopt32 'qs:+v' into an unsigned integer, so the only value below 1 is 0, and sleep(0) busy-polls the single emulated vCPU. FEATURE_FANCY_TAIL is enabled by default in OpenWrt in both the 18.06 branch (busybox 1.28.4) and master, so -s exists, but 1 s is the practical floor for tail-based shipping. Busybox nc in OpenWrt is client-only (NC_SERVER=n, NC_EXTRA=n). That is fine for pushing data out, but it has no reconnect logic.",
+      "source": "https://raw.githubusercontent.com/mirror/busybox/master/coreutils/tail.c ; https://raw.githubusercontent.com/openwrt/openwrt/openwrt-18.06/package/utils/busybox/Config-defaults.in ; https://raw.githubusercontent.com/openwrt/openwrt/main/package/utils/busybox/Config-defaults.in"
+     },
+     {
+      "claim": "The Path A latency of about 1-3 s is an unverified estimate, and the in-TCG CPU cost of the busybox shipper has not been measured.",
+      "status": "refuted",
+      "correction": "The repo already has measurements: MIPS CIC image, exact CIC strace/sar commands, TCG, QEMU user-mode net rather than tap0, 4-core container. Results:\n- 'tail -f | nc', guest-to-host only: latency p50 0.62-0.72 s, p95 1.03-1.16 s, p99 1.08-1.36 s, max 2.1-2.2 s.\n- CPU cost of tail_nc is small: under the heavy load, 977-981 syscalls/s vs 952-1004 for base; under the light load, idle 73.9% vs 69.8-77.0% for base.\n- Its sar footprint is large: 68 sar columns shift by more than 0.2 dataset-SD, vs 22 for base-to-base noise. 32 of them are network columns (net-tcp oseg/iseg, rxpck, txkB).\n- 'pipe_nc' has about 0.1 s latency but halves the heavy-load syscall rate (444/s).\n- 'tail_serial' also halves the heavy rate (468/s) and shifts interrupt columns and serial[0].rcvin. The sar_serial_0..2 rcvin/xmtin columns are model features.\nA UF hop would add its own unmeasured delay on top of the ~1 s at the source.",
+      "source": "/home/user/Squad_3_IOT/outputs/results/realtime/forwarder_qemu_runs.jsonl ; /home/user/Squad_3_IOT/outputs/results/realtime/forwarder_qemu_partial.jsonl ; /home/user/Squad_3_IOT/outputs/results/realtime/forwarder_sar_shift_light.json ; /home/user/Squad_3_IOT/outputs/results/feature_list.txt"
+     },
+     {
+      "claim": "Path B real-time search lags. Indexed real-time has a disk-sync delay (indexed_realtime_disk_sync_delay 60 s), and REST real-time export reportedly arrives 30-40 s late or only at auto_cancel.",
+      "status": "confirmed",
+      "correction": "This is confirmed only at community level. The Search Manual says indexed_realtime_use_by_default defaults to false and suggests about 30 s of sync delay for most systems. The 60 s default comes from a community post, not the spec file. The 30-40 s and ~60 s delays (curl export; Node SDK with rt-7s) are user reports. The export endpoint returning data only with auto_cancel suggests it buffers until the job ends. The conclusion (seconds at best, tens of seconds in practice) is reasonable but unmeasured.",
+      "source": "https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.0/search-and-report-in-real-time ; https://community.splunk.com/t5/Dashboards-Visualizations/NodeJS-JavaScript-SDK-real-time-results-are-delayed/m-p/260919 ; https://community.splunk.com/t5/Splunk-Search/Why-am-I-not-getting-any-search-results-using-the-REST-API-to/m-p/214296"
+     },
+     {
+      "claim": "Splunk Free gives 500 MB/day, single instance. It has no alerting, no users/roles/authentication, and no 'forwarding in TCP/HTTP formats' to non-Splunk software. 3 license warnings in a rolling 30 days disable search. The Trial is 60 days.",
+      "status": "confirmed",
+      "correction": "'About Splunk Free' for 9.1 through 10.4 carries the same text. Two additions:\n- Free lets you bulk-load larger data sets up to 2 times per 30 days.\n- With no authentication, 'anyone connecting to the instance will automatically be logged on as admin'. That is a serious risk when the guests run live malware (see missed points).\nThe UF's automatic Forwarder license, which is not metered, is also confirmed.",
+      "source": "https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.4/configure-splunk-licenses/about-splunk-free ; https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.4/configure-splunk-licenses/components-and-licensing-issues"
+     },
+     {
+      "claim": "splunk-sdk 3.0.1 (9 Sep 2026) requires Python >= 3.13, so use 2.x or plain HTTP.",
+      "status": "confirmed",
+      "correction": "PyPI JSON shows 3.0.1 uploaded 2026-09-09, requires_python '>=3.13'. 3.0.0 (2026-05-12) has the same requirement. The newest 2.x release is 2.1.1 (2025-08-26), with no requires_python, and its changelog lists 'Add support for python 3.13'. So pinning splunk-sdk==2.1.1, which has JSONResultsReader, works on stock Ubuntu Python. I could not open the GitHub release notes, so the claim that 3.0.0 removed ResultsReader is not independently checked.",
+      "source": "https://pypi.org/pypi/splunk-sdk/json ; https://raw.githubusercontent.com/splunk/splunk-sdk-python/master/CHANGELOG.md"
+     },
+     {
+      "claim": "Layout: one UF on the Ubuntu host with a [tcp://port] input receives all 4 guests' streams (one input/tcpout group per guest), and Rule 4 is not broken if the receiver listens on the worker IP.",
+      "status": "refuted",
+      "correction": "The Rule 4 statement is fine, but the 'one UF on the Ubuntu host' layout does not match the CIC network. In the CIC sandbox each worker is a privileged Docker container. run.sh creates tap0 and bridges it (br0) with the container's own NIC, and with ALLOW_VM_INTERNET=false iptables lets tap0 reach only that worker's IP. Every guest's QEMU command uses ifname=tap0 (Rule 2 keeps that), and one network namespace cannot hold 4 interfaces named tap0. So 4 guests running at once means 4 worker namespaces, each with its own worker IP. Each guest can reach only its own worker, so the receiver, UF or Python, must listen inside each worker container's netns (4 instances or 4 relays). A single host-side UF is reachable only if the isolation rules change, which breaks Rule 4. This is a deduction from the repo's reading of the CIC run.sh, not a test on the team's sandbox.",
+      "source": "/home/user/Squad_3_IOT/docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md (section 2.3) ; /home/user/Squad_3_IOT/docs/research_notes/Kiến trúc hệ thống phát hiện mã độc IoT/testbed_lifecycle_architectures.md (Q1) ; https://github.com/UNBCIC/CIC-YNU-IoTMal-Sandbox"
+     }
+    ],
+    "missed_points": [
+     "The repo already holds forwarder measurements (forwarder_qemu.json, forwarder_qemu_runs.jsonl, forwarder_sar_shift_light.json). The assessment calls the shipper's in-TCG cost 'not measured', but the decisive numbers exist.\n- tail -f | nc: about 1 s latency and little CPU, but heavy sar network-column drift.\n- strace -o pipe to nc: 0.1 s latency, but it halves heavy syscall throughput.\n- Serial console: halves heavy throughput and shifts interrupt and sar_serial features, which the model uses.\nThe choice is about which features may drift, not which tool to use.",
+     "Security, not covered at all. The guests run live malware that can reach the worker IP.\n- Splunk Free has no authentication: everyone is admin, including on REST port 8089. If splunkd listens where a guest can reach it, malware gets unauthenticated admin, including scripted inputs, so it can run commands on the host.\n- Any raw TCP receiver, whether UF [tcp://] or DIY Python, also accepts lines the malware forges or floods. That allows data poisoning or blinding the detector, and the malware can also kill the in-guest shipper.\n- Bind management ports to loopback, accept only the shipper port, and treat the live stream as untrusted. Keep the phase-2 upload as ground truth.",
+     "strace flushing, which the assessment left open, is answered. strace calls fflush after every completed line (line_ended -> flush_tcp_output), both in strace 4.22, packaged for OpenWrt 18.06, and in current master. So /strace.log grows line by line and tailing works. But with -T a line is written only when the syscall returns. A blocking connect/read/nanosleep/accept, common in Mirai-like samples, appears late regardless of the forwarder, and -f produces '<unfinished ...>'/'resumed' fragments the detector must stitch back together.",
+     "Internal inconsistency: in the only workable layout the UF receives over a [tcp://] network input. The knobs the assessment lists apply only to file monitor inputs (time_before_close, multiline_event_extra_waittime, NO_BINARY_CHECK, the 64 KB file-read blocks, and EVENT_BREAKER for monitored sourcetypes), so they are irrelevant. For a TCP input, latency depends on the UF's queues and output batching, which are undocumented. That leaves the UF as a pure relay with no benefit.",
+     "HEC: Splunk's docs say an HEC input configured in conf files must run on a heavy forwarder or Splunk Enterprise. UF HEC input is not documented. So 'curl to HEC' means running full splunkd. curl also means one fork/exec per batch in the TCG guest, plus TLS cost if enableSSL is on.",
+     "sar transport and versions:\n- The ARM guest (18.06.1) has sysstat 11.6.0 (old binary format). The SNAPSHOT guests have 12.7.5.\n- sysstat 11.7.1 and later read cross-endian data files, so the raw binary sar.out could be shipped as bytes and decoded on the host with sadf (sadf -c for the old ARM format). That avoids running sadf inside the guest every second.\n- In CIC, sar's stdout goes to /dev/null, so there is no free text stream.\n- Measured binary sar.out on MIPS: about 187.6 KB per 60 s (about 3.1 KB/s). Text/JSON sar is several times larger, so the license-volume estimate, which counts only strace, understates ingest. sar text is likely the bigger part.",
+     "The license arithmetic uses 100-500 B per line. The repo's light run measured about 13.6 kB/s of tx for about 74 lines/s, roughly 180 B/line including TCP/IP overhead. That puts median strace at 0.3 MB or less per sample, not 0.5 MB. The conclusion that Free's 500 MB/day is exceeded probably still holds once sar text is added, but only for that reason.",
+     "There is a channel that adds no device: the existing -nographic serial console that the CIC harness types commands into. It was not weighed fairly. The assessment claims every device-free path adds hardware, but this one does not. Its costs are real: it shares the line with the command channel and qemu.log, emulated UART traffic in TCG is expensive (measured), and it moves the sar_serial and interrupt features. The extra malta UARTs (ttyS1/ttyS2) are already on the board, so they do not break Rule 3, but wiring them to the host means adding -serial options, which breaks Rule 2.",
+     "Licensing details. The Splunk General Terms (Sept 2024 and Feb 2025) forbid using an Offering 'to analyze, test, characterize... performance... for competitive purposes'. A thesis that benchmarks Splunk against alternatives should check the current May 2026 text. The Academic Alliance license is framed as 'for Academic Instruction', and a faculty member or administrator must apply; students cannot.",
+     "Repo context worth re-checking: the CIC repo's default ANALYSIS_DURATION is 30 s, while the brief says 110-115 s. The live-latency budget and the per-sample volume depend on which value the dataset actually used."
+    ],
+    "corrected_verdict": "I agree with the bottom line, with sharper reasons: do not put Splunk in the live path.\n\n**Confirmed from primary sources:**\n- No UF build fits these guests: no MIPS ever, ARMv6 removed in 8.2, no 32-bit x86, glibc only.\n- UF minimums of 512 MB RAM and 5 GB disk.\n- The 12-core/12 GB Enterprise reference.\n- UF maxKBps default of 256.\n- Free's restrictions (500 MB/day, no TCP/HTTP forwarding to non-Splunk tools, no alerting, no authentication, search off after 3 warnings in 30 days).\n- splunk-sdk 3.x requiring Python 3.13 or newer. Pin 2.1.1 instead.\n\n**Corrections:**\n1. busybox tail -s takes whole seconds only, and -s 0 busy-polls. About 1 s is the floor for any tail-based shipper.\n2. The guest leg is already measured in the repo: tail -f | nc gives p50 about 0.65 s and p95 about 1.1 s, costs little CPU, and drifts about 68 sar columns, mostly network. Serial and pipe variants are cheaper on sar network columns but halve heavy-load syscall throughput or drift serial and interrupt features.\n3. In the CIC layout each guest can reach only its own worker container's IP (4 × tap0 means 4 network namespaces). A single host-side UF cannot receive from all 4 without breaking Rule 4. Any receiver, Splunk or Python, must run once per worker container.\n4. Splunk Free's no-authentication admin and any open TCP receiver are attack surfaces for live malware.\n5. The UF file-monitor knobs do not apply to the TCP-input relay the design needs, so the UF adds a process, a license-acceptance step and an unmeasured hop, and nothing else.\n\n**Recommendation:** use a small Python asyncio receiver bound to each worker IP, on one port only, with iptables limited to that port. The guest shipper stays busybox tail -f | nc. Ship the binary sar.out bytes and decode them on the host with sadf. Treat the stream as untrusted, and keep the phase-2 uploads as the reference data. The advisor still has to accept the busybox shell line in the guest and the documented sar network drift. That holds for every option, not only this one.\n\nIf the thesis wants Splunk dashboards, run Splunk off the sandbox VM on the phase-2 uploads. Use the Trial or a Developer or Academic license, and budget for sar text volume, which likely exceeds strace.\n\nConfidence: medium-high. The Splunk facts come from search excerpts (the Splunk domains are blocked from this sandbox). The OpenWrt, busybox, strace and PyPI facts come from fetched source files. The measurements are the repo's own: MIPS only, user-mode networking, not the real tap0 sandbox."
+   }
+  },
+  {
+   "research": {
+    "option": "Fluent Bit (in_tail on /strace.log; out_tcp / out_forward / out_http to a Python receiver on the host)",
+    "runs_where": "Fluent Bit would have to run in each guest. It tails /strace.log with in_tail, and could poll sar.out with in_exec running sadf, then sends records over the guest NIC (eth0 -> tap0 -> br0) to a Python receiver on the worker IP on the Ubuntu host. It cannot run on the host alone. The host cannot tail a file inside a running guest's raw ext4 image, because the guest page cache is not flushed and mounting a live image risks corruption. The host side only needs the Python receiver. A host Fluent Bit or Fluentd aggregator is optional and not useful here.",
+    "guest_platform_support": "OpenWrt feed (openwrt/packages admin/fluent-bit):\n- Added 2024-07-18.\n- master and openwrt-25.12: 5.0.8 (PKG_RELEASE 3).\n- openwrt-24.10: 3.1.3.\n- openwrt-23.05 and openwrt-18.06: no fluent-bit Makefile (HTTP 404).\n\nPackage details: DEPENDS = libyaml, libopenssl, libcurl, libstdcpp, libatomic, musl-fts, libsasl2. The build turns off WASM, LuaJIT, SASL, zlib and zstd.\n\nGuest inspection (root.ext4 files from the repo's emu/cic_images): none of the guests ship libopenssl, libstdc++, libyaml, libatomic or musl-fts. They use mbedTLS. So the install would pull several libraries in, not just the binary.\n\nUpstream support: the docs say \"compatible with most x86, x86_64, arm32v7 and arm64v8\" systems, and the Yocto page says \"Fluent Bit 1.1.x and later fully supports x86_64, x86, arm32v7, arm64v8\". MIPS is not listed. In the source, libco has native coroutine code for i386, amd64, arm, aarch64 and ppc only. MIPS falls back to the generic sjlj.c (setjmp/longjmp). The official Docker image for 5.0.8 is linux/amd64, arm64 and arm/v7 only, glibc only. There is no i386 or MIPS image.\n\nPer guest:\n1. ARM, OpenWrt 18.06.1 r7258, arm_cortex-a15_neon-vfpv4, musl 1.1.19: there is no package for this release. The 24.10 and 25.12 packages are built against musl 1.2.x (1.2.5 in 24.10) with the time64 ABI break on 32-bit, so they cannot be dropped in. The only route is a self-made cross build, probably static, and that is unverified.\n2. MIPS BE (SNAPSHOT r30207, mips_24kc), MIPSEL (r30200, mipsel_24kc) and x86 (r30238, i386_pentium4): the images were built 2025-06-27. At that time the feed version was 3.1.9 (updated Nov 2024, then 4.0.9 in Sep 2025). Snapshot repos keep only current builds, so today's 5.0.8 packages would be put onto an older base and would need checking.\n\nMusl stability: OpenWrt commit 7b5d7e3 (2026-07-09) says fluent-bit \"segfaulted at startup on every musl target\" under GCC 14 and fixes it with -DFLB_HAVE_C_TLS=Yes. Commit 927fc5e (2026-08-01) fixes an HTTP-output SIGSEGV from a 4096-byte coroutine stack (now 65536). Issues #29777 and #30113 were both reproduced only on x86/64. The OpenWrt build is clearly fragile on musl, and no MIPS runtime test was found.\n\nIn short: official packages exist only for OpenWrt 24.10, 25.12 and snapshots, not for 18.06. MIPS is not an upstream-supported architecture. Matching these four exact images would realistically need self-built binaries.",
+    "guest_install_needed": true,
+    "guest_footprint": "Binary size:\n- The OpenWrt .ipk/.apk sizes could not be retrieved, because downloads.openwrt.org is unreachable from this research environment.\n- Measured here with readelf on the official Docker Hub fluent/fluent-bit:5.0.8 linux/arm/v7 binary (glibc, full plugin set): 62,913,800 bytes unstripped with debug_info. The loaded sections are .text 5.6 MB + .rodata 2.2 MB + data about 0.3 MB, ending at file offset 0x86FED0, so about 8.4 MiB stripped.\n- It links libssl3, libcrypto3, libcurl, libyaml, libstdc++, libsasl2, libpq and libsystemd. A trimmed OpenWrt build would be smaller, but its size is unverified.\n- On top of that come the shared libraries the guests lack: libopenssl, libstdcpp, libyaml, libatomic and musl-fts. Their sizes are not verified.\n- Free space in the images: about 243 MiB on ARM (62,142 of 65,536 4-KiB blocks free) and about 80-82 MiB on MIPS, MIPSEL and x86. Disk space is not the blocker; README rule 1 is.\n\nRAM:\n- The official docs claim \"approximately 450 KB\" of memory (fluentd-and-fluent-bit page). That is a marketing figure, not a measurement on these targets.\n- Real RSS also includes mapped text pages, per-file read buffers and chunks.\n- in_tail allocates a buffer of buffer_chunk_size per file (default 32k), which grows to buffer_max_size (default 32k).\n- The OpenWrt build fixes the coroutine stack at 64 KiB (upstream default 24576).\n- Output plugins default to workers=2 threads each.\n- The docs' memory rule: with mem_buf_limit 10MB the output can use about 20MB, so budget about (30MB x 1.2) = 36MB.\n- With small limits (mem_buf_limit around 1-2 MB) I expect single-digit MB of RSS. That is an estimate; I did not measure it on OpenWrt, TCG or 128 MB guests.\n\nCPU:\n- No published numbers exist for TCG-emulated ARM or MIPS.\n- At up to 1,500 strace lines/s, each line is an inotify IN_MODIFY event. Fluent Bit wakes, reads, packs to msgpack, converts to JSON or forward format at flush time, and sends over TCP.\n- All of this competes with the malware and strace on the single emulated vCPU. Expect it to be noticeable at the worst-case rate and negligible at the median rate (under 15 syscalls/s). This is unmeasured.",
+    "host_side_needed": "The host needs only a Python receiver listening on the worker IP. The isolation iptables rule only lets tap0 talk to the worker IP, so the receiver must listen there or behind it. Fluent Bit or Fluentd on the host is not required.\n\nRough load estimate, not measured: 4 guests at worst case is about 6,000 records/s. With asyncio readline() plus json.loads in Python, that is likely a few percent to tens of percent of one host core. It is light next to the 4 QEMU TCG processes, but it is not zero, and it competes with them for CPU (which affects the IAT and Rate timing features). The receiver should run at nice +10 or with taskset on a spare core.\n\nThe receiver must also tolerate Fluent Bit's retry and backoff. The scheduler defaults are base 5 s and cap 2000 s, so if the receiver is down, data arrives late in a burst.",
+    "latency": "Pipeline: strace write -> in_tail read -> in-memory chunk -> engine flush timer -> output -> TCP over tap0 -> Python.\n\n1. strace calls fflush() at every line end (line_ended() -> flush_tcp_output() in src/strace.c), so each finished line is a separate write(2) the moment it is produced.\n2. With in_tail inotify_watcher=true (the default), the file is watched for IN_MODIFY, and tail_fs_event() reads new data right away (event-driven, no polling delay). With inotify_watcher=false, the stat watcher polls on a hard-coded 0.250 s timer, with a 2.5 s check for deleted or rotated files (tail_fs_stat.c).\n3. File discovery uses refresh_interval, default 60 s. It accepts fractional sec.nsec values and only warns at 1 ms or less. /strace.log is created by strace after the guest command sequence starts. If Fluent Bit starts first and keeps the default, the first lines can be held up to 60 s. They are not lost, because read_newly_discovered_files_from_head defaults to true. Set refresh_interval to about 0.5-1 s.\n4. Delivery happens on the service flush timer: flush, default 1 s, given as \"seconds.nanoseconds\" and turned into a timerfd in flb_engine.c, with no lower bound in code. Default latency is therefore about 0-1 s (mean about 0.5 s) after the read. With flush 0.05-0.1 the added delay is at most 50-100 ms. flush.adaptive only exists in 5.1 and later.\n\nOther knobs:\n- workers (default 2 per output): 0 keeps the flush in the main thread, which may suit a single vCPU better.\n- buffer_chunk_size and buffer_max_size (default 32k): if a line is longer than buffer_max_size, the file is dropped from monitoring unless skip_long_lines or truncate_long_lines is set. That is a real risk with -s 2048 and \\x-escaped buffers.\n- threaded=false.\n- mem_buf_limit.\n\nAchievable minimum: on an idle guest, roughly tens of ms to just over the flush value. This is estimated, not measured. Under TCG with the malware saturating the single vCPU, scheduling delay is unbounded and unmeasured.\n\nVery small flush values (10 ms or less) add constant timer wakeups even when idle. Those wakeups show up in sar.\n\nsar.out is a binary sysstat file, so tail cannot read it. The only Fluent Bit route is in_exec (interval_sec/interval_nsec, default 1 s; buf_size default 4096 must be raised) running sadf -j each second. That adds about 1 s plus the sadf runtime under TCG, and forks a process every second.",
+    "python_consumption": "Three ways a Python receiver can take the records:\n\n1. Simplest: out_tcp with format=json_lines. This sends newline-delimited JSON, e.g. {\"date\":1729..123,\"log\":\"<strace line>\"}. The time key is set with json_date_key and json_date_format (double, epoch, epoch_ms, iso8601). Python reads it with asyncio.start_server plus reader.readline() plus json.loads, standard library only.\n2. Even lighter: out_tcp with raw_message_key=log. tcp.c then sends just the raw value of the log field followed by \"\\n\", which is plain strace lines like netcat would deliver. Use one output, and one port, per tag to keep strace and sar apart.\n3. out_tcp with format=msgpack: a raw msgpack stream of [EventTime ExtType(0), record]. It needs the third-party msgpack package; the docs show a Python example using msgpack.Unpacker.\n\nThe other two outputs:\n- out_forward (default port 24224): the Fluentd Forward protocol in msgpack. Modes are Forward, PackedForward and CompressedPackedForward (gzip). It supports an optional chunk/ack handshake (require_ack_response) and shared_key auth. Since 5.0.4, retain_metadata_in_forward_mode defaults to true, which sends the extended [[time, metadata], record] layout. A Python server must decode ExtType 0 EventTime and handle these layouts itself, because no stdlib server exists. It is only worth the effort for at-least-once acknowledgements.\n- out_http: a POST to a uri with format json (an array), json_lines, json_stream, msgpack or gelf. Python can receive it with http.server, aiohttp or FastAPI. Each flush is one HTTP request, so it adds request overhead and extra packets.\n\nIn every case the record time is the time Fluent Bit read the line. The detector should parse strace's own -tt timestamp from the line.",
+    "python_only_fit": "Partly. The team would write no C. Their work would be a Fluent Bit YAML or classic config plus the Python receiver, and Fluent Bit would count as a third-party tool like strace or tshark.\n\nBut Fluent Bit is a large C/C++ program, and none of these 4 images ships it. For the 18.06 ARM guest and the exact snapshot bases, the team would have to cross-compile it themselves with the OpenWrt SDK or a static musl toolchain, and probably patch build flags. The OpenWrt maintainers needed several fixes for musl crashes in 2026. That is C build work, even if not C code-writing, and the advisor may count it against the Python-only rule.\n\nFluent Bit cannot host Python plugins. The OpenWrt package disables LuaJIT and WASM, so all custom logic (for example sar parsing) stays outside it.",
+    "readme_rule_conflicts": [
+     "Rule 1 (do not modify the image, add no packages, fresh image per sample): Fluent Bit and its libraries (libopenssl, libstdcpp, libyaml, libatomic, musl-fts, none present in the images) would have to be installed into root.ext4 or fetched at runtime. Installing breaks rule 1 directly. Downloading about 9+ MB per sample into /tmp breaks rule 5 and appears in network.pcap.",
+     "Rule 5 (in-guest command sequence and order): starting fluent-bit, writing its config, and an in_exec sadf poller are extra in-guest commands and extra processes. They are not part of the CIC sequence (cp curl, ifconfig, curl, sar, strace).",
+     "Rule 6 (phase-1 end procedure): Fluent Bit would also have to be stopped or drained (grace period default 5 s) before the kill -9 / 30 s wait / SIGINT steps. Otherwise unflushed chunks are lost or traffic is still flowing during the stop.",
+     "Rule 3 (no added virtual devices): the only way to keep forwarder traffic off tap0 is a separate channel such as virtio-serial or a second NIC or serial port. Those are forbidden because sar records device lists. The existing serial console is not a clean channel: the harness may use it, and its throughput for about 450 KB/s worst case is unverified.",
+     "Rule 4 (network: iptables only lets tap0 talk to the worker IP; tshark records tap0): the receiver must sit on the worker IP. All forwarder traffic and its TCP ACKs land in network.pcap and in sar's eth0 counters (rxpck/s, txpck/s, rxkB/s, txkB/s), which contaminates both feature sets. This does not break the rule's wording but defeats its purpose.",
+     "Rule 2 (QEMU command unchanged, no -smp): no direct conflict, but with exactly 1 vCPU Fluent Bit's threads (engine plus output workers, default 2) time-share the same CPU as the malware."
+    ],
+    "observer_effects": [
+     "Guest CPU: at worst case Fluent Bit takes one inotify wakeup plus read, reconcile and stat work and msgpack packing per strace line (up to 1,500/s), plus JSON or forward encoding and TCP send at each flush, all on the single TCG vCPU. This shows up in sar %user/%system, cswch/s and intr/s, and slows the sample, which changes strace -T durations and -tt gaps. Magnitude is unmeasured.",
+     "Timer wakeups: the flush timerfd, refresh_interval scan, watcher_interval (2 s), progress_check_interval (2 s) and rotate purge timer fire even when there is no data. A low flush value (for example 0.05 s) means about 20 wakeups/s, visible in sar.",
+     "sar via in_exec: forking sadf every second adds about 1 process/s (sar proc/s), CPU and file reads of a growing sar.out, and the processes appear in the guest process table.",
+     "Network: forwarded data goes over eth0 -> tap0. Estimated about 0.5-1 MB/s at 1,500 lines/s of 300-500 B, plus JSON escaping of strace's quotes and backslashes and per-record keys. Every byte, segment and ACK lands in network.pcap and in sar's eth0 counters. out_http adds headers per flush; out_forward adds msgpack framing.",
+     "Memory: several MB of RSS plus mapped libraries on 128 MB guests (ARM, MIPS). This shifts sar memory columns (kbmemused, %memused, kbcached) and raises the OOM risk for memory-hungry samples.",
+     "Disk and filesystem: in-memory buffering (the default) avoids disk I/O, but a tail DB or filesystem storage would add block I/O to sar -d / iostat. Installed binaries and libraries change the filesystem that malware may scan.",
+     "Detectability: a fluent-bit process, its config file and an inotify watch on /strace.log are visible in /proc. Anti-analysis malware could notice them and change behaviour.",
+     "Data integrity: lines longer than buffer_max_size (default 32k) cause the file to be removed from monitoring unless skip_long_lines or truncate_long_lines is set. Startup ordering versus refresh_interval (default 60 s) can delay the first records.",
+     "Host side: the Python receiver uses host CPU next to the 4 QEMU TCG processes. Keep it light and niced, or the IAT and Rate features drift."
+    ],
+    "licensing_cost": "Apache License 2.0 (OpenWrt Makefile PKG_LICENSE and the upstream docs). Free, no cost. It is a CNCF graduated project.",
+    "verdict": "Fluent Bit is a poor fit for this sandbox. Its tail input is technically good at the job: it is event-driven via inotify, the flush interval can be fractional (about 50-100 ms is possible), and json_lines or raw_message_key output is trivial to read in Python with the standard library. The problems are everywhere else:\n- It must run inside the guests, which breaks rules 1, 5 and 6.\n- There is no package for the OpenWrt 18.06 ARM guest, and MIPS is not an upstream-supported architecture.\n- None of the needed libraries (OpenSSL, libstdc++, libyaml, libatomic, fts) are in the images.\n- The OpenWrt musl builds needed crash fixes as recently as July-August 2026.\n- Its whole output path goes over the guest NIC into tap0, which contaminates both network.pcap and sar's network counters. Rule 3 forbids the clean alternative of a separate device.\n- It cannot read the binary sar.out except by forking sadf every second, which adds more observer effect.\n- Its CPU and RAM use falls on a single TCG-emulated vCPU and 128 MB of RAM in the ARM and MIPS guests.\n\nFluent Bit only makes sense if the team accepts a separate, non-CIC \"live\" sandbox profile with modified images. Even then, a busybox-only forwarder (tail -f | nc) that is already in the images avoids the install and build burden. For a CIC-identical recording, keep Fluent Bit out of the guests.",
+    "confidence": "medium",
+    "open_questions": [
+     "Exact .ipk/.apk sizes and installed sizes of fluent-bit and its dependencies (libopenssl, libstdcpp, libyaml, libatomic, musl-fts) for mips_24kc, mipsel_24kc, i386_pentium4 and arm_cortex-a15_neon-vfpv4. downloads.openwrt.org and the mirrors were unreachable from this environment, so these were not verified.",
+     "Did the snapshot packages feed of June 2025 (fluent-bit 3.1.9, around r30200-r30238) actually publish a working binary for mips_24kc and mipsel_24kc, or did it suffer the GCC 14 musl startup segfault fixed only in 5.0.8 (July 2026)? I found no MIPS runtime test reports.",
+     "Can current snapshot 5.0.8 packages install and run on the older r30207/r30200/r30238 bases (libopenssl, libstdcpp and musl versions)? This is untested.",
+     "Can a static musl build of Fluent Bit 5.x for armv7 run on the OpenWrt 18.06.1 kernel 4.14 guest? Upstream Buildroot docs only claim support for toolchains with threads and dynamic linking, and building with the 18.06 SDK (GCC 7.x, musl 1.1.19) is unverified.",
+     "Actual RSS and CPU% of Fluent Bit inside a TCG-emulated 1-vCPU guest at 1,500 lines/s versus at 15 lines/s, and the resulting change in strace -T values and sar CPU columns. This needs a measurement run.",
+     "Real end-to-end latency (strace write to Python receipt) under TCG with flush=0.05-0.1, inotify on, workers=0. Only estimates are given here.",
+     "Whether the existing serial console in the CIC sandbox is free to carry data and what throughput it reaches under TCG. That would be a way to avoid tap0, but it is likely insufficient for about 450 KB/s and may interfere with the harness.",
+     "Whether the advisor counts cross-compiling and patching the build of a third-party C program as violating the 'team code is Python-only' rule.",
+     "The official docs.fluentbit.io site was unreachable; the docs were read from the fluent/fluent-bit-docs GitHub master branch, which may describe 5.1 features (for example flush.adaptive) newer than the 5.0.8 OpenWrt package."
+    ],
+    "sources": [
+     {
+      "url": "https://raw.githubusercontent.com/openwrt/packages/master/admin/fluent-bit/Makefile",
+      "supports": "OpenWrt feed ships fluent-bit 5.0.8 PKG_RELEASE 3; DEPENDS libyaml libopenssl libcurl libstdcpp libatomic musl-fts libsasl2; CMake opts (WASM/LuaJIT off, CORO_STACK 65536, FLB_HAVE_C_TLS=Yes); Apache-2.0"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/openwrt/packages/openwrt-24.10/admin/fluent-bit/Makefile",
+      "supports": "openwrt-24.10 branch ships fluent-bit 3.1.3"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/openwrt/packages/openwrt-25.12/admin/fluent-bit/Makefile",
+      "supports": "openwrt-25.12 branch ships fluent-bit 5.0.8"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/openwrt/packages/openwrt-18.06/admin/fluent-bit/Makefile",
+      "supports": "HTTP 404: no fluent-bit package in the 18.06 feed (also 404 for openwrt-23.05)"
+     },
+     {
+      "url": "https://github.com/openwrt/packages/commits/master/admin/fluent-bit",
+      "supports": "Package history: added 2024-07-18, 3.1.9 Nov 2024, 4.0.9 Sep 2025, 4.2.0 Nov 2025, 5.0.8 Jul 2026, musl/stack fixes Jul-Aug 2026"
+     },
+     {
+      "url": "https://github.com/openwrt/packages/commit/7b5d7e39fbb46aae1132cbe4a1dcc0917feaa06c",
+      "supports": "fluent-bit segfaulted at startup on every musl target under GCC 14; fixed with -DFLB_HAVE_C_TLS=Yes"
+     },
+     {
+      "url": "https://github.com/openwrt/packages/commit/927fc5ea54e81e1f2c472a40db6a1db9908bbe5e",
+      "supports": "HTTP output SIGSEGV from a 4096-byte coroutine stack; stack raised to 65536"
+     },
+     {
+      "url": "https://github.com/openwrt/packages/issues/29777",
+      "supports": "CI tests and fluent-bit --version segfaulting on SNAPSHOT x86/64 (stack size)"
+     },
+     {
+      "url": "https://github.com/openwrt/packages/issues/30113",
+      "supports": "HTTP output segfault on SNAPSHOT x86/64 with 5.0.8"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/pipeline/inputs/tail.md",
+      "supports": "tail params: refresh_interval 60, inotify_watcher true, buffer_chunk_size/buffer_max_size 32k, file dropped if a line exceeds buffer_max_size unless skip_long_lines, read_newly_discovered_files_from_head true, progress_check_interval 2s, watcher_interval 2s, rotate_wait 5"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/administration/configuring-fluent-bit/yaml/service-section.md",
+      "supports": "service flush default 1 (seconds.nanoseconds), grace 5, coro_stack_size 24576, scheduler.base 5 / cap 2000, flush.adaptive only in 5.1 and later"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/pipeline/outputs/tcp-and-tls.md",
+      "supports": "out_tcp formats msgpack/json/json_lines/json_stream, raw_message_key, workers default 2, JSON line example and Python msgpack receiver example"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/pipeline/outputs/forward.md",
+      "supports": "Forward output: port 24224, require_ack_response, compress gzip, retain_metadata_in_forward_mode default true since 5.0.4, workers 2"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/pipeline/outputs/http.md",
+      "supports": "HTTP output formats json/json_lines/json_stream/msgpack/gelf, uri, workers 2"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/pipeline/inputs/exec.md",
+      "supports": "exec input runs a command via popen every interval_sec (default 1)/interval_nsec; buf_size default 4096 (the only route to sadf output of the binary sar.out)"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/about/fluentd-and-fluent-bit.md",
+      "supports": "Official claim: Fluent Bit memory approximately 450 KB; written in C; Apache 2.0"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/installation/downloads.md",
+      "supports": "Compatible with x86, x86_64, arm32v7, arm64v8 systems (MIPS not listed)"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/installation/downloads/linux/yocto-embedded-linux.md",
+      "supports": "Fluent Bit 1.1.x and later fully supports x86_64, x86, arm32v7, arm64v8"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/installation/downloads/linux/buildroot-embedded-linux.md",
+      "supports": "Buildroot support limited to toolchains with threads and dynamic library linking"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit-docs/blob/master/administration/memory-management.md",
+      "supports": "Memory estimate rule: mem_buf_limit 10MB means output may use 20MB, so allocate (30MB x 1.2) = 36MB"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit/blob/v5.0.8/plugins/in_tail/tail_fs_stat.c",
+      "supports": "Stat watcher (inotify off) polls every 0.250 s and checks rotation every 2.5 s"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit/blob/v5.0.8/plugins/in_tail/tail_fs_inotify.c",
+      "supports": "inotify watcher on IN_MODIFY|IN_ATTRIB|IN_IGNORED|IN_Q_OVERFLOW; reads data immediately on each event"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit/blob/v5.0.8/plugins/in_tail/tail_config.c",
+      "supports": "refresh_interval accepts fractional sec/nsec; warns when 1 ms or less"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit/blob/v5.0.8/src/flb_engine.c",
+      "supports": "Flush timer built from the double config->flush into a timerfd (sec/nsec), no lower bound"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit/blob/v5.0.8/plugins/out_tcp/tcp.c",
+      "supports": "raw_message_key sends the raw field value followed by a newline per record"
+     },
+     {
+      "url": "https://github.com/fluent/fluent-bit/blob/v5.0.8/lib/flb_libco/libco.c",
+      "supports": "Native coroutine switch only for i386/amd64/arm/aarch64/ppc; MIPS falls back to sjlj.c"
+     },
+     {
+      "url": "https://hub.docker.com/r/fluent/fluent-bit",
+      "supports": "Image 5.0.8 manifest lists only linux/amd64, arm64, arm/v7. The arm/v7 binary measured with readelf: 62,913,800 B unstripped, about 8.4 MiB loaded sections, glibc, links libssl3/libcrypto3/libcurl/libyaml/libstdc++/libpq/libsystemd/libsasl2"
+     },
+     {
+      "url": "https://github.com/strace/strace/blob/master/src/strace.c",
+      "supports": "strace calls fflush at every line end (line_ended -> flush_tcp_output), so each line is written immediately"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/openwrt/openwrt/openwrt-18.06/toolchain/musl/common.mk",
+      "supports": "OpenWrt 18.06 uses musl 1.1.19 (24.10 uses 1.2.5, main 1.2.6), an ABI mismatch for newer packages on the ARM guest"
+     }
+    ]
+   },
+   "verify": {
+    "option": "Fluent Bit (in_tail on /strace.log; out_tcp / out_forward / out_http to a Python receiver on the host)",
+    "checked_claims": [
+     {
+      "claim": "OpenWrt feed: fluent-bit added 2024-07-18; master and openwrt-25.12 ship 5.0.8 (PKG_RELEASE 3); openwrt-24.10 ships 3.1.3; openwrt-18.06 and openwrt-23.05 have no package; DEPENDS = libyaml, libopenssl, libcurl, libstdcpp, libatomic, musl-fts, libsasl2; Apache-2.0.",
+      "status": "confirmed",
+      "correction": "The versions, branches, 404s, add date (commit 9be88f2, 2024-07-18) and license all check out. The dependency list is incomplete: master DEPENDS also contains +flex and +bison. These are the devel/flex and devel/bison runtime packages, which install /usr/bin/flex and /usr/bin/bison, so an install pulls in two more binaries. The list also differs by branch. In master, musl-fts is conditional (+USE_MUSL:musl-fts). In 24.10 (3.1.3), DEPENDS is libyaml, libopenssl, libcurl, libatomic, musl-fts, flex and bison, with no libstdcpp and no libsasl2. The master build sets WITH_SASL=No yet still depends on libsasl2.",
+      "source": "https://raw.githubusercontent.com/openwrt/packages/master/admin/fluent-bit/Makefile ; https://raw.githubusercontent.com/openwrt/packages/openwrt-24.10/admin/fluent-bit/Makefile ; https://raw.githubusercontent.com/openwrt/packages/master/devel/flex/Makefile ; https://raw.githubusercontent.com/openwrt/packages/master/devel/bison/Makefile ; https://github.com/openwrt/packages/commits/master/admin/fluent-bit"
+     },
+     {
+      "claim": "None of the 4 guest images ship libopenssl, libstdc++, libyaml, libatomic or musl-fts (they use mbedTLS). Free space is about 243 MiB on ARM and about 80-82 MiB on MIPS, MIPSEL and x86.",
+      "status": "confirmed",
+      "correction": "Re-checked with debugfs on the repo's own images (emu/cic_images/*/image.zip). /usr/lib and /lib hold only mbedtls/mbedcrypto/mbedx509, libcurl (mbedTLS-backed), libgcc_s and ld-musl. The apk and opkg databases list none of libopenssl, libstdcpp, libyaml, libatomic, musl-fts, libsasl2, flex or bison. Free blocks: ARM 62,142 of 65,536 (4 KiB) = 242.7 MiB; MIPS 20,532, MIPSEL 20,531 and x86 20,995 of 26,624 = about 80-82 MiB. Other versions read from the images: ARM is 18.06.1 r7258 with musl 1.1.19, strace 4.22, sysstat 11.6.0 and kernel 4.14.63. The three snapshots have musl 1.2.5-r4, strace 6.14, sysstat 12.7.5 and busybox 1.37.0. MIPS and MIPSEL run kernel 6.6.94; x86 runs 6.12.34.",
+      "source": "debugfs on /home/user/Squad_3_IOT/emu/cic_images/{ARM,MIPS,MIPSEL,x86}/image.zip -> root.ext4 (/etc/openwrt_release, /lib/apk/db/installed, /usr/lib/opkg/status, stats)"
+     },
+     {
+      "claim": "The ARM guest (OpenWrt 18.06.1, musl 1.1.19) cannot take 24.10 or 25.12 packages, which are built against musl 1.2.x with the 32-bit time64 ABI break.",
+      "status": "confirmed",
+      "correction": "OpenWrt 18.06 pins musl 1.1.19 and 24.10 pins 1.2.5. The musl 1.2.0 release notes say \"time_t is now 64-bit on all archs\", so binaries built on 1.2.x need time64 symbols that 1.1.19 lacks. The assessment missed a related gap: main is now on musl 1.2.6, while the snapshot guests have 1.2.5-r4. Today's snapshot packages are therefore built against a newer libc than these bases, as well as a newer libstdcpp and libopenssl.",
+      "source": "https://raw.githubusercontent.com/openwrt/openwrt/openwrt-18.06/toolchain/musl/common.mk ; https://raw.githubusercontent.com/openwrt/openwrt/openwrt-24.10/toolchain/musl/common.mk ; https://raw.githubusercontent.com/openwrt/openwrt/main/toolchain/musl/common.mk ; musl WHATSNEW 1.2.0 (GitHub mirror https://raw.githubusercontent.com/kraj/musl/master/WHATSNEW)"
+     },
+     {
+      "claim": "MIPS is not an upstream-supported architecture: the docs list only x86, x86_64, arm32v7 and arm64v8; libco has native code only for i386, amd64, arm, aarch64 and ppc, so MIPS falls back to sjlj.c; the official 5.0.8 Docker image is amd64, arm64 and arm/v7 only.",
+      "status": "confirmed",
+      "correction": "This is accurate as stated. The docs say \"compatible with most x86-based, x86_64-based, arm32v7-based, and arm64v8-based systems\". libco.c v5.0.8 selects x86, amd64, arm, aarch64, ppc64le or ppc and otherwise falls back to sjlj.c. Docker Hub's API for tag 5.0.8 returns only amd64, arm64 and arm/v7. Two nuances are missing. First, \"not upstream-supported\" does not mean \"does not build\". Buildroot packages fluent-bit for mips and mipsel and even carries a MIPS-specific workaround for an unknown 'ldc1' opcode on mips32r2, and the OpenWrt feed builds for every package arch. Second, Buildroot's package says `depends on !BR2_STATIC_LIBS # dlfcn.h`, meaning static builds are not supported. That weakens the assessment's \"probably static\" cross-build route for the 18.06 ARM guest.",
+      "source": "https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/installation/downloads.md ; https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/lib/flb_libco/libco.c ; https://hub.docker.com/v2/repositories/fluent/fluent-bit/tags/5.0.8 ; https://raw.githubusercontent.com/buildroot/buildroot/master/package/fluent-bit/Config.in ; https://raw.githubusercontent.com/buildroot/buildroot/master/package/fluent-bit/fluent-bit.mk"
+     },
+     {
+      "claim": "OpenWrt musl builds are fragile: commit 7b5d7e3 (2026-07-09) fixes a startup segfault on every musl target under GCC 14 with -DFLB_HAVE_C_TLS=Yes; commit 927fc5e (2026-08-01) fixes an HTTP-output SIGSEGV from a 4096-byte coroutine stack, now 65536; issues #29777 and #30113 were reproduced only on x86/64. The upstream default coroutine stack is 24576.",
+      "status": "confirmed",
+      "correction": "The commits, dates and x86/64-only reproductions are confirmed (#29777 shows \"coroutine stack size: 3072, page size: 4096\"). One part needs correcting. \"Upstream default 24576\" is true only for glibc x86_64. flb_coro.h computes 3*PTHREAD_STACK_MIN/2, which is 3072 on musl, and flb_config.c then raises it to the page size of 4096. Commit 927fc5e itself calls 64K \"upstream's minimum\". The fragility is also worse than the assessment says, and matters more for these exact images. OpenWrt main made GCC 14 the default on 2025-04-29 (commit 5c8301e8), two months before the snapshot guests were built on 2025-06-27. The feed then carried 3.1.9 without either fix. So the packages that match the guests' era were most likely built under GCC 14 with the broken TLS probe and a 4 KiB coroutine stack. This is an inference; I found no MIPS runtime report.",
+      "source": "https://github.com/openwrt/packages/commit/7b5d7e39fbb46aae1132cbe4a1dcc0917feaa06c ; https://github.com/openwrt/packages/commit/927fc5ea54e81e1f2c472a40db6a1db9908bbe5e ; https://github.com/openwrt/packages/issues/29777 ; https://github.com/openwrt/packages/issues/30113 ; https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/include/fluent-bit/flb_coro.h ; https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/src/flb_config.c ; https://git.openwrt.org/5c8301e80032b17cc1f3e1f923f3198bb673dea0"
+     },
+     {
+      "claim": "Memory: the docs claim \"approximately 450 KB\"; the docs' rule is that mem_buf_limit 10MB means the output can use about 20MB, so budget 36MB; with small limits RSS is expected to be single-digit MB.",
+      "status": "unverified",
+      "correction": "Both doc statements are quoted correctly: the comparison table says \"Approximately 450 KB\", and memory-management.md gives \"(30MB x 1.2) = 36MB\". The 450 KB figure is a marketing number with no measurement method. I found no published RSS measurement for Fluent Bit on OpenWrt, ARMv7/MIPS or TCG, so the \"single-digit MB\" estimate stays unverified. On a 128 MB MIPS guest with about 89 MB free after boot (repo note §7.1), that has to be measured, not assumed.",
+      "source": "https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/about/fluentd-and-fluent-bit.md ; https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/administration/memory-management.md ; /home/user/Squad_3_IOT/docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md §7.1"
+     },
+     {
+      "claim": "Latency mechanics: strace fflush()es at every line end; in_tail with inotify (the default) reads immediately on IN_MODIFY; the stat watcher polls every 0.250 s with a 2.5 s rotation check; refresh_interval defaults to 60 s, accepts fractions and warns at 1 ms or less; flush defaults to 1 s, is a double turned into a timer with no lower bound; flush.adaptive exists only in 5.1+. Each strace line costs one inotify wakeup.",
+      "status": "confirmed",
+      "correction": "Every mechanism checks out in source. strace's line_ended() calls flush_tcp_output() -> fflush in both master and v4.20, so it also holds for the ARM guest's strace 4.22. Also confirmed: tail_fs_inotify.c watches IN_ATTRIB|IN_IGNORED|IN_MODIFY|IN_Q_OVERFLOW; tail_fs_stat.c uses 0 s/250000000 ns and a 2.5 s check; tail_config.c warns when sec==0 && nsec<=1000000; FLB_CONFIG_FLUSH_SECS is 1, converted via flb_time_from_double; the docs say adaptive flush needs 5.1. Two corrections. (a) \"One inotify wakeup per strace line\" is an upper bound: inotify(7) coalesces identical unread events, so on a busy single vCPU many lines merge into one wakeup and read. (b) The assessment covers the case where Fluent Bit starts before strace (read_newly_discovered_files_from_head=true), but misses the reverse. read_from_head defaults to false, so if /strace.log already exists when Fluent Bit starts, Fluent Bit starts at the end of the file and the earliest syscalls are silently skipped.",
+      "source": "https://raw.githubusercontent.com/strace/strace/master/src/strace.c ; https://raw.githubusercontent.com/strace/strace/v4.20/strace.c ; https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/plugins/in_tail/tail_fs_inotify.c ; .../tail_fs_stat.c ; .../tail_config.c ; .../src/flb_engine.c ; .../include/fluent-bit/flb_config.h ; https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/pipeline/inputs/tail.md ; https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/administration/configuring-fluent-bit/yaml/service-section.md"
+     },
+     {
+      "claim": "sar.out is a binary sysstat file, so tail cannot read it; the only route is in_exec forking sadf -j every second inside the guest.",
+      "status": "refuted",
+      "correction": "The repo's own measurement refutes the general claim. It sent raw sar.out bytes with busybox `tail -F -c +1 sar.out | nc` and received a byte-identical file on the host. Running sadf -j on the host with the same sysstat version (12.7.5 for MIPS BE) decoded all 15 groups. A file still being written decodes cleanly up to the last complete record. Ubuntu's sadf 12.6.1 returned nothing, so the host needs a matching sadf build: 12.7.5 for the snapshots and 11.6.0 for ARM. So no in-guest sadf fork per second is needed. What is true for Fluent Bit specifically: in_tail is line-oriented, so it is a poor carrier for binary data and in_exec is its only clean route. in_exec also has a oneshot mode for a long-lived command, but I did not verify whether it streams output incrementally. The better design is to ship sar.out bytes and decode on the host, outside Fluent Bit.",
+      "source": "/home/user/Squad_3_IOT/docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md §7.2 (measured) ; https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/pipeline/inputs/exec.md"
+     },
+     {
+      "claim": "Retry behaviour: scheduler.base 5 s and cap 2000 s, so if the receiver is down, data arrives late in a burst.",
+      "status": "refuted",
+      "correction": "The base 5 and cap 2000 defaults are right. The conclusion is wrong because Retry_Limit defaults to 1. After a failed flush there is one retry, waiting a random 5-10 s (base to base*2), and then the chunk is discarded (the DLQ is off by default). With default settings, a receiver outage loses data rather than delivering it late. Getting at-least-once delivery requires retry_limit no_limits plus storage settings, which adds memory or disk buffering in the guest. Even one 5-10 s retry is a large gap in a 110-115 s run.",
+      "source": "https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/administration/scheduling-and-retries.md"
+     },
+     {
+      "claim": "Outputs: out_tcp supports json_lines and raw_message_key (raw value plus newline), workers defaults to 2; out_forward's retain_metadata_in_forward_mode defaults to true since 5.0.4; out_http is one request per flush.",
+      "status": "confirmed",
+      "correction": "Confirmed in v5.0.8 source. tcp.c applies ra_raw_message_key and appends \"\\n\" per record, and its plugin struct has `.workers = 2`. forward.c's config map defaults retain_metadata_in_forward_mode to \"true\", and the docs say \"Changed to true in v5.0.4\". The multithreading docs confirm workers can be 0, so flushes run in the main thread. The tcp doc page now lists v5.1.3-only options (for example tls.crl_file), which supports the caveat that docs on master describe versions newer than the 5.0.8 package.",
+      "source": "https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/plugins/out_tcp/tcp.c ; https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/plugins/out_forward/forward.c ; https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/pipeline/outputs/forward.md ; https://raw.githubusercontent.com/fluent/fluent-bit-docs/master/administration/multithreading.md"
+     },
+     {
+      "claim": "The host cannot tail /strace.log from the running guest's raw ext4 image (page cache not flushed), so Fluent Bit has to run inside the guest.",
+      "status": "confirmed",
+      "correction": "The repo measured this directly. On the MIPS image, debugfs polled every 2 s saw no strace lines in 60 s, even after lowering the dirty-writeback time to 1 s, because the new file's metadata stays in the ext4 journal. On ARM 18.06, Quang saw lines after a median of 26 s, or 1.3 s with dirty1s, but that changes the disk features in sar (io-writes.wtps deviates 27x). So reading from the host is chip-dependent and also contaminates sar.",
+      "source": "/home/user/Squad_3_IOT/docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md §7.2"
+     },
+     {
+      "claim": "Licensing: Apache License 2.0, free, a CNCF graduated project.",
+      "status": "confirmed",
+      "correction": "Correct. The v5.0.8 README says \"Fluent Bit is a CNCF graduated project\" and \"part of the Graduated Fluentd Ecosystem\", and gives the license as Apache-2.0, as does the OpenWrt Makefile. A small nuance: the packaged dependency set includes GNU bison (GPL-3.0) and OpenSSL 3 (Apache-2.0). Neither matters for academic use.",
+      "source": "https://raw.githubusercontent.com/fluent/fluent-bit/v5.0.8/README.md ; https://raw.githubusercontent.com/openwrt/packages/master/admin/fluent-bit/Makefile"
+     }
+    ],
+    "missed_points": [
+     "The repo already has measured baselines that frame this decision, and the assessment ignores them (docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md §7.2, on the real CIC MIPS image with the exact strace and sar commands). busybox `tail -F` + `nc` gave a 0% syscall-rate slowdown, p50/p99 latency of 0.62-0.72 s / 1.1-1.4 s and 100% of lines delivered. But about 30 sar network columns shifted, by up to 87 benign-sample standard deviations. An extra serial port caused a -52% slowdown on the heavy load. Piping strace -o into nc caused -55%. Fluent Bit sends over the same NIC, so it can only match tail+nc on contamination, and it costs more guest CPU. Its only real gain is lower latency (about 0.1 s versus about 0.65 s).",
+     "Mitigation the assessment did not mention: the host captures tap0, so it knows the forwarder flow's per-second packets and bytes exactly. It can drop that flow from pcap features by port, post hoc, without changing the tshark command. It can also approximately subtract the flow from sar's eth0 counters (rxpck/s, txpck/s, rxkB/s, txkB/s). CPU, interrupt, memory and file-nr shifts cannot be corrected this way. Batching sends (fewer, larger segments) also reduces the packet-count shift.",
+     "The packages that match the images' era are probably not merely old but broken. OpenWrt main switched to GCC 14 on 2025-04-29, before the 2025-06-27 snapshot builds, and the musl startup-segfault and coroutine-stack fixes only landed in July-August 2026. So \"official packages exist for snapshots\" does not mean a working package exists for r30200-r30238.",
+     "Runtime DEPENDS also includes flex and bison binaries (devel tools), so the guest install is larger than the assessment's dependency list suggests. The list also differs between 24.10 and master.",
+     "Data-loss defaults that matter in a 115 s run: Retry_Limit=1 discards chunks after one 5-10 s retry, and read_from_head=false skips existing content if Fluent Bit starts after strace has created /strace.log. Both must be overridden explicitly.",
+     "Latency limits that come from strace, not the forwarder: with -f, a blocking syscall's line is only completed when it returns, or is split into '<unfinished ...>' / '<... resumed>' lines when another tracee's event interleaves. A sample blocked in connect() or recv() emits nothing for that call until it finishes. The Python detector must reassemble unfinished/resumed pairs whatever forwarder is used.",
+     "inotify coalesces identical unread IN_MODIFY events, so under load the wakeup count is well below 1,500/s. The per-line CPU cost model in the assessment is an upper bound.",
+     "Startup cost under TCG: loading about 10 shared libraries (libstdc++, OpenSSL, libcurl, libyaml, and others) plus initialising the engine on 1 emulated vCPU happens right before or around the start of the sample, when early behaviour is most informative. It also adds a command to the CIC sequence. Fluent Bit's own log output must be silenced (log_level error, log_file) or it writes to the console and costs CPU.",
+     "Host-side sar decoding needs a sadf build that matches each guest: sysstat 11.6.0 for ARM and 12.7.5 for the snapshots. Ubuntu 24.04's sadf 12.6.1 decoded no records from the MIPS file. This applies to any forwarder that ships raw sar.out, and it is better than forking sadf in the guest.",
+     "Clock alignment: strace -tt timestamps are guest wall-clock time, set from the host at boot with about 0.1 s error (repo note). Latency or time-to-detect measurements should use host receive time and estimate the guest-host offset, not trust Fluent Bit's record time or the -tt time alone.",
+     "Fluent Bit on the host has no role here: the advisor wants Python, and a Python asyncio receiver of json_lines or raw lines replaces it fully."
+    ],
+    "corrected_verdict": "I agree with the assessment's conclusion: Fluent Bit is a poor fit, and for a CIC-identical recording it should stay out of the guests. The grounds are slightly different, though. Below, \"confirmed\" means checked against a primary source and \"measured\" means the repo's own experiments.\n\n1. **It has to run inside the guest.** Confirmed: the repo measured that reading the live ext4 image from the host does not work on MIPS. Running in the guest means installing about 8+ MiB of C/C++ code and 7-9 extra packages into each fresh image, which breaks README rules 1, 5 and 6.\n\n2. **No working package exists for these exact bases.**\n   - 18.06 ARM: there is none, and musl 1.1.19 plus Buildroot's ban on static builds make a self-built binary a real C build project.\n   - Snapshot guests (r30200-r30238): the era-matched 3.1.9 packages were most likely built under GCC 14 without the musl TLS and coroutine-stack fixes, so they likely crash.\n   - Today's 5.0.8 packages target musl 1.2.6, while the guests have 1.2.5.\n\n3. **Every forwarded byte crosses eth0 -> tap0.** The repo's tail+nc test shows this alone shifts about 30 sar network columns, up to 87 benign standard deviations. Fluent Bit cannot avoid this, and it adds more guest CPU and RAM than busybox on a single TCG vCPU with 128 MB.\n\n4. **Its only real advantage is lower latency.** It could likely reach about 0.1 s versus about 0.65 s for tail+nc, but that is not measured. It also needs non-default settings (read_from_head, retry_limit, refresh_interval, flush, workers=0) to avoid silent data loss.\n\n5. **For sar, use neither Fluent Bit nor in-guest sadf.** Ship the raw sar.out bytes, as the repo already showed works byte-identically, and decode on the host with a sadf build matching each guest's sysstat version.\n\n**Recommendation:** if the team accepts a separate live profile that is not CIC-identical:\n- Use the image's own busybox `tail -F` + `nc` as the forwarder. It is already measured: 0% slowdown, about 0.65 s p50.\n- Point it at the Python asyncio receiver on the worker IP.\n- Filter the forwarder port out of the pcap on the host.\n- Approximately subtract the forwarder's per-second packets and bytes from sar's eth0 counters.\n- Document the CPU, memory and interrupt shifts that remain.\n\nFluent Bit is worth revisiting only if a later measurement shows that its lower latency matters for time-to-detect and that its guest CPU cost on TCG is small. Even then it needs self-built, runtime-tested binaries for all four architectures.\n\nConfidence: high on the platform facts and defaults. Medium on the CPU and RAM effects, which no one has measured for Fluent Bit under TCG."
+   }
+  },
+  {
+   "research": {
+    "option": "Vector (Datadog, Rust; v0.60.0, released 2026-10-19) and Filebeat (Elastic, Go; 9.1.11 OSS built from source) used as in-guest file-tailing shippers for /strace.log and sar output",
+    "runs_where": "The shipper has to run INSIDE each guest. /strace.log and sar.out exist only in the guest filesystem, and the host cannot tail the live ext4 image reliably: the guest page cache delays writes, and the README forbids e2fsck. On the Ubuntu host only a receiver is needed, which can be the Python detector itself: an NDJSON TCP server for Vector's socket sink, or a Lumberjack v2 server for Filebeat's logstash output. Running Vector or Filebeat on the host is possible only as a relay (socket source to socket sink) and adds nothing Python cannot already do. Neither tool can read the binary sar.out. Vector would need an extra in-guest `exec` source running `sadf -j` (scheduled mode defaults to every 60 s). Filebeat has no exec input. So sar streaming would add another process inside the guest.",
+    "guest_platform_support": "VECTOR. Official v0.60.0 Linux artifacts exist only for x86_64 (gnu/musl), aarch64 (gnu/musl), armv7 gnueabihf/musleabihf and arm gnueabi/musleabi (ARMv6). There are none for MIPS, MIPSEL or i386/i686. Vector's Cross.toml lists the same 8 targets. ARM guest (OpenWrt 18.06.1 armvirt/32, arm_cortex-a15_neon-vfpv4, kernel 4.14.63): the official static binary vector-0.60.0-armv7-unknown-linux-musleabihf.tar.gz (51.5 MB) fits, and I verified its sha256 against the official SHA256SUMS. I did NOT run it in the guest. MIPS BE 24kc and MIPSEL: no official build. In Rust, mips-unknown-linux-musl and mipsel-unknown-linux-musl are Tier 3 (not built or tested by the Rust project, no host tools), and the target spec sets max_atomic_width = 32 (no 64-bit atomics). Building would need nightly with -Zbuild-std, and its success for Vector is unverified. x86 guest (i386): no official build. i686-unknown-linux-musl is Rust Tier 2, so a self-build is plausible but unverified. No OpenWrt package exists for either tool: openwrt/packages admin/ has fluent-bit, rsyslog and syslog-ng, but no vector or filebeat.\nFILEBEAT. In beats dev-tools/mage/platforms.go, only linux/amd64 and linux/arm64 are marked Default (packaged). linux/armv7, mips and mipsle are flagged only as cross-buildable, and linux/386 has no flags. So there are no official binaries for any of the 4 guests, and every guest needs a self-built binary. I built filebeat 9.1.11 OSS from the 9.1 branch (commit 13ef4a2d) with CGO_ENABLED=0 and -ldflags='-s -w'. linux/amd64 builds as-is. Stock source FAILS on all four 32-bit targets. On arm (GOARM=7) and 386, go.opentelemetry.io/auto/sdk v1.2.0 fails with 'math.MaxUint32 overflows int'. MIPS and MIPSEL (GOMIPS=softfloat) fail with that error plus one in elastic-agent-system-metrics cgv2 ('infoT.Rdev (uint32) as uint64'). The latest v0.14.5 of that dependency still fails, and upgrading it also breaks the docker client. Bumping auto/sdk to v1.2.1 makes armv7 and 386 build. MIPS and MIPSEL also need a one-line local Go patch (uint64(infoT.Rdev)) through a go.mod replace. I could not test whether the 32-bit builds actually run: in this sandbox the 386 binary aborts with 'runtime: netpoll failed' because the sandbox's 32-bit epoll_pwait returns EPERM, which is an environment artifact.",
+    "guest_install_needed": true,
+    "guest_footprint": "Binary size. Vector 0.60.0 armv7 musleabihf (static): 135,248,272 B unstripped, 102,394,064 B stripped; the x86_64 musl binary is 156,506,912 B. Filebeat 9.1.11 OSS (static, stripped, my builds): amd64 104,784,056 B; armv7 94,503,096 B; 386 96,444,600 B; mips and mipsle 110,362,839 B each.\nDisk fit. The guest root images are ext4 copies of emu/cic_images. MIPS and MIPSEL are 104 MiB with about 84 MB free; x86 is 104 MiB with about 86 MB free; ARM is 256 MiB with about 243 MiB free. So neither Filebeat binary fits the MIPS, MIPSEL or x86 image without growing it. Vector fits only the ARM image.\nRAM. The MIPS guest kernel reports 'Memory: 117452K/131068K available'. Copying a ~100 MB binary into /tmp (tmpfs, which lives in RAM) at run time is therefore impossible on the 128 MB guests.\nRSS and CPU (my native x86_64 benchmark with one worker: Vector --threads 1, Filebeat max_procs 1, tailing a file of ~305-byte strace-like lines). Vector: RSS 33-34 MB idle and 35 MB at 1,500 lines/s. CPU was 0.0023 core-s/s at 1 line/s, 0.012 at 15 lines/s and 0.054 at 1,500 lines/s. Filebeat: RSS 59-60 MB idle; 64-66 MB at 1,500 lines/s with the tuned config (high-water mark 65.7 MB); up to 80.5 MB (high-water mark 81 MB) with the default config. CPU was 0.047 core-s/s tuned and 0.076 default (gzip) at 1,500 lines/s, and 0.001-0.008 at 15 lines/s.\nVector's sizing guide recommends '2 GiB of memory per vCPU', but that is for server deployments. I measured no RSS or CPU inside the 32-bit TCG guests. TCG emulation will multiply the CPU figures by an unmeasured factor. Vector's docs also warn that musl builds perform 'significantly worse' than glibc when multi-threaded, though one CPU is the recommended exception.",
+    "host_side_needed": "A Python receiver per guest, about 1 TCP connection each, with negligible CPU and RAM. For Vector it reads newline-delimited JSON. For Filebeat it implements Lumberjack v2: frames 2W (window), 2J (JSON with seq), 2C (zlib-compressed frames), answered with a 2A ack carrying the seq. This takes about 50 lines of Python, and the one in my benchmark worked. Do NOT put Logstash on the laptop as the Beats receiver: its default jvm.options set -Xms1g/-Xmx1g, which steals RAM and CPU from the 4 QEMU TCG processes and shifts the timing features. A host-side Vector relay would cost about 35 MB RSS and about 5% of one core per 1,500 lines/s (native measurement), with no benefit over Python.",
+    "latency": "VECTOR (file source to socket sink). Discovery: glob_minimum_cooldown_ms defaults to 1000 ms. Read loop (lib/file-source/src/file_server.rs): after a pass that reads nothing, the backoff doubles from 1 ms up to a hard-coded cap of 2,048 ms, and resets to 1 after any read. The idle worst case is therefore about 2 s, and this cap is not configurable. Other file-source defaults: max_read_bytes 2048 per file per pass, max_line_bytes 102400, read_from beginning. The socket sink streams each event with no batch setting. The HTTP sink batches with timeout_secs 1.0 by default (a float, must be > 0) and max_bytes 10,000,000.\nMeasured natively at default settings. At 1,500 lines/s (30 s run): p50 16 ms, p95 41 ms, p99 46 ms, max 253 ms. At 15 lines/s: p50 16 ms, p95 33 ms, max 234 ms. At 1 line/s: p50 262 ms, p95 483 ms, max 497 ms. In practice the floor is a few ms and the ceiling about 2 s; there is no useful knob to lower it further.\nFILEBEAT (filestream input to logstash output). Defaults: prospector.scanner.check_interval 10 s (the docs advise not going below 1 s); backoff.init 2 s, backoff.max 10 s (doubling after EOF, reset on new line; init ≤ max ≤ check_interval); queue.mem events 3200, flush.min_events 1600, flush.timeout 10 s; logstash bulk_max_size 2048, pipelining 2, compression_level 3. In 9.0-9.4 the fingerprint file identity waits until the file reaches 1024 bytes.\nMeasured natively with defaults. At 1,500 lines/s: p50 1.65 s, p95 2.70 s, p99 3.0 s, max 11.6 s (the first batch waited for the 10 s scan). At 15 lines/s: p50 7.0 s, p95 11.5 s, max 12.1 s.\nTuned config: check_interval 1s, backoff.init 100ms, backoff.max 1s, queue.mem.flush.timeout 0s ('events are returned immediately'), compression_level 0. Measured at 1,500 lines/s: p50 56 ms, p95 101 ms, max 149 ms. At 15 lines/s: p50 52 ms, p95 98 ms, p99 0.64 s, max 1.17 s.\nAll of these are native-host numbers. Inside a 1-vCPU TCG guest, latency would grow by an unmeasured amount.",
+    "python_consumption": "Vector: the socket sink with mode tcp and encoding.codec json defaults to newline-delimited framing for stream sinks (lib/codecs encoding config: Json + StreamBased gives NewlineDelimitedEncoder). Python reads lines from a socket and json.loads each one. An event looks like {\"file\":\"/strace.log\",\"host\":...,\"message\":\"<raw strace line>\",\"source_type\":\"file\",\"timestamp\":...}. On the wire that was about 541-543 B per ~305 B line. codec text would send just the raw line plus a newline. Alternatives: the HTTP sink POSTing batches to a Python http.server (1 s default batch timeout), or the 'vector' sink (gRPC, not convenient from Python).\nFilebeat: the only outputs are Elasticsearch, Logstash, Kafka, Redis, File, Console and Discard, with only one output allowed, and there is no generic TCP or HTTP output. The practical Python route is output.logstash, which speaks Lumberjack v2 over TCP. Python must send cumulative ACKs or Filebeat blocks and retries forever. Measured wire size: about 967 B per event uncompressed, because of the ECS metadata. With the default gzip level 3 it was about 37-42 B per event, but that figure is inflated by my repetitive synthetic lines. Python Lumberjack server libraries exist (e.g. 'timbersnake', young, with an asyncio server for v1/v2; pylogbeat is client-only), but a hand-written one is easy. Other routes: output.console piped to busybox nc as JSON lines, or redis/kafka (each needs another server on the host). Pointing output.elasticsearch at a fake Python _bulk endpoint is unverified.",
+    "python_only_fit": "The receiver and detector stay pure Python, and the shippers themselves are configured with YAML, not coded. Vector for ARM uses an official binary, so no non-Python code is written. Vector for MIPS, MIPSEL and i386 would require the team to maintain Rust cross-builds (Tier-3 MIPS, nightly build-std). Filebeat for every guest requires the team to cross-compile Go and to patch Go dependencies: a version bump for arm and 386, plus a source edit of elastic-agent-system-metrics for mips and mipsle. That breaks the spirit of the advisor's rule ('team code Python only, no C'), since the team would own patched Go and Rust build trees. Only the Python Lumberjack or NDJSON receiver fits the rule cleanly.",
+    "readme_rule_conflicts": [
+     "Rule 1 (no image modification, add no packages, fresh image per sample): a 94-135 MB binary plus config must be added to every image. It does not even fit the MIPS/MIPSEL/x86 root.ext4 (about 84-86 MB free) without growing it. Fetching it at sample start into /tmp (tmpfs in RAM) cannot work on 128 MB guests (about 117 MB available), and the download itself would show in the capture.",
+     "Rule 4 (network: tap0 may talk only to the worker IP): the shipper's stream leaves through tap0. The detector must therefore listen on the worker IP, or the iptables isolation rule must change. Either way the stream is inside network.pcap and the sar -n DEV counters.",
+     "Rule 5 (exact in-guest command sequence and order): starting vector or filebeat, plus an extra `sadf` loop for sar, adds commands to the CIC sequence. The shipper's startup (paging in a ~100 MB static binary under TCG) overlaps the sample's start.",
+     "Rule 6 (phase-1 end procedure): the shipper must also be stopped or flushed (kill -9 strace/sar, wait 30 s, QEMU SIGINT). That procedure does not include it, so either it keeps running and sending during the 30 s wait, or the procedure changes.",
+     "Rule 3 (no added virtual devices): the only way to keep shipper traffic off tap0 would be a second NIC or a virtio-serial port. That is forbidden because sar records device lists.",
+     "Rule 2 (QEMU command unchanged, no -smp): the shipper cannot get its own vCPU, so it shares the single emulated vCPU with the malware."
+    ],
+    "observer_effects": [
+     "Memory: Vector RSS about 33-35 MB and Filebeat 59-81 MB (native measurement). That is roughly 30% and 50-70% of the ~117 MB available in the 128 MB ARM and MIPS guests. It shows in sar memory columns (kbmemused, %memused, page cache), raises OOM risk while the malware runs, and the binary's page-ins add disk reads.",
+     "CPU on the single vCPU: natively 1-5% of a core for Vector and 1-8% for Filebeat at 15-1,500 lines/s. Under TCG this is multiplied by an unmeasured factor. It shows in sar %user/%system and steals cycles from the malware, so syscall counts and IAT/Rate features change on heavy samples.",
+     "Network: at 1,500 lines/s Vector JSON is about 0.8 MB/s (about 543 B/event) and Filebeat uncompressed about 1.45 MB/s (about 967 B/event). This traffic appears in tap0 network.pcap and in sar network counters. Filebeat's default gzip shrinks the bytes but costs more guest CPU.",
+     "Disk I/O: Vector writes file-source checkpoints to data_dir every glob_minimum_cooldown (1 s), and Filebeat writes its registry under path.data. Both must be pointed at /tmp, or they add writes to the sar disk stats.",
+     "Timer wakeups: Vector globs every 1 s and wakes up to every 2 s while idle. Filebeat scans every check_interval and backs off as configured. This adds context switches and interrupts visible in sar (cswch/s, intr/s).",
+     "Process visibility: an extra large process (vector or filebeat) appears in /proc, which malware with anti-analysis checks can detect. It is not traced by strace because it is not strace's child, but its effects land in sar.",
+     "Host load stays small if the receiver is Python. A JVM Logstash (1 GB heap by default) or a heavy host relay would steal CPU from the 4 QEMU TCG processes and distort timing."
+    ],
+    "licensing_cost": "Both are free of charge. Vector is MPL-2.0 (LICENSE in the release tarball and repo), owned by Datadog, with no paid component needed for this use. Filebeat: code outside x-pack/ and the '-oss' binaries are Apache-2.0. The default distribution and x-pack/ code are under the Elastic License (the repo ships ELASTIC-LICENSE-2.0). That license is free to use but restricts offering it as a managed service. A self-build of ./filebeat (non-x-pack), as I did, is Apache-2.0.",
+    "verdict": "Poor fit for this sandbox; I do not recommend either one as the in-guest forwarder. Vector is well engineered: about 16 ms median and at most about 2 s latency by design, NDJSON over TCP is trivial for Python, and its MPL-2.0 license is free. But it ships official binaries only for the ARM guest, and MIPS, MIPSEL and i386 would need Rust self-builds (MIPS is a Rust Tier-3 target with 32-bit atomics). Filebeat has no official binary for any guest. Its current 9.1.11 source does not even compile for 32-bit targets without dependency bumps, plus a Go source patch for MIPS. Its defaults give 1.6-12 s latency unless tuned (tuned: about 50-100 ms). Its only practical Python path is Lumberjack v2, and its events carry about 967 B of JSON each. Both tools are about 95-135 MB static binaries with 33-81 MB RSS. They must live in the guest, which means changing the image (rule 1; they don't fit three of the four images), adding commands (rules 5 and 6), and sending traffic through tap0 that ends up in the dataset pcap and sar counters (rule 4). All of this happens on a single emulated vCPU in 128 MB of RAM, which is exactly the observer effect the thesis must avoid. If a public shipper is wanted at all, the only defensible role is host-side, and there a ~50-line Python NDJSON or Lumberjack receiver already does the job. The in-guest side should use what the image already has (busybox tail/nc) or a host-side approach.",
+    "confidence": "medium",
+    "open_questions": [
+     "RSS, CPU and latency INSIDE the TCG guests were not measured. I wrote a QEMU harness (/tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/vecfb/exp_shipper.py) but did not run it: the session's permission policy blocked running workloads beside the sibling agents' timing experiments. All CPU/RSS/latency numbers here are native x86_64 with one worker thread.",
+     "Does the official Vector armv7-musleabihf binary actually start and run on OpenWrt 18.06.1 armvirt (kernel 4.14.63, cortex-a15, 128 MB)? How long does it take to page in 100+ MB under TCG?",
+     "Do my patched 32-bit Filebeat builds (armv7, 386, mips, mipsle softfloat) run correctly on the guests? They could not be run here because the sandbox's 32-bit epoll_pwait returns EPERM.",
+     "Can a minimal-feature Vector (only the file source and socket sink, --no-default-features) be built for mips/mipsel/i686 musl, and how small would it be? I did not try it: Rust MIPS is Tier 3 with max_atomic_width 32.",
+     "What gzip ratio and guest CPU cost does Filebeat's default compression give on real strace lines? My synthetic lines were repetitive, so the 37-42 B/event figure is optimistic.",
+     "Did Filebeat 7.17.x have official 32-bit (linux-x86/armhf) packages, and would it compile cleanly for MIPS? Not checked: elastic.co and artifacts.elastic.co were unreachable from this environment.",
+     "Could Filebeat's Elasticsearch output be pointed at a fake Python _bulk endpoint, or do the version/product checks block that? Unverified.",
+     "The vector.dev, elastic.co and downloads.openwrt.org sites were unreachable here. Docs were read from the GitHub sources (website/cue, docs/reference/*.md), which may differ slightly from the rendered docs."
+    ],
+    "sources": [
+     {
+      "url": "https://github.com/vectordotdev/vector/releases/tag/v0.60.0",
+      "supports": "Vector 0.60.0 (19 Oct) has 21 assets: Linux only for x86_64, aarch64, armv7 gnueabihf/musleabihf, arm gnueabi/musleabi; armv7-musleabihf tar.gz is 51.5 MB; no MIPS/i686"
+     },
+     {
+      "url": "https://github.com/vectordotdev/vector/releases/download/v0.60.0/vector-0.60.0-SHA256SUMS",
+      "supports": "Official hash 638c6358... matches the armv7-musleabihf tarball measured locally (135,248,272 B unstripped binary)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/Cross.toml",
+      "supports": "Vector builds exactly 8 Linux targets (x86_64/aarch64/armv7/arm, gnu+musl); no MIPS or i686"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/website/cue/reference/components/sources/generated/file.cue",
+      "supports": "File source defaults: glob_minimum_cooldown_ms 1000, max_read_bytes 2048, max_line_bytes 102400, read_from beginning, fingerprint checksum"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/lib/file-source/src/file_server.rs",
+      "supports": "Read-loop backoff doubles to a hard cap of 2,048 ms when no bytes are read and resets to 1 after a read; globbing gated by glob_minimum_cooldown"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/website/cue/reference/components/sinks/generated/socket.cue",
+      "supports": "Socket sink modes tcp/udp/unix_stream/unix_datagram with encoding and framing"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/lib/codecs/src/encoding/config.rs",
+      "supports": "JSON codec on stream sinks (TCP) defaults to newline-delimited framing (NDJSON)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/src/sinks/util/batch.rs",
+      "supports": "HTTP-type sinks default batch timeout_secs 1.0 (float, must be > 0), max_bytes 10,000,000"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/vectordotdev/vector/master/website/cue/reference/components/sources/generated/exec.cue",
+      "supports": "Exec source scheduled mode default exec_interval_secs 60; streaming respawn 5 s (needed to run sadf for sar)"
+     },
+     {
+      "url": "https://github.com/vectordotdev/vector/blob/master/website/content/en/docs/setup/installation/_index.md",
+      "supports": "Static musl builds; warning that musl performs significantly worse than glibc when multi-threaded unless on a single CPU"
+     },
+     {
+      "url": "https://github.com/vectordotdev/vector/blob/master/website/content/en/docs/setup/going-to-prod/sizing.md",
+      "supports": "Vector sizing guidance: 2 GiB of memory per vCPU starting point (server-oriented)"
+     },
+     {
+      "url": "https://github.com/vectordotdev/vector/blob/master/LICENSE",
+      "supports": "Vector is Mozilla Public License 2.0"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/rust-lang/rust/master/src/doc/rustc/src/platform-support.md",
+      "supports": "mips/mipsel-unknown-linux-musl are Tier 3; i686-unknown-linux-musl and armv7-unknown-linux-musleabihf are Tier 2 without host tools"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/rust-lang/rust/master/compiler/rustc_target/src/spec/targets/mips_unknown_linux_musl.rs",
+      "supports": "Rust MIPS musl target: mips32r2 soft-float, max_atomic_width Some(32), tier 3"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/dev-tools/mage/platforms.go",
+      "supports": "Only linux/amd64 and linux/arm64 are Default (packaged); linux/armv7, mips, mipsle are cross-build-only; linux/386 has no flags"
+     },
+     {
+      "url": "https://proxy.golang.org/github.com/elastic/beats/v7/@v/9.1.info",
+      "supports": "Resolved the source built locally (commit 13ef4a2d, libbeat defaultBeatVersion 9.1.11); my build showed stock source fails on arm/386/mips/mipsle and gave stripped sizes of 94.5-110.4 MB after patches"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/filebeat-input-filestream.md",
+      "supports": "Filestream defaults: check_interval 10s (not below 1s), backoff.init 2s, backoff.max 10s, buffer_size 16384, fingerprint identity, 1024-byte threshold in 9.0-9.4"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/configuring-internal-queue.md",
+      "supports": "queue.mem events 3200, flush.min_events 1600, flush.timeout 10s; flush.timeout 0s returns events immediately"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/logstash-output.md",
+      "supports": "Logstash output uses the Lumberjack protocol over TCP; bulk_max_size 2048, pipelining 2, compression_level 3, timeout 30s, infinite retries"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/configuring-output.md",
+      "supports": "Filebeat outputs: Elasticsearch, Logstash, Kafka, Redis, File, Console, Discard; only one output; no generic TCP/HTTP output"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/configuration-filebeat-options.md",
+      "supports": "Filebeat input types (filestream, stdin, tcp, ...); no exec input; log input deprecated in 7.16"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/beats/main/LICENSE.txt",
+      "supports": "Code outside x-pack and -oss binaries are Apache-2.0; x-pack and default binaries are under the Elastic License"
+     },
+     {
+      "url": "https://github.com/elastic/beats/tree/main/licenses",
+      "supports": "Repo ships APACHE-LICENSE-2.0 and ELASTIC-LICENSE-2.0 texts"
+     },
+     {
+      "url": "https://github.com/logstash-plugins/logstash-input-beats/blob/main/PROTOCOL.md",
+      "supports": "Lumberjack frame types W/J/C/A, cumulative ACK and window semantics (doc covers v1; v2 uses the same frames with version byte '2')"
+     },
+     {
+      "url": "https://github.com/elastic/go-lumber",
+      "supports": "Reference Lumberjack v1/v2 client and server implementation (Apache-2.0)"
+     },
+     {
+      "url": "https://www.piwheels.org/project/timbersnake",
+      "supports": "A Python asyncio Lumberjack v1+v2 client and server exists (young project, 2024)"
+     },
+     {
+      "url": "https://raw.githubusercontent.com/elastic/logstash/main/config/jvm.options",
+      "supports": "Logstash default heap -Xms1g -Xmx1g (too heavy for the laptop host)"
+     },
+     {
+      "url": "https://github.com/openwrt/packages/tree/master/admin",
+      "supports": "OpenWrt feed has fluent-bit, rsyslog, syslog-ng but no filebeat or vector package"
+     }
+    ]
+   },
+   "verify": {
+    "option": "Vector 0.60.0 and Filebeat (the assessment used an unreleased 9.1-branch snapshot it calls 9.1.11) as in-guest file-tailing shippers for /strace.log and sar output",
+    "checked_claims": [
+     {
+      "claim": "Vector v0.60.0 (released 2026-10-19) has official Linux builds only for x86_64, aarch64, armv7 gnueabihf/musleabihf and arm gnueabi/musleabi, with none for MIPS, MIPSEL or i386/i686. Cross.toml lists the same 8 targets. The armv7-musleabihf tarball is 51.5 MB and its sha256 is 638c6358...",
+      "status": "confirmed",
+      "correction": "Correct. The official SHA256SUMS lists 18 files: the tarballs above plus .deb (amd64, arm64, armel, armhf), .rpm (aarch64, armv7hl, x86_64), Windows and macOS. None is for MIPS or 32-bit x86. The tarball's Last-Modified is 2026-10-19 17:55 GMT and its size is 54,049,219 B (51.5 MiB). The sha256 matches. The binary is 135,248,272 B: a static EABI5 executable needing v7-A, VFPv3 and NEONv1, all of which cortex-a15 has. Under qemu-arm user mode with -cpu cortex-a15 it ran and printed 'vector 0.60.0 (armv7-unknown-linux-musleabihf 0d0b358 2026-10-19 ...)'. That is not a test on the guest's 4.14.63 kernel. I confirmed that kernel version from the ARM image's opkg status.",
+      "source": "https://github.com/vectordotdev/vector/releases/download/v0.60.0/vector-0.60.0-SHA256SUMS ; https://raw.githubusercontent.com/vectordotdev/vector/master/Cross.toml ; local download, readelf -A, qemu-arm-static 8.2.2 run"
+     },
+     {
+      "claim": "Rust's mips- and mipsel-unknown-linux-musl targets are Tier 3 with max_atomic_width 32, so a self-build needs nightly -Zbuild-std. i686-unknown-linux-musl is Tier 2.",
+      "status": "confirmed",
+      "correction": "Correct. platform-support.md lists mips/mipsel-unknown-linux-musl under Tier 3, with std marked as supported but no host tools. The target spec has cpu mips32r2, +soft-float, max_atomic_width Some(32), tier 3. i686-unknown-linux-musl is Tier 2 without host tools and targets 'Pentium 4'. That matches the x86 guest, which is DISTRIB_ARCH i386_pentium4. Whether Vector's dependency tree builds without 64-bit atomics is still unverified.",
+      "source": "https://raw.githubusercontent.com/rust-lang/rust/master/src/doc/rustc/src/platform-support.md ; https://raw.githubusercontent.com/rust-lang/rust/master/compiler/rustc_target/src/spec/targets/mips_unknown_linux_musl.rs"
+     },
+     {
+      "claim": "Filebeat has no official binary for any guest (only linux/amd64 and arm64 are Default in platforms.go). The 'current 9.1.11' source fails to compile on all four 32-bit targets: auto/sdk v1.2.0 fails with 'MaxUint32 overflows int', and MIPS also fails on infoT.Rdev.",
+      "status": "refuted",
+      "correction": "platforms.go is quoted correctly: linux/386 has flags 0, armv7/mips/mipsle are CGOSupported|CrossBuildSupported, and only amd64/arm64 are Default. The failure is also real for the code it built: compiling auto/sdk v1.2.0 for GOARCH=386 gives 'math.MaxUint32 ... overflows int'. But that code is not the current release. 9.1.11 was never tagged; the last 9.1 tag is v9.1.10, and 9.1-branch head 13ef4a2d dates from 2026-08-13. The current release is v9.5.5, which already pins auto/sdk v1.2.1. Stock v9.5.5 built with CGO_ENABLED=0 -ldflags='-s -w' and no patches for linux/386 (99,336,354 B) and linux/arm GOARM=7 (97,190,050 B). Both print 'filebeat version 9.5.5', and the arm build ingested 30,000/30,000 lines under qemu-arm. MIPS still fails in 9.5.5. The cgv2 code now lives in the repo at pkg/systemmetrics/metric/system/cgroup/cgv2/io_helper_linux.go:53 ('cannot use infoT.Rdev (variable of type uint32) as uint64'), because Go's syscall.Stat_t.Rdev is uint32 only on linux/mips and mipsle. So only MIPS and MIPSEL need a patch.",
+      "source": "https://raw.githubusercontent.com/elastic/beats/main/dev-tools/mage/platforms.go ; git ls-remote https://github.com/elastic/beats.git (tags v9.1.10, v9.5.5; branch 9.1 = 13ef4a2d) ; https://raw.githubusercontent.com/elastic/beats/v9.5.5/go.mod ; local go1.26.8 cross-builds of v9.5.5 ; /usr/local/go/src/syscall/ztypes_linux_mips.go"
+     },
+     {
+      "claim": "The disk and RAM numbers: MIPS, MIPSEL and x86 root.ext4 are 104 MiB with about 84-86 MB free; ARM is 256 MiB with about 243 MiB free. So a ~95-135 MB binary fits only the ARM image, and copying one into /tmp is impossible on the 128 MB guests.",
+      "status": "confirmed",
+      "correction": "dumpe2fs on the repo images gives these free 4 KiB blocks: ARM 62,142 (242.7 MiB), MIPS 20,532 (84.1 MB), MIPSEL 20,531, x86 20,995 (86.0 MB). The image sizes are 268,435,456 and 109,051,904 B. Filebeat 9.5.5 binaries (97-99 MB) also do not fit the three small images. Correction: the /tmp argument applies only to ARM and MIPS, which have 128 MB. MIPSEL and x86 have 512 MB, so a ~100 MB binary could be fetched into tmpfs there at run time. That still breaks rules 1 and 5 and puts the download in the pcap. I could not check the MIPS boot line 'Memory: 117452K/131068K'.",
+      "source": "repo emu/cic_images/*/image.zip, checked with unzip -l and dumpe2fs -h"
+     },
+     {
+      "claim": "Vector latency: glob_minimum_cooldown_ms defaults to 1000, and the read loop's backoff doubles up to a hard-coded 2,048 ms cap that resets after any read. Other defaults: max_read_bytes 2048, max_line_bytes 102400, read_from beginning. The socket sink has no batching, and the HTTP sink batch timeout is 1.0 s.",
+      "status": "confirmed",
+      "correction": "Correct. file_server.rs contains 'cmp::min(2_048, backoff_cap.saturating_mul(2))' with a reset to 1, and that sleep is the only one in the loop. The cap is not a config option. file.cue gives the stated defaults. It also says fingerprint.lines defaults to 1 and 'If the file has less than this amount of lines, it won't be read at all'; I saw 'Currently ignoring file too small to fingerprint' until the first newline arrived. socket.cue has no batch field. batch.rs RealtimeSizeBasedDefaultBatchSettings has TIMEOUT_SECS 1.0 and MAX_BYTES 10,000,000. Under qemu-arm user-mode TCG (armv7 binary, --threads 1, my test) latency stayed close to the native figures: 1 line/s p50 0.23 s / p95 0.93 s; 15 lines/s p50 19 ms / p95 36 ms / max 0.77 s; 1,500 lines/s p50 3 ms / p95 12 ms / max 0.72 s, with 30,000/30,000 delivered.",
+      "source": "https://raw.githubusercontent.com/vectordotdev/vector/master/lib/file-source/src/file_server.rs ; https://raw.githubusercontent.com/vectordotdev/vector/master/website/cue/reference/components/sources/generated/file.cue ; https://raw.githubusercontent.com/vectordotdev/vector/master/src/sinks/util/batch.rs ; local qemu-arm-static test"
+     },
+     {
+      "claim": "Filebeat defaults: check_interval 10 s (docs advise not below 1 s); backoff.init 2 s and backoff.max 10 s; queue.mem 3200 events, flush.min_events 1600, flush.timeout 10 s (0 s returns events immediately). In 9.0-9.4 the fingerprint identity waits until the file reaches 1024 bytes. Logstash output: bulk_max_size 2048, pipelining 2, compression_level 3, infinite retries.",
+      "status": "confirmed",
+      "correction": "All of these defaults match the current docs, including the rule 'backoff.init <= backoff.max <= check_interval'. One addition: from 9.5 on, 'growing' fingerprinting is the default and files under 1024 bytes are ingested without delay. The 1024-byte wait therefore applies only to the old 9.x line the assessment built, not to the current release. In practice strace.log passes 1 KB within its first few syscalls with -s 2048, so this matters little. I did not reproduce the measured native latencies (1.6-12 s default, 50-100 ms tuned).",
+      "source": "https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/filebeat-input-filestream.md ; https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/configuring-internal-queue.md ; https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/logstash-output.md"
+     },
+     {
+      "claim": "In-guest CPU and RSS: natively Vector uses about 0.002-0.054 core-s/s and 33-35 MB RSS; Filebeat 0.001-0.076 core-s/s and 59-81 MB. Under TCG these are multiplied by an unmeasured factor.",
+      "status": "unverified",
+      "correction": "I did not reproduce the native numbers. I did measure an indicative TCG cost with qemu-arm-static (user-mode TCG, cortex-a15). User mode skips softmmu and guest-kernel emulation, so these are probably lower bounds for qemu-system TCG. Vector 0.60.0 armv7, --threads 1, file to TCP socket: 0.0083 / 0.053 / 0.356 host core-s/s at 1 / 15 / 1,500 lines/s, which is about 3.6x / 4.4x / 6.6x the assessment's native figures. Filebeat 9.5.5 arm with the tuned config and output.file: 0.025 core-s/s at 15 lines/s and 0.64 at 1,500 lines/s, about 13x the native tuned figure. At the dataset's worst-case rate the shipper alone would use roughly 35% (Vector) to 65% (Filebeat) of the single vCPU. RSS under qemu-user was 71-75 MB for Vector and 115-117 MB for Filebeat. That includes the emulator's own memory, so it is an upper bound, not guest RSS. It still suggests that on the 128 MB ARM/MIPS guests Filebeat is close to OOM. The host was loaded (load average 8-10 on 4 cores) and both processes ran at nice 19.",
+      "source": "local measurement scripts /tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/vtest/run.py and /tmp/claude-0/-home-user-Squad-3-IOT/4dc45bb7-c0fc-5936-b246-ad10fa5fa102/scratchpad/fbtest/run.py (qemu-user-static 1:8.2.2 from Ubuntu noble)"
+     },
+     {
+      "claim": "Vector's sizing guide recommends '2 GiB of memory per vCPU', which is aimed at servers. Its docs warn that musl builds are 'significantly worse' than glibc when multi-threaded, except on a single CPU.",
+      "status": "confirmed",
+      "correction": "Both quotes are accurate. The sizing guide also says to 'allocate at least 2 vCPUs' for the agent role, which the assessment left out. Each guest has 1 vCPU, so a guest falls below Vector's own stated minimum for an agent.",
+      "source": "https://github.com/vectordotdev/vector/blob/master/website/content/en/docs/setup/going-to-prod/sizing.md ; https://github.com/vectordotdev/vector/blob/master/website/content/en/docs/setup/installation/_index.md"
+     },
+     {
+      "claim": "Python consumption: Vector socket sink plus the json codec defaults to newline-delimited framing. Filebeat allows only one output, from Elasticsearch, Logstash, Kafka, Redis, File, Console or Discard, with no generic TCP or HTTP output, so Python must speak Lumberjack v2 with ACKs. A Python Lumberjack server ('timbersnake') exists. Logstash defaults to -Xms1g/-Xmx1g.",
+      "status": "confirmed",
+      "correction": "Each part checks out. config.rs: '(None, Serializer::Json(_)) => match sink_type { SinkType::StreamBased => NewlineDelimitedEncoder'. The Filebeat output docs say 'Only a single output may be defined.' Logstash output docs say Filebeat ignores max_retries and retries indefinitely. timbersnake is v0.1.0 on PyPI (2024-10-27, MIT, 'Client & server implementation of the lumberjack protocol v1+2 in Python asyncio'). Logstash jvm.options has -Xms1g and -Xmx1g. One practical detail is missing: Vector's socket sink runs a healthcheck at startup, a separate TCP connect that closes at once. My first single-accept receiver therefore got 0 events. The Python server must accept more than one connection, or healthcheck.enabled must be set to false. That connection is also one extra short flow in tap0's pcap.",
+      "source": "https://raw.githubusercontent.com/vectordotdev/vector/master/lib/codecs/src/encoding/config.rs ; https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/configuring-output.md ; https://pypi.org/pypi/timbersnake/json ; https://raw.githubusercontent.com/elastic/logstash/main/config/jvm.options ; local test"
+     },
+     {
+      "claim": "Neither tool can read the binary sar.out. Vector would need an in-guest exec source running sadf (scheduled mode defaults to 60 s), and Filebeat has no exec input, so streaming sar adds another guest process.",
+      "status": "refuted",
+      "correction": "The facts are right: exec_interval_secs defaults to 60 and is a uint (whole seconds, minimum 1), and Filebeat's 32 listed inputs include no exec input. The conclusion is wrong, because sar.out does not need decoding inside the guest. The repo's own MIPS-guest experiment shipped the raw bytes with busybox ('tail -F -c +1 sar.out | nc'), received a file identical byte for byte, and decoded it on the host with sadf into all 15 activity groups. Any shipper, or busybox, can forward the bytes as they are, and the host runs sadf. Running sadf in the guest every second would fork a process on the emulated vCPU each second, which is worse. Vector and Filebeat are poor at forwarding binary, though. Vector's file source splits on newlines and holds back a partial last line. Filebeat JSON-encodes the message as a UTF-8 string, so invalid bytes get replaced. Raw byte forwarding through Vector (codec raw_message) is unverified.",
+      "source": "https://raw.githubusercontent.com/vectordotdev/vector/master/website/cue/reference/components/sources/generated/exec.cue ; https://raw.githubusercontent.com/elastic/beats/main/docs/reference/filebeat/configuration-filebeat-options.md ; repo docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md section 7"
+     },
+     {
+      "claim": "No OpenWrt package exists for either tool: openwrt/packages admin/ has fluent-bit, rsyslog and syslog-ng but no vector or filebeat. Licensing: Vector is MPL-2.0; Filebeat is Apache-2.0 outside x-pack and in the -oss binaries, and the Elastic License inside x-pack.",
+      "status": "confirmed",
+      "correction": "A full tree listing of openwrt/packages master contains admin/fluent-bit, admin/rsyslog, admin/syslog-ng and utils/telegraf, but no vector, filebeat or beats directory anywhere. The Vector LICENSE begins 'Mozilla Public License, version 2.0'. Beats LICENSE.txt matches the assessment and does not mention AGPL. A self-build of ./filebeat (non-x-pack) is Apache-2.0.",
+      "source": "https://github.com/openwrt/packages (git ls-tree of master) ; https://raw.githubusercontent.com/vectordotdev/vector/master/LICENSE ; https://raw.githubusercontent.com/elastic/beats/main/LICENSE.txt"
+     }
+    ],
+    "missed_points": [
+     "Version currency. The Filebeat it analyzed ('9.1.11', commit 13ef4a2d) is an unreleased 9.1-branch snapshot. The current stable release is 9.5.5. In 9.5.5, linux/386 and armv7 build from stock source and start, so only MIPS and MIPSEL need the one-line Rdev patch, now in-tree at pkg/systemmetrics. 9.5+ also removes the 1024-byte fingerprint delay. 'Does not even compile for 32-bit' therefore overstates the build problem, although the conclusion (no official binary, patches needed for MIPS, binaries too big) still holds.",
+     "Missing comparison with the team's own measured baseline. The repo already measured busybox 'tail -F + nc' inside the real CIC MIPS guest: about 0.62-0.72 s latency, about 0% change in syscall count, and the forwarder's own traffic showing up in about 30 sar network columns. Vector and Filebeat would not remove that network contamination. They make it larger: about 543 B per event (Vector JSON) or about 967 B (Filebeat), against about 300 B for the raw line, and they add 33-117 MB RAM and much more CPU. Their only advantage is latency: milliseconds instead of about 0.65 s.",
+     "Measured TCG cost. Under qemu-arm user mode (likely a lower bound for qemu-system TCG), Vector cost about 4-7x its native CPU and Filebeat about 13x at 1,500 lines/s. That is about 35-65% of the guest's single vCPU at the dataset's worst-case rate, and about 3-5% at about 15 lines/s.",
+     "Vector's sizing doc says the agent role needs at least 2 vCPUs; the guests have exactly 1.",
+     "sar can be streamed as raw sar.out bytes and decoded on the host with sadf; the team has verified this is byte-exact. No in-guest sadf or exec loop is needed, and these two shippers are actually worse than busybox at forwarding binary.",
+     "Vector's socket sink opens an extra healthcheck TCP connection at startup. That is one more flow in network.pcap, and a receiver that accepts only one connection gets nothing. Set healthcheck.enabled: false.",
+     "RAM differs by guest. MIPSEL and x86 have 512 MB, so fetching a ~100 MB binary into tmpfs there would work; only ARM and MIPS have 128 MB. On OpenWrt /var is a symlink to /tmp (checked in the images), so Vector's default data_dir /var/lib/vector already lives in tmpfs: its checkpoints cost RAM, not disk writes.",
+     "Guest kernels are not all old: ARM is 4.14.63, MIPS and MIPSEL are 6.6.94, and x86 (i386_pentium4) is 6.12.34. The SSE2 baseline matches Rust i686-musl and Go GO386=sse2.",
+     "The 'netpoll failed' abort of 32-bit Go binaries happens in this sandbox: I reproduced it natively with filebeat-386 9.5.5. The same arm build runs fine under qemu-arm, so it is probably not a guest problem.",
+     "The QEMU console serial port already exists, so using it would not add a device. But it is the control channel, sar has a serial/TTY group, and the repo measured a serial-port forwarder at -52% syscalls. It is not an escape route either.",
+     "Reading strace.log on the host from the live image is possible without mounting or e2fsck, for example with debugfs -c in read-only catastrophic mode. Freshness would be limited by guest writeback, roughly 5-30 s with Linux defaults. So the binding constraint is staleness, not the e2fsck rule.",
+     "strace -o FILE output is flushed after every line (line_ended() calls fflush in strace 4.22 and 6.14), so the tailers' latency is not limited by strace buffering."
+    ],
+    "corrected_verdict": "Agree with the bottom line: neither Vector nor Filebeat should be the in-guest forwarder for this dataset-matched sandbox. Some reasons need correcting. Vector has an official static binary only for the ARM guest. It runs under qemu-arm, but it is untested on the 4.14.63 guest kernel. MIPS, MIPSEL and i386 would need Rust self-builds, and MIPS is Tier 3. Filebeat has no official binary for any guest. The current 9.5.5 release builds unmodified for 386 and armv7, about 97-99 MB stripped; only MIPS and MIPSEL need a one-line patch. So build effort is not the decisive problem. The decisive problems are these. Every binary (about 97-135 MB) is too big for the 84-86 MB free on three of the four images, and adding it breaks rule 1. Starting and stopping it changes rules 5 and 6. Its traffic leaves through tap0 into network.pcap and the sar network columns, as busybox's does, but with 1.8-3.2x more bytes per line. An indicative TCG measurement puts it at about 35-65% of the single vCPU at worst-case rates, plus 70-115 MB of process memory (upper bound) on 128 MB guests. Vector also falls below its own stated 2-vCPU minimum for agents. Latency is the one thing they do well: Vector gives milliseconds, against about 0.65 s for busybox tail. That does not offset the observer effect the thesis must avoid. Recommended path: inside the guest, use what the image already has. That means busybox 'tail -F' plus 'nc' for strace.log, and raw-byte forwarding of sar.out, decoded on the host with sadf. These are measured at about 0% syscall slowdown, but their network footprint must be documented or the capture filtered. On the host, use a small Python NDJSON/TCP receiver as the detector front end. Vector or Filebeat add nothing on the host that Python cannot do, and Logstash (1 GB heap) must not run on the laptop. Confidence: medium-high on platform, licensing and rule conflicts; medium on footprint, because no full-system qemu-system run with these shippers was done."
+   }
+  }
+ ]
+}
