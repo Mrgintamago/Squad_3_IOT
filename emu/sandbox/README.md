@@ -24,9 +24,9 @@ Laptop (Windows hoặc Linux)
     ├── máy mipsel : netns sbx-mipsel 192.168.62.x,  mipsel-2 192.168.66.x, ...
     ├── máy x86    : netns sbx-x86    192.168.63.x,  x86-2 192.168.67.x, ...
     │     mỗi máy: server.py + analysis.py (worker CIC) + tshark -i tap0
-    │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), `run --inetsim` thì INetSim + DNS giả trả lời
+    │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), chọn "Mạng giả" khi chạy thì INetSim + DNS giả trả lời
     ├── lệnh `sandbox`: hàng đợi mẫu theo chip, chạy theo đợt từng chip, bảng trạng thái mỗi dòng 1 máy, menu
-    ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ đĩa ảo + pcap, ghi live/events.jsonl, gửi SIEM
+    ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ đĩa ảo + pcap, ghi live/events.jsonl, gửi Wazuh / Splunk
     └── máy biên: pcap theo thời gian thực, strace/sar sau pha 2 → đặc trưng → mô hình
 ```
 
@@ -42,7 +42,7 @@ máy 2.. do `sandbox run` bật khi tới đợt của chip đó và tắt khi x
 
 **Gateway `.1`** nằm trong netns riêng `sbxg-<máy>`, nối với `br0` bằng 1 cặp `veth`. Ubuntu **không có card nào**
 trong các subnet này, nên máy IoT không có đường chạm tới Ubuntu. Mạng giả (INetSim + dnsmasq) chỉ bật trong netns
-gateway của đúng máy đang chạy mẫu, khi gọi `sandbox run --inetsim`, và tắt ngay khi lấy xong log.
+gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" lúc chạy, và tắt ngay khi lấy xong log.
 
 ## 2. Thư mục
 
@@ -73,11 +73,11 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 │   └── rejected/         không phải ELF của 4 chip, kèm lý do
 ├── data/<sha256>/        thư mục làm việc của worker (đúng cấu trúc CIC: data/<id>/<id>), xoá sau khi chép log
 ├── runs/<chip>/<sha256>/ strace.log  sar.out  network.pcap  qemu.log  run.json  (sar.json: việc của convert/)
-│                         inetsim/ (chỉ khi run --inetsim): service.log, dns.log, main.log, report/ của mạng giả
+│                         inetsim/ (chỉ khi chọn mạng giả): service.log, dns.log, main.log, report/ của mạng giả
 ├── features/             bảng cửa sổ (giống parquet) + điểm của máy biên
 ├── selftest/<chip>/      busybox lấy từ image, dùng cho `sandbox selftest`
 ├── live/                 events.jsonl (sự kiện realtime mọi máy, Wazuh agent / Splunk UF đọc được); live/<máy>/<sha>/
-│                         của lượt đang đọc (run --realtime chuyển vào runs/<chip>/<sha>/live/ khi xong)
+│                         của lượt đang đọc (chạy mẫu có realtime: chuyển vào runs/<chip>/<sha>/live/ khi xong)
 ├── logs/                 nhật ký: setup_*, net_*, sandbox_*, worker_<máy>.log, realtime_<máy>.log, boottest/
 ├── venv/  worker/<máy>/ (.env + liên kết image)  tmp/<máy>/ (/tmp riêng của worker)  run/<máy>.json (trạng thái)
 ```
@@ -87,7 +87,8 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
   (như CIC). URL này chỉ có trong netns của máy đó, laptop và Internet không gọi được.
 - `run.json` ghi `slot` (máy đã chạy), `concurrent_at_start` (máy nào đang chạy lúc mẫu bắt đầu), `dispatch` (theo
   đợt / song song, `--gap`), `fake_net` (`null` = cô lập; khác `null` = có mạng giả, kèm phiên bản INetSim/dnsmasq và
-  dịch vụ). **Mẫu chạy có và không có `--inetsim` phải tách tập, không trộn** (pcap khác nhau).
+  dịch vụ). **Mẫu chạy cô lập và chạy mạng giả phải tách tập, không trộn** (pcap khác nhau); tương tự `rt_dirty_cs` (tốc độ
+  realtime "nhanh") khác `null`.
 - `lab pull` chỉ chép `features/`, `runs/*/*/` (log) và `logs/` về laptop, **không chép `samples/`, `data/`**.
 - Kết quả muốn đưa lên git thì chép vào `outputs/results/sandbox/` trên laptop rồi commit từ laptop.
 
@@ -112,7 +113,7 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 | `ANALYSIS_DURATION` | 30 s | sar trải dài ~120 s mỗi mẫu (đoán 110–115 s, phải chạy thử để chốt) |
 | Số máy ảo chạy cùng lúc | 1 mỗi worker, nhân bản nhiều worker | `SLOTS_PER_CHIP` (mặc định 3) + chạy theo đợt từng chip: CIC trung vị 3 máy cùng chip chạy chồng (ARM 2), hai lần bắt đầu cách nhau 24–27 s (ARM 60 s), thử `run --gap`; MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu |
 | vCPU, RAM của VMware | — | Đủ để khớp các mốc trên |
-| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Mặc định cô lập: máy IoT có gói hỏi, không có trả lời (giống `ALLOW_VM_INTERNET=false`). Tuỳ chọn `run --inetsim`: mạng giả trả lời DNS/HTTP/IRC/... Cả hai đều khác CIC; ghi vào báo cáo, hai tập không trộn |
+| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Mặc định cô lập: máy IoT có gói hỏi, không có trả lời (giống `ALLOW_VM_INTERNET=false`). Tuỳ chọn "Mạng giả INetSim" khi chạy: mạng giả trả lời DNS/HTTP/IRC/... Cả hai đều khác CIC; ghi vào báo cáo, hai tập không trộn |
 
 ## 5. Đầu ra phải khớp dataset (để `src/` dùng lại được)
 
@@ -142,7 +143,7 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
 | Không SSH được vào Ubuntu | Một phần | Thử `lab start`, kiểm IP Host-only |
 | Ubuntu thiếu gói, venv, `/dev/net/tun`, image sai SHA-256, netns chưa có, luật cô lập chưa bật | Có (`sudo`) | Cài / tạo lại; luật cô lập chưa bật thì **không cho chạy mẫu** |
 | Luật cô lập có nhưng không chặn thật | Có (dựng lại) | `sandbox check` và mỗi lần `sandbox run` gắn 1 máy dò vào `br0` (chỗ của máy IoT) của **từng máy** rồi thử kết nối: phải tới được cổng worker, phải bị chặn tới gateway `.1`, Ubuntu, máy IoT khác (kể cả máy cùng chip), Internet; kèm đối chứng ARP. Kiểm lúc mạng giả tắt (còn sót từ lần trước thì `run` tắt trước). `check --boot-test` thử lại từ **bên trong** máy IoT thật (máy 1 mỗi chip) |
-| `inetsim.service` của gói Debian tự chạy trên Ubuntu | Có | `systemctl disable --now inetsim`: INetSim chỉ được chạy trong netns gateway lúc `run --inetsim` |
+| `inetsim.service` của gói Debian tự chạy trên Ubuntu | Có | `systemctl disable --now inetsim`: INetSim chỉ được chạy trong netns gateway lúc chạy mẫu với mạng giả |
 | RAM, vCPU không đủ cho 4 máy | Ghi `MAX_PARALLEL` | In số cụ thể (cần / đang có, ghi rõ số nào đo thật, số nào ước lượng) theo `setup/ram_profile.conf`; `check --boot-test` đo lại và ghi đè |
 
 ## 7. Điều khiển và theo dõi
@@ -153,9 +154,11 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
 - `lab.sh` tự biết đang ở đâu: có `/etc/iot-sandbox.conf` trỏ đúng repo (tức đã `lab.sh install` trên máy này) thì
   làm tại chỗ, không thì coi là laptop và gửi qua SSH. Ép: `--here` / `--laptop`. Trong Ubuntu sau khi cài có sẵn lệnh
   `lab` (= `lab.sh`); `sandbox <lệnh>` vẫn dùng được (là phần bên trong).
-- Lệnh: `doctor | start | stop | siem | push | run [--inetsim] [--realtime] | selftest | queue | pull | status | watch |
-  console <chip|máy> | tmux | realtime | install | check | net`. Windows dùng cờ PowerShell: `-Inetsim`, `-Realtime`,
-  `-Follow`, `-Test`, `-NoPcap`, `-Force`.
+- **Không cần nhớ cờ:** chọn bằng số. "Chạy mẫu" / "Chạy thử" hỏi lần lượt: chip nào (cả 4 / ARM / MIPS / MIPSEL /
+  x86), mạng (cô lập / mạng giả INetSim), có theo dõi realtime không; in tóm tắt rồi hỏi "Bắt đầu?". "Cài đặt realtime"
+  hỏi gửi tới đâu (không gửi / Wazuh / Splunk), IP, cổng, token (Splunk), tốc độ (chuẩn / nhanh), file .vmx của máy
+  Wazuh/Splunk, rồi in việc cần làm bên Wazuh/Splunk và gửi thử 1 sự kiện. Lệnh tắt cho ai quen: `lab run`, `lab
+  selftest`, `lab watch`, `lab console`, `lab realtime`, `lab realtime-setup`, `lab realtime-test` (không kèm gì là hỏi).
 - Mở thẳng cửa sổ VMware: đăng nhập ở tty1 thì tự mở `tmux` (`sandbox tmux`), 1 ô bảng trạng thái + 4 ô console 4
   máy IoT. Tự đăng nhập tty1 là tuỳ chọn lúc cài (mặc định không bật). Console chỉ xem `qemu.log` khi worker đang
   điều khiển máy IoT; `sandbox console arm` xem máy đang chạy của chip ARM (ô tmux mỗi chip 1 ô), `sandbox console
@@ -180,20 +183,22 @@ fake_net, rt_dirty_cs}`; strace có `pid`, `syscall`, `ret`, `dur`, `raw`, `lag_
 thức/cờ TCP. Đích:
 
 - luôn ghi `~/sandbox_var/live/events.jsonl` (mọi máy) và `live/<máy>/<sha>/events.jsonl`;
-- `RT_SYSLOG="<IP>:514/tcp"` → **Wazuh manager** (remote syslog, RFC 5424, thông điệp JSON). `ossec.conf` của manager:
-  `<remote><connection>syslog</connection><port>514</port><protocol>tcp</protocol><allowed-ips>IP Ubuntu</allowed-ips></remote>`;
-- `RT_HEC_URL="http://<IP>:8088/services/collector/event"` + `RT_HEC_TOKEN` → **Splunk HEC** (`sourcetype=iot:sandbox:<type>`;
-  https thì kiểm chứng chỉ, file CA tự ký đặt ở `RT_HEC_CA`).
+- **Wazuh:** mỗi sự kiện 1 dòng JSON trần qua cổng syslog (decoder `json` có sẵn của Wazuh chỉ bắt dòng bắt đầu bằng
+  `{`; có header syslog thì không khớp). Phía Wazuh làm 1 lần: khối `<remote>` (syslog, cổng, `allowed-ips` = IP Ubuntu;
+  menu in sẵn) trong `ossec.conf` + luật `realtime/wazuh_local_rules.xml` vào `rules/local_rules.xml`. Luật: mọi sự kiện
+  level 3 (`100200`–`100203`), máy IoT mở kết nối TCP ra ngoài level 5 (`100202`);
+- **Splunk:** HTTP Event Collector, `source=iot-sandbox`, `sourcetype=iot:sandbox:<type>`; http trong mạng Host-only của
+  lab, hoặc https với file CA của Splunk trong Ubuntu.
 
-Wazuh/Splunk đặt trên **1 VM riêng, headless**, cùng mạng Host-only (VM sandbox đã dùng gần hết RAM cho QEMU; Wazuh
-cần ≥ 4 GB). `lab.conf`: `SIEM_VMX_PATH` (hoặc `SIEM_VBOX_NAME`), `SIEM_IP` → `lab start` bật VM SIEM trước, `lab siem
-status` kiểm cổng + gửi sự kiện thử. Máy IoT không tới được VM này: `probe` (mỗi `run`) thử thêm IP SIEM cổng 514/8088.
+Wazuh/Splunk đặt trên **1 máy ảo riêng, headless**, cùng mạng Host-only (VM sandbox đã dùng gần hết RAM cho QEMU;
+Wazuh cần ≥ 4 GB). Khai file .vmx trong "Cài đặt realtime" thì `lab start` bật nó trước, `lab stop` hỏi có tắt không.
+Máy IoT không tới được máy này: kiểm thật cô lập (mỗi lần chạy) thử thêm IP của nó, cổng 514 và 8088.
 
 | Lệnh | Làm gì |
 |---|---|
-| `lab run --realtime` (Windows `-Realtime`) | mỗi mẫu 1 forwarder; xong thì `runs/<chip>/<sha>/live/` (events.jsonl, sar.out lúc chạy, summary.json) và `run.json` có `realtime` (số dòng, gói, trễ, đã gửi / lỗi, `verified`) |
-| `lab realtime [chip|máy] [--follow]` | theo dõi mẫu đang chạy (không đọc trùng mẫu mà `run --realtime` đang đọc) |
-| `lab realtime --test` | gửi 1 sự kiện thử tới Wazuh/Splunk |
+| Chạy mẫu → "Theo dõi realtime: Có" | mỗi mẫu 1 forwarder; xong thì `runs/<chip>/<sha>/live/` (events.jsonl, sar.out lúc chạy, summary.json) và `run.json` có `realtime` (số dòng, gói, trễ, đã gửi / lỗi, `verified`) |
+| Theo dõi → "Xem realtime" (`lab realtime`) | theo dõi các mẫu đang chạy (không đọc trùng mẫu đã có forwarder) |
+| Realtime → "Gửi thử 1 sự kiện" (`lab realtime-test`) | gửi 1 sự kiện thử tới Wazuh/Splunk |
 
 Cuối mỗi lượt, forwarder so phần strace đã gửi với `strace.log` thật worker nhận ở pha 2 (`summary.verified`), rồi gửi
 nốt phần còn lại. Sự kiện realtime là để theo dõi / cảnh báo; dữ liệu chuẩn vẫn là `runs/<chip>/<sha>/strace.log`.
@@ -221,9 +226,9 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - `ANALYSIS_DURATION` thật lúc ghi dataset; vì sao MIPS/MIPSEL thiếu ~22 dòng sar; vì sao strace ARM chỉ ~50
   syscall mỗi mẫu.
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
-  Internet thật (cô lập, hoặc mạng giả INetSim với `--inetsim`). Hai khác biệt này không tái hiện được.
+  Internet thật (cô lập, hoặc mạng giả INetSim). Hai khác biệt này không tái hiện được.
 - Chưa chốt: `SLOTS_PER_CHIP` chung 3 hay ARM 2; có dùng `--gap` (24–27 s, ARM 60 s) không; tập dữ liệu chính chạy cô
-  lập hay `--inetsim` (`docs/handoff_2026-10-21_realtime.md` mục 6).
+  lập hay mạng giả (`docs/handoff_2026-10-21_realtime.md` mục 6).
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
 ## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)
@@ -339,7 +344,7 @@ Sửa `emu/sandbox/lab.conf` trên laptop:
 | `VM_IP` | IP ở cuối 10.4 (không có `/24`) |
 | `VM_USER` | user Ubuntu |
 | `VMX_PATH` | file `.vmx` của máy ảo. Windows thường ở `Documents\Virtual Machines\<tên>\<tên>.vmx` |
-| `SIEM_VMX_PATH`, `SIEM_IP` | (tuỳ chọn) VM Wazuh/Splunk riêng, xem 7.1 |
+| `WAZUH_SPLUNK_VMX_PATH` | (tuỳ chọn) máy ảo Wazuh/Splunk riêng; menu "Cài đặt realtime" tự ghi, xem 7.1 |
 
 Chạy lại `lab doctor` (lệnh ở 10.2). Ở mục SSH nó đề nghị **tạo khoá SSH và chép lên Ubuntu**: gõ `y`, rồi nhập
 mật khẩu Ubuntu **một lần**. Từ đó về sau không phải nhập mật khẩu SSH nữa (lệnh cần `sudo` trong Ubuntu vẫn hỏi
@@ -353,17 +358,17 @@ Làm tay nếu muốn: `ssh-keygen -t ed25519` rồi `ssh-copy-id <user>@<VM_IP>
 ### 10.8 Dùng hằng ngày (từ laptop)
 
 Windows thay `bash emu/sandbox/lab.sh` bằng `powershell -ExecutionPolicy Bypass -File .\emu\sandbox\lab.ps1`.
-Trong Ubuntu: `lab <lệnh>` như nhau (trừ `push`, `pull`, `siem` là việc của laptop).
+Trong Ubuntu: `lab` như nhau (trừ "Gửi mẫu", "Lấy kết quả" là việc của laptop). Gõ `lab` không kèm gì: menu.
 
 | Việc | Lệnh |
 |---|---|
 | Bật Ubuntu + worker | `lab start` |
 | Xem trạng thái / theo dõi liên tục | `lab status` / `lab watch` |
 | Gửi mẫu | Bỏ file `.zip` có mật khẩu vào thư mục mẫu trên laptop, rồi `lab push` |
-| Chạy hàng đợi | `lab run` (chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới); mạng giả: `lab run --inetsim` (Windows `-Inetsim`) |
+| Chạy hàng đợi | menu "Chạy mẫu" (`lab run`): hỏi chip, mạng (cô lập / giả), realtime. Chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới |
 | Xem console 1 máy IoT | `lab console arm` (máy đang chạy của chip; hoặc mips, mipsel, x86), `lab console arm-2` (đúng máy) |
 | Lấy kết quả về laptop | `lab pull` (thêm `--no-pcap` / `-NoPcap` nếu không muốn pcap) |
-| Chạy + gửi realtime sang Wazuh/Splunk | `lab run --realtime` (Windows `-Realtime`); thử đường gửi: `lab siem status` / `lab realtime --test` |
+| Gửi realtime sang Wazuh/Splunk | 1 lần: menu "Cài đặt realtime"; rồi "Chạy mẫu" → realtime: Có |
 | Tắt | `lab stop` |
 | Menu | `lab` (không kèm gì) |
 
@@ -459,5 +464,5 @@ chúng (`features/`), giống cách `run.json` đang làm.
 | Từ máy trắng (theo 10.1–10.8) | Gỡ hết gói/cấu hình, user mới `team` (sudo có mật khẩu), clone repo, 1 lệnh `sandbox_env.sh` → `sandbox selftest` 4 chip ĐẠT. Laptop mới (chưa có khoá SSH, host key cũ đã đổi): `lab doctor` xoá key cũ, tạo khoá, chép lên, chạy `sandbox check`; rồi `status`, `console`, `push` zip AES, `run` (từ chối đúng), `pull` | Như các dòng trên: VMware, systemd, Windows |
 | `lab.sh` | `status`, `console`, `push`, `pull`, `doctor` (chế độ `VIRT=ssh`) qua SSH vào Ubuntu thử | `vmrun`, `VBoxManage`, `vmware-networks` |
 | `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |
-| Realtime + `lab` gộp (nhánh `feature/realtime`) | Container: đo 4 chip × keep/dirty × direct/replay (`experiments/realtime_read/ket_qua_2026-10-21.md`); `realtime.py follow` đầu-cuối trên ARM + MIPS thật, máy nhận giả syslog + HEC: đủ dòng, khớp từng byte; `lab.sh help/menu/--here`; `lab.ps1` parse + help/menu trên PowerShell 7 | Wazuh/Splunk thật; `run --realtime` qua worker thật; `lab.ps1` trên Windows PowerShell 5.1; `lab siem` với `vmrun` |
-| Nhiều máy mỗi chip + mạng giả (nhánh `feature/realtime`) | Container Ubuntu 24.04 (root): `sandbox_net.sh up/verify/probe` cho `arm`, `arm-2`, `mips` đạt; `sim-up`/`sim-down --save`, `sim-info`; `sandbox status` mỗi dòng 1 máy; logic `dispatch` (đợt từng chip, ≤ `min(SLOTS_PER_CHIP, MAX_PARALLEL)`, `--gap`, `--inetsim`, máy ghim, bật/tắt worker máy 2..) bằng bài thử giả lập worker | `sandbox run/selftest` với worker + QEMU thật qua đường mạng mới; VMware Ubuntu; systemd `iot-sandbox-worker@<chip>-k`; `lab run --inetsim`, `lab.ps1 -Inetsim` |
+| Realtime + `lab` gộp (nhánh `feature/realtime`) | Container: đo 4 chip × keep/dirty × direct/replay (`experiments/realtime_read/ket_qua_2026-10-21.md`); `realtime.py follow` đầu-cuối trên ARM + MIPS thật, máy nhận giả syslog + HEC: đủ dòng, khớp từng byte; `lab.sh help/menu/--here`; `lab.ps1` parse + help/menu trên PowerShell 7 | Wazuh/Splunk thật; `run --realtime` qua worker thật; `lab.ps1` trên Windows PowerShell 5.1; bật máy Wazuh/Splunk bằng `vmrun` |
+| Nhiều máy mỗi chip + mạng giả (nhánh `feature/realtime`) | Container Ubuntu 24.04 (root): `sandbox_net.sh up/verify/probe` cho `arm`, `arm-2`, `mips` đạt; `sim-up`/`sim-down --save`, `sim-info`; `sandbox status` mỗi dòng 1 máy; logic `dispatch` (đợt từng chip, ≤ `min(SLOTS_PER_CHIP, MAX_PARALLEL)`, `--gap`, `--inetsim`, máy ghim, bật/tắt worker máy 2..) bằng bài thử giả lập worker | `sandbox run/selftest` với worker + QEMU thật qua đường mạng mới; VMware Ubuntu; systemd `iot-sandbox-worker@<chip>-k`; menu chọn mạng giả trên `lab.sh` / `lab.ps1` |
