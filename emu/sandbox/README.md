@@ -194,6 +194,23 @@ IPv6 tắt trong netns. `iot-sandbox-net.service` dựng lại sau mỗi lần k
 không chạy nếu cấu hình cô lập sai. `sandbox run` kiểm thật bằng máy dò trước mỗi lượt và từ chối nếu không đạt;
 ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (chỉ đổi khi lab/GVHD cho phép).
 
+### Ghi chú IPv6
+
+- **Làm gì:** tắt IPv6 trong cả 4 netns (`net.ipv6.conf.all/default.disable_ipv6=1`, đặt trước khi tạo card) và trên
+  đầu `veth` phía Ubuntu (`sbx-<chip>-h`). Thêm `ip6tables` DROP ở cả hai phía cho chắc. Code: `net/sandbox_net.sh`
+  (`ns_ipv6_off`, `root_rules_up`); `verify` kiểm lại cả hai chỗ.
+- **Vì sao:** nếu để IPv6 bật, `br0` trong netns và card `sbx-<chip>-h` của Ubuntu tự gửi Router Solicitation, MLD,
+  Neighbor Solicitation (DAD) ngay khi card bật. Các gói này đi qua bridge ra `tap0` và **lọt vào `network.pcap`** của
+  mọi mẫu, không do máy IoT sinh ra, làm lệch đặc trưng pcap so với dataset. Container Docker (cách CIC chạy worker)
+  mặc định cũng tắt IPv6 nếu không bật `--ipv6`, nên tắt là gần CIC nhất. **Chưa kiểm** CIC có bật IPv6 cho mạng
+  `sandboxnet` hay không: `docker-compose.yml` của CIC không ghi `enable_ipv6`, nên giả định là tắt.
+- **Không đụng tới máy IoT:** IPv6 bên trong image OpenWrt giữ nguyên (không sửa image). Máy IoT vẫn có thể tự gửi gói
+  IPv6 (link-local, RS); các gói đó do máy IoT sinh ra nên được giữ trong pcap như CIC.
+- **Chưa chạy thật đường này:** kernel của container dùng để thử không có IPv6 (`/proc/sys/net/ipv6` không tồn tại),
+  nên script tự bỏ qua bước tắt IPv6 và `ip6tables` chỉ được thêm luật chứ chưa gặp gói IPv6 nào. Trên VMware Ubuntu
+  (có IPv6) cần kiểm: `sandbox_net.sh verify` đạt mục "tắt IPv6", và pcap của `sandbox selftest` không có gói IPv6 nào
+  do Ubuntu gửi (`tshark -r network.pcap -Y "ipv6 && !(eth.src == <MAC máy IoT>)"` phải rỗng).
+
 ### Đã kiểm ở đâu (2026-10-21)
 
 | Phần | Đã chạy thật | Chưa kiểm |
