@@ -1,0 +1,176 @@
+{
+ "task": "malfam",
+ "part": "val",
+ "speed": 0.0,
+ "n_runs": 1232,
+ "devices": 12,
+ "time_model": "F50",
+ "live": true,
+ "strace_text": false,
+ "heavy": false,
+ "stagger_s": 0.0,
+ "max_strace_rows": 1000,
+ "lgbm_num_threads": 1,
+ "rules": [
+  "strace",
+  "sar",
+  "pcap",
+  "any"
+ ],
+ "wall_s": 14.51,
+ "process_cpu_s": 14.36,
+ "process_cpu_share_of_wall": 0.989,
+ "pipeline_cpu_s": 14.175,
+ "pipeline_cpu_share_of_wall": 0.9769,
+ "pipeline_busy_s": 14.325,
+ "pipeline_busy_share_of_wall": 0.9872,
+ "rows_uncapped_total": 13502161,
+ "rows_emitted": 1310515,
+ "rows_received": 1310515,
+ "rows_pushed": 1033189,
+ "rows_received_per_s": 90316.3,
+ "rows_pushed_per_pipeline_cpu_s": 72886.9,
+ "strace_text_runs": 0,
+ "strace_text_fallback": 0,
+ "n_checks": 27624,
+ "n_checks_by_timer": 175,
+ "n_sar_checks_short": 0,
+ "latency_per_check_s": {
+  "wait_s": {
+   "n": 27624,
+   "p50": 0.0001327369998307404,
+   "p90": 0.00020833300004596822,
+   "p95": 0.0002378169498115312,
+   "p99": 0.00031207499978336273,
+   "max": 0.0005157750001671957
+  },
+  "proc_s": {
+   "n": 27624,
+   "p50": 0.028984881999804202,
+   "p90": 0.04035611500012237,
+   "p95": 0.04780889499988916,
+   "p99": 0.06524517100024241,
+   "max": 0.19030534300009094
+  },
+  "total_s": {
+   "n": 27624,
+   "p50": 0.02913016799993784,
+   "p90": 0.040636495999933686,
+   "p95": 0.04793860800009497,
+   "p99": 0.0653830989999733,
+   "max": 0.1905687459998262
+  }
+ },
+ "per_iteration": {
+  "n_iter": 517,
+  "qlen_chunks": {
+   "n": 517,
+   "p50": 0.0,
+   "p90": 0.0,
+   "p95": 0.0,
+   "p99": 0.0,
+   "max": 0
+  },
+  "n_events": {
+   "n": 517,
+   "p50": 2753.0,
+   "p90": 3017.4,
+   "p95": 3072.0,
+   "p99": 3072.0,
+   "max": 3072
+  },
+  "n_checks": {
+   "n": 517,
+   "p50": 52.0,
+   "p90": 84.0,
+   "p95": 96.39999999999998,
+   "p99": 115.83999999999997,
+   "max": 162
+  },
+  "proc_s": {
+   "n": 517,
+   "p50": 0.027507880000030127,
+   "p90": 0.03765804200011189,
+   "p95": 0.044652716999826224,
+   "p99": 0.05729128612012569,
+   "max": 0.19030534300009094
+  },
+  "max_total_s": {
+   "n": 513,
+   "p50": 0.027777345000231435,
+   "p90": 0.03788530800020453,
+   "p95": 0.04494307819968526,
+   "p99": 0.057744861240244055,
+   "max": 0.1905687459998262
+  }
+ },
+ "checks_per_model_call": {
+  "mean": 2.5747040730729798,
+  "max": 12,
+  "n_calls": 10729
+ },
+ "live_vs_event": {
+  "any": {
+   "n": 1232,
+   "alarm_live": 1120,
+   "alarm_event": 1120,
+   "same_pred": 1232,
+   "same_source": 1211,
+   "delay_live_minus_event_s": {
+    "n": 1120,
+    "p50": 0.5929433592622322,
+    "p90": 1.0208318464342276,
+    "p95": 1.0729290348176088,
+    "p99": 1.1126476811033967,
+    "max": 1.1388805141594394
+   }
+  },
+  "pcap": {
+   "n": 1232,
+   "alarm_live": 408,
+   "alarm_event": 408,
+   "same_pred": 1232,
+   "same_source": 1232,
+   "delay_live_minus_event_s": {
+    "n": 408,
+    "p50": 0.004999999999999893,
+    "p90": 0.005000000000000782,
+    "p95": 0.005000000000002558,
+    "p99": 0.005000000000002558,
+    "max": 0.005000000000002558
+   }
+  },
+  "sar": {
+   "n": 1232,
+   "alarm_live": 1100,
+   "alarm_event": 1100,
+   "same_pred": 1232,
+   "same_source": 1232,
+   "delay_live_minus_event_s": {
+    "n": 1100,
+    "p50": 0.616655088473552,
+    "p90": 1.0339642462619287,
+    "p95": 1.0840606294379618,
+    "p99": 1.1226868087067234,
+    "max": 1.5
+   }
+  },
+  "strace": {
+   "n": 1232,
+   "alarm_live": 1076,
+   "alarm_event": 1076,
+   "same_pred": 1232,
+   "same_source": 1232,
+   "delay_live_minus_event_s": {
+    "n": 1076,
+    "p50": 0.6194964339766491,
+    "p90": 1.0364436019182093,
+    "p95": 1.0820292559104896,
+    "p99": 1.1167484672226498,
+    "max": 1.1451052262665045
+   }
+  }
+ },
+ "log": "outputs/results/realtime/replay_malfam_val_F50_x0_1232runs_live.jsonl",
+ "note": "giờ sự kiện: sar giờ thật, pcap đồng hồ Number×IAT, strace giả định F50; chạy sống: tail -F đọc mỗi 1 s + ε, pcap +5 ms, hẹn giờ sar T + 1,5 s. Trễ = từ lúc forwarder giả gửi dòng (hoặc lúc dòng đến hạn) tới lúc có điểm; giờ báo động là giờ tới tay (giờ sự kiện nếu không --live), không gồm trễ xử lý. Tốc độ 0: trễ chỉ là thời gian xả hàng đợi, không dùng làm trễ."
+}

@@ -6,15 +6,22 @@ Lịch chấm (giống E1): mỗi nguồn có lưới tầm (N syscall, T giây 
 (sar: khi tới giây T). Nếu bản ghi kết thúc trước tầm lớn nhất: chấm thêm 1 lần lúc kết thúc bằng mô hình của tầm
 kế tiếp (lúc đó đã biết bản ghi dừng, đặc trưng = cả bản ghi, đúng như bảng tiền tố).
 
-Giờ của từng dòng: sar có giờ thật (dòng có `sec` từ dòng đầu tới tay lúc sec + 1). strace và pcap không có giờ trong
-dataset, nên dùng giả định:
-  U   : chia đều các dòng trên thời lượng D của lần chạy (D = số giây sar).
-  F50 : một nửa số dòng trong 10 giây đầu, nửa còn lại chia đều phần sau (để xem kết quả nhạy với giả định).
+Giờ của từng dòng (tính từ lúc bắt đầu lần chạy):
+  sar   : giờ thật, dòng có `sec` tới tay lúc sec + 1.
+  pcap  : đồng hồ riêng của dataset, `pcap_clock` = tổng cộng dồn Number × IAT (mỗi dòng là 1 cửa sổ Number gói, IAT
+          = khoảng cách trung bình giữa 2 gói), cắt ở D. Tổng cả bản ghi / D có trung vị 0,992. Đếm từ gói đầu tiên bắt
+          được, không phải từ lúc bắt đầu chạy, nên là CẬN DƯỚI của giờ thật (lạc quan một chút).
+  strace: dataset không có giờ, nên dùng giả định (cả hai đều là giả định, không phải khoảng chặn hai phía):
+          U   : chia đều các dòng trên thời lượng D của lần chạy (D = số giây sar).
+          F50 : một nửa số dòng trong 10 giây đầu, nửa còn lại chia đều phần sau.
+          Đơn vị chính của strace là số syscall; giây chỉ để ghép với nguồn khác.
 Khi chạy sống thì không cần giả định: giờ là lúc dòng tới.
 
 Điểm "đuôi lỗi" π (nhỏ = đáng ngờ), hiệu chỉnh riêng cho từng (nguồn, tầm) trên VALIDATION:
   mirai : π(p) = (1 + số lần chạy lành tính có P(Mirai) >= p) / (1 + số lành tính)
   malfam: π(p) = (1 + số lần chạy bị đoán SAI họ với độ tin >= p) / (1 + số lần chạy)
+Với chính các lần chạy validation, π tính kiểu bỏ-một-ra (`Tail.pi_loo`: bỏ chính lần chạy đó khỏi đuôi, giữ mẫu
+số), để chọn α và báo cáo trên validation không bị lạc quan; test và chạy sống dùng π của cả validation.
 Một ngưỡng α chung cho mọi tầm: báo động khi π <= α. α chọn trên validation sao cho tỉ lệ lần chạy lành tính có
 báo động (mirai) / lần chạy có báo động đầu tiên sai họ (malfam) <= mục tiêu (1%).
 
@@ -29,7 +36,8 @@ from stream_features import WINDOW, cfg
 
 GRIDS = {"strace": list(cfg.PREFIX_STRACE_N), "sar": list(cfg.PREFIX_SAR_T), "pcap": list(cfg.PREFIX_PCAP_N)}
 SOURCES = ("strace", "sar", "pcap")
-TIME_MODELS = ("U", "F50")
+TIME_MODELS = ("U", "F50")                       # giả định giờ cho strace; sar và pcap có giờ riêng
+OWN_CLOCK = ("sar", "pcap")
 SKIP_SYSCALLS = 100                              # C2: bỏ 100 syscall đầu
 SKIP_ROWS = SKIP_SYSCALLS + WINDOW - 1           # dòng đầu tiên có cửa sổ 20 syscall nằm hẳn sau 100 syscall đầu
 F50_SECONDS = 10.0
@@ -44,9 +52,17 @@ def row_time(k, n, D, tm: str = "U"):
     return np.where(k <= half, F50_SECONDS * k / half, F50_SECONDS + (D - F50_SECONDS) * (k - half) / (n - half))
 
 
-def schedule(source: str, n: int, D: float, tm: str = "U", start: int = 0) -> list:
+def pcap_clock(number, iat, D: float) -> np.ndarray:
+    """Giờ tới tay của từng dòng pcap: tổng cộng dồn Number × IAT, cắt ở D (≈1% lần chạy có tổng > D)."""
+    w = np.asarray(number, dtype=np.float64) * np.asarray(iat, dtype=np.float64)
+    w = np.where(np.isfinite(w), np.maximum(w, 0.0), 0.0)
+    return np.minimum(np.cumsum(w), float(D))
+
+
+def schedule(source: str, n: int, D: float, tm: str = "U", start: int = 0, times=None) -> list:
     """Các lần chấm của 1 nguồn trong 1 lần chạy: [(tầm h, giờ t, là lần chấm lúc kết thúc?)].
-    n: số dòng của bản ghi (sar: số giây = D). start: bỏ start dòng đầu (C2), tầm đếm từ dòng start."""
+    n: số dòng của bản ghi (sar: số giây = D). start: bỏ start dòng đầu (C2), tầm đếm từ dòng start.
+    times: giờ của từng dòng (pcap: pcap_clock); không có thì dùng giả định tm (strace)."""
     grid = GRIDS[source]
     if source == "sar":
         n_sec = int(round(D))
@@ -57,7 +73,10 @@ def schedule(source: str, n: int, D: float, tm: str = "U", start: int = 0) -> li
     m = n - start
     if m <= 0:
         return []
-    out = [(h, float(row_time(start + h, n, D, tm)), False) for h in grid if h <= m]
+    if times is not None:
+        out = [(h, float(times[start + h - 1]), False) for h in grid if h <= m]
+    else:
+        out = [(h, float(row_time(start + h, n, D, tm)), False) for h in grid if h <= m]
     if m < grid[-1]:
         out.append((min(h for h in grid if h > m), float(D), True))
     return out
@@ -70,9 +89,20 @@ class Tail:
         self.s = np.sort(np.asarray(err_scores, dtype=float))
         self.n_den = int(n_den)
 
+    def count_ge(self, p):
+        return len(self.s) - np.searchsorted(self.s, np.asarray(p, dtype=float), side="left")
+
     def pi(self, p):
-        p = np.asarray(p, dtype=float)
-        return (1.0 + len(self.s) - np.searchsorted(self.s, p, side="left")) / (1.0 + self.n_den)
+        return (1.0 + self.count_ge(p)) / (1.0 + self.n_den)
+
+    def pi_loo(self, p, in_tail):
+        """π của chính 1 điểm hiệu chỉnh khi bỏ nó khỏi đuôi (in_tail = điểm đó nằm trong đuôi, nên đã được đếm trong
+        count_ge vì p >= chính nó). Giữ mẫu số 1 + n_den như π của lần chạy mới: hai bên cùng một lưới giá trị
+        k / (1 + n_den), nên một α chọn trên π bỏ-một-ra áp được thẳng cho lần chạy mới. Nếu đổi mẫu số (bỏ-một-ra
+        "đúng" là 1 + n_den - 1) thì lưới lệch nhau: α nằm giữa 2 nấc của lưới cũ lại cho lần chạy mới báo ở nấc thấp
+        hơn, và kiểm tra chia đôi cho thấy tỉ lệ báo giả trên nửa mới gấp ~2 lần."""
+        in_tail = np.asarray(in_tail, dtype=float)
+        return (1.0 + self.count_ge(p) - in_tail) / (1.0 + self.n_den)
 
 
 class Decider:
