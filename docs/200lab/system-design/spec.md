@@ -163,7 +163,7 @@ in nằm ngoài đoạn đo `service_us`. Python của OpenWrt không có module
 | Mô hình và contract lệch phiên bản | Kiểm `contract_crc` lúc khởi động và với từng khung | own |
 | `detector.py` dừng | Khởi động lại bằng tay (hoặc init script của OpenWrt, mở rộng). Feeder kết nối lại, gửi tiếp từ `window_idx` cuối cùng đã nhận kết quả. Trạng thái k trong m của mẫu đang dở bị mất và đếm lại từ đầu; feeder ghi lần kết nối lại vào `run_meta.json` | own |
 | Nạp mô hình chậm (lần nạp đầu trên MIPSEL khoảng 7 giây với mô hình thử) | Cổng chỉ mở sau khi nạp xong; thời gian nạp báo cáo riêng (R16) | đo |
-| Firewall OpenWrt chặn cổng 9000 | Mở riêng cổng 9000 trong máy ảo, không tắt cả firewall (lệnh trong `emu/setup_summary.md` mục 3.3) | đo |
+| Firewall OpenWrt chặn cổng 9000 | Mở riêng cổng 9000 trong máy ảo, không tắt cả firewall (lệnh trong `emu/edge_openwrt/setup_summary.md` mục 3.3) | đo |
 | SHAP chậm | Chạy sau khi đã có cảnh báo, không chặn đường chấm điểm; báo cáo riêng độ trễ giải thích | Tâm |
 
 > **Bài học áp dụng:** bài "Vì sao p99 tăng vọt khi service chạy gần hết capacity" có một trace: request mất 800 ms
@@ -182,7 +182,7 @@ tiền hay dữ liệu cá nhân.
 |---|---|
 | Một gói chạy được | `run_vm.sh ARM prepare-edge` dựng thiết bị biên; `detector.py` + `model.py` + `edge_contract.json` chép vào bằng `run_vm.sh ARM push`, máy ảo tự chạy `detector.py` khi bật |
 | Tiêu chí "xong" rõ ràng | Mục Done-check |
-| Cách đưa về trạng thái ban đầu | Ổ đĩa gốc `emu/vm/<ARCH>/image/root.ext4` chỉ đọc; `bash emu/run_vm.sh <ARCH> prepare-edge` tạo bản sao mới |
+| Cách đưa về trạng thái ban đầu | Ổ đĩa gốc `emu/edge_openwrt/vm/<ARCH>/image/root.ext4` chỉ đọc; `bash emu/edge_openwrt/run_vm.sh <ARCH> prepare-edge` tạo bản sao mới |
 
 Shortcuts:
 - Một tiến trình `detector.py` đơn luồng → exit criterion: khi đo thấy thời gian chờ chiếm phần lớn độ trễ ở tải phát
@@ -204,7 +204,7 @@ Mức tiếp theo (chưa làm, ghi lại): nhiều thiết bị IoT gửi cùng 
 | Secrets | Không có bí mật nào | ok |
 | Data protection | Không có dữ liệu cá nhân; dataset công khai; máy demo không chứa file mã độc, chỉ có parquet đặc trưng | ok |
 | Abuse and rate limits | `detector.py` là điểm nhận dữ liệu từ bên ngoài: kiểm độ dài khung, `n_features` và CRC trước khi đọc mảng; giới hạn kích thước khung theo `n_features`; một kết nối mỗi lúc | ok |
-| Supply chain | Ghim phiên bản `lightgbm`, `m2cgen`, `shap` trong `requirements.txt`; image CIC và gói Python OpenWrt đã ghim SHA-256 trong `emu/setup_env.sh`; ghi SHA-256 của `model.py` vào `edge_contract.json` | ok |
+| Supply chain | Ghim phiên bản `lightgbm`, `m2cgen`, `shap` trong `requirements.txt`; image CIC và gói Python OpenWrt đã ghim SHA-256 trong `emu/edge_openwrt/setup_env.sh`; ghi SHA-256 của `model.py` vào `edge_contract.json` | ok |
 
 ## Risks and open decisions
 
@@ -221,7 +221,7 @@ Mức tiếp theo (chưa làm, ghi lại): nhiều thiết bị IoT gửi cùng 
   recall **trước khi** build demo; nếu quá thấp thì dừng lại để chọn lại mô hình.
 - **QEMU không đo đúng thời gian thật** (Tâm): mọi số đo ghi "số đo trên giả lập".
 - **Console máy ảo chỉ lưu khi bật bằng `up`.** `run_vm.sh <ARCH> up` ghi console (cả sự kiện `detector.py` in ra)
-  vào `emu/run/<ARCH>/console.log` trên máy chủ, bị ghi đè ở lần `up` sau. Bật bằng `qemu` thì console chỉ hiện trên
+  vào `emu/edge_openwrt/run/<ARCH>/console.log` trên máy chủ, bị ghi đè ở lần `up` sau. Bật bằng `qemu` thì console chỉ hiện trên
   terminal. Số đo không phụ thuộc console vì đã ở máy chủ.
 - **RAM đỉnh chỉ tính cho tiến trình cuối.** `VmHWM` tính từ lúc tiến trình khởi động; `detector.py` dừng rồi chạy lại
   thì mức đỉnh trước đó mất. Lần chạy có kết nối lại (ghi trong `run_meta.json`) không dùng cho R16.
@@ -245,7 +245,7 @@ Trạng thái hiện tại: **design done** (spec đã duyệt 2026-10-20); chư
 | R11, R12, R13 | `python src/replay_feeder.py --speed 1,10` | p50/p95/p99 của `service_us` và thời gian chờ; p99 dưới ngưỡng Bước 0; tải ×1 dưới 60–70% capacity |
 | R14, R15 | `python src/replay_feeder.py --report` (đọc `windows.csv`) | Mirai recall, TTD trung vị và p90; FPR mẫu lành tính ≤ 1% |
 | R16 | `run_meta.json` (khung chào lúc đầu và lúc cuối) | Có bảng số đặc trưng, KB, thời gian nạp, RAM đỉnh, F1 |
-| R17 | `python emu/fuzz_frames.py --count 1000` | Kết nối hợp lệ sau đó vẫn nhận khung chào, `rejected_total` tăng đúng 1.000 |
+| R17 | `python emu/edge_openwrt/fuzz_frames.py --count 1000` | Kết nối hợp lệ sau đó vẫn nhận khung chào, `rejected_total` tăng đúng 1.000 |
 | R10 | `python src/explain_alert.py --log <windows.csv> --respond` | In luật `iptables` cho cảnh báo độ tin cậy cao, không áp dụng thật |
 
 ## Sources
@@ -258,7 +258,7 @@ Trạng thái hiện tại: **design done** (spec đã duyệt 2026-10-20); chư
 | Vì sao p99 tăng vọt khi service chạy gần hết capacity | 200Lab | [sd3-02](https://learn.200lab.io/courses/thiet-ke-he-thong-chiu-tai-cao-rate-limiting-load-shedding-va-circuit-breaker/lessons/sd3-02) |
 | Sau timeout hay crash, lệnh đã gửi sang service bên ngoài chạy hay chưa? | 200Lab | [sd2-00](https://learn.200lab.io/courses/xu-ly-timeout-retry-va-crash-idempotency-outbox-lease-va-reconciliation/lessons/sd2-00) |
 | Số đo Python trên máy ảo ARM và MIPSEL | đo | `docs/200lab/system-design/intent.md`, mục bằng chứng |
-| Thiết bị biên giả lập, gói Python OpenWrt | own | `emu/README.md` |
+| Thiết bị biên giả lập, gói Python OpenWrt | own | `emu/edge_openwrt/README.md` |
 | m2cgen (xuất mô hình sang Python thuần) | external | [github.com/BayesWitnesses/m2cgen](https://github.com/BayesWitnesses/m2cgen) |
 
 ## Thuật ngữ phần này

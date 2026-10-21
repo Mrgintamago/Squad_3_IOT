@@ -239,7 +239,7 @@ Mirai, cho thấy khả năng tổng quát hóa sang ARM còn hạn chế.
 
 ## 6. Kế hoạch triển khai trên thiết bị biên giả lập (Edge Deployment Plan)
 
-> Thiết kế chi tiết (thành phần, định dạng dữ liệu, tiêu chí "xong"): `docs/200lab/system-design/spec.md`. Cài đặt và vận hành máy ảo: `emu/README.md`.
+> Thiết kế chi tiết (thành phần, định dạng dữ liệu, tiêu chí "xong"): `docs/200lab/system-design/spec.md`. Cài đặt và vận hành máy ảo: `emu/edge_openwrt/README.md`.
 
 ### 6.1 Kiến trúc triển khai
 
@@ -293,7 +293,7 @@ Theo yêu cầu GVHD, đề tài chỉ dùng Python, không sử dụng C/C++/C#
 | 1 | **Rút gọn không gian đặc trưng (Feature Selection):** Huấn luyện lại mô hình LightGBM chỉ với nhóm 30–50 đặc trưng quan trọng nhất theo phân tích SHAP (chủ yếu thuộc nhóm `strace_Call_*` và một số đặc trưng `pcap_*`). Việc thu thập toàn bộ 1.147 đặc trưng (đặc biệt là các chỉ số từ `sar`) trực tiếp trên thiết bị IoT là không khả thi trong thực tế. Đối sánh chỉ số F1-macro và Recall trên lớp Mirai so với mô hình đầy đủ. | 2–3 giờ |
 | 2 | **Xuất mô hình sang Python thuần (Model Export):** `m2cgen.export_to_python(model)` sinh hàm `score(input)` chỉ dùng thư viện chuẩn. Bổ sung kịch bản đối chiếu kết quả giữa mô hình xuất ra và LightGBM trên 100 mẫu trích từ tập `X_test`. | 30 phút |
 | 3 | **Xây dựng `detector.py` và `replay_feeder.py`:** `detector.py` nhận cửa sổ đặc trưng qua TCP cổng 9000, gọi `score()` và trả nhãn, xác suất, thời gian xử lý; `replay_feeder.py` phát lại cửa sổ từ `dataset/*.parquet` theo đúng thứ tự thời gian. | 2–3 giờ |
-| 4 | **Chạy trên thiết bị biên giả lập (Emulate):** `bash emu/run_vm.sh <ARCH> prepare-edge` dựng thiết bị biên, `up` bật máy ảo, `push` chép code vào, `restart` chạy lại `detector.py` (`emu/setup_summary.md` mục 3). Đo thời gian suy luận (*Inference Latency*) p50/p95/p99 và mức tiêu thụ RAM. | 2–4 giờ |
+| 4 | **Chạy trên thiết bị biên giả lập (Emulate):** `bash emu/edge_openwrt/run_vm.sh <ARCH> prepare-edge` dựng thiết bị biên, `up` bật máy ảo, `push` chép code vào, `restart` chạy lại `detector.py` (`emu/edge_openwrt/setup_summary.md` mục 3). Đo thời gian suy luận (*Inference Latency*) p50/p95/p99 và mức tiêu thụ RAM. | 2–4 giờ |
 | 5 | **Xây dựng bộ thu thập đặc trưng trên thiết bị (On-device Collector — hướng phát triển, ngoài phạm vi theo kiến trúc 3 tầng):** Giám sát tiến trình nghi ngờ thông qua công cụ `strace`, đếm tần suất *syscalls* theo từng cửa sổ 20 lệnh tương tự bộ dữ liệu gốc, tính toán `mean`/`std`/`max` và truyền vào `detector.py`. | 1–2 ngày |
 
 ### 6.4 Các giới hạn kỹ thuật cần lưu ý trong báo cáo (Limitations)
@@ -313,7 +313,7 @@ Theo yêu cầu GVHD, đề tài chỉ dùng Python, không sử dụng C/C++/C#
 ├── description.xlsx           # Tài liệu mô tả các trường dữ liệu gốc (có sẵn trên Git)
 ├── dataset/<arch>/            # Dữ liệu arm, mips, mipsel, x86: sar/pcap/strace .parquet (có sẵn trên Git)
 ├── src/                       # Toàn bộ mã nguồn Python của pipeline (xem chi tiết tại src/WALKTHROUGH.md)
-├── emu/                       # Thiết bị biên giả lập: image QEMU của CIC (cic_images/, có trên Git), script cài setup_env.sh / setup_windows.ps1, bật máy ảo run_vm.sh; xem emu/README.md
+├── emu/                       # Giả lập: image QEMU của CIC (cic_images/, có trên Git); sandbox/ (4 máy IoT + máy biên giống sandbox CIC); edge_openwrt/ (thiết bị biên OpenWrt cho demo: setup_env.sh, run_vm.sh); xem emu/README.md
 ├── reports/                   # Báo cáo kỹ thuật chính thức
 ├── docs/                      # research_notes/, 200lab/, WORKLOG.md, JOURNAL.md
 └── outputs/

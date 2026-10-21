@@ -185,7 +185,7 @@ flowchart TB
 | Ghi rõ OpenWrt "đóng vai gateway" | Theo ba tầng của Tâm: gateway là tầng trong phạm vi |
 | Ghi "giữ thứ tự" ở dữ liệu test | TTD chỉ có nghĩa khi cửa sổ đúng thứ tự thời gian (Tâm, điểm 5) |
 | Thêm node phản ứng, nét đứt | Tâm đề xuất. Không thuộc req nên đánh dấu là mở rộng |
-| Bỏ "mạng cô lập" | Demo chỉ phát lại đặc trưng, không chạy mã độc. Thiết bị biên dùng mạng có sẵn của QEMU (`emu/run_vm.sh ARM up`). Firewall OpenWrt chặn cổng 9000; `run_vm.sh ARM prepare-edge` mở riêng cổng này (và cổng SSH để chép code), không tắt cả firewall |
+| Bỏ "mạng cô lập" | Demo chỉ phát lại đặc trưng, không chạy mã độc. Thiết bị biên dùng mạng có sẵn của QEMU (`emu/edge_openwrt/run_vm.sh ARM up`). Firewall OpenWrt chặn cổng 9000; `run_vm.sh ARM prepare-edge` mở riêng cổng này (và cổng SSH để chép code), không tắt cả firewall |
 | Thiết bị biên chạy mô hình chỉ pcap; mô hình đầy đủ để so sánh | Tâm, điểm 2: gateway thụ động không thấy strace/SAR; mô hình chỉ pcap là phương án khả thi nhất để triển khai |
 | Chạy mô hình bằng Python của OpenWrt | Yêu cầu GVHD |
 | Thêm E3, E4 vào node T3, T6 | Tâm xếp hai thực nghiệm này vào nhóm chính |
@@ -345,7 +345,7 @@ Mẫu lành tính của CIC-YNU sinh bằng LLM, nên FPR đo được **không*
 | Docker `--platform` | ARM chạy ngay | Không có MIPS 32-bit |
 | Firmadyne / FirmAE | Giả lập firmware router thật | Quá nặng, chỉ trích làm tổng quan |
 
-- **Hiện trạng repo:** `emu/cic_images/` chứa image QEMU đúng của CIC cho 4 kiến trúc. `emu/setup_env.sh` (Linux/WSL2) và `emu/setup_windows.ps1` cài môi trường, hỏi cài máy ảo nào (ARM mặc định), tải gói Python của OpenWrt; `emu/run_vm.sh` tạo bản sao ổ đĩa và bật máy ảo. Chi tiết: `emu/README.md`.
+- **Hiện trạng repo:** `emu/cic_images/` chứa image QEMU đúng của CIC cho 4 kiến trúc. `emu/edge_openwrt/setup_env.sh` (Linux) cài môi trường, hỏi cài máy ảo nào (ARM mặc định), tải gói Python của OpenWrt; `emu/edge_openwrt/run_vm.sh` tạo bản sao ổ đĩa và bật máy ảo. Chi tiết: `emu/edge_openwrt/README.md`. Môi trường 4 máy IoT giống sandbox CIC: `emu/sandbox/README.md`.
 - QEMU TCG chậm khoảng 10 lần so với chạy thật ([Linaro](https://www.linaro.org/blog/qemu-a-tale-of-performance-analysis/)). Muốn số đo thiết bị thật thì cần một Raspberry Pi hoặc router cũ.
 
 ### 7c. Biến thể A2 (trả lời câu "có thật là thời gian thực?")

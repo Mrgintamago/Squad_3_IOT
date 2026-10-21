@@ -20,14 +20,14 @@ Thumbs.db
 emu/*.img
 emu/*.elf
 emu/*.gz
-# Sinh ra boi emu/setup_env.sh
-emu/vm/
-emu/pkgs/
+# Sinh ra boi emu/edge_openwrt/setup_env.sh
+emu/edge_openwrt/vm/
+emu/edge_openwrt/pkgs/
 emu/toolchains/
 emu/env.sh
-emu/setup_env.log
-emu/setup_summary.md
-emu/run/
+emu/edge_openwrt/setup_env.log
+emu/edge_openwrt/setup_summary.md
+emu/edge_openwrt/run/
 
 # Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
 outputs/models/

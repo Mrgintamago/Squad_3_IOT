@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Cài môi trường giả lập giống CIC cho Linux và WSL2 (Ubuntu/Debian): QEMU + image OpenWrt của CIC
 # (chọn máy ảo cần cài) + gói Python của OpenWrt để chạy mô hình ML trong máy ảo (thiết bị biên).
-# Hướng dẫn: emu/README.md; chi tiết kỹ thuật: docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md.
+# Hướng dẫn: emu/edge_openwrt/README.md; chi tiết kỹ thuật: docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md.
 #
-# Chạy:  bash emu/setup_env.sh                    (chạy bằng user thường, script tự xin sudo khi cần)
-#        bash emu/setup_env.sh --platform wsl2    (bỏ qua menu; setup_windows.ps1 gọi kiểu này)
-#        bash emu/setup_env.sh --archs MIPS,x86   (bỏ qua câu hỏi chọn máy ảo; dùng để cài thêm máy ảo sau)
+# Chạy:  bash emu/edge_openwrt/setup_env.sh                    (chạy bằng user thường, script tự xin sudo khi cần)
+#        bash emu/edge_openwrt/setup_env.sh --platform wsl2    (bỏ qua menu chọn nền tảng)
+#        bash emu/edge_openwrt/setup_env.sh --archs MIPS,x86   (bỏ qua câu hỏi chọn máy ảo; dùng để cài thêm máy ảo sau)
 set -euo pipefail
 
 EMU_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-IMG_SRC="$EMU_DIR/cic_images"   # image.zip của CIC (có trên git)
+IMG_SRC="$(cd "$EMU_DIR/.." && pwd)/cic_images"   # emu/cic_images: image.zip của CIC (có trên git)
 VM_DIR="$EMU_DIR/vm"            # image đã giải nén (không lên git)
 PKG_DIR="$EMU_DIR/pkgs"          # gói Python cho từng máy ảo (không lên git)
 RUN_DIR="$EMU_DIR/run"            # bản sao root.ext4 + pcap mỗi lần chạy máy ảo (không lên git)
@@ -133,7 +133,7 @@ check_privileges() {
   step "Kiểm tra quyền"
   if [ "$EUID" -eq 0 ]; then
     if [ -n "${SUDO_USER:-}" ]; then
-      warn "Script đang chạy bằng sudo. File giải nén (vm/, pkgs/) sẽ thuộc root, user $SUDO_USER sau này sửa/xoá phải dùng sudo. Nên thoát rồi chạy lại KHÔNG có sudo: bash emu/setup_env.sh"
+      warn "Script đang chạy bằng sudo. File giải nén (vm/, pkgs/) sẽ thuộc root, user $SUDO_USER sau này sửa/xoá phải dùng sudo. Nên thoát rồi chạy lại KHÔNG có sudo: bash emu/edge_openwrt/setup_env.sh"
       confirm_or_exit "Vẫn chạy bằng root?"
     else
       say "Đang chạy bằng root, không cần sudo."
@@ -289,7 +289,7 @@ ask_archs() {
   local a
   for a in "${ARCHS[@]}"; do printf '  %-7s ~%3s MB  %s\n' "$a" "${ARCH_MB[$a]}" "${ARCH_NOTE[$a]}" | tee -a "$LOG_FILE"; done
   say "MIPSEL, MIPS, x86 chỉ cài khi muốn thêm (so sánh nhiều chip, thu thêm dữ liệu giống CIC)."
-  say "Cài thêm sau được: bash emu/setup_env.sh --archs MIPSEL"
+  say "Cài thêm sau được: bash emu/edge_openwrt/setup_env.sh --archs MIPSEL"
   while true; do
     SEL_ARCHS=()
     for a in "${ARCHS[@]}"; do
@@ -336,12 +336,12 @@ show_plan() {
 Nền tảng          : $PLATFORM
 Máy ảo            : ${SEL_ARCHS[*]} (cần khoảng $NEED_FREE_MB MB)
 1. Gói apt        : ${APT_PKGS[*]}
-2. Image CIC      : kiểm SHA-256 và giải nén emu/cic_images/<máy ảo>/image.zip vào emu/vm/
+2. Image CIC      : kiểm SHA-256 và giải nén emu/cic_images/<máy ảo>/image.zip vào emu/edge_openwrt/vm/
 3. Python         : tải gói python3-light của OpenWrt cho từng máy ảo (~3-5 MB mỗi máy), kiểm SHA-256,
-                    để vào emu/pkgs/ (run_vm.sh chép vào máy ảo)
+                    để vào emu/edge_openwrt/pkgs/ (run_vm.sh chép vào máy ảo)
 4. Khởi động thử  : $DO_BOOT_TEST
    Docker Engine  : $DO_DOCKER (thêm vào nhóm docker: $DOCKER_GROUP)
-5. Ghi            : emu/setup_summary.md (hướng dẫn cho máy này), log ở emu/setup_env.log
+5. Ghi            : emu/edge_openwrt/setup_summary.md (hướng dẫn cho máy này), log ở emu/edge_openwrt/setup_env.log
 tshark không cần sudo: $TSHARK_NONROOT
 EOF
   confirm_or_exit "Bắt đầu cài?" "y"
@@ -382,7 +382,7 @@ extract_images() {
   done
 }
 
-# Tải gói Python của OpenWrt cho từng máy ảo vào emu/pkgs/<ARCH>/, kèm install.sh để chạy trong máy ảo.
+# Tải gói Python của OpenWrt cho từng máy ảo vào emu/edge_openwrt/pkgs/<ARCH>/, kèm install.sh để chạy trong máy ảo.
 # ARM: giữ nguyên .ipk, cài bằng opkg. Máy ảo dùng apk: giải nén sẵn thành python.tgz, trong máy ảo chỉ cần tar.
 install_python_pkgs() {
   step "3/5 Gói Python của OpenWrt cho máy ảo"
@@ -490,10 +490,10 @@ install_docker() {
 
 ver() { "$@" 2>/dev/null | head -1 || echo "không có"; }
 
-# Sinh emu/setup_summary.md cho máy này: cài để làm gì, dùng thế nào, đọc kết quả ra sao.
+# Sinh emu/edge_openwrt/setup_summary.md cho máy này: cài để làm gì, dùng thế nào, đọc kết quả ra sao.
 write_summary() {
   local repo commit a os tun_ok installed=""
-  repo="$(cd "$EMU_DIR/.." && pwd)"
+  repo="$(cd "$EMU_DIR/../.." && pwd)"
   commit=$(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo "không rõ")
   os=$(. /etc/os-release && echo "$PRETTY_NAME")
   tun_ok="không"
@@ -503,7 +503,7 @@ write_summary() {
     cat <<MD
 # Môi trường giả lập thiết bị biên (OpenWrt) trên máy này
 
-Sinh tự động bởi \`emu/setup_env.sh\` lúc $(date '+%Y-%m-%d %H:%M:%S'), repo \`$repo\` (commit \`$commit\`).
+Sinh tự động bởi \`emu/edge_openwrt/setup_env.sh\` lúc $(date '+%Y-%m-%d %H:%M:%S'), repo \`$repo\` (commit \`$commit\`).
 File riêng cho máy này, không đưa lên git; chạy lại script thì file được ghi lại.
 
 ## 1. Tổng quan
@@ -526,8 +526,8 @@ Môi trường giống lúc tạo dataset ở: image OpenWrt gốc của CIC (ki
 | Thứ | Ở đâu | Kết quả |
 |---|---|---|
 | QEMU (giả lập máy) | gói hệ thống | $(ver qemu-img --version) |
-| Máy ảo của CIC | \`emu/vm/<ARCH>/image/\` | Đã cài:${installed:- chưa có}. Khởi động thử: ${BOOT_RESULT:-không chạy} |
-| Python cho máy ảo | \`emu/pkgs/<ARCH>/\` (gói của OpenWrt) | ${PY_RESULT:-chưa tải} |
+| Máy ảo của CIC | \`emu/edge_openwrt/vm/<ARCH>/image/\` | Đã cài:${installed:- chưa có}. Khởi động thử: ${BOOT_RESULT:-không chạy} |
+| Python cho máy ảo | \`emu/edge_openwrt/pkgs/<ARCH>/\` (gói của OpenWrt) | ${PY_RESULT:-chưa tải} |
 | tshark (chỉ cần cho mục 4) | gói hệ thống | $(ver tshark --version) |
 | Docker | gói hệ thống | $(ver docker --version) |
 | Quyền mở \`/dev/net/tun\` (chỉ cần cho mục 4) | | $tun_ok |
@@ -535,17 +535,17 @@ Môi trường giống lúc tạo dataset ở: image OpenWrt gốc của CIC (ki
 Nền tảng: $PLATFORM$(is_wsl && echo " (distro WSL: ${WSL_DISTRO_NAME:-không rõ})"), $os.
 
 "ARM OK (8s)" nghĩa là máy ảo khởi động tới dấu nhắc trong 8 giây; "LỖI" thì xem 20 dòng cuối trong
-\`emu/setup_env.log\`. Cài thêm máy ảo: \`bash emu/setup_env.sh --archs MIPSEL\`.
+\`emu/edge_openwrt/setup_env.log\`. Cài thêm máy ảo: \`bash emu/edge_openwrt/setup_env.sh --archs MIPSEL\`.
 
 ## 3. Chạy mô hình trên thiết bị biên
 
 ### 3.1 Chuẩn bị ổ đĩa máy ảo (1 lần)
 
-Máy ảo ghi vào ổ đĩa, nên luôn chạy trên bản sao trong \`emu/run/<ARCH>/\`; bản gốc trong \`emu/vm/\` để chỉ đọc.
+Máy ảo ghi vào ổ đĩa, nên luôn chạy trên bản sao trong \`emu/edge_openwrt/run/<ARCH>/\`; bản gốc trong \`emu/edge_openwrt/vm/\` để chỉ đọc.
 
 \`\`\`bash
 cd $repo
-bash emu/run_vm.sh ARM prepare-edge      # máy ảo phải tắt. Máy ảo khác: thay ARM bằng MIPSEL, MIPS, x86
+bash emu/edge_openwrt/run_vm.sh ARM prepare-edge      # máy ảo phải tắt. Máy ảo khác: thay ARM bằng MIPSEL, MIPS, x86
 \`\`\`
 
 \`prepare-edge\` tạo bản sao mới và thêm vào: gói Python ở \`/root/py/\`, luật firewall mở cổng 22 (SSH) và 9000
@@ -556,11 +556,11 @@ trạng thái sạch (mất các file đã chép vào).
 ### 3.2 Bật, chép code, chạy lại, tắt
 
 \`\`\`bash
-bash emu/run_vm.sh ARM up                                    # bật chạy nền, chờ sẵn sàng (~45 giây)
-bash emu/run_vm.sh ARM push edge/detector.py edge/model.py   # chép vào /root/edge/ (vài giây, không cần tắt máy)
-bash emu/run_vm.sh ARM restart                               # chạy lại detector.py, chờ cổng 9000 mở
-bash emu/run_vm.sh ARM ssh                                   # vào máy ảo; hoặc: ssh 'lệnh'
-bash emu/run_vm.sh ARM down                                  # tắt máy ảo
+bash emu/edge_openwrt/run_vm.sh ARM up                                    # bật chạy nền, chờ sẵn sàng (~45 giây)
+bash emu/edge_openwrt/run_vm.sh ARM push edge/detector.py edge/model.py   # chép vào /root/edge/ (vài giây, không cần tắt máy)
+bash emu/edge_openwrt/run_vm.sh ARM restart                               # chạy lại detector.py, chờ cổng 9000 mở
+bash emu/edge_openwrt/run_vm.sh ARM ssh                                   # vào máy ảo; hoặc: ssh 'lệnh'
+bash emu/edge_openwrt/run_vm.sh ARM down                                  # tắt máy ảo
 \`\`\`
 
 Vòng thử ý tưởng: sửa code → \`push\` → \`restart\` → chạy feeder trên laptop. Lần \`up\` sau, \`detector.py\` đã
@@ -569,8 +569,8 @@ xem trực tiếp bằng \`tail -f $RUN_DIR/ARM/console.log\`.
 
 Mạng có sẵn của QEMU, không cần sudo. Trên laptop chỉ mở \`127.0.0.1:9000\` (detector) và \`127.0.0.1:2222\`
 (SSH vào máy ảo, root không mật khẩu), nên mỗi lúc chỉ bật được 1 máy ảo. Muốn console ngay trong terminal
-(như CIC) thì dùng \`bash emu/run_vm.sh ARM qemu\` thay cho \`up\`, thoát bằng \`poweroff\` hoặc Ctrl+A rồi X.
-Xem lệnh QEMU đầy đủ: \`bash emu/run_vm.sh ARM qemu --print\`.
+(như CIC) thì dùng \`bash emu/edge_openwrt/run_vm.sh ARM qemu\` thay cho \`up\`, thoát bằng \`poweroff\` hoặc Ctrl+A rồi X.
+Xem lệnh QEMU đầy đủ: \`bash emu/edge_openwrt/run_vm.sh ARM qemu --print\`.
 
 Trên laptop, \`replay_feeder.py\` kết nối tới \`127.0.0.1:9000\`. Kết nối này luôn báo thành công vì QEMU nhận
 kết nối thay máy ảo, kể cả khi \`detector.py\` chưa chạy (khi đó kết nối bị đóng ngay, không có trả lời). Phải
@@ -614,16 +614,16 @@ Gỡ: \`sudo iptables -t nat -D POSTROUTING -s 192.168.40.0/24 ! -o tap0 -j MASQ
 ### 4.2 Chép chương trình vào và bật máy ảo
 
 \`\`\`bash
-bash emu/run_vm.sh ARM prepare                                                    # bản sao nguyên trạng
+bash emu/edge_openwrt/run_vm.sh ARM prepare                                                    # bản sao nguyên trạng
 debugfs -w -R "write prog_arm /prog" $RUN_DIR/ARM/root.ext4                       # chép chương trình vào
 debugfs -w -R "set_inode_field /prog mode 0100755" $RUN_DIR/ARM/root.ext4         # cho phép chạy
 # Terminal thứ 2, bật trước khi bật máy ảo, ghi gói tin như CIC:
 sudo tshark -i tap0 -w $RUN_DIR/ARM/network.pcapng
 # Terminal thứ nhất:
-bash emu/run_vm.sh ARM tap
+bash emu/edge_openwrt/run_vm.sh ARM tap
 \`\`\`
 
-\`bash emu/run_vm.sh ARM tap --print\` in lệnh QEMU đầy đủ, trùng với lệnh CIC dùng.
+\`bash emu/edge_openwrt/run_vm.sh ARM tap --print\` in lệnh QEMU đầy đủ, trùng với lệnh CIC dùng.
 
 ### 4.3 Ghi hành vi trong máy ảo
 
@@ -705,21 +705,21 @@ Cột \`pcap_*\` trong \`dataset/<arch>/pcap.parquet\` (cờ TCP, giao thức nh
 | Đường dẫn (trong repo) | Chứa gì |
 |---|---|
 | \`emu/cic_images/\` | Image gốc của CIC (có trên git, không sửa) |
-| \`emu/vm/<ARCH>/image/\` | Image đã giải nén, bản gốc chỉ đọc |
-| \`emu/pkgs/<ARCH>/\` | Gói Python của OpenWrt cho máy ảo và \`install.sh\` |
-| \`emu/run/<ARCH>/\` | Bản sao ổ đĩa và file gói tin của các lần chạy (xoá thoải mái) |
-| \`emu/run_vm.sh\` | Tạo bản sao ổ đĩa và bật máy ảo |
-| \`emu/setup_env.log\` | Log chi tiết lần cài (gửi file này khi báo lỗi) |
-| \`emu/README.md\` | Ngữ cảnh và việc cần làm; chi tiết kỹ thuật ở \`docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md\` |
+| \`emu/edge_openwrt/vm/<ARCH>/image/\` | Image đã giải nén, bản gốc chỉ đọc |
+| \`emu/edge_openwrt/pkgs/<ARCH>/\` | Gói Python của OpenWrt cho máy ảo và \`install.sh\` |
+| \`emu/edge_openwrt/run/<ARCH>/\` | Bản sao ổ đĩa và file gói tin của các lần chạy (xoá thoải mái) |
+| \`emu/edge_openwrt/run_vm.sh\` | Tạo bản sao ổ đĩa và bật máy ảo |
+| \`emu/edge_openwrt/setup_env.log\` | Log chi tiết lần cài (gửi file này khi báo lỗi) |
+| \`emu/edge_openwrt/README.md\` | Ngữ cảnh và việc cần làm; chi tiết kỹ thuật ở \`docs/research_notes/Phát hiện mã độc IoT bằng C/iot_emulation_kiem_chung.md\` |
 
 ## 6. Chạy lại, cài lại, khởi động lại
 
 | Việc | Lệnh |
 |---|---|
-| Chạy lại script cài (bước đã xong được bỏ qua) | \`bash emu/setup_env.sh\` |
-| Cài thêm máy ảo | \`bash emu/setup_env.sh --archs MIPS,x86\` |
-| Cài lại image / gói Python từ đầu | \`rm -rf emu/vm\` / \`rm -rf emu/pkgs\` rồi chạy lại script |
-| Xoá dữ liệu các lần chạy | \`rm -rf emu/run\` |
+| Chạy lại script cài (bước đã xong được bỏ qua) | \`bash emu/edge_openwrt/setup_env.sh\` |
+| Cài thêm máy ảo | \`bash emu/edge_openwrt/setup_env.sh --archs MIPS,x86\` |
+| Cài lại image / gói Python từ đầu | \`rm -rf emu/edge_openwrt/vm\` / \`rm -rf emu/edge_openwrt/pkgs\` rồi chạy lại script |
+| Xoá dữ liệu các lần chạy | \`rm -rf emu/edge_openwrt/run\` |
 MD
     if [ "$PLATFORM" = "wsl2" ]; then
       cat <<MD
@@ -759,7 +759,7 @@ main() {
         esac
         shift 2 ;;
       --archs) parse_archs "${2:-}"; shift 2 ;;
-      *) die "Tham số không hợp lệ: $1. Dùng: bash emu/setup_env.sh [--platform linux|wsl2] [--archs ARM,MIPSEL,MIPS,x86]" ;;
+      *) die "Tham số không hợp lệ: $1. Dùng: bash emu/edge_openwrt/setup_env.sh [--platform linux|wsl2] [--archs ARM,MIPSEL,MIPS,x86]" ;;
     esac
   done
   [ -n "$PLATFORM" ] || choose_platform

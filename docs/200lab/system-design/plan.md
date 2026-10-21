@@ -30,12 +30,12 @@ Spec: `spec.md` (approved 2026-10-20)
 | `edge/check_parity.py` (mới) | Chạy trong máy ảo: chấm tập mẫu bằng `model.py`, so với kết quả LightGBM ghi sẵn | R9 |
 | `src/replay_feeder.py` (mới) | Đọc cửa sổ pcap của tập test theo thứ tự, gửi qua TCP, nhận kết quả, gửi lại khi hết thời gian chờ; ghi `windows.csv` và `run_meta.json` vào `outputs/results/demo/<run_id>/`; `--speed 1,10`; `--report` tính p50/p95/p99 của thời gian xử lý và thời gian chờ, Mirai recall, TTD, FPR, ghi thêm một dòng vào `outputs/results/demo_summary.csv` | R7, R11–R16 |
 | `src/explain_alert.py` (mới) | SHAP cho từng cảnh báo bằng mô hình LightGBM gốc trên máy chủ; LIME cho ít nhất 3 ca nhầm; ghi độ trễ giải thích; in luật `iptables` cho cảnh báo độ tin cậy cao (không áp dụng) | R4, R10 |
-| `emu/run_vm.sh` (đã có) | `prepare-edge`, `up`, `push`, `restart`, `ssh`, `down`: chép code vào máy ảo đang chạy qua SSH, tự chạy `detector.py` khi bật, console ghi ra máy chủ | R7, R16 |
-| `emu/fuzz_frames.py` (mới) | Đọc `rejected_total` từ khung chào, gửi 1.000 khung sai tới cổng 9000, kết nối lại và kiểm `rejected_total` tăng đúng 1.000 | R17 |
+| `emu/edge_openwrt/run_vm.sh` (đã có) | `prepare-edge`, `up`, `push`, `restart`, `ssh`, `down`: chép code vào máy ảo đang chạy qua SSH, tự chạy `detector.py` khi bật, console ghi ra máy chủ | R7, R16 |
+| `emu/edge_openwrt/fuzz_frames.py` (mới) | Đọc `rejected_total` từ khung chào, gửi 1.000 khung sai tới cổng 9000, kết nối lại và kiểm `rejected_total` tăng đúng 1.000 | R17 |
 | `tests/test_frame.py` (mới) | Mã hóa rồi giải mã khung, khung sai bị từ chối | R7, R17 |
 | `tests/test_dedupe.py` (mới) | Gửi trùng (`sample_id`, `window_idx`) không làm luật k trong m đếm hai lần | R7 |
 | `src/requirements.txt` | Thêm `m2cgen`, `lime`; ghim phiên bản các gói | Security |
-| `src/WALKTHROUGH.md`, `emu/README.md` | Thêm lệnh chạy demo | chung |
+| `src/WALKTHROUGH.md`, `emu/edge_openwrt/README.md` | Thêm lệnh chạy demo | chung |
 
 ## Order of work
 
@@ -50,7 +50,7 @@ Spec: `spec.md` (approved 2026-10-20)
 | 6 | `edge/frame.py`, `edge/detector.py`, `tests/test_frame.py`, `tests/test_dedupe.py`; chạy `detector.py` trên máy chủ trước | Test xanh; kiểm cú pháp Python 3.6 cho `edge/` |
 | 7 | `replay_feeder.py`; chạy với `detector.py` trên máy chủ, rồi trong máy ảo ARM (`run_vm.sh ARM prepare-edge`, `up`, `push`, `restart`) | R7, R11–R13, R16 có số đo, ghi "số đo trên giả lập" |
 | 8 | `explain_alert.py` (SHAP, LIME, luật `iptables` in ra) | R4, R10 đạt |
-| 9 | `emu/fuzz_frames.py` | R17 đạt |
+| 9 | `emu/edge_openwrt/fuzz_frames.py` | R17 đạt |
 | 10 | Cập nhật `WALKTHROUGH.md`, `README.md` mục 6, báo cáo tổng hợp, `REVIEW.md` | Tài liệu khớp code |
 
 Mỗi bước một commit. Bước 0 là điểm dừng: chưa có số của bước 0 thì không làm bước 4 trở đi.
@@ -75,7 +75,7 @@ Mỗi bước một commit. Bước 0 là điểm dừng: chưa có số của b
 | R14 | Mirai recall, TTD trung vị và p90 trên các mẫu Mirai | `python src/replay_feeder.py --report` |
 | R15 | FPR trên mẫu lành tính ≤ 1% | `python src/replay_feeder.py --report` |
 | R16 | Số đặc trưng, KB `model.py`, thời gian nạp, RAM đỉnh trong máy ảo, F1 | `run_meta.json`: khung chào lúc đầu và lúc cuối (`load_ms`, `rss_peak_kb`) |
-| R17 | Sau 1.000 khung sai vẫn kết nối được, `rejected_total` tăng đúng 1.000 | `python emu/fuzz_frames.py --count 1000` |
+| R17 | Sau 1.000 khung sai vẫn kết nối được, `rejected_total` tăng đúng 1.000 | `python emu/edge_openwrt/fuzz_frames.py --count 1000` |
 
 Một kiểm tra không chạy được thì ghi `blocked` kèm lý do; yêu cầu đó báo là chưa kiểm chứng.
 
@@ -83,7 +83,7 @@ Một kiểm tra không chạy được thì ghi `blocked` kèm lý do; yêu c�
 
 - Mỗi bước là một commit riêng; quay lại bằng `git revert <commit>`.
 - File trong `outputs/` sinh lại được từ code (`train_tree_models.py`, `train_window.py`, `export_model.py`).
-- Máy ảo: `bash emu/run_vm.sh ARM prepare-edge` tạo lại bản sao ổ đĩa từ image gốc chỉ đọc.
+- Máy ảo: `bash emu/edge_openwrt/run_vm.sh ARM prepare-edge` tạo lại bản sao ổ đĩa từ image gốc chỉ đọc.
 - Bước 2 chạm vào `preprocess.py` và `train_tree_models.py`: nếu số liệu F1/MCC đổi, ghi số trước và sau vào
   `docs/JOURNAL.md` trước khi commit.
 
