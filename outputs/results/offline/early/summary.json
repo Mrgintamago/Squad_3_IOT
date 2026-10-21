@@ -56,6 +56,38 @@
   "sar": 0.6313,
   "pcap": 0.4417
  },
+ "malfam_macro_f1": {
+  "strace_N10": 0.4332,
+  "strace_N50": 0.6192,
+  "strace_N200": 0.6391,
+  "strace_N1000": 0.6838,
+  "sar_T10": 0.6454,
+  "sar_T60": 0.5439,
+  "pcap_N10": 0.254
+ },
+ "malfam_macro_f1_full_run": {
+  "strace": 0.6878,
+  "sar": 0.5315,
+  "pcap": 0.3231
+ },
+ "mirai_tpr_strict": {
+  "strace_N10": 1.0,
+  "strace_N50": 0.9993,
+  "strace_N200": 1.0,
+  "strace_N1000": 1.0,
+  "sar_T10": 0.9973,
+  "sar_T60": 0.9993,
+  "pcap_N10": 0.829
+ },
+ "mirai_fpr_test_strict": {
+  "strace_N10": 0.0,
+  "strace_N50": 0.0,
+  "strace_N200": 0.0,
+  "strace_N1000": 0.0005,
+  "sar_T10": 0.0005,
+  "sar_T60": 0.0011,
+  "pcap_N10": 0.0
+ },
  "ttd_strace_moc_1pct": {
   "n_mirai": 1474,
   "median_N": 2.0,
@@ -213,7 +245,7 @@
   "share_benign_with_sig": 1.0,
   "share_mirai_with_sig": 0.0067
  },
- "runtime_s": 426.7,
+ "runtime_s": 491.9,
  "notes": {
   "nhan_qua": "Đặc trưng ở tầm N chỉ tính trên N syscall / T giây / N bản ghi đầu; Hash ngắn hơn tầm dùng phần đã có. n_avail_* và n_sar/n_pcap/n_strace không dùng làm đặc trưng. STRACE: dòng k = cửa sổ 20 syscall KẾT THÚC ở syscall k (đã kiểm: tổng dòng k = k+1 khi k < 19) -> N dòng đầu = đúng N syscall đầu, không nhìn trước. N=1 chỉ có 1 syscall (execve) nên gần như không có thông tin.",
   "khong_dong_bo": "3 nguồn không đồng bộ thời gian: N syscall, T giây SAR, N bản ghi PCAP là 3 trục khác nhau, không so 'cùng thời điểm' được. Đường pcap+strace (cùng chỉ số N) chỉ để tham khảo.",
@@ -225,6 +257,8 @@
   "arm": "ARM: 69% Hash có bản ghi STRACE trùng Hash khác; Mirai ARM trung vị 34 syscall -> phần lớn Mirai ARM là 'ngắn', bản ghi kết thúc trước N=50.",
   "khoi_dong": "Toàn bộ lành tính có 2 syscall đầu = execve + set_thread_area (set_tls trên ARM), gần như không Mirai nào như vậy -> TPR ~1 từ N=2 và TTD trung vị 2 syscall là dấu vân tay mã khởi động (libc / trình nạp / cách biên dịch của tập lành tính), KHÔNG chứng minh phát hiện hành vi độc hại sớm. Xem startup_signature.csv và dòng rule_startup.",
   "pcap": "PCAP là nguồn duy nhất có đường tăng dần theo tầm (không có dấu vân tay khởi động); nhưng Mirai MIPS/MIPSEL/x86 đã bị tách từ 1-2 bản ghi đầu - có thể vẫn là dấu vết đợt thu thập (lưu lượng nền sandbox 2025 vs 2026). ARM khó hơn nhiều (Mirai ARM gần như không có Telnet). Ngưỡng chọn chung mọi kiến trúc nên FPR theo từng kiến trúc KHÔNG được khống chế (xem horizon_arch.csv, ttd_summary.csv).",
+  "phan_bien": "Phản biện độc lập 2026-10-21 (docs/review/phan_bien_doc_lap_offline.md): bỏ hẳn 100 syscall đầu vẫn tách Mirai/Benign với TPR 0,996 -> TPR ~1 ở mọi tầm là lối tắt dataset, không phải phát hiện sớm. Kết quả phát hiện sớm nên đọc ở đường malfam (horizon_malfam.csv, malfam_macro_f1.png).",
+  "nguong_nghiem": "prefix_strict / full_strict: τ = điểm lành tính cao nhất trên val (FPR val = 0). Ngưỡng 1% (threshold_at_fpr) dùng HẾT ngân sách báo nhầm kể cả khi đã tách hoàn hảo, nên FPR test ~1% chủ yếu do quy tắc ngưỡng; so 2 dòng để thấy.",
   "mo_hinh": "lgbm {'n_estimators': 150, 'learning_rate': 0.2} (nhanh hơn mặc định 300 cây/lr 0.1) cho mọi tầm VÀ mô hình cả lần chạy."
  }
 }

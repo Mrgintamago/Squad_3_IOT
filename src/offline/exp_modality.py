@@ -75,6 +75,8 @@ COLOR = {"bar": "#2a78d6", "alt": "#eb6834", "third": "#1baf7a", "ink": "#52514e
 TEST_COLS = ["accuracy", "macro_f1", "mcc", "balanced_accuracy"]
 
 NOTES = {
+    "lop_lon": "test_macro_f1_lop_lon = macro-F1 bỏ Gafgyt, Generic (~10 Hash test mỗi lớp): hiệu nhỏ giữa các nhóm "
+               "đặc trưng ở macro-F1 đầy đủ thường chỉ do vài Hash của 2 lớp này (phản biện độc lập 2026-10-21).",
     "shortcut_ngay_thu_thap": "Benign thu 01/2026, mã độc thu 2025 (mọi kiến trúc) -> binary và mirai có thể "
                               "học 'đợt thu thập' (trạng thái hệ thống, độ dài bản ghi) thay vì hành vi; điểm gần "
                               "1.0 ở các bài toán này, kể cả với 'length', KHÔNG chứng minh nguồn đó phát hiện "
@@ -205,6 +207,7 @@ def _run_config(task, name, fset, xy, split):
            "labels": "|".join(labels), "dropped_labels": "|".join(dropped),
            "fit_s": fit_s, "converged": converged,
            **{f"test_{k}": res_te[k] for k in TEST_COLS + ["macro_f1_lo", "macro_f1_hi"]},
+           "test_macro_f1_lop_lon": metrics.major_f1(y[te], pred_te, labels),
            **{f"val_{k}": res_va[k] for k in TEST_COLS}}
     if BENIGN in labels:
         row.update(_detection_cols(model, X, y, va, te, pred_te))
@@ -290,6 +293,9 @@ def _f1_table(summary) -> pd.DataFrame:
                      **{f: f"{r.at[f, 'test_macro_f1']:.3f} [{r.at[f, 'test_macro_f1_lo']:.3f}-"
                            f"{r.at[f, 'test_macro_f1_hi']:.3f}]" for f in FSETS}})
         rows.append({"task": task, "metric": "mcc", **{f: f"{r.at[f, 'test_mcc']:.3f}" for f in FSETS}})
+        if r["test_macro_f1_lop_lon"].notna().any():
+            rows.append({"task": task, "metric": "macro_f1 lớp lớn (bỏ Gafgyt, Generic)",
+                         **{f: f"{r.at[f, 'test_macro_f1_lop_lon']:.3f}" for f in FSETS}})
     return pd.DataFrame(rows)
 
 
@@ -481,6 +487,8 @@ def _run() -> dict:
         "split_id": split["split_id"], "model": MODEL,
         "macro_f1": {t: {f: round(v, 4) for f, v in g.set_index("fset")["test_macro_f1"].items()}
                      for t, g in main.groupby("task", sort=False)},
+        "macro_f1_lop_lon": {t: {f: round(v, 4) for f, v in g.set_index("fset")["test_macro_f1_lop_lon"].items()}
+                             for t, g in main.groupby("task", sort=False) if g["test_macro_f1_lop_lon"].notna().any()},
         "logreg_macro_f1": {t: {f: round(v, 4) for f, v in g.set_index("fset")["test_macro_f1"].items()}
                             for t, g in lin.groupby("task", sort=False)},
         "gateway_loss_all_minus_pcap": {t: [round(r["diff"], 4), round(r["diff_lo"], 4), round(r["diff_hi"], 4)]
