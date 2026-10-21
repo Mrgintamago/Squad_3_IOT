@@ -18,6 +18,14 @@
 
 ---
 
+## 2026-10-21 — Chạy theo đợt từng chip, nhiều máy mỗi chip, mạng giả tuỳ chọn (Claude, theo handoff của Quang)
+
+**Bối cảnh:** Làm mục 4 của `docs/handoff_2026-10-21_realtime.md`: phần mạng đã chia theo máy (`arm`, `arm-2`...) và có netns gateway + INetSim, nhưng lệnh `sandbox`, script cài và `lab` vẫn theo chip.
+**Vấn đề / quyết định:** `sandbox run` mặc định chạy theo đợt từng chip như dataset CIC (hết chip này mới sang chip khác, mỗi lúc tối đa `min(SLOTS_PER_CHIP, MAX_PARALLEL)` máy), có `--chips-parallel` để chạy như cũ; `selftest` vẫn chạy 4 chip song song cho nhanh. Thêm `--gap` (mặc định 0) để thử khoảng cách 24–27 s giữa hai lần bắt đầu như CIC, chưa bật mặc định vì nhóm chưa chốt. Mạng giả chỉ bật khi gọi `--inetsim`, mỗi mẫu bật/tắt riêng, log về `runs/<chip>/<sha>/inetsim/`, `run.json` ghi `fake_net` để tách tập. Worker máy 2.. chỉ bật khi tới đợt chip đó, xong thì tắt (đỡ RAM); chỉ máy 1 bật lúc khởi động. `ensure_net` gọi thẳng `sandbox_net.sh up <máy>` thay vì restart `iot-sandbox-net.service`, vì restart dừng mọi worker (BindsTo) và `down --force` mọi máy, kể cả máy đang chạy mẫu.
+**Đã thử:** Container Ubuntu 24.04: dựng 3 máy, verify + probe đạt; logic chia mẫu kiểm bằng bài thử giả lập worker (đồng hồ giả). Chưa chạy được worker + QEMU thật qua đường mạng mới (thư mục dữ liệu thử đặt dưới `/tmp` thì worker mất đường dẫn vì `/tmp` riêng; sau đó không còn quyền chạy lệnh root trong môi trường thử).
+**Kết luận / bài học:** Thư mục dữ liệu (`SBX_VAR`) không được nằm dưới `/tmp`: `sandbox_worker.sh` bind `/tmp` riêng cho mỗi máy. Cùng SHA-256 không được chạy chồng trên 2 máy (worker dùng chung `data/<sha>/`), `dispatch` tự xếp lần lượt.
+**Câu hỏi mở:** Như handoff mục 6, thêm: có dùng `--gap` cho giống dataset không; tập chính chạy cô lập hay `--inetsim`.
+
 ## 2026-10-20 — Lấy số đo trong máy ảo về máy chủ (Quang)
 
 **Bối cảnh:** Req yêu cầu phát hiện "đáp ứng thời gian thực", nên môi trường phải cho đo được độ trễ, RAM đỉnh, thời gian nạp mô hình và số khung bị từ chối trong máy ảo. Lấy file ra khỏi máy ảo thì Linux và Windows (WSL2) phải làm khác nhau.

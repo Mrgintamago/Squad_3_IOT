@@ -14,17 +14,31 @@ Laptop (Windows hoặc Linux)
 │  emu/sandbox/host/lab.ps1 | lab.sh   ← mọi lệnh điều khiển, qua SSH trên mạng Host-only
 │
 └── VMware Ubuntu (card Host-only, IP cố định, không ra Internet)
-    ├── netns arm    : tap0 + br0 (192.168.60.2) ── QEMU ARM    (192.168.60.3)
-    ├── netns mips   : tap0 + br0 (192.168.61.2) ── QEMU MIPS   (192.168.61.3)
-    ├── netns mipsel : tap0 + br0 (192.168.62.2) ── QEMU MIPSEL (192.168.62.3)
-    ├── netns x86    : tap0 + br0 (192.168.63.2) ── QEMU x86    (192.168.63.3)
-    │     mỗi netns: server.py + analysis.py (worker CIC) + tshark -i tap0
-    ├── lệnh `sandbox`: hàng đợi mẫu, bảng trạng thái, menu
+    ├── máy arm    : netns sbx-arm    tap0 + br0 (192.168.60.2) ── QEMU ARM    (.3) ── eth0 ⇄ gw0 netns sbxg-arm (.1)
+    ├── máy arm-2  : netns sbx-arm-2  tap0 + br0 (192.168.64.2) ── QEMU ARM    (.3) ── eth0 ⇄ gw0 netns sbxg-arm-2 (.1)
+    ├── máy arm-3  : ... 192.168.68.x        (SLOTS_PER_CHIP máy mỗi chip, mặc định 3)
+    ├── máy mips   : netns sbx-mips   192.168.61.x,  mips-2 192.168.65.x, ...
+    ├── máy mipsel : netns sbx-mipsel 192.168.62.x,  mipsel-2 192.168.66.x, ...
+    ├── máy x86    : netns sbx-x86    192.168.63.x,  x86-2 192.168.67.x, ...
+    │     mỗi máy: server.py + analysis.py (worker CIC) + tshark -i tap0
+    │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), `run --inetsim` thì INetSim + DNS giả trả lời
+    ├── lệnh `sandbox`: hàng đợi mẫu theo chip, chạy theo đợt từng chip, bảng trạng thái mỗi dòng 1 máy, menu
     └── máy biên: pcap theo thời gian thực, strace/sar sau pha 2 → đặc trưng → mô hình
 ```
 
 Mỗi netns (network namespace) là một mạng riêng trong Ubuntu, thay cho một container worker của CIC. Không phải
 máy ảo, không tốn RAM. Cần vì code CIC luôn dùng tên `tap0`, và để mỗi pcap chỉ chứa gói của 1 máy IoT.
+
+**Máy (slot):** như CIC nhân bản `sandbox-worker-N` trong `docker-compose.yml`, mỗi chip có `SLOTS_PER_CHIP` máy
+(`~/sandbox_var/sandbox.conf`, 1–10). Máy 1 mang tên chip (`arm`, subnet 60–63 như cũ), máy k là `<chip>-k`, subnet
+`192.168.<60..63 + 4(k-1)>`. Hàng đợi và kết quả vẫn theo chip. `sandbox run` chạy **theo đợt từng chip** như dataset
+(hết chip này mới sang chip khác; trung vị 3 máy cùng chip chạy chồng nhau, ARM 2; số liệu trong
+`cic_sandbox_doi_chieu.md`), mỗi lúc tối đa `min(SLOTS_PER_CHIP, MAX_PARALLEL)` máy. Worker máy 1 bật lúc khởi động;
+máy 2.. do `sandbox run` bật khi tới đợt của chip đó và tắt khi xong (đỡ RAM).
+
+**Gateway `.1`** nằm trong netns riêng `sbxg-<máy>`, nối với `br0` bằng 1 cặp `veth`. Ubuntu **không có card nào**
+trong các subnet này, nên máy IoT không có đường chạm tới Ubuntu. Mạng giả (INetSim + dnsmasq) chỉ bật trong netns
+gateway của đúng máy đang chạy mẫu, khi gọi `sandbox run --inetsim`, và tắt ngay khi lấy xong log.
 
 ## 2. Thư mục
 
@@ -32,7 +46,7 @@ máy ảo, không tốn RAM. Cần vì code CIC luôn dùng tên `tap0`, và đ�
 |---|---|---|---|
 | `host/` | Laptop/Linux | `lab.ps1` (Windows), `lab.sh` (Linux), `lab.conf.example`; lệnh `lab doctor` kiểm máy | Không có (CIC chạy trên server) |
 | `setup/` | Ubuntu VM | `sandbox_env.sh` (cài + `check`): gói apt, venv, systemd unit, IP cố định Host-only, `tmux` khi đăng nhập; `boottest.py` (bật thử máy IoT, kiểm cô lập từ trong máy IoT, đo RAM); `ram_profile.conf` (bảng RAM, dùng chung với `lab`); `sandbox.conf.example` | `sandbox-worker/Dockerfile`, `requirements.txt` |
-| `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm 4 netns (`veth` gateway `.1`, `tap0`, `br0`), luật `iptables` cô lập, `probe` kiểm thật bằng máy dò | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
+| `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm netns mỗi máy (`tap0`, `br0`, `eth0`) + netns gateway `.1`, luật `iptables` cô lập, `probe` kiểm thật bằng máy dò, `sim-up`/`sim-down` mạng giả INetSim | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
 | `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
 | `cli/` | Ubuntu VM | `sandbox.py` (lệnh `sandbox`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `menu`, `check`), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
 | `convert/` | Ubuntu VM | `sar.out` → JSON (chạy `sadf` **trong máy ảo**); `strace.log`, `sar.json`, `network.pcap` → bảng cửa sổ giống parquet | CIC không công bố |
@@ -55,15 +69,19 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 │   └── rejected/         không phải ELF của 4 chip, kèm lý do
 ├── data/<sha256>/        thư mục làm việc của worker (đúng cấu trúc CIC: data/<id>/<id>), xoá sau khi chép log
 ├── runs/<chip>/<sha256>/ strace.log  sar.out  network.pcap  qemu.log  run.json  (sar.json: việc của convert/)
+│                         inetsim/ (chỉ khi run --inetsim): service.log, dns.log, main.log, report/ của mạng giả
 ├── features/             bảng cửa sổ (giống parquet) + điểm của máy biên
 ├── selftest/<chip>/      busybox lấy từ image, dùng cho `sandbox selftest`
-├── logs/                 nhật ký: setup_*, net_*, sandbox_*, worker_<chip>.log, boottest/
-├── venv/  worker/<chip>/ (.env + liên kết image)  tmp/<chip>/ (/tmp riêng của worker)  run/ (trạng thái)
+├── logs/                 nhật ký: setup_*, net_*, sandbox_*, worker_<máy>.log, boottest/
+├── venv/  worker/<máy>/ (.env + liên kết image)  tmp/<máy>/ (/tmp riêng của worker)  run/<máy>.json (trạng thái)
 ```
 
 - Mẫu chép vào ở dạng nén có mật khẩu; `sandbox queue` giải nén trong Ubuntu. Không giải nén mẫu trên Windows.
 - Máy IoT tải mẫu bằng `curl http://<IP worker>:8011/api/v1/sandbox-worker/get-task/<sha256>/file -o exec`
-  (như CIC). URL này chỉ có trong netns của chip đó, laptop và Internet không gọi được.
+  (như CIC). URL này chỉ có trong netns của máy đó, laptop và Internet không gọi được.
+- `run.json` ghi `slot` (máy đã chạy), `concurrent_at_start` (máy nào đang chạy lúc mẫu bắt đầu), `dispatch` (theo
+  đợt / song song, `--gap`), `fake_net` (`null` = cô lập; khác `null` = có mạng giả, kèm phiên bản INetSim/dnsmasq và
+  dịch vụ). **Mẫu chạy có và không có `--inetsim` phải tách tập, không trộn** (pcap khác nhau).
 - `lab pull` chỉ chép `features/`, `runs/*/*/` (log) và `logs/` về laptop, **không chép `samples/`, `data/`**.
 - Kết quả muốn đưa lên git thì chép vào `outputs/results/sandbox/` trên laptop rồi commit từ laptop.
 
@@ -86,9 +104,9 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 | Tham số | Mặc định code CIC | Mục tiêu theo dataset |
 |---|---|---|
 | `ANALYSIS_DURATION` | 30 s | sar trải dài ~120 s mỗi mẫu (đoán 110–115 s, phải chạy thử để chốt) |
-| Số máy ảo chạy cùng lúc | 1 mỗi worker | CIC thường ~3 máy cùng chip; MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu |
+| Số máy ảo chạy cùng lúc | 1 mỗi worker, nhân bản nhiều worker | `SLOTS_PER_CHIP` (mặc định 3) + chạy theo đợt từng chip: CIC trung vị 3 máy cùng chip chạy chồng (ARM 2), hai lần bắt đầu cách nhau 24–27 s (ARM 60 s), thử `run --gap`; MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu |
 | vCPU, RAM của VMware | — | Đủ để khớp các mốc trên |
-| Internet | CIC mặc định có | **Nhóm: không** (yêu cầu lab). Đây là khác biệt đã biết, ghi vào báo cáo |
+| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Mặc định cô lập: máy IoT có gói hỏi, không có trả lời (giống `ALLOW_VM_INTERNET=false`). Tuỳ chọn `run --inetsim`: mạng giả trả lời DNS/HTTP/IRC/... Cả hai đều khác CIC; ghi vào báo cáo, hai tập không trộn |
 
 ## 5. Đầu ra phải khớp dataset (để `src/` dùng lại được)
 
@@ -117,17 +135,19 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
 | Thiếu `ssh`/`scp` trên Windows | Có, cần admin | Bật OpenSSH Client của Windows |
 | Không SSH được vào Ubuntu | Một phần | Thử `lab start`, kiểm IP Host-only |
 | Ubuntu thiếu gói, venv, `/dev/net/tun`, image sai SHA-256, netns chưa có, luật cô lập chưa bật | Có (`sudo`) | Cài / tạo lại; luật cô lập chưa bật thì **không cho chạy mẫu** |
-| Luật cô lập có nhưng không chặn thật | Có (dựng lại) | `sandbox check` và mỗi lần `sandbox run` gắn 1 máy dò vào `br0` (chỗ của máy IoT) rồi thử kết nối: phải tới được cổng worker, phải bị chặn tới Ubuntu, máy IoT khác, Internet; kèm đối chứng ARP. `check --boot-test` thử lại từ **bên trong** máy IoT thật |
+| Luật cô lập có nhưng không chặn thật | Có (dựng lại) | `sandbox check` và mỗi lần `sandbox run` gắn 1 máy dò vào `br0` (chỗ của máy IoT) của **từng máy** rồi thử kết nối: phải tới được cổng worker, phải bị chặn tới gateway `.1`, Ubuntu, máy IoT khác (kể cả máy cùng chip), Internet; kèm đối chứng ARP. Kiểm lúc mạng giả tắt (còn sót từ lần trước thì `run` tắt trước). `check --boot-test` thử lại từ **bên trong** máy IoT thật (máy 1 mỗi chip) |
+| `inetsim.service` của gói Debian tự chạy trên Ubuntu | Có | `systemctl disable --now inetsim`: INetSim chỉ được chạy trong netns gateway lúc `run --inetsim` |
 | RAM, vCPU không đủ cho 4 máy | Ghi `MAX_PARALLEL` | In số cụ thể (cần / đang có, ghi rõ số nào đo thật, số nào ước lượng) theo `setup/ram_profile.conf`; `check --boot-test` đo lại và ghi đè |
 
 ## 7. Điều khiển và theo dõi
 
-- Laptop: `lab start | stop | status | watch | run | console <chip> | push <file> | pull | menu | doctor`.
+- Laptop: `lab start | stop | status | watch | run [--inetsim] | console <chip|máy> | push <file> | pull | menu | doctor`.
 - Trong Ubuntu: `sandbox <lệnh>` giống hệt; gõ `sandbox` không kèm gì thì hiện menu.
 - Mở thẳng cửa sổ VMware: đăng nhập ở tty1 thì tự mở `tmux` (`sandbox tmux`), 1 ô bảng trạng thái + 4 ô console 4
   máy IoT. Tự đăng nhập tty1 là tuỳ chọn lúc cài (mặc định không bật). Console chỉ xem `qemu.log` khi worker đang
-  điều khiển máy IoT; chip rảnh thì `sandbox console <chip>` hỏi bật 1 máy (image mới) để thao tác tay.
-- Bảng trạng thái: chip, trạng thái (rảnh / khởi động / pha 1 đang chạy x/y s / pha 2 lấy log / chuyển đổi / lỗi),
+  điều khiển máy IoT; `sandbox console arm` xem máy đang chạy của chip ARM (ô tmux mỗi chip 1 ô), `sandbox console
+  arm-2` xem đúng máy đó; rảnh thì hỏi bật 1 máy (image mới) để thao tác tay.
+- Bảng trạng thái mỗi dòng 1 máy: máy, worker, mạng (cô lập / giả), trạng thái (rảnh / khởi động / pha 1 đang chạy x/y s / pha 2 lấy log / chuyển đổi / lỗi),
   mẫu đang chạy, số gói pcap, cỡ `strace.log`, cỡ `sar.out` (số dòng sar chỉ biết sau khi `convert/` chạy `sadf`),
   số mẫu đang chờ mỗi chip. Dùng `rich`, có chế độ chữ thường (`--plain`, hoặc tự chuyển khi không có màn hình).
 
@@ -136,7 +156,7 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
 | # | Việc | Thư mục | Xong khi |
 |---|---|---|---|
 | 1 | Cài môi trường Ubuntu + `sandbox check` | `setup/` | check đạt hết |
-| 2 | 4 netns cô lập | `net/` | Máy IoT ping được `.1`, không tới được gì khác |
+| 2 | Mạng riêng mỗi máy IoT, cô lập | `net/` | Máy IoT ARP được `.1`, không tới được gì ngoài cổng worker |
 | 3 | Đưa worker CIC vào, chạy 1 chương trình lành tính | `worker/` | Đủ 4 file log |
 | 4 | Lệnh `sandbox` + bảng trạng thái | `cli/` | Chạy hàng đợi 4 chip song song |
 | 5 | `lab.ps1`, `lab.sh`, `lab doctor` | `host/` | Điều khiển được từ Windows và Linux |
@@ -154,7 +174,9 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - `ANALYSIS_DURATION` thật lúc ghi dataset; vì sao MIPS/MIPSEL thiếu ~22 dòng sar; vì sao strace ARM chỉ ~50
   syscall mỗi mẫu.
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
-  Internet. Hai khác biệt này không tái hiện được.
+  Internet thật (cô lập, hoặc mạng giả INetSim với `--inetsim`). Hai khác biệt này không tái hiện được.
+- Chưa chốt: `SLOTS_PER_CHIP` chung 3 hay ARM 2; có dùng `--gap` (24–27 s, ARM 60 s) không; tập dữ liệu chính chạy cô
+  lập hay `--inetsim` (`docs/handoff_2026-10-21_realtime.md` mục 6).
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
 ## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)
@@ -287,8 +309,8 @@ Windows thay `bash emu/sandbox/host/lab.sh` bằng `powershell -ExecutionPolicy 
 | Bật Ubuntu + worker | `lab start` |
 | Xem trạng thái / theo dõi liên tục | `lab status` / `lab watch` |
 | Gửi mẫu | Bỏ file `.zip` có mật khẩu vào thư mục mẫu trên laptop, rồi `lab push` |
-| Chạy hàng đợi | `lab run` (chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới) |
-| Xem console 1 máy IoT | `lab console arm` (hoặc mips, mipsel, x86) |
+| Chạy hàng đợi | `lab run` (chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới); mạng giả: `lab run --inetsim` (Windows `-Inetsim`) |
+| Xem console 1 máy IoT | `lab console arm` (máy đang chạy của chip; hoặc mips, mipsel, x86), `lab console arm-2` (đúng máy) |
 | Lấy kết quả về laptop | `lab pull` (thêm `--no-pcap` / `-NoPcap` nếu không muốn pcap) |
 | Tắt | `lab stop` |
 | Menu | `lab` (không kèm gì) |
@@ -331,10 +353,11 @@ Mọi lần chạy đều ghi nhật ký: Ubuntu `~/sandbox_var/logs/`, laptop `
 Chế độ theo phần mềm ảo hoá tìm thấy: có `vmrun` → `lab start/stop` tự bật/tắt máy; VMware Player cũ (không `vmrun`)
 → chỉ SSH, tự bật máy; VirtualBox → `VBoxManage`; không có gì → dừng, in link tải VMware Workstation Pro.
 
-**Cô lập** (`net/sandbox_net.sh`, chi tiết ở `worker/CHANGES.md`): trong netns, gói vào `br0` chỉ được tới TCP 8011
-của worker; phía Ubuntu, mọi gói vào/ra card `sbx-*` bị DROP ở `INPUT`/`FORWARD` (IPv4 + IPv6), luật đứng đầu chuỗi;
-IPv6 tắt trong netns. `iot-sandbox-net.service` dựng lại sau mỗi lần khởi động; worker (`iot-sandbox-worker@<chip>`)
-không chạy nếu cấu hình cô lập sai. `sandbox run` kiểm thật bằng máy dò trước mỗi lượt và từ chối nếu không đạt;
+**Cô lập** (`net/sandbox_net.sh`, chi tiết ở `worker/CHANGES.md`): trong netns `sbx-<máy>`, gói vào `br0` chỉ được
+tới TCP 8011 của worker (`SBX-VM`), gói đi qua bridge chỉ được ra `eth0` tới gateway (`SBX-BR`); gateway `sbxg-<máy>`
+DROP mọi gói vào (`SBX-GW`), không tự mở kết nối (`SBX-GWO`), không forward; Ubuntu không có card nào trong các subnet
+này. IPv6 tắt trong cả hai netns. `iot-sandbox-net.service` dựng lại sau mỗi lần khởi động; worker
+(`iot-sandbox-worker@<máy>`) không chạy nếu cấu hình cô lập sai. `sandbox run` kiểm thật bằng máy dò trước mỗi lượt và từ chối nếu không đạt;
 ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (chỉ đổi khi lab/GVHD cho phép).
 
 ### 10.11 Tái lập, và quan hệ với `src/`
@@ -358,10 +381,10 @@ chúng (`features/`), giống cách `run.json` đang làm.
 
 ### 10.12 Ghi chú IPv6
 
-- **Làm gì:** tắt IPv6 trong cả 4 netns (`net.ipv6.conf.all/default.disable_ipv6=1`, đặt trước khi tạo card) và trên
-  đầu `veth` phía Ubuntu (`sbx-<chip>-h`). Thêm `ip6tables` DROP ở cả hai phía cho chắc. Code: `net/sandbox_net.sh`
-  (`ns_ipv6_off`, `root_rules_up`); `verify` kiểm lại cả hai chỗ.
-- **Vì sao:** nếu để IPv6 bật, `br0` trong netns và card `sbx-<chip>-h` của Ubuntu tự gửi Router Solicitation, MLD,
+- **Làm gì:** tắt IPv6 trong netns máy `sbx-<máy>` và netns gateway `sbxg-<máy>` (`net.ipv6.conf.all/default.disable_ipv6=1`,
+  đặt trước khi tạo card). Thêm `ip6tables` DROP trong netns máy cho chắc. Code: `net/sandbox_net.sh` (`ns_ipv6_off`);
+  `verify` kiểm cả hai netns. (Bản cũ còn đầu `veth` `sbx-<chip>-h` phía Ubuntu; giờ không còn.)
+- **Vì sao:** nếu để IPv6 bật, `br0` trong netns và card `gw0` của gateway tự gửi Router Solicitation, MLD,
   Neighbor Solicitation (DAD) ngay khi card bật. Các gói này đi qua bridge ra `tap0` và **lọt vào `network.pcap`** của
   mọi mẫu, không do máy IoT sinh ra, làm lệch đặc trưng pcap so với dataset. Container Docker (cách CIC chạy worker)
   mặc định cũng tắt IPv6 nếu không bật `--ipv6`, nên tắt là gần CIC nhất. **Chưa kiểm** CIC có bật IPv6 cho mạng
@@ -384,3 +407,4 @@ chúng (`features/`), giống cách `run.json` đang làm.
 | Từ máy trắng (theo 10.1–10.8) | Gỡ hết gói/cấu hình, user mới `team` (sudo có mật khẩu), clone repo, 1 lệnh `sandbox_env.sh` → `sandbox selftest` 4 chip ĐẠT. Laptop mới (chưa có khoá SSH, host key cũ đã đổi): `lab doctor` xoá key cũ, tạo khoá, chép lên, chạy `sandbox check`; rồi `status`, `console`, `push` zip AES, `run` (từ chối đúng), `pull` | Như các dòng trên: VMware, systemd, Windows |
 | `lab.sh` | `status`, `console`, `push`, `pull`, `doctor` (chế độ `VIRT=ssh`) qua SSH vào Ubuntu thử | `vmrun`, `VBoxManage`, `vmware-networks` |
 | `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |
+| Nhiều máy mỗi chip + mạng giả (nhánh `feature/realtime`) | Container Ubuntu 24.04 (root): `sandbox_net.sh up/verify/probe` cho `arm`, `arm-2`, `mips` đạt; `sim-up`/`sim-down --save`, `sim-info`; `sandbox status` mỗi dòng 1 máy; logic `dispatch` (đợt từng chip, ≤ `min(SLOTS_PER_CHIP, MAX_PARALLEL)`, `--gap`, `--inetsim`, máy ghim, bật/tắt worker máy 2..) bằng bài thử giả lập worker | `sandbox run/selftest` với worker + QEMU thật qua đường mạng mới; VMware Ubuntu; systemd `iot-sandbox-worker@<chip>-k`; `lab run --inetsim`, `lab.ps1 -Inetsim` |

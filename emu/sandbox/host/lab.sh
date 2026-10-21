@@ -6,9 +6,10 @@
 #   lab.sh                    menu
 #   lab.sh doctor             kiểm laptop + máy ảo, mục nào hỏng thì hỏi y/N có sửa không (in lệnh trước khi chạy)
 #   lab.sh start | stop       bật / tắt máy Ubuntu (vmrun hoặc VBoxManage) và worker trong đó
-#   lab.sh status | watch     bảng trạng thái 4 máy IoT
-#   lab.sh run                chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL)
-#   lab.sh console <chip>     xem console máy IoT (arm, mips, mipsel, x86)
+#   lab.sh status | watch     bảng trạng thái các máy IoT
+#   lab.sh run [--inetsim] [chip...]   chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL), theo đợt từng chip;
+#                             --inetsim: bật mạng giả lúc chạy mẫu (mặc định cô lập). Cờ khác của `sandbox run` cũng nhận
+#   lab.sh console <chip|máy> xem console máy IoT (arm, mips, mipsel, x86: máy đang chạy của chip; arm-2: đúng máy đó)
 #   lab.sh push [file|thư mục]  chép mẫu (zip có mật khẩu) vào inbox của Ubuntu (sandbox path inbox). Không kèm gì:
 #                             gửi mọi file trong SAMPLES_DIR (lab.conf, mặc định ~/sandbox_samples) rồi chuyển vào sent/
 #   lab.sh pull [--no-pcap]   chép kết quả + log về PULL_DIR; KHÔNG chép mẫu (samples/, data/)
@@ -318,7 +319,7 @@ cmd_pull() {
   say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs/results/sandbox/ rồi commit."
 }
 menu() {
-  local items=("doctor" "start" "status" "watch" "run" "console arm" "console mips" "console mipsel" "console x86" "pull" "stop")
+  local items=("doctor" "start" "status" "watch" "run" "run --inetsim" "console arm" "console mips" "console mipsel" "console x86" "pull" "stop")
   while true; do
     echo; local i=1 x
     for x in "${items[@]}"; do printf '  %2d) lab %s\n' $i "$x"; i=$((i + 1)); done
@@ -339,14 +340,18 @@ main() {
     stop) cmd_stop "$@" ;;
     status) need_ssh; rsh "sandbox status" ;;
     watch) need_ssh; rsh "sandbox watch" ;;
-    run) need_ssh; rsh "sandbox run --max-parallel $MAX_PARALLEL" ;;
+    run)
+      local x; for x in "$@"; do [[ "$x" =~ ^[A-Za-z0-9=_-]+$ ]] || die "Tham số lạ cho run: $x"; done
+      need_ssh; rsh "sandbox run --max-parallel $MAX_PARALLEL $*" ;;
     console)
-      local chip="${1:-}"; [[ " ${CHIPS[*]} " == *" $chip "* ]] || die "Cách dùng: lab.sh console <arm|mips|mipsel|x86>"
-      need_ssh; rsh "sandbox console $chip" ;;
+      local m="${1:-}" re
+      re="^($(IFS='|'; echo "${CHIPS[*]}"))(-([1-9]|10))?$"
+      [[ "$m" =~ $re ]] || die "Cách dùng: lab.sh console <arm|mips|mipsel|x86>[-k]  (vd arm, arm-2)"
+      need_ssh; rsh "sandbox console $m" ;;
     push) cmd_push "$@" ;;
     pull) cmd_pull "$@" ;;
     menu) menu ;;
-    -h|--help|help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
     *) die "Lệnh lạ: $c (lab.sh help)" ;;
   esac
 }

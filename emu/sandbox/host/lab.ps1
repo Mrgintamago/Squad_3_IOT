@@ -5,9 +5,10 @@ Bản Linux: lab.sh, cùng bộ lệnh. Thiết kế: emu/sandbox/README.md mụ
   .\lab.ps1                    menu
   .\lab.ps1 doctor             kiểm laptop + máy ảo, mục nào hỏng thì hỏi y/N có sửa không (in lệnh trước khi chạy)
   .\lab.ps1 start | stop       bật / tắt máy Ubuntu (vmrun hoặc VBoxManage) và worker trong đó
-  .\lab.ps1 status | watch     bảng trạng thái 4 máy IoT
-  .\lab.ps1 run                chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL)
-  .\lab.ps1 console <chip>     xem console máy IoT (arm, mips, mipsel, x86)
+  .\lab.ps1 status | watch     bảng trạng thái các máy IoT
+  .\lab.ps1 run [chip] [-Inetsim]   chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL), theo đợt từng chip;
+                               -Inetsim: bật mạng giả lúc chạy mẫu (mặc định cô lập)
+  .\lab.ps1 console <chip|máy> xem console máy IoT (arm, mips, mipsel, x86: máy đang chạy của chip; arm-2: đúng máy đó)
   .\lab.ps1 push [file|thư mục]  chép mẫu (zip có mật khẩu) vào inbox của Ubuntu (sandbox path inbox). Không kèm gì:
                                gửi mọi file trong SAMPLES_DIR (lab.conf, mặc định %USERPROFILE%\sandbox_samples), rồi chuyển vào sent\
   .\lab.ps1 pull [-NoPcap]     chép kết quả + log về PULL_DIR; KHÔNG chép mẫu (samples/, data/)
@@ -20,7 +21,8 @@ param(
     [Parameter(Position = 1)][string]$Arg = "",
     [switch]$Yes,
     [switch]$NoPcap,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Inetsim
 )
 # "Continue": với "Stop", PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài (ssh, vmrun) là lỗi và dừng script
 $ErrorActionPreference = "Continue"
@@ -462,7 +464,7 @@ function CmdPull {
     Say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs\results\sandbox\ rồi commit."
 }
 function Menu {
-    $items = @("doctor", "start", "status", "watch", "run", "console arm", "console mips", "console mipsel", "console x86", "pull", "stop")
+    $items = @("doctor", "start", "status", "watch", "run", "run-inetsim", "console arm", "console mips", "console mipsel", "console x86", "pull", "stop")
     while ($true) {
         Write-Host ""
         for ($i = 0; $i -lt $items.Count; $i++) { Write-Host ("  {0,2}) lab {1}" -f ($i + 1), $items[$i]) }
@@ -483,8 +485,16 @@ function Main([string]$c, [string]$a) {
         "stop" { CmdStop }
         "status" { NeedSsh; Rsh "sandbox status" | Out-Null }
         "watch" { NeedSsh; Rsh "sandbox watch" | Out-Null }
-        "run" { NeedSsh; Rsh "sandbox run --max-parallel $($script:MaxParallel)" | Out-Null }
-        "console" { if ($Chips -notcontains $a) { Die "Cách dùng: .\lab.ps1 console <arm|mips|mipsel|x86>" }; NeedSsh; Rsh "sandbox console $a" | Out-Null }
+        "run" {
+            if ($a -and $Chips -notcontains $a) { Die "Cách dùng: .\lab.ps1 run [arm|mips|mipsel|x86] [-Inetsim]" }
+            $extra = $(if ($Inetsim) { " --inetsim" } else { "" }) + $(if ($a) { " $a" } else { "" })
+            NeedSsh; Rsh "sandbox run --max-parallel $($script:MaxParallel)$extra" | Out-Null
+        }
+        "run-inetsim" { $script:Inetsim = $true; Main "run" $a }
+        "console" {
+            if ($a -notmatch '^(arm|mips|mipsel|x86)(-([1-9]|10))?$') { Die "Cách dùng: .\lab.ps1 console <arm|mips|mipsel|x86>[-k]  (vd arm, arm-2)" }
+            NeedSsh; Rsh "sandbox console $a" | Out-Null
+        }
         "push" { CmdPush $a }
         "pull" { CmdPull }
         "menu" { Menu }

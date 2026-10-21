@@ -1,7 +1,9 @@
 # Handoff 2026-10-21: nhánh `feature/realtime` (Quang)
 
-Nhánh tách từ `claude/nifty-babbage-cjs2wu` (commit `7359bc4`). **Đang làm dở**: phần mạng đã đổi và đã chạy thử,
-còn lệnh `sandbox`, script cài và tài liệu chưa đổi theo. Đừng merge vào nhánh chính khi chưa làm xong mục 4.
+Nhánh tách từ `claude/nifty-babbage-cjs2wu` (commit `7359bc4`). Phần mạng đổi ở commit `aaaa741`; lệnh `sandbox`,
+script cài, `lab`, tài liệu đổi theo ở lần 2 cùng ngày (mục 4, mục 7). **Chưa chạy worker + QEMU thật qua đường mạng
+mới**: trước khi merge, chạy trên VMware Ubuntu `sandbox check` rồi `sandbox selftest arm arm-2 arm-3 --inetsim` và
+`sandbox selftest` (mục 7.3).
 
 ## 1. Mục tiêu
 
@@ -53,7 +55,7 @@ tự chạy) lo DNS, INetSim lo các dịch vụ còn lại.
 - `bash -n` và `shellcheck` sạch cho 3 file `.sh` đã đổi.
 - **Chưa** chạy trên VMware Ubuntu thật, **chưa** chạy QEMU + worker CIC thật qua đường mạng mới.
 
-## 4. Việc còn lại (chưa làm)
+## 4. Việc còn lại sau lần 1 (đã làm ở lần 2, xem mục 7)
 
 | # | File | Việc |
 |---|---|---|
@@ -98,3 +100,44 @@ Ghi nhận thêm:
    tập, không trộn.
 4. Tải mẫu từ link Drive (sẽ cung cấp sau): tải thẳng vào Ubuntu trong VMware, không qua laptop; thư mục nhận mẫu không
    dùng shared folder (nếu buộc phải dùng thì mount `noexec`); chỉ giải nén trong Ubuntu (`sandbox queue` đã làm bằng 7z).
+
+## 7. Lần 2 (2026-10-21): làm mục 4
+
+### 7.1 Đã đổi
+
+| # | File | Đổi gì |
+|---|---|---|
+| 1 | `cli/sandbox.py` | Theo máy: `procs_in_ns`, `lock_held`, `current` (`run/<máy>.json`), `submit` (`192.168.<subnet>.2`), `collect`. Hàm `slot_*`, `subnet`, `is_slot` cùng quy ước `lib.sh`. Hàng đợi vẫn `samples/queue/<chip>`, kết quả `runs/<chip>/<sha>/` |
+| 2 | `cli/sandbox.py` | `dispatch` theo đợt từng chip (mặc định của `run`): chỉ chip đầu tiên còn mẫu được chạy, máy rảnh nhận mẫu kế tiếp, tổng ≤ `min(SLOTS_PER_CHIP, MAX_PARALLEL)`. `--chips-parallel`: các chip song song (selftest luôn dùng). `--gap S`: tối thiểu S giây giữa hai lần bắt đầu (mặc định 0, CIC 24–27 s, ARM 60 s). Cùng SHA-256 không chạy chồng (dùng chung `data/<sha>/`). Worker máy 2.. bật khi tới đợt chip đó, tắt khi xong đợt. `run.json` thêm `slot`, `concurrent_at_start` (theo máy), `dispatch`, `fake_net`, `fake_net_logs`; `provenance.conf` thêm `SLOTS_PER_CHIP` |
+| 3 | `cli/sandbox.py`, `net/sandbox_net.sh` | `run --inetsim`, `selftest --inetsim`: `sim-up <máy>` trước khi gửi mẫu, `sim-down <máy> --save runs/<chip>/<sha>/inetsim` khi lấy log (cả lúc huỷ, Ctrl-C, lỗi giữa chừng). Trước khi kiểm thật cô lập, `run` tắt mạng giả còn sót. Lệnh mới `sandbox_net.sh sim-info` (JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT) → `fake_net` |
+| 4 | `cli/sandbox.py` | `start [máy...] [--all]` (mặc định máy 1 của 4 chip), `stop [máy...]` (mặc định mọi máy; `--force` tắt cả mạng giả). `status`/`watch` mỗi dòng 1 máy, thêm cột Mạng (cô lập/giả), cột Chờ chỉ ở dòng máy 1. `console <chip>` xem máy đang chạy của chip (báo máy khác cùng chip đang chạy), `console <máy>` đúng máy (`arm-1` = máy 1). `ensure_net` gọi thẳng `sandbox_net.sh up <máy...>` thay vì restart `iot-sandbox-net.service` (restart = `down --force` mọi máy + dừng mọi worker qua BindsTo) |
+| 5 | `setup/sandbox_env.sh` | `APT_PKGS` + `inetsim dnsmasq-base`; mục mới "INetSim không tự chạy trên Ubuntu" (`systemctl disable --now inetsim`; không systemd thì kill tiến trình inetsim ở netns gốc); `chk_workers` theo máy (máy 1 phải chạy, đếm máy khác); `chk_units` chỉ bật lúc khởi động máy 1; `chk_net` ghi số máy; `net-up/net-down/probe` nhận tên máy; `--boot-test` chỉ nhận chip |
+| 6 | `setup/boottest.py` | Nhãn "Ubuntu qua gateway" → "gateway .1" |
+| 7 | `host/lab.sh`, `host/lab.ps1` | `lab run [--inetsim] [chip...]` (sh chuyển cờ cho `sandbox run`, kiểm ký tự); ps1 `run [chip] -Inetsim`, menu thêm `run --inetsim` / `run-inetsim`; `console` nhận `<chip>[-k]` |
+| 8 | `emu/sandbox/README.md` (mục 1, 2, 3, 4, 6, 7, 8, 9, 10.8, 10.10, 10.12, 10.13), `worker/CHANGES.md` | Sơ đồ máy + gateway netns; dòng Internet mục 4; bảng "Chạy khác CIC": netns mỗi máy, gateway netns, `SBX-BR`, INetSim |
+| 9 | `docs/WORKLOG.md`, `docs/JOURNAL.md` | Ghi buổi này |
+
+Sửa thêm: cảnh báo "emu/sandbox có sửa chưa commit" cắt mất chữ đầu tên file đầu tiên (`mu/sandbox/...`).
+
+### 7.2 Đã kiểm (container Ubuntu 24.04, chạy bằng root)
+
+- `bash -n`, `shellcheck -x` sạch: `sandbox_env.sh`, `sandbox_net.sh`, `sandbox_worker.sh`, `lab.sh`. `pyflakes`
+  `sandbox.py`: chỉ còn 2 cảnh báo có từ trước (`signal`, `rich` import để thử).
+- `sandbox_net.sh up arm arm-2 mips` → `verify` 48 mục đạt; `status` đủ 8 máy (SLOTS_PER_CHIP=2); `sim-info` ra JSON.
+- `sandbox selftest arm arm-2 mips --inetsim`: `ensure_net` + kiểm thật cô lập 3 máy **đạt**; dừng ở bước bật worker
+  vì thư mục dữ liệu thử nằm dưới `/tmp` (worker bind `/tmp` riêng nên mất đường dẫn; lỗi của cách thử, không phải
+  code). Sau đó môi trường không cho chạy tiếp lệnh root nên **chưa chạy được worker + QEMU thật**.
+- Logic `dispatch` bằng bài thử giả lập worker (đồng hồ giả, không root, không QEMU), đạt hết: arm 5 mẫu + mips 2
+  mẫu, 3 máy/chip → arm bắt đầu 3 máy cùng lúc, không quá 3 máy, mips chỉ bắt đầu sau khi arm xong hết, worker
+  arm-2/arm-3 bật rồi tắt; `--gap 25` → các lần bắt đầu cách ≥ 25 s; `--inetsim` → `sim-up` trước, `sim-down --save
+  runs/<chip>/<sha>/inetsim` sau, `fake_net`/`fake_net_logs` trong `run.json`, không còn máy nào bật mạng giả;
+  `selftest arm arm-2` (cùng busybox) chạy lần lượt đúng máy ghim; `is_slot`, `subnet` khớp `lib.sh`.
+
+### 7.3 Chưa kiểm, cần chạy trên VMware Ubuntu
+
+1. `sandbox check` (cài `inetsim`, tắt `inetsim.service`, dựng netns cho `SLOTS_PER_CHIP` máy, probe mọi máy).
+2. `sandbox selftest` (4 chip, máy 1) và `sandbox selftest arm arm-2 arm-3 --inetsim`: đủ 4 log; có `inetsim/`
+   trong `runs/arm/<sha>/`; pcap của lượt `--inetsim` có gói trả lời từ `.1`, lượt cô lập không có.
+3. systemd: `iot-sandbox-worker@arm-2` chạy được (template unit nhận tên máy), `sandbox run` tự bật/tắt nó.
+4. `lab run --inetsim` (Linux) và `.\lab.ps1 run -Inetsim` (Windows).
+5. Mục 6 vẫn mở; thêm: có dùng `--gap` cho giống dataset không.

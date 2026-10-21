@@ -11,6 +11,7 @@
 #   sandbox_net.sh sim-up  [slot...]   bật mạng giả (INetSim + DNS giả) trong netns gateway của slot
 #   sandbox_net.sh sim-down [slot...] [--save THƯ_MỤC]
 #                                      tắt mạng giả, trở lại cô lập; --save chép log INetSim/DNS vào THƯ_MỤC
+#   sandbox_net.sh sim-info            in 1 dòng JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT
 #   sandbox_net.sh status
 #
 # slot: chip (arm = máy 1) hoặc chip-k (arm-2 = máy 2). Không có slot: mọi slot theo SLOTS_PER_CHIP.
@@ -454,7 +455,7 @@ probe_chip() {
 }
 
 # ---------------------------------------------------------------- main
-usage() { sed -n '3,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 cmd="${1:-status}"; shift || true
 FORCE=0
@@ -511,6 +512,12 @@ case "$cmd" in
   sim-down)
     [ -z "$SAVE" ] || [ ${#slots[@]} -eq 1 ] || die "--save chỉ dùng với 1 máy"
     for c in "${slots[@]}"; do sim_down_chip "$c" "$SAVE"; done
+    ;;
+  sim-info)   # 1 dòng JSON mô tả mạng giả, sandbox.py ghi vào run.json (fake_net)
+    svc="$(inetsim_conf x x | sed -n 's/^start_service //p' | sed 's/.*/"&"/' | paste -sd, - | sed 's/,/, /g')"
+    printf '{"tool": "inetsim+dnsmasq", "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", "tcp_udp_khac": "dummy cổng %s", "icmp": "DNAT về .1"}}\n' \
+      "$(dpkg-query -W -f='${Version}' inetsim 2>/dev/null)" "$(dpkg-query -W -f='${Version}' dnsmasq-base 2>/dev/null)" \
+      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$INETSIM_DUMMY_PORT"
     ;;
   status)
     for c in $(sbx_slots); do
