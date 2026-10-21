@@ -1,0 +1,20 @@
+# Cấu hình lab.sh / lab.ps1 trên laptop. Chép thành lab.conf (cùng thư mục, không lên git) rồi sửa.
+# Định dạng KHÓA=giá trị, không dấu cách quanh "=", không cần ngoặc kép. `lab doctor` tự điền một số dòng.
+
+# IP cố định của Ubuntu trên card Host-only (sandbox_env.sh in ra ở cuối) và user đăng nhập Ubuntu
+VM_IP=192.168.56.10
+VM_USER=sandbox
+# Khoá SSH; để trống = ~/.ssh/id_ed25519 (lab doctor đề nghị tạo và chép lên Ubuntu)
+SSH_KEY=
+
+# Phần mềm ảo hoá: auto | vmware (có vmrun) | virtualbox | ssh (VMware Player cũ, tự bật máy bằng tay)
+VIRT=auto
+# VMware: đường dẫn file .vmx của máy Ubuntu. VirtualBox: tên máy ảo.
+VMX_PATH=
+VBOX_NAME=
+
+# Số máy IoT chạy cùng lúc (lab doctor đặt theo RAM). `lab run` không vượt quá số này lẫn MAX_PARALLEL trong Ubuntu.
+MAX_PARALLEL=4
+
+# Nơi `lab pull` chép kết quả về (mỗi lần một thư mục con theo giờ). Không phải outputs/: tự chọn rồi chép tay.
+PULL_DIR=sandbox_pull

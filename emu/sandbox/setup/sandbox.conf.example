@@ -1,0 +1,23 @@
+# Cấu hình sandbox trong Ubuntu. Bản thật nằm ở ~/sandbox_var/sandbox.conf (ngoài repo), do sandbox_env.sh tạo.
+# Định dạng KHÓA="giá trị" (bash source được). Sửa xong: sandbox stop && sandbox start để worker đọc lại.
+
+# Card Host-only và IP cố định của Ubuntu (laptop SSH vào đây). sandbox_env.sh hỏi và tự điền.
+HOSTONLY_IFACE=""
+HOSTONLY_IP=""
+
+# Số máy IoT chạy mẫu cùng lúc. sandbox_env.sh check đặt theo RAM (bảng ở setup/ram_profile.conf);
+# `sandbox run` và `lab run` không vượt quá số này.
+MAX_PARALLEL="4"
+
+# Tham số của worker CIC (worker/config/settings.py), ghi vào .env của từng worker.
+# Code CIC ghi 30 s, nhưng sar trong dataset trải ~120 s mỗi mẫu → đoán 110–115 s, CHƯA CHỐT (README mục 4).
+# Giá trị cuối cùng ghi vào worker/CHANGES.md.
+ANALYSIS_DURATION="30"
+POST_ANALYSIS_WAIT="30"
+
+# Chạy mẫu thật (không phải `sandbox selftest`) chỉ khi lab/GVHD đã cho phép. Đổi thành "yes" khi đã có giấy phép.
+# Dù "yes", `sandbox run` vẫn kiểm thật luật cô lập trước mỗi lượt và từ chối nếu không đạt.
+SAMPLE_RUN_APPROVED="no"
+
+# Mật khẩu file zip chứa mẫu trong samples/inbox/ (quy ước của MalwareBazaar).
+SAMPLE_ZIP_PASSWORD="infected"
