@@ -6,6 +6,7 @@ Thí nghiệm này cho biết nếu bỏ bước reset thì dư âm hiện ra th
   leftover : boot mới, ghi "mẫu" A (chương trình vô hại: vòng lặp bận CPU chạy nền + 20 MB trong /tmp + 1 kết nối
              TCP mở), kết thúc ghi A như CIC (kill -9 strace/sar: A vẫn chạy tiếp), rồi KHÔNG boot lại mà ghi ngay
              mẫu B như trên.
+Cần trên máy chủ: `qemu-system-mips`, image CIC MIPS (root.ext4 + vmlinux), Python `pexpect`.
 Chạy: python src/realtime/exp_carryover_qemu.py --image-dir DIR --scratch DIR [--dur 60]
 """
 from __future__ import annotations
