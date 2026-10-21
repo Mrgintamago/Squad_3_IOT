@@ -544,164 +544,227 @@ function RtTo {
     return "không gửi đi (chỉ ghi file trong Ubuntu)"
 }
 function RtSpeed { if ($script:Rt.RT_DIRTY_CENTISECS) { "nhanh (trễ 1–6 s, sar lệch dataset)" } else { "chuẩn (giống dataset, trễ 10–40 s)" } }
+# IP của laptop trên mạng Host-only (VMware: VMnet1; VirtualBox: Host-Only Network)
+function LaptopHostOnlyIp {
+    foreach ($n in @("VMware Network Adapter VMnet1", "VirtualBox Host-Only Network")) {
+        try { $a = Get-NetIPAddress -InterfaceAlias $n -AddressFamily IPv4 -ErrorAction Stop | Select-Object -First 1; if ($a) { return $a.IPAddress } } catch { }
+    }
+    if ($script:VmIp) { return ($script:VmIp -replace '\.\d+$', '.1') }
+    return ""
+}
+# Wazuh/Splunk chạy ngay trên laptop (Splunk Enterprise cho Windows; Wazuh thì qua Docker/WSL): mở tường lửa Windows
+function LaptopFirewall([string]$port, [string]$proto) {
+    Title "Tường lửa của laptop (Wazuh/Splunk chạy ngay trên laptop)"
+    $cmd = "New-NetFirewallRule -DisplayName 'IoT sandbox realtime $port' -Direction Inbound -Protocol $($proto.ToUpper()) -LocalPort $port -RemoteAddress $($script:VmIp) -Action Allow"
+    Fix "cho Ubuntu sandbox ($($script:VmIp)) tới cổng $port/$proto của laptop" @($cmd) -Admin | Out-Null
+}
+# Ubuntu dò mạng Host-only, cho chọn 1 máy → $script:Found (ip, kind, port, proto) hoặc $null
+function RtDiscover {
+    Say "  Ubuntu đang dò mạng Host-only tìm Wazuh / Splunk (khoảng 5 giây)..."
+    $found = @(Sbq "realtime --discover" | Where-Object { $_ -like "FOUND|*" })
+    if ($found.Count -eq 0) {
+        Warn "Không thấy máy nào. Máy Wazuh/Splunk đã bật chưa? Card mạng của nó phải là Host-only (VMware: VMnet1) như Ubuntu"
+        Info "  (Wazuh OVA và Splunk Enterprise import vào VMware thường để NAT: VM Settings → Network Adapter → Custom: VMnet1)."
+        return $null
+    }
+    $opts = @($found | ForEach-Object { $f = $_ -split '\|', 6; "$($f[1])  $($f[5])" }) + @("Không phải máy nào ở trên (tự gõ)")
+    $c = Choose "Thấy $($found.Count) máy. Chọn máy nhận:" 1 $opts
+    if ($c -gt $found.Count) { return $null }
+    $f = $found[$c - 1] -split '\|', 6
+    return @{ ip = $f[1]; kind = $f[2]; port = $f[3]; proto = $f[4] }
+}
 
 function WizRealtime {
     LoadConf; DetectVirt
     Title "Cài đặt realtime"
     RtLoad
     Say "  Hiện tại: gửi tới $(RtTo) · tốc độ $(RtSpeed)"
-    $r = $script:Rt; $oldSpeed = $r.RT_DIRTY_CENTISECS; $port = ""
+    $r = $script:Rt; $oldSpeed = $r.RT_DIRTY_CENTISECS; $port = ""; $proto = "tcp"; $scheme = "http"; $hostn = ""; $kind = ""
     $cur = 1; if ($r.RT_SYSLOG) { $cur = 2 }; if ($r.RT_HEC_URL) { $cur = 3 }
-    $c = Choose "Gửi sự kiện realtime tới đâu?" $cur @("Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)", "Wazuh", "Splunk")
+    $found = $null
+    $c = Choose "Bước 1/3 · Gửi sự kiện realtime tới đâu?" $cur @("Tự tìm máy Wazuh / Splunk đã cài sẵn (Ubuntu dò mạng Host-only)",
+        "Wazuh (tự gõ IP)", "Splunk (tự gõ IP)", "Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)")
     switch ($c) {
-        1 { $pairs = @("RT_SYSLOG=", "RT_HEC_URL=", "RT_HEC_TOKEN=") }
-        2 {
-            $h = ($r.RT_SYSLOG -split ':')[0]; $p0 = if ($r.RT_SYSLOG -match ':(\d+)') { $Matches[1] } else { "514" }
+        1 {
+            $found = RtDiscover
+            if ($found) { $kind = $found.kind }
+            else { $k = Choose "Gửi tới" 1 @("Wazuh (tự gõ IP)", "Splunk (tự gõ IP)", "Không gửi"); $kind = @("wazuh", "splunk", "")[$k - 1] }
+        }
+        2 { $kind = "wazuh" } 3 { $kind = "splunk" } default { $kind = "" }
+    }
+    switch ($kind) {
+        "wazuh" {
+            $h = if ($found) { $found.ip } else { ($r.RT_SYSLOG -split ':')[0] }
+            $p0 = if ($r.RT_SYSLOG -match ':(\d+)') { $Matches[1] } else { "514" }
             $hostn = AskStr "IP máy Wazuh" $h $ReHost
             $port = AskStr "Cổng syslog của Wazuh" $p0 $RePort
             $proto = if ((Choose "Giao thức" 1 @("TCP (khuyên dùng: không mất sự kiện)", "UDP")) -eq 2) { "udp" } else { "tcp" }
             $pairs = @("RT_SYSLOG=$($hostn):$port/$proto", "RT_HEC_URL=", "RT_HEC_TOKEN=")
         }
-        3 {
+        "splunk" {
             $hp = ($r.RT_HEC_URL -replace '^https?://', '') -replace '/.*$', ''
-            $h = ($hp -split ':')[0]; $p0 = if ($hp -match ':(\d+)$') { $Matches[1] } else { "8088" }
+            $h = if ($found) { $found.ip } else { ($hp -split ':')[0] }
+            $p0 = if ($hp -match ':(\d+)$') { $Matches[1] } else { "8088" }
             $hostn = AskStr "IP máy Splunk" $h $ReHost
             $port = AskStr "Cổng HTTP Event Collector" $p0 $RePort
-            $scheme = "http"; $ca = ""
-            if ((Choose "Kết nối" 1 @("http (đơn giản, mạng Host-only riêng của lab)", "https (cần file chứng chỉ CA của Splunk trong Ubuntu)")) -eq 2) {
+            $cs = if (($found -and $found.proto -eq "https") -or $r.RT_HEC_URL -like "https:*") { 2 } else { 1 }
+            $ca = ""
+            if ((Choose "Kết nối" $cs @("http (đơn giản, mạng Host-only riêng của lab)", "https (cần file chứng chỉ CA của Splunk trong Ubuntu)")) -eq 2) {
                 $scheme = "https"
                 $ca = AskStr "Đường dẫn file CA của Splunk TRONG Ubuntu (vd /home/sandbox/splunk_ca.pem)" "" '^/[A-Za-z0-9._/-]+$'
+            }
+            if (-not $r.RT_HEC_TOKEN) {
+                Say "  Lấy token trên Splunk Enterprise (web http://$($hostn):8000, đăng nhập admin):"
+                $ssl = if ($scheme -eq "http") { ", BỎ chọn Enable SSL (đang chọn http)" } else { "" }
+                Say "    1. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
+                Say "       cổng $port$ssl → Save"
+                Say "    2. New Token → Name: iot-sandbox → Next → Index: main (hoặc index riêng) → Review → Submit → chép Token Value"
             }
             $hint = if ($r.RT_HEC_TOKEN) { " (Enter giữ token cũ $($r.RT_HEC_TOKEN.Substring(0, [Math]::Min(4, $r.RT_HEC_TOKEN.Length)))…)" } else { "" }
             $tok = AskStr "Token HEC$hint" $r.RT_HEC_TOKEN '^[A-Za-z0-9-]+$'
             $pairs = @("RT_SYSLOG=", "RT_HEC_URL=$($scheme)://$($hostn):$port/services/collector/event", "RT_HEC_TOKEN=$tok", "RT_HEC_CA=$ca")
         }
+        default { $pairs = @("RT_SYSLOG=", "RT_HEC_URL=", "RT_HEC_TOKEN=") }
     }
     $cur = if ($r.RT_DIRTY_CENTISECS) { 2 } else { 1 }
-    $s = Choose "Tốc độ realtime" $cur @("Chuẩn: máy IoT giữ nguyên như dataset, trễ khoảng 10–40 giây (dùng khi thu dữ liệu)",
+    $s = Choose "Bước 2/3 · Tốc độ realtime" $cur @("Chuẩn: máy IoT giữ nguyên như dataset, trễ khoảng 10–40 giây (dùng khi thu dữ liệu)",
         "Nhanh: trễ 1–6 giây, nhưng số đo sar (đĩa, bộ nhớ) lệch dataset; log này không dùng để so với dataset")
     $speed = if ($s -eq 2) { "100" } else { "" }
     $pairs += "RT_DIRTY_CENTISECS=$speed"
     if ($null -eq (Sbq ("conf set " + (SafeArgs $pairs)))) { Die "Không lưu được cài đặt trong Ubuntu (giá trị không hợp lệ?)" }
     RtLoad
     Ok "Đã lưu: gửi tới $(RtTo) · tốc độ $(RtSpeed)"
-    $r = $script:Rt
-    if ($r.RT_SYSLOG -or $r.RT_HEC_URL) {
-        switch ($script:Mode) {
-            "vmware" {
-                $v = AskStr "File .vmx của máy ảo Wazuh/Splunk, để lab start tự bật (Enter: bỏ qua)" $script:LogVmx
-                if ($v -and -not (Test-Path $v)) { Warn "Không thấy file $v (vẫn lưu)" }
-                SetConf "WAZUH_SPLUNK_VMX_PATH" $v
-            }
-            "virtualbox" { SetConf "WAZUH_SPLUNK_VBOX_NAME" (AskStr "Tên máy ảo Wazuh/Splunk trong VirtualBox (Enter: bỏ qua)" $script:LogVbox) }
-        }
-    }
     if ($oldSpeed -ne $speed) {
         Say "  Tốc độ đổi: worker phải khởi động lại mới áp dụng (máy đang chạy mẫu thì chờ xong)."
         if (AskYN "  Khởi động lại worker ngay?" "y") { Sb "stop" | Out-Null; Sb "start" | Out-Null }
     }
-    if ($r.RT_SYSLOG) {
-        $sp = ($r.RT_SYSLOG -split ':')[1] -replace '/.*$', ''; $pr = $r.RT_SYSLOG -replace '^.*/', ''
-        Title "Việc cần làm 1 lần trên máy Wazuh"
-        Say "  Thêm vào /var/ossec/etc/ossec.conf (trong <ossec_config>), rồi: sudo systemctl restart wazuh-manager"
-        Say "    <remote>"; Say "      <connection>syslog</connection>"; Say "      <port>$sp</port>"
-        Say "      <protocol>$pr</protocol>"; Say "      <allowed-ips>$($script:VmIp)</allowed-ips>"; Say "    </remote>"
-        Say "  và luật để sự kiện hiện lên dashboard: chép emu\sandbox\realtime\wazuh_local_rules.xml vào"
-        Say "  /var/ossec/etc/rules/local_rules.xml (README mục 7.1)."
-    } elseif ($r.RT_HEC_URL) {
-        Title "Việc cần làm 1 lần trên máy Splunk"
-        Say "  Settings → Data inputs → HTTP Event Collector → New Token (tên iot-sandbox) → chép token vào bước trên."
-        $ssl = if ($r.RT_HEC_URL -like "http:*") { ", BỎ chọn Enable SSL (đang dùng http)" } else { "" }
-        Say "  Global Settings: All Tokens = Enabled, cổng $port$ssl."
-        Say "  Tìm sự kiện: source=iot-sandbox | stats count by sourcetype"
+    if (-not $kind) { return }
+
+    Title ("Bước 3/3 · Nối với " + $(if ($kind -eq "wazuh") { "Wazuh" } else { "Splunk" }) + " (làm 1 lần)")
+    $lip = LaptopHostOnlyIp
+    if ($hostn -ne $lip) {
+        switch ($script:Mode) {
+            "vmware" {
+                $v = AskStr "Máy này là máy ảo trên laptop? Gõ file .vmx để lab start tự bật nó (Enter: không)" $script:LogVmx
+                if ($v -and -not (Test-Path $v)) { Warn "Không thấy file $v (vẫn lưu)" }
+                SetConf "WAZUH_SPLUNK_VMX_PATH" $v
+            }
+            "virtualbox" { SetConf "WAZUH_SPLUNK_VBOX_NAME" (AskStr "Máy này là máy ảo VirtualBox? Gõ tên để lab start tự bật nó (Enter: không)" $script:LogVbox) }
+        }
+    } else { SetConf "WAZUH_SPLUNK_VMX_PATH" ""; SetConf "WAZUH_SPLUNK_VBOX_NAME" "" }
+    if ($kind -eq "wazuh") {
+        Say "  Trên máy Wazuh (Wazuh OVA: đăng nhập wazuh-user / wazuh, rồi sudo -i):"
+        Say "  thêm vào /var/ossec/etc/ossec.conf (trong <ossec_config>), rồi: systemctl restart wazuh-manager"
+        Say "    <remote>"; Say "      <connection>syslog</connection>"; Say "      <port>$port</port>"
+        Say "      <protocol>$proto</protocol>"; Say "      <allowed-ips>$($script:VmIp)</allowed-ips>"; Say "    </remote>"
+        Say "  và chép emu\sandbox\realtime\wazuh_local_rules.xml vào cuối /var/ossec/etc/rules/local_rules.xml"
+        Say "  (để sự kiện thành cảnh báo trên dashboard https://$hostn, mục Threat Hunting, lọc rule.groups: iot-sandbox)."
+    } else {
+        Say "  HEC đã bật và có token (bước 1). Xem sự kiện trên Splunk: Search → source=iot-sandbox | stats count by sourcetype"
     }
-    if (($r.RT_SYSLOG -or $r.RT_HEC_URL) -and (AskYN "  Gửi thử 1 sự kiện tới $(RtTo)?" "y")) { Sb "realtime --test" | Out-Null }
+    if ($hostn -eq $lip) { LaptopFirewall $port $proto }
+    if (AskYN "  Gửi thử 1 sự kiện tới $(RtTo)?" "y") {
+        if ((Sb "realtime --test") -ne 0) { Warn "Chưa gửi được. Kiểm: $(RtTo) có nghe cổng $port không; tường lửa của máy đó; Wazuh: allowed-ips." }
+    }
 }
 
-# ---------------------------------------------------------------- chạy mẫu / chạy thử: hỏi từng lựa chọn
+# ---------------------------------------------------------------- chạy: hỏi lần lượt
 function WizRun([string]$what) {
     LoadConf
     $names = @("ARM", "MIPS", "MIPSEL", "x86"); $args2 = @()
-    if ($what -eq "run") { Title "Chạy mẫu trong hàng đợi"; $c = Choose "Chạy chip nào?" 1 (@("Cả 4 chip (lần lượt từng chip, như CIC)") + $names) }
-    else { Title "Chạy thử (busybox lành tính lấy từ image)"; $c = Choose "Thử chip nào?" 1 (@("Cả 4 chip (cùng lúc)") + $names) }
+    Title "Chạy"
+    if (-not $what) {
+        $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Mẫu trong hàng đợi (đã gửi vào Ubuntu)", "Chạy thử lành tính (busybox của image, để kiểm môi trường)")
+        $what = if ($w -eq 2) { "selftest" } else { "run" }
+    }
+    $first = if ($what -eq "run") { "Cả 4 chip (lần lượt từng chip, như CIC)" } else { "Cả 4 chip (cùng lúc)" }
+    $c = Choose "Bước 2/4 · Chip nào?" 1 (@($first) + $names)
     if ($c -eq 1) { $chipsTxt = "cả 4 chip" } else { $args2 += $Chips[$c - 2]; $chipsTxt = $names[$c - 2] }
-    $n = Choose "Mạng cho máy IoT?" 1 @("Cô lập: máy IoT gửi gói ra nhưng không ai trả lời (mặc định)",
+    $n = Choose "Bước 3/4 · Mạng cho máy IoT?" 1 @("Cô lập: máy IoT gửi gói ra nhưng không ai trả lời (mặc định)",
         "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)")
     if ($n -eq 2) { $args2 += "--inetsim"; $netTxt = "mạng giả INetSim" } else { $netTxt = "cô lập" }
     RtLoad
-    $rt = Choose "Theo dõi realtime?" 1 @("Không", "Có: gửi tới $(RtTo), tốc độ $(RtSpeed)", "Có, nhưng đổi cài đặt realtime trước")
+    $rt = Choose "Bước 4/4 · Theo dõi realtime?" 1 @("Không", "Có: gửi tới $(RtTo), tốc độ $(RtSpeed)", "Có, nhưng đổi cài đặt realtime trước")
     $rtTxt = "không"
     if ($rt -eq 3) { WizRealtime; RtLoad }
     if ($rt -ge 2) { $args2 += "--realtime"; $rtTxt = "có → $(RtTo)" }
-    Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host "$chipsTxt · $netTxt · realtime $rtTxt"
+    $kindTxt = if ($what -eq "run") { "mẫu trong hàng đợi" } else { "chạy thử lành tính" }
+    Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host "$kindTxt · $chipsTxt · $netTxt · realtime $rtTxt"
     if (-not (AskYN "  Bắt đầu?" "y")) { return }
     if ($what -eq "run") { Sb ("run --max-parallel $($script:MaxParallel) " + (SafeArgs $args2)) | Out-Null }
     else { Sb ("selftest " + (SafeArgs $args2)) | Out-Null }
 }
 function WizConsole {
-    $c = Choose "Xem console máy IoT nào?" 1 @("ARM", "MIPS", "MIPSEL", "x86", "Máy khác (gõ tên, vd arm-2)")
+    $c = Choose "Máy IoT nào?" 1 @("ARM", "MIPS", "MIPSEL", "x86", "Máy khác (gõ tên, vd arm-2)")
     $m = if ($c -eq 5) { AskStr "Tên máy" "arm-2" '^(arm|mips|mipsel|x86)(-([1-9]|10))?$' } else { $Chips[$c - 1] }
     Sb "console $m" | Out-Null
 }
+function WizWatch {
+    Title "Theo dõi"
+    switch (Choose "Xem gì?" 1 @("Bảng trạng thái các máy IoT (tự làm mới)", "Console 1 máy IoT", "Realtime các mẫu đang chạy (strace / pcap)")) {
+        1 { Sb "watch" | Out-Null } 2 { WizConsole } 3 { Sb "realtime --follow" | Out-Null }
+    }
+}
+function WizPrepare {
+    Title "Chuẩn bị"
+    switch (Choose "Làm gì?" 1 @("Kiểm & sửa môi trường (lần đầu, hoặc khi có lỗi)", "Cài đặt realtime: Wazuh / Splunk, tốc độ")) {
+        1 { Doctor } 2 { WizRealtime }
+    }
+}
 
-# ---------------------------------------------------------------- menu + help
+# ---------------------------------------------------------------- menu: cây, đi tuần tự từ trên xuống
 function Banner {
-    $where = if (Test-Path $ConfPath) { $c = ReadKV $ConfPath; "laptop → $($c['VM_USER'])@$($c['VM_IP']) qua SSH" } else { "laptop, chưa có lab.conf (mục Kiểm & sửa sẽ tạo)" }
+    $where = if (Test-Path $ConfPath) { $c = ReadKV $ConfPath; "laptop → $($c['VM_USER'])@$($c['VM_IP']) qua SSH" } else { "laptop, chưa có lab.conf (bước 1 sẽ tạo)" }
     Write-Host "━━━ IoT sandbox ━━━  " -ForegroundColor White -NoNewline; Write-Host $where
 }
-$MenuItems = @(
-    @("Máy ảo", "start", "Bật sandbox (Ubuntu + máy Wazuh/Splunk nếu có)"), @("Máy ảo", "stop", "Tắt sandbox"),
-    @("Máy ảo", "doctor", "Kiểm & sửa môi trường"),
-    @("Chạy mẫu", "push", "Gửi mẫu (.zip có mật khẩu) vào Ubuntu"), @("Chạy mẫu", "run", "Chạy mẫu (hỏi chip, mạng, realtime)"),
-    @("Chạy mẫu", "selftest", "Chạy thử lành tính (hỏi chip, mạng, realtime)"), @("Chạy mẫu", "pull", "Lấy kết quả về laptop"),
-    @("Theo dõi", "watch", "Bảng trạng thái các máy IoT"), @("Theo dõi", "console", "Xem console 1 máy IoT"),
-    @("Theo dõi", "realtime", "Xem realtime các mẫu đang chạy"),
-    @("Realtime", "realtime-setup", "Cài đặt realtime (Wazuh / Splunk, tốc độ)"), @("Realtime", "realtime-test", "Gửi thử 1 sự kiện tới Wazuh / Splunk")
+$MenuTree = @(
+    @("1", "prepare", "Chuẩn bị", @("Kiểm & sửa môi trường", "Cài đặt realtime (Wazuh / Splunk, tốc độ)")),
+    @("2", "start", "Bật sandbox", @()),
+    @("3", "push", "Gửi mẫu vào Ubuntu", @()),
+    @("4", "run-any", "Chạy", @("Mẫu trong hàng đợi / chạy thử lành tính", "rồi hỏi: chip → mạng → realtime")),
+    @("5", "watch-any", "Theo dõi", @("Bảng trạng thái", "Console 1 máy IoT", "Realtime")),
+    @("6", "pull", "Lấy kết quả về laptop", @()),
+    @("7", "stop", "Tắt sandbox", @())
 )
-function Menu {
-    while ($true) {
-        Write-Host ""; Banner
-        $g = ""
-        for ($i = 0; $i -lt $MenuItems.Count; $i++) {
-            $m = $MenuItems[$i]
-            if ($m[0] -ne $g) { Write-Host "  $($m[0])" -ForegroundColor White; $g = $m[0] }
-            Write-Host ("    {0,2}  " -f ($i + 1)) -ForegroundColor Green -NoNewline; Write-Host $m[2]
-        }
-        Write-Host "     0  Thoát" -ForegroundColor Green
-        $x = Read-Host "Chọn"
-        if (-not $x -or $x -eq "0") { return }
-        if ($x -match '^\d+$' -and [int]$x -le $MenuItems.Count) {
-            try { Main $MenuItems[[int]$x - 1][1] "" @() } catch { Write-Host $_ -ForegroundColor Red }
-            Read-Host "  (Enter để về menu)" | Out-Null
+function ShowTree {
+    foreach ($m in $MenuTree) {
+        Write-Host "    $($m[0])  " -ForegroundColor Green -NoNewline; Write-Host $m[2]
+        $subs = @($m[3])
+        for ($k = 0; $k -lt $subs.Count; $k++) {
+            $i = if ($k -eq $subs.Count - 1) { "└─" } else { "├─" }
+            Write-Host "       $i $($subs[$k])" -ForegroundColor DarkGray
         }
     }
 }
-$Help = @(
-    @("Máy ảo", "start · stop", "bật / tắt sandbox (máy ảo Ubuntu + máy Wazuh/Splunk nếu có)"),
-    @("Máy ảo", "doctor", "kiểm laptop + máy ảo, mục nào hỏng thì hỏi có sửa không"),
-    @("Chạy mẫu", "push [file|thư mục]", "gửi mẫu (.zip có mật khẩu) vào Ubuntu"),
-    @("Chạy mẫu", "run · selftest", "chạy mẫu / chạy thử: script hỏi chip, mạng, realtime"),
-    @("Chạy mẫu", "pull", "lấy kết quả + log về laptop (không lấy mẫu)"),
-    @("Theo dõi", "status · watch", "bảng trạng thái các máy IoT"),
-    @("Theo dõi", "console [máy]", "xem console 1 máy IoT"),
-    @("Theo dõi", "realtime", "xem realtime các mẫu đang chạy"),
-    @("Realtime", "realtime-setup", "chọn gửi tới Wazuh hay Splunk (hoặc không), tốc độ chuẩn / nhanh"),
-    @("Realtime", "realtime-test", "gửi thử 1 sự kiện"),
-    @("Cài đặt", "check", "kiểm lại môi trường Ubuntu, hỏi sửa (cài lần đầu: trong Ubuntu chạy bash emu/sandbox/lab.sh install)")
-)
+function Menu {
+    while ($true) {
+        Write-Host ""; Banner; ShowTree
+        Write-Host "    0  " -ForegroundColor Green -NoNewline; Write-Host "Thoát"
+        $x = Read-Host "Chọn"
+        if (-not $x -or $x -eq "0") { return }
+        $m = $MenuTree | Where-Object { $_[0] -eq $x } | Select-Object -First 1
+        if (-not $m) { continue }
+        try {
+            switch ($m[1]) {
+                "prepare" { WizPrepare } "run-any" { WizRun "" } "watch-any" { WizWatch }
+                default { Main $m[1] "" @() }
+            }
+        } catch { Write-Host $_ -ForegroundColor Red }
+        Read-Host "  (Enter để về menu)" | Out-Null
+    }
+}
 function ShowHelp {
     Banner
-    $g = ""
-    foreach ($h in $Help) {
-        if ($h[0] -ne $g) { Write-Host ""; Write-Host "  $($h[0])" -ForegroundColor White; $g = $h[0] }
-        Write-Host ("    " + (".\lab.ps1 " + $h[1]).PadRight(32)) -ForegroundColor Green -NoNewline; Write-Host " $($h[2])"
-    }
+    Write-Host ""; Write-Host "  Chạy .\lab.ps1 (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7:"; Write-Host ""
+    ShowTree
     Write-Host ""
-    Write-Host "  Không nhớ lệnh: chạy .\lab.ps1 (không kèm gì) để mở menu." -ForegroundColor DarkGray
+    Write-Host "  Lệnh tắt (không kèm gì là hỏi như menu): " -ForegroundColor White -NoNewline
+    Write-Host "doctor · realtime-setup · start · push · run · selftest · watch · console · realtime · pull · stop"
+    Write-Host "  Cài lần đầu: trong Ubuntu chạy bash emu/sandbox/lab.sh install." -ForegroundColor DarkGray
 }
 
 function Main([string]$c, [string]$a, [string[]]$rest) {
-    # cờ -Inetsim / -Realtime chỉ dành cho script tự động; người dùng chọn trong câu hỏi của run / selftest
+    # cờ -Inetsim / -Realtime chỉ dành cho script tự động; người dùng chọn trong câu hỏi
     $flags = @()
     if ($Inetsim) { $flags += "--inetsim" }
     if ($Realtime) { $flags += "--realtime" }

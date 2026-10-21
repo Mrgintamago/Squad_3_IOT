@@ -24,6 +24,7 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox realtime [chip|máy] [--follow] [--interval S]   đọc realtime strace/sar/pcap của mẫu đang chạy (từ phía
                              Ubuntu), ghi live/events.jsonl và gửi sang Wazuh/Splunk nếu có RT_SYSLOG / RT_HEC_URL
   sandbox realtime --test    gửi 1 sự kiện thử tới máy nhận realtime
+  sandbox realtime --discover   dò mạng Host-only tìm máy Wazuh / Splunk đã cài sẵn (lab: Cài đặt realtime → Tự tìm)
   (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
   sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
@@ -1169,10 +1170,87 @@ def cmd_selftest(args):
 
 
 # ---------------------------------------------------------------- realtime (forwarder phía Ubuntu)
+# Cổng nhận diện: Wazuh manager luôn nghe 1514 (agent) / 1515 (đăng ký agent), API 55000; syslog 514 chỉ khi đã bật
+# <remote> syslog. Splunk: 8089 (splunkd), 8000 (web), 8088 (HEC). Chỉ thử mở kết nối TCP (không gửi gì, không cần
+# mật khẩu), HEC thì hỏi thêm /services/collector/health qua http (không đọc https: chứng chỉ tự ký, không bỏ kiểm).
+DISCOVER_PORTS = (514, 1514, 1515, 55000, 8000, 8088, 8089)
+
+
+def tcp_open(ip, port, timeout=0.5):
+    import socket
+    try:
+        with socket.create_connection((ip, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def hec_health(ip, port):
+    import urllib.error
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://{ip}:{port}/services/collector/health", timeout=2) as r:
+            return "http", json.loads(r.read().decode()).get("text", "")
+    except urllib.error.HTTPError as e:            # 400/503: HEC tắt / chưa có token, vẫn là Splunk qua http
+        try:
+            return "http", json.loads(e.read().decode()).get("text", f"HTTP {e.code}")
+        except ValueError:
+            return "http", f"HTTP {e.code}"
+    except (OSError, ValueError):
+        return "https", ""                         # nghe nhưng không nói http thường: HEC bật SSL
+
+
+def discover(conf):
+    """Dò /24 của card Host-only: [(ip, kind, port, proto, mô tả)]"""
+    import ipaddress
+    from concurrent.futures import ThreadPoolExecutor
+    hip = conf.get("HOSTONLY_IP", "")
+    if not hip:
+        return None
+    net = ipaddress.ip_interface(hip if "/" in hip else hip + "/24").network
+    if net.num_addresses > 1024:
+        net = ipaddress.ip_interface(hip.split("/")[0] + "/24").network
+    me = hip.split("/")[0]
+    hosts = [str(h) for h in net.hosts() if str(h) != me]
+    with ThreadPoolExecutor(256) as ex:
+        res = list(ex.map(lambda hp: (hp, tcp_open(*hp)), [(h, pt) for h in hosts for pt in DISCOVER_PORTS]))
+    open_by = {}
+    for (h, pt), ok in res:
+        if ok:
+            open_by.setdefault(h, []).append(pt)
+    out = []
+    for h in sorted(open_by, key=lambda x: ipaddress.ip_address(x)):
+        ports = open_by[h]
+        if {1514, 1515, 55000} & set(ports):
+            syslog = 514 in ports
+            out.append((h, "wazuh", 514, "tcp",
+                        f"Wazuh (mở {', '.join(map(str, ports))}); "
+                        + ("syslog 514/tcp đang nhận" if syslog else "syslog chưa bật, sẽ hướng dẫn thêm <remote>")))
+        elif {8089, 8088, 8000} & set(ports):
+            if 8088 in ports:
+                proto, txt = hec_health(h, 8088)
+                hec = f"HEC {proto}" + (f": {txt}" if txt else "")
+            else:
+                proto, hec = "http", "HEC chưa bật (8088 đóng), sẽ hướng dẫn bật"
+            out.append((h, "splunk", 8088, proto, f"Splunk (mở {', '.join(map(str, ports))}); {hec}"))
+    return out
+
+
 def cmd_realtime(args):
     conf = load_conf()
     if args.test:
         return subprocess.call([sys.executable, RT_PY, "test"])
+    if args.discover:
+        found = discover(conf)
+        if found is None:
+            print("Chưa biết mạng Host-only (HOSTONLY_IP trống trong sandbox.conf). Chạy: sandbox check")
+            return 2
+        for h, kind, port, proto, desc in found:
+            # dòng FOUND|... cho lab.sh / lab.ps1 đọc; mô tả để người đọc
+            print(f"FOUND|{h}|{kind}|{port}|{proto}|{desc}")
+        if not found:
+            print("Không thấy máy Wazuh / Splunk nào trên mạng Host-only (máy đó đã bật và cùng mạng Host-only chưa?)")
+        return 0
     name = args.machine
     cands = [s for s in known_slots(conf) if not name or s == name or (name in CHIPS and slot_chip(s) == name)]
     if name and not cands:
@@ -1460,6 +1538,7 @@ def main():
     p.add_argument("--follow", action="store_true", help="đọc tiếp các mẫu sau")
     p.add_argument("--interval", type=float, default=2.0)
     p.add_argument("--test", action="store_true", help="gửi 1 sự kiện thử tới Wazuh/Splunk")
+    p.add_argument("--discover", action="store_true", help="dò mạng Host-only tìm Wazuh / Splunk đã cài sẵn")
     p = sub.add_parser("net")
     p.add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("conf")
