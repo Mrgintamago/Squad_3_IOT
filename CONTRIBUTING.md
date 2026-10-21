@@ -84,9 +84,11 @@ Cần **1 người review** approve rồi mới merge. Merge xong xóa nhánh.
 
 ## 6. Cuối buổi làm
 
-1. Thêm 1 dòng vào `docs/WORKLOG.md` (làm gì, link PR/commit, mấy giờ).
-2. Nếu có quyết định / vấn đề / bài học → thêm entry vào `docs/JOURNAL.md`.
-3. Commit 2 file này chung với PR của buổi đó.
+1. Thêm 1 dòng vào `docs/worklog/<tên>.md` (file của mình, việc đã làm + link PR/commit + giờ).
+2. Có vấn đề / bài học → entry trong `docs/journal/<tên>.md`.
+3. Quyết định ảnh hưởng cả nhóm → thêm 1 dòng `docs/DECISIONS.md` (qua PR, 1 người review).
+4. Cuối tuần: người tổng hợp (luân phiên) viết mục tuần trong `docs/WORKLOG.md`.
+5. Chỉ sửa file worklog/journal của **chính mình** → không bị merge conflict.
 
 ## 7. Gặp sự cố
 
