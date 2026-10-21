@@ -399,9 +399,10 @@ def cmd_start(args):
             run(sudo(["systemctl", "start", f"iot-sandbox-worker@{c}"]))
         else:
             os.makedirs(P("logs"), exist_ok=True)
+            # sudo chạy ở tiền cảnh (hỏi được mật khẩu, dùng lại sudo vừa nhập), setsid -f tự đẩy worker ra nền
             with open(P("logs", f"worker_{c}.log"), "a") as lf:
-                subprocess.Popen(sudo(["setsid", "bash", WORKER_SH, c]), stdout=lf, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, start_new_session=True)
+                subprocess.run(sudo(["setsid", "-f", "bash", WORKER_SH, c]), stdout=lf, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL)
             log(f"  (không có systemd) đã chạy nền sandbox_worker.sh {c}, nhật ký {P('logs', f'worker_{c}.log')}")
     deadline = time.time() + 20
     while time.time() < deadline and not all(worker_up(c) for c in chips):
