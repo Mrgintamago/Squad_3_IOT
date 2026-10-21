@@ -14,6 +14,7 @@ Cách chạy (mỗi nguồn một lệnh, ngắt giữa chừng chạy lại đ�
     python src/sample_sources.py hybrid       # Hybrid Analysis, giới hạn 2.000 request/giờ, ~3,2 giờ cho 6.000 hash
     python src/sample_sources.py virusshare   # 4 request/phút, chỉ tra hash chưa thấy ở MB/MalShare/URLhaus/YARAify
     python src/sample_sources.py merge        # gộp kết quả vào outputs/results/mb_lookup.csv
+    --skip-unknown (yaraify, hybrid, virusshare): không tra hash họ Unknown, cột pending của chúng vẫn ghi nguồn chưa tra
 
 Cột thêm vào mb_lookup.csv (mỗi hash 1 dòng, 1 link duy nhất thay cho mb_url):
     any_found  1 nếu có mẫu ở ít nhất 1 nguồn
@@ -279,7 +280,10 @@ def run_abusech(args, name, source, prefix, request, parse, key_name="MB_AUTH_KE
     else:
         print(f"Không thấy {key_name}, thử gọi không key (chỉ chạy được nếu proxy tự gắn key).")
 
-    targets = load_targets()["Hash"].tolist()
+    t = load_targets()
+    if args.skip_unknown:
+        t = t[t["MalwareFamily"] != "Unknown"]
+    targets = t["Hash"].tolist()
     cache = load_cache(source)
     todo = [h for h in targets if h not in cache or cache[h].get(f"{prefix}_status") == "request_failed"]
     have = set()
@@ -428,6 +432,8 @@ def run_virusshare(args):
     session.headers["User-Agent"] = "squad3-iot-hash-check"
 
     queue = vs_queue()
+    if args.skip_unknown:
+        queue = queue[queue["MalwareFamily"] != "Unknown"]
     if args.max_prio is not None:
         queue = queue[queue["prio"] <= args.max_prio]
     cache = load_cache("virusshare")
@@ -559,6 +565,8 @@ def main():
                     help="giây giữa 2 request (mặc định: malshare 1, urlhaus/yaraify 0.3, hybrid 1.85, virusshare 16)")
     ap.add_argument("--max-prio", type=int, default=None,
                     help="VirusShare: chỉ tra mức ưu tiên <= N (0 = họ ít mẫu, 1 = thêm chip MIPS, 2 = tất cả)")
+    ap.add_argument("--skip-unknown", action="store_true",
+                    help="YARAify/Hybrid Analysis/VirusShare: không tra hash họ Unknown (link đã có vẫn giữ khi merge)")
     ap.add_argument("--batch", type=int, default=1000, help="số hash mỗi request hashlookup MalShare")
     args = ap.parse_args()
     if args.sleep is None:
