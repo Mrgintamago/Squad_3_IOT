@@ -2,6 +2,7 @@
 Chỉ số đánh giá cho pipeline offline. Đơn vị đánh giá là 1 Hash (1 lần chạy).
 
 - evaluate: accuracy, macro-F1, MCC, balanced accuracy + chỉ số từng lớp (kèm support)
+- major_f1: macro-F1 "lớp lớn" (bỏ Gafgyt, Generic) - định nghĩa chung cho mọi thí nghiệm
 - detection: góc nhìn "có phải mã độc không" (Malware = dương tính): TPR, FPR, precision
 - mirai_breakdown: tách báo nhầm Mirai thành "lành tính bị báo" và "họ khác bị nhầm"
 - bootstrap_ci: khoảng tin cậy 95% bằng lấy mẫu lại theo Hash
@@ -16,6 +17,7 @@ from sklearn.metrics import (accuracy_score, balanced_accuracy_score, f1_score,
 import config as cfg
 
 BENIGN = "Benign"
+RARE = ("Gafgyt", "Generic")   # mỗi lớp ~10 Hash test: 1 Hash đổi ~0,02 macro-F1
 
 
 def evaluate(y_true, y_pred, labels=None) -> dict:
@@ -31,6 +33,17 @@ def evaluate(y_true, y_pred, labels=None) -> dict:
         "per_class": {lab: {"precision": float(p[i]), "recall": float(r[i]), "f1": float(f[i]),
                             "support": int(s[i])} for i, lab in enumerate(labels)},
     }
+
+
+def major_f1(y_true, y_pred, labels, rare=RARE) -> float:
+    """macro-F1 "lớp lớn": bỏ các lớp hiếm khỏi CẢ danh sách lớp lẫn tập Hash (chỉ giữ Hash có nhãn thật
+    thuộc lớp lớn). Hash lớp lớn bị đoán thành lớp hiếm vẫn tính là bỏ sót. NaN nếu không có lớp hiếm."""
+    y_true, y_pred = np.asarray(y_true, dtype=object), np.asarray(y_pred, dtype=object)
+    major = [c for c in labels if c not in rare]
+    keep = np.isin(y_true, major)
+    if len(major) == len(labels) or not keep.any():
+        return float("nan")
+    return evaluate(y_true[keep], y_pred[keep], major)["macro_f1"]
 
 
 def per_class_table(result: dict) -> pd.DataFrame:

@@ -12,6 +12,9 @@ của dataset để mọi thí nghiệm sau diễn giải đúng.
     7. Đầu dò kiến trúc: đoán Arch từ từng nguồn và từ riêng cờ thiếu (NaN) của SAR
     8. Lối tắt độ dài trong strace_sem_*_mean (Spearman với 1/n_strace)
     9. 23 cột syscall bị cắt cụt tên: Hash nào có giá trị > 0
+   10. Dấu vân tay khởi động (thêm theo phản biện độc lập 2026-10-21): syscall thứ 2 có phải
+       set_thread_area / set_tls (TLS của trình nạp động) không, có gọi TLS ở bất kỳ đâu không; và
+       phép thử "bỏ S syscall đầu": Mirai vs Benign còn tách được không khi mô hình không thấy khởi động
 
 Mô hình học chỉ train trên train-split, báo cáo trên test-split của split chính
 (không chọn gì trên test). Mục 1-4, 8, 9 là thống kê mô tả trên toàn bộ dữ liệu.
@@ -29,6 +32,8 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Patch
 
+import duckdb
+
 import config as cfg
 from offline import data, features as F, metrics, report, splits, zoo
 
@@ -40,6 +45,9 @@ N_BOOT_PROBE = 300             # bootstrap cho các đầu dò (nhiều cấu h�
 TOP_RHO = 10                   # số đặc trưng strace_sem_*_mean có |rho| lớn nhất
 TOP_IMPORTANCE = 10            # số cột SAR quan trọng nhất của đầu dò tháng / kiến trúc
 CUTOFF_2026 = pd.Timestamp("2026-01-01")   # luật mô tả: sar_t0 >= 01/2026 -> Benign
+SKIP_S = (21, 100)             # mục 10: bỏ S dòng đầu (dòng 21 = cửa sổ không còn chứa syscall 0-1)
+SKIP_N = (10, 50, 200)         # mục 10: số dòng dùng sau khi bỏ
+TLS_CALLS = ("Call_set_thread_area", "Call_set_tls")
 PROBE_SETS = ("sar", "pcap", "strace", "strace_raw", "sar:common", "sar_isna")
 MONTH_SETS = ("majority", "arch", "family", "length", "sar", "pcap", "strace")
 # Màu (bảng màu tham chiếu, thứ tự cố định): xanh = Benign, cam = mã độc, xám = tham chiếu
@@ -458,6 +466,80 @@ def truncated(al: pd.DataFrame) -> dict:
 
 
 # ----------------------------------------------------------------------
+# 10. Dấu vân tay khởi động + phép thử bỏ khởi động (đọc thẳng parquet thô)
+# ----------------------------------------------------------------------
+def _tls_expr(calls: list) -> str:
+    return " + ".join(f'coalesce("{c}", 0)' for c in calls if c in TLS_CALLS) or "0"
+
+
+def startup_tls(al: pd.DataFrame) -> tuple:
+    """Mỗi Hash: syscall 2 có phải TLS (dòng 1 - dòng 0 của cửa sổ trượt), có gọi TLS ở bất kỳ đâu."""
+    con, parts = duckdb.connect(), []
+    con.sql(f"SET threads={cfg.N_JOBS}")
+    for arch in cfg.ARCHITECTURES:
+        p = cfg.get_arch_paths(arch)["strace"]
+        tls = _tls_expr([c for c in F._schema(p) if c.startswith(cfg.STRACE_CALL_PREFIX)])
+        parts.append(con.sql(f"""
+            WITH r AS (SELECT Hash, file_row_number rn, {tls} AS t FROM {F._src(p)}),
+                 s AS (SELECT Hash, min(rn) s FROM r GROUP BY Hash)
+            SELECT r.Hash, max(CASE WHEN rn - s = 1 THEN t END) - max(CASE WHEN rn - s = 0 THEN t END) > 0 AS tls_2,
+                   max(t) > 0 AS tls_any
+            FROM r JOIN s USING (Hash) GROUP BY r.Hash""").df())
+    d = al[["Hash", "Arch", "MalwareFamily"]].merge(pd.concat(parts), on="Hash", how="left")
+    d["tls_2"] = d["tls_2"].fillna(False).astype(bool)
+    tab = (d.groupby(["Arch", "MalwareFamily"])
+           .agg(n_hash=("Hash", "size"), n_tls_syscall_2=("tls_2", "sum"), frac_tls_syscall_2=("tls_2", "mean"),
+                frac_tls_any=("tls_any", "mean")).reset_index())
+    report.save_csv(tab, EXP, "10_startup_tls")
+    by = d.groupby("MalwareFamily")["tls_2"].mean()
+    return tab, {"frac_tls_syscall_2": {k: round(float(v), 4) for k, v in by.items()}}
+
+
+def _skip_features(S: int) -> dict:
+    """{N: bảng Hash + mean/std/max số đếm syscall (tên gộp) trên dòng [S, S+N)}."""
+    con, trunc, out = duckdb.connect(), set(F.truncated_calls()), {n: [] for n in SKIP_N}
+    con.sql(f"SET threads={cfg.N_JOBS}")
+    for arch in cfg.ARCHITECTURES:
+        p = cfg.get_arch_paths(arch)["strace"]
+        groups = F._sem_groups([c for c in F._schema(p) if c.startswith(cfg.STRACE_CALL_PREFIX)], trunc)
+        expr = {F.clean_name(n): F._sem_expr(m) for n, m in groups.items()}
+        con.sql(f"""CREATE OR REPLACE TEMP TABLE pre AS
+            WITH st AS (SELECT Hash, min(file_row_number) s FROM {F._src(p)} GROUP BY Hash)
+            SELECT r.Hash, r.file_row_number - st.s AS k, {", ".join(f'{e} AS "{n}"' for n, e in expr.items())}
+            FROM {F._src(p)} r JOIN st USING (Hash)
+            WHERE r.file_row_number - st.s >= {S} AND r.file_row_number - st.s < {S + max(SKIP_N)}""")
+        for n in SKIP_N:
+            aggs = [a for name in expr for a in F._aggs(f'"{name}"', f"strace_sem_{name}")]
+            out[n].append(con.sql(f"SELECT Hash, {', '.join(aggs)} FROM pre WHERE k < {S + n} GROUP BY Hash").df())
+    return {n: pd.concat(v, ignore_index=True, sort=False).fillna(0) for n, v in out.items()}
+
+
+def skip_startup(al: pd.DataFrame, split: dict) -> pd.DataFrame:
+    """Mirai vs Benign chỉ từ đoạn SAU khởi động: lgbm trên train, τ trên val (FPR lành tính <= 1%), chấm test.
+    Chỉ chấm Hash còn dữ liệu sau dòng S. Biến thể khong_tls bỏ thêm cột set_thread_area (gộp cả set_tls)."""
+    rows = []
+    for S in SKIP_S:
+        for n, feat in _skip_features(S).items():
+            df = al[["Hash", "MalwareFamily"]].merge(feat, on="Hash")
+            df = df[df["MalwareFamily"].isin([BENIGN, MIRAI])].reset_index(drop=True)
+            y = df["MalwareFamily"].to_numpy()
+            tr, va, te = splits.masks(df["Hash"], split)
+            for variant in ("bo_khoi_dong", "bo_khoi_dong_khong_tls"):
+                cols = [c for c in df.columns if c.startswith("strace_sem_")
+                        and not (variant.endswith("tls") and "set_thread_area" in c)]
+                X = df[cols].astype("float32")
+                m = zoo.build("lgbm", n_estimators=150, learning_rate=0.2).fit(X[tr], y[tr])
+                s_va, s_te = m.proba(X[va], MIRAI), m.proba(X[te], MIRAI)
+                alert = s_te > metrics.threshold_at_fpr(s_va[y[va] == BENIGN], cfg.TARGET_FPR)
+                rows.append({"S": S, "N": n, "variant": variant, "n_test_mirai": int((y[te] == MIRAI).sum()),
+                             "n_test_benign": int((y[te] == BENIGN).sum()),
+                             "tpr": float(alert[y[te] == MIRAI].mean()), "fpr": float(alert[y[te] == BENIGN].mean())})
+    tab = pd.DataFrame(rows)
+    report.save_csv(tab, EXP, "10_skip_startup")
+    return tab
+
+
+# ----------------------------------------------------------------------
 def run() -> dict:
     t0 = time.time()
     full = F.load_full()
@@ -483,6 +565,11 @@ def run() -> dict:
     out["arch_probe_acc"] = {r.fset: round(r.accuracy, 4) for r in arch.itertuples()}
     out["length_rho"] = length_rho(al)
     out["truncated"] = truncated(al)
+    out["startup_tls"] = startup_tls(al)[1]
+    skip = skip_startup(al, split)
+    out["skip_startup_tpr_fpr"] = {f"S{r.S}|N{r.N}|{r.variant}": [round(r.tpr, 4), round(r.fpr, 4)]
+                                   for r in skip.itertuples()}
+    _log("xong mục 10 (dấu vân tay khởi động)", t0)
     out["seconds"] = round(time.time() - t0, 1)
     report.save_json(out, EXP, "summary")
     _log("xong", t0)

@@ -15,6 +15,7 @@ Các bước (mỗi bước là src/offline/exp_<tên>.py, có hàm run() trả 
     select     T2/E2 - chọn đặc trưng không rò rỉ, đường K, độ ổn định, chi phí
     explain    T4/T5 - SHAP toàn cục / theo họ / từng ca, độ ổn định giữa kiến trúc
     response   E5 - mô phỏng cảnh báo và chặn theo nấc
+    robust     Phản biện - CV lặp trên train+val, so sánh cách xử lý mất cân bằng lớp
 
 Kết quả: outputs/results/offline/<bước>/, hình: outputs/figures/offline/<bước>/,
 tóm tắt mọi bước: outputs/results/offline/summary.json
@@ -33,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config as cfg  # noqa: E402
 from offline import features  # noqa: E402
 
-STEPS = ["features", "audit", "benchmark", "modality", "crossarch", "early", "select", "explain", "response"]
+STEPS = ["features", "audit", "benchmark", "modality", "crossarch", "early", "select", "explain", "response", "robust"]
 SUMMARY_PATH = os.path.join(cfg.OFFLINE_RESULTS_DIR, "summary.json")
 
 
