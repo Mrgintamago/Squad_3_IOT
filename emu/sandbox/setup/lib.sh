@@ -21,12 +21,32 @@ declare -A SBX_IMG_SHA=(
 SBX_WORKER_PORT=8011                         # cổng server.py, như README mục 3
 SBX_WORKER_BASE_URL="/api/v1/sandbox-worker"
 
-sbx_ns()      { echo "sbx-$1"; }             # tên netns
-sbx_hveth()   { echo "sbx-$1-h"; }           # đầu veth phía Ubuntu (gateway .1)
-sbx_gw()      { echo "192.168.${SBX_NET[$1]}.1"; }
-sbx_wip()     { echo "192.168.${SBX_NET[$1]}.2"; }   # IP worker (br0 trong netns)
-sbx_vmip()    { echo "192.168.${SBX_NET[$1]}.3"; }   # IP máy IoT = IP worker + 1
 sbx_is_chip() { [ -n "${SBX_ARCH[$1]:-}" ]; }
+
+# Máy (slot): mỗi chip có SLOTS_PER_CHIP máy IoT chạy song song, như CIC nhân bản block sandbox-worker-N
+# (docker-compose.yml). Máy 1 mang tên chip (arm), máy k là <chip>-k (arm-2). Mỗi máy: 1 netns, 1 tap0, 1 worker,
+# 1 subnet 192.168.<SBX_NET + 4(k-1)>.0/24 (máy 1 giữ nguyên 60–63; k tối đa SBX_MAX_SLOTS → tới 192.168.99).
+SBX_MAX_SLOTS=10
+sbx_slot_chip() { echo "${1%%-*}"; }
+sbx_slot_idx()  { case "$1" in *-*) echo "${1##*-}" ;; *) echo 1 ;; esac; }
+sbx_slot_name() { if [ "$2" = 1 ]; then echo "$1"; else echo "$1-$2"; fi; }
+sbx_is_slot() {
+  local c k; c="$(sbx_slot_chip "$1")"; k="$(sbx_slot_idx "$1")"
+  sbx_is_chip "$c" && [[ "$k" =~ ^[1-9][0-9]?$ ]] && [ "$k" -le "$SBX_MAX_SLOTS" ] && [ "$(sbx_slot_name "$c" "$k")" = "$1" ]
+}
+sbx_slots() {   # sbx_slots [chip...]: các máy đang dùng (theo SLOTS_PER_CHIP) của các chip, mặc định cả 4 chip
+  local c k cs=("$@")
+  [ ${#cs[@]} -gt 0 ] || cs=("${SBX_CHIPS[@]}")
+  for c in "${cs[@]}"; do for ((k = 1; k <= ${SLOTS_PER_CHIP:-1}; k++)); do sbx_slot_name "$c" "$k"; done; done
+}
+sbx_subnet() { local c k; c="$(sbx_slot_chip "$1")"; k="$(sbx_slot_idx "$1")"; echo $((SBX_NET[$c] + 4 * (k - 1))); }
+
+sbx_ns()      { echo "sbx-$1"; }             # netns của máy: tap0 + br0 + worker
+sbx_gns()     { echo "sbxg-$1"; }            # netns gateway .1 (mạng giả INetSim chạy ở đây khi bật)
+sbx_hveth()   { echo "sbx-$1-h"; }           # đầu veth phía Ubuntu của bản cũ (gateway .1 trên Ubuntu), chỉ để xoá
+sbx_gw()      { echo "192.168.$(sbx_subnet "$1").1"; }
+sbx_wip()     { echo "192.168.$(sbx_subnet "$1").2"; }   # IP worker (br0 trong netns)
+sbx_vmip()    { echo "192.168.$(sbx_subnet "$1").3"; }   # IP máy IoT = IP worker + 1
 
 # ---------------------------------------------------------------- người dùng và thư mục chạy
 # Script có thể chạy bằng user thường (tự xin sudo) hoặc bằng sudo; SBX_USER luôn là user thật.
@@ -126,6 +146,10 @@ sbx_conf_defaults() {
   HOSTONLY_IFACE="${HOSTONLY_IFACE:-}"
   HOSTONLY_IP="${HOSTONLY_IP:-}"          # dạng 192.168.56.10/24
   MAX_PARALLEL="${MAX_PARALLEL:-4}"
+  SLOTS_PER_CHIP="${SLOTS_PER_CHIP:-3}"
+  if ! [[ "$SLOTS_PER_CHIP" =~ ^[0-9]+$ ]] || [ "$SLOTS_PER_CHIP" -lt 1 ] || [ "$SLOTS_PER_CHIP" -gt "$SBX_MAX_SLOTS" ]; then
+    die "SLOTS_PER_CHIP=\"$SLOTS_PER_CHIP\" trong $SBX_CONF phải là số từ 1 tới $SBX_MAX_SLOTS"
+  fi
   ANALYSIS_DURATION="${ANALYSIS_DURATION:-30}"
   POST_ANALYSIS_WAIT="${POST_ANALYSIS_WAIT:-30}"
   SAMPLE_RUN_APPROVED="${SAMPLE_RUN_APPROVED:-no}"
