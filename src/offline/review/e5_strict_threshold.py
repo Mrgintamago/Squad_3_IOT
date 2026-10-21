@@ -1,8 +1,8 @@
 """Phản biện E5: tỉ lệ chặn nhầm khi τ = điểm lành tính cao nhất trên val (FPR val = 0) thay cho ngân sách FPR 1%.
 Dùng lại hàm của exp_response (không sửa file đó); chỉ đọc split_offline.json."""
 import os
-import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../src"))
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../outputs/results/offline/review")
 import numpy as np
 from offline import data, splits, zoo, exp_response as R
 base = data.aligned(); split = splits.get_split(base)

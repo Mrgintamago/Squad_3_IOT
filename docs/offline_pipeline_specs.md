@@ -143,9 +143,9 @@ run() trả về % chặn mã độc, % chặn nhầm Benign theo chính sách, 
 Mục tiêu: ước lượng độ nhiễu của macro-F1 family/malfam và thử các cách xử lý mất cân bằng lớp, KHÔNG dùng tập test.
 1) CV phân tầng 5 fold trên train+val của split chính; lgbm 200 cây, lr 0,1, min_child_samples 5 (ổn định cả khi không trọng số).
 2) Cấu hình family: can_bang (trọng số balanced), khong_trong_so, can_bang_sqrt, lap_mau (lặp mẫu lớp nhỏ lên 500), nguong_lop (hệ số xác suất theo lớp, chọn trên 20% tách từ train của fold), xgb, k_sao (K* của select), gop_khac (Gafgyt+Generic -> "Khác"). malfam: can_bang, khong_trong_so.
-3) Chỉ số mỗi fold: macro-F1, macro-F1 3 lớp lớn (bỏ Gafgyt/Generic), F1 từng lớp; so ghép cặp với can_bang (chênh lệch TB, độ lệch, số fold hơn).
+3) Chỉ số mỗi fold: macro-F1, macro-F1 3 lớp lớn (`metrics.major_f1`: bỏ Gafgyt/Generic khỏi lớp và khỏi Hash), F1 từng lớp; so ghép cặp với can_bang (chênh lệch TB, độ lệch, số fold hơn).
 4) Đầu ra: folds.csv, summary.csv, paired.csv, class_counts.csv, summary.json; hình macro_f1_folds, per_class_f1.
-Kết quả (2026-10-21): can_bang 0,792 ± 0,029; nguong_lop 0,811 (+0,019, hơn 4/5 fold); các cách cân bằng khác không hơn; 3 lớp lớn 0,965-0,969 ở mọi cấu hình; Generic F1 ~0,2-0,3 ở mọi cấu hình.
+Kết quả (2026-10-21): can_bang 0,792 ± 0,029; nguong_lop 0,811 (+0,019, hơn 4/5 fold); các cách cân bằng khác không hơn; 3 lớp lớn 0,967-0,971 ở mọi cấu hình; Generic F1 ~0,2-0,3 ở mọi cấu hình.
 
 ## Phản biện độc lập (2026-10-21)
 
@@ -157,7 +157,7 @@ Kết luận chính cần nhớ khi đọc mọi thí nghiệm trên:
 - Đề xuất sửa (mục 6 báo cáo): **đã làm hết 2026-10-21** theo đồng ý của Tâm:
   - `early`/`response` thêm ngưỡng nghiêm (FPR val = 0) và cận trên Wilson; `early` thêm tầm phát hiện `malfam`.
   - `audit` mục 10: TLS ở syscall 2 + phép thử bỏ S syscall đầu.
-  - `benchmark`/`modality`/`select` thêm cột `test_macro_f1_lop_lon` (3 lớp lớn).
+  - `benchmark`/`modality`/`select` thêm cột `test_macro_f1_lop_lon` (3 lớp lớn, cùng hàm `metrics.major_f1`).
   - `select` bước 1 giữ cột hằng-có-NaN (1.558 cột, K* = 100).
   - `explain` thêm nền nhiễu Jaccard và SHAP trên validation.
   - Thêm `exp_robust` (CV 5 fold, mất cân bằng lớp); ghim phiên bản thư viện.

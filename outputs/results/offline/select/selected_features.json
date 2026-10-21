@@ -120,16 +120,16 @@
    "ci_lo": 0.7399,
    "ci_hi": 0.9011,
    "test_mcc": 0.9863,
-   "test_macro_f1_lop_lon": 0.969,
+   "test_macro_f1_lop_lon": 0.9698,
    "mirai_tp": 1458,
    "mirai_fn": 16,
    "mirai_fp_benign": 0,
    "mirai_fp_other_family": 7,
    "mirai_recall": 0.9891,
    "mirai_precision": 0.9952,
-   "lat_p50_ms": 1.5141,
-   "lat_p95_ms": 2.0503,
-   "lat_p99_ms": 2.6446
+   "lat_p50_ms": 1.4938,
+   "lat_p95_ms": 2.0313,
+   "lat_p99_ms": 3.6702
   },
   {
    "model": "đầy đủ (300 cây, sâu 8)",
@@ -139,16 +139,16 @@
    "ci_lo": 0.6781,
    "ci_hi": 0.8696,
    "test_mcc": 0.9868,
-   "test_macro_f1_lop_lon": 0.9696,
+   "test_macro_f1_lop_lon": 0.9711,
    "mirai_tp": 1464,
    "mirai_fn": 10,
    "mirai_fp_benign": 0,
    "mirai_fp_other_family": 13,
    "mirai_recall": 0.9932,
    "mirai_precision": 0.9912,
-   "lat_p50_ms": 5.7013,
-   "lat_p95_ms": 8.3767,
-   "lat_p99_ms": 10.6512
+   "lat_p50_ms": 5.1851,
+   "lat_p95_ms": 7.8001,
+   "lat_p99_ms": 12.0034
   },
   {
    "model": "chỉ STRACE top-50 (đối chiếu Zhang)",
@@ -158,16 +158,16 @@
    "ci_lo": 0.7063,
    "ci_hi": 0.8175,
    "test_mcc": 0.9673,
-   "test_macro_f1_lop_lon": 0.9754,
+   "test_macro_f1_lop_lon": 0.9766,
    "mirai_tp": 1426,
    "mirai_fn": 48,
    "mirai_fp_benign": 0,
    "mirai_fp_other_family": 10,
    "mirai_recall": 0.9674,
    "mirai_precision": 0.993,
-   "lat_p50_ms": 1.5855,
-   "lat_p95_ms": 1.993,
-   "lat_p99_ms": 2.2881
+   "lat_p50_ms": 1.6851,
+   "lat_p95_ms": 2.9387,
+   "lat_p99_ms": 3.6359
   }
  ],
  "stability": [
@@ -302,7 +302,7 @@
     "ci_lo": 0.9987900016959546,
     "ci_hi": 1.0,
     "test_mcc": 0.9993929179204305,
-    "test_macro_f1_lop_lon": 0.9996963667954584,
+    "test_macro_f1_lop_lon": null,
     "mirai_tp": 1474,
     "mirai_fn": 0,
     "mirai_fp_benign": 1,
@@ -318,7 +318,7 @@
     "ci_lo": 0.999087539616648,
     "ci_hi": 1.0,
     "test_mcc": 0.9993928315933701,
-    "test_macro_f1_lop_lon": 0.9996963236057147,
+    "test_macro_f1_lop_lon": null,
     "mirai_tp": 1473,
     "mirai_fn": 1,
     "mirai_fp_benign": 0,
@@ -334,5 +334,5 @@
   "Bài toán mirai chỉ xếp hạng bằng gain (rút gọn). Độ trễ đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
   "Bước 1 giữ cột hằng-có-NaN (sửa theo phản biện độc lập 2026-10-21); cột này mang dấu kiến trúc."
  ],
- "runtime_s": 361.2
+ "runtime_s": 376.6
 }
