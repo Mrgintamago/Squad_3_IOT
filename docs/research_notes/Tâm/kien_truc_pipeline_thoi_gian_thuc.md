@@ -10,28 +10,25 @@ strace, sar, forwarder) là của Quang; ở đây coi là **giao diện** (mụ
 Ký hiệu nguồn: **[đọc từ file]** (đọc trong repo), **[đo]** (đã chạy script trong `src/realtime/`, kết quả ở
 `outputs/results/realtime/`), **[ước lượng]** (suy ra, chưa đo), **[tài liệu]** (nguồn ngoài, mục 16).
 
-## 0. Trạng thái (TẠM DỪNG 2026-10-21, khoảng 10:47 UTC, theo yêu cầu của Tâm)
+## 0. Trạng thái (2026-10-21, làm tiếp từ 13:22 UTC)
 
 **Đã xong**
-- Bản 1: đọc sandbox của Quang, đo tải dữ liệu và tốc độ từng khối (`bench_realtime.py`, mục 5–6).
-- Bản 2 (tài liệu này): cả 3 nguồn sống, không cần đa luồng (8.2), reset giữa các mẫu (4.2), giao diện NDJSON (9),
-  kế hoạch đo TTD (10), chống lối tắt (11), danh sách thay đổi offline (12), câu hỏi cho Quang (14).
-- Đo forwarder trong máy MIPS thật: **7 / 12 lần chạy** xong (đủ lượt 1 của cả 3 cách × 2 tải, cộng lượt 2 của "gốc,
-  tải nặng"). Dữ liệu thô: `outputs/results/realtime/forwarder_qemu_partial.jsonl`. Giải mã sar ở máy chủ đã thử xong.
+- Bản 1: đọc sandbox của Quang, đo tải dữ liệu và tốc độ từng khối (`bench_realtime.py`, mục 5–6). Tốc độ dữ liệu tính
+  lại theo thời lượng từng lần chạy (review của Quang).
+- Bản 2: cả 3 nguồn sống, không cần đa luồng (8.2), reset giữa các mẫu (4.2), giao diện NDJSON (9), kế hoạch đo TTD (10),
+  chống lối tắt (11), thay đổi offline (12), câu hỏi cho Quang (14).
+- Đo forwarder trong máy MIPS thật: đủ 19 lần chạy (4 cách + cổng nối tiếp, 2 tải), lệch giờ máy ảo, độ lệch đặc trưng sar
+  do forwarder (7.2), dư âm khi không reset (7.4).
+- Code đặc trưng cộng dồn dùng chung (`src/realtime/stream_features.py`): khớp **từng giá trị** với bảng tiền tố offline
+  trên mẫu 160 lần chạy validation (strace, sar), pcap lệch tối đa 3e-8; dựng lại dòng strace từ dãy syscall khớp 100%.
 
-**Đang làm dở khi dừng**
-- Đo forwarder: còn 5 lần chạy của lượt 2. Kết quả mục 7.2 mới là 1 lượt.
-- So sánh công cụ forwarder (mục 7.3): mới có kết quả nghiên cứu **chưa kiểm chứng chéo** cho Splunk UF và Wazuh
-  (`outputs/results/realtime/forwarder_tools_partial.json`); Fluent Bit, Vector/Filebeat, busybox, đọc từ máy chủ chưa xong.
-- Đo dư âm khi không reset (mục 7.4): script đã viết (`exp_carryover_qemu.py`), **chưa chạy**.
-- Tâm **đã đồng ý** làm toàn bộ thay đổi offline ở mục 12 (2026-10-21 10:47 UTC), nhưng chưa bắt đầu vì tạm dừng.
+**Đang làm**
+- Kiểm khớp đặc trưng trên toàn bộ validation; so sánh công cụ forwarder (7.3); xem xét độc lập code mới.
+- `src/offline/exp_stream.py` (mô hình theo tầm, ngưỡng theo lần chạy, hợp nhất, kiểm soát lối tắt) và bộ phát lại
+  `src/realtime/replay.py`: đã viết, chưa chạy kết quả chính. Test chỉ mở 1 lần ở cuối.
 
-**Việc tiếp theo, theo thứ tự**
-1. Chạy nốt đo forwarder (lượt 2) và đo dư âm; điền mục 7.2, 7.4.
-2. Chạy lại phần nghiên cứu công cụ còn thiếu + kiểm chứng chéo; điền mục 7.3.
-3. Viết bộ phát lại dataset (mục 10.1, bước 1–3 mục 15): không cần Quang, không đổi code offline.
-4. Viết `src/offline/exp_stream.py` (Tâm đã đồng ý) (mô hình theo tầm, ngưỡng theo lần chạy, kiểm soát lối tắt).
-5. Gửi Quang 8 câu hỏi ở mục 14.
+**Tiếp theo**: chạy `exp_stream.py` trên validation → bộ phát lại (đối chiếu kết quả, đo trễ và sức xử lý) → mở test 1
+lần → điền kết quả vào tài liệu → gửi Quang câu hỏi ở mục 14.
 
 ## 1. Tóm tắt
 
@@ -145,20 +142,28 @@ làm forwarder.
 
 ## 5. Tải dữ liệu
 
-**[đo từ dataset]** Dataset không có thời gian cho strace/pcap, nên "mỗi giây" là chia đều cho ~120 s.
+**[đo từ dataset]** (`bench_realtime.py --rates-only` → `bench.json`, sửa theo review của Quang 2026-10-21). Dataset
+không có giờ cho strace/pcap, nên tốc độ của 1 lần chạy = số dòng / **thời lượng của chính lần chạy đó** (giờ sar đầu →
+cuối + 1 s), tức là giả định chia đều trong lần chạy. Thời lượng là ~120 s ở mọi chip (trung vị 119–121 s). Số **dòng**
+sar ít hơn (MIPS trung vị 95) vì sar hay hụt bản ghi (khoảng trống 32–33 s), nên không lấy số dòng sar làm thời lượng.
 
-| Chip | strace: cửa sổ/Hash trung vị · p99 · max | strace/giây ở max | pcap: cửa sổ/Hash trung vị · p99 · max | pcap gói/giây ở max | Thời gian đầy 1 cửa sổ pcap (trung vị) |
+| Chip | strace: dòng/lần chạy trung vị · p99 · max | strace dòng/s: p50 · p99 · max | pcap: dòng/lần chạy trung vị · p99 · max | pcap dòng/s: p99 · max | Thời gian đầy 1 cửa sổ pcap (trung vị) |
 |---|---|---|---|---|---|
-| ARM | 18 · 72.216 · 106.660 | ~890 | 27 · 572 · 41.171 | ~3.400 | ~4,4 s |
-| MIPS | 1.593 · 122.387 · 184.253 | ~1.540 | 37 · 1.032 · 15.175 | ~1.260 | ~3,2 s |
-| MIPSEL | 1.603 · 119.836 · 178.125 | ~1.480 | 53 · 1.359 · 15.430 | ~1.290 | ~2,3 s |
-| x86 | 1.152 · 121.466 · 175.532 | ~1.460 | 35 · 623 · 2.192 | ~180 | ~3,4 s |
+| ARM | 18 · 72.216 · 106.660 | 0,1 · 605 · 889 | 27 · 572 · 41.171 | 5 · 75 | ~4,4 s |
+| MIPS | 1.593 · 122.387 · 184.253 | 15 · 1.014 · 2.118 | 37 · 1.032 · 15.175 | 8 · 16 | ~3,2 s |
+| MIPSEL | 1.603 · 119.836 · 178.125 | 14 · 997 · 1.381 | 53 · 1.359 · 15.430 | 9 · 39 | ~2,3 s |
+| x86 | 1.152 · 121.466 · 175.532 | 10 · 990 · 1.463 | 35 · 623 · 2.192 | 5 · 13 | ~3,4 s |
 
-Cửa sổ strace là 20 syscall, bước 1 (số cửa sổ ≈ số syscall). Cửa sổ pcap là 10 gói. sar: 1 bản ghi/giây; file
-`sar.out` nhị phân tăng khoảng **3,4 KB/giây** **[đo trong máy MIPS]**.
+Cột "dòng/s" chỉ tính các lần chạy có sar dài ≥ 60 s. 0,4–1% lần chạy có sar ngắn hơn (sar hỏng giữa chừng), thời lượng
+thật của chúng không biết; nếu coi chúng chạy đủ 120 s thì pcap lớn nhất là ~340 dòng/s (ARM, ~3.400 gói/s). Cửa sổ
+strace là 20 syscall, bước 1 (số dòng ≈ số syscall). Cửa sổ pcap là 10 gói. sar: 1 bản ghi/giây; file `sar.out` nhị
+phân tăng khoảng **3,4 KB/giây** **[đo trong máy MIPS]**.
 
-**Tải xấu nhất** (4 chip cùng chạy mẫu nặng nhất): ~**5.400 syscall/giây**, ~**6.200 gói/giây**, 4 bản ghi sar/giây.
-Trung vị: dưới 15 syscall/giây và dưới 5 gói/giây mỗi máy. **Thời gian chờ dữ liệu lớn hơn thời gian xử lý rất nhiều.**
+**Tải xấu nhất** (4 chip cùng chạy mẫu nặng nhất): ~**5.900 syscall/giây**, ~**1.400 gói/giây** (tới ~6.200 nếu tính cả
+lần chạy có sar hỏng), 4 bản ghi sar/giây. Với 3 khe mỗi chip (12 máy) cùng chạy mẫu ở mức p99: ~**10.800
+syscall/giây**. Trung vị: dưới 15 syscall/giây và dưới 1 dòng pcap/giây mỗi máy. Vì syscall thật thường dồn lúc khởi
+động, tốc độ tức thời có thể cao hơn trung bình vài lần trong vài giây đầu; bộ phát lại đo được sức xử lý (RT1) để so.
+**Thời gian chờ dữ liệu vẫn lớn hơn thời gian xử lý rất nhiều.**
 
 ## 6. Số đo các khối của pipeline
 
@@ -178,8 +183,8 @@ Mirai/Benign (pcap 39 đặc trưng, strace 127 đặc trưng), ~175 KB.
 | Lô 512 / 2048 dòng | 1,0 | 2,4–2,5 | Không nhanh thêm |
 | Python thuần, duyệt cây (cho OpenWrt không có numpy) | 27 | 170 | Khớp LightGBM (sai khác 3e-15) |
 
-Số "6,8 ms mỗi dự đoán" trong `benchmark/cost.csv` offline gần như toàn là chi phí DataFrame. Ở 5.400 dòng strace/giây,
-cách gọi đó cần ~7,8 giây CPU mỗi giây dữ liệu (không kịp); gọi theo lô 128 chỉ cần ~14 ms.
+Số "6,8 ms mỗi dự đoán" trong `benchmark/cost.csv` offline gần như toàn là chi phí DataFrame. Ở 5.900 dòng strace/giây,
+cách gọi đó cần ~8 giây CPU mỗi giây dữ liệu (không kịp); gọi theo lô 128 chỉ cần ~14 ms.
 
 ### 6.2 Luồng hay tiến trình (khi cần chấm thật nhiều)
 
@@ -236,8 +241,10 @@ mục 4 README sandbox). Không có Python trong máy IoT. `tail -f` của busyb
 image MIPS của CIC (giải nén mới mỗi lần), đúng lệnh `strace -f -tt -T -y -yy -s 2048` và `sar -o sar.out 1`. Mạng là
 user-mode của QEMU (máy IoT gọi `10.0.2.2` = máy chủ), **không phải** `tap0`/`br0` của sandbox: chỉ dùng để đo chi phí
 bên trong máy IoT. 60 s mỗi lần, 2 tải: **nặng** (`dd bs=1`, ~1.000 syscall/s) và **nhẹ** (vòng lặp `cat` + `sleep 1`,
-~75 syscall/s). Độ trễ = giờ máy chủ nhận dòng − giờ `-tt` của dòng (giờ máy IoT đặt theo máy chủ lúc boot, sai số
-khoảng 0,1 s).
+~75 syscall/s). Độ trễ = giờ máy chủ nhận dòng − giờ `-tt` của dòng. Giờ máy IoT đặt theo máy chủ lúc boot bằng
+`date -s` (chỉ tới giây, qua console nối tiếp); đo lại sau khi đặt (`--clock-check`, 3 lần boot × 7 lần đo,
+`forwarder_clock_check.json`): giờ máy IoT **chậm hơn máy chủ 0,06–0,16 s** (sai số đo ±0,1 s). Vậy độ trễ thật
+**thấp hơn số trong bảng khoảng 0,1 s**; từ nay mỗi lần chạy tự đo và ghi thêm bản đã trừ lệch.
 
 Mỗi ô là 2–3 lần chạy (`outputs/results/realtime/forwarder_qemu_runs.jsonl` + `forwarder_qemu_partial.jsonl`).
 Lượt 2 trở đi (đánh dấu *) chạy lúc máy chủ đang bận việc khác (2 nhân), nên tải nhẹ chậm hơn ~6% ở **mọi** cách; so

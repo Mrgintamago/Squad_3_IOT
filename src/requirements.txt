@@ -11,6 +11,7 @@ joblib
 pyarrow
 openpyxl
 streamlit>=1.50
-duckdb
-dpkt
-scapy
+duckdb==1.5.6        # duckdb 2.x bỏ Relation.fetchone(), offline/features.py hỏng
+dpkt==1.9.8
+scapy==2.8.0
+pexpect==4.9.0       # src/realtime/exp_*_qemu.py
