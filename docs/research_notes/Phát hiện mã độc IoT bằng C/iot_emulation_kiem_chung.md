@@ -2,7 +2,7 @@
 
 Ghi chép kỹ thuật cho `emu/`: image và cấu hình chính xác CIC dùng để tạo CIC-YNU-IoTMal 2026, kết quả
 chạy thử, và rà soát Q1–Q6 của `iot_emulation.md` theo từng môi trường (Windows QEMU, WSL2/Linux, Docker).
-Cách cài và dùng: `emu/README.md`.
+Cách cài và dùng: `emu/edge_openwrt/README.md`.
 
 Ngày kiểm chứng: 2026-10-20, trên Ubuntu 24.04 (giống bản WSL2 mặc định), QEMU 8.2.2. Ký hiệu:
 **[đã chạy thử]**; **[đọc từ file]** = đọc trực tiếp trong image/mã nguồn CIC; **[chưa kiểm chứng]**.

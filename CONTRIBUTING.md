@@ -20,7 +20,7 @@ Có sẵn trên git, clone về là dùng được:
 Không có trên git (xem `.gitignore`), tự sinh khi chạy:
 
 - `outputs/models/`: model `.joblib`/`.keras`, sinh khi chạy `src/`
-- `emu/vm/`, `emu/pkgs/`, `emu/run/`: sinh khi chạy `bash emu/setup_env.sh`
+- `emu/edge_openwrt/vm/`, `emu/edge_openwrt/pkgs/`, `emu/edge_openwrt/run/`: sinh khi chạy `bash emu/edge_openwrt/setup_env.sh`
 
 ## 2. Mỗi lần bắt đầu làm việc
 

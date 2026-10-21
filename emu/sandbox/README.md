@@ -5,7 +5,7 @@ Trạng thái (2026-10-21): **đã có script dựng môi trường** (`setup/`,
 mỗi thứ nằm ở đâu, làm gì, và những điều **không được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số
 liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng: mục 10.
 
-Hướng cũ (thiết bị biên OpenWrt nhận đặc trưng phát lại qua TCP) vẫn ở `emu/README.md`, `emu/run_vm.sh`, không đổi.
+Hướng cũ (thiết bị biên OpenWrt nhận đặc trưng phát lại qua TCP, dùng cho demo) chuyển vào `emu/edge_openwrt/`, cách chạy không đổi.
 
 ## 1. Tổng quan
 
