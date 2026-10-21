@@ -3,7 +3,7 @@
 Trạng thái (2026-10-21): **đã có script dựng môi trường** (`setup/`, `net/`, `host/`) và lệnh `sandbox` bản đầu
 (`cli/`: start/stop/status/watch/queue/run/selftest/console/tmux). Chưa có: `convert/`, `edge/`, `benign/`. File này nói
 mỗi thứ nằm ở đâu, làm gì, và những điều **không được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số
-liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng: mục 10.
+liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng từ đầu: mục 10.
 
 Hướng cũ (thiết bị biên OpenWrt nhận đặc trưng phát lại qua TCP, dùng cho demo) chuyển vào `emu/edge_openwrt/`, cách chạy không đổi.
 
@@ -157,36 +157,176 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
   Internet. Hai khác biệt này không tái hiện được.
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
-## 10. Dựng môi trường (script ở `setup/`, `net/`, `host/`)
+## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)
 
-Người mới, chỉ có VMware + Ubuntu: đọc **`huong_dan_cai_dat.md`** (từng bước, kèm cách tạo máy ảo, khoá SSH,
-đường dẫn mẫu, mật khẩu zip, lỗi hay gặp). Phần dưới là tóm tắt cho người đã quen.
+Viết cho người chưa biết gì: có sẵn **laptop** (Windows 10/11 hoặc Linux) đã cài **VMware Workstation Pro**, và file
+cài **Ubuntu** (khuyên Ubuntu Server 24.04). Làm theo thứ tự, mỗi bước có "xong khi" để tự kiểm. Mọi script đều in
+lệnh trước khi chạy, hỏi y/N trước khi sửa gì, chạy lại bao nhiêu lần cũng được. Gặp lỗi: 10.9.
 
-**Máy ảo VMware** (Workstation Pro, miễn phí từ 11/2024): Ubuntu Server 24.04 hoặc 22.04, **4 vCPU, 8 GB RAM**
-(6 GB → tối đa 2 máy IoT cùng lúc, dưới 6 GB → 1), ổ ≥ 40 GB. Hai card mạng: card 1 **NAT** (tạm, để tải gói), card 2
-**Host-only** (VMnet1). Không dùng WSL. Laptop Windows: tắt Hyper-V/VBS để VMware chạy thẳng trên VT-x (`lab doctor`
-kiểm và đề nghị tắt).
+### 10.1 Laptop cần gì
 
-**Trong Ubuntu** (cửa sổ VMware hoặc SSH):
+| | Tối thiểu | Nên có |
+|---|---|---|
+| CPU | 4 nhân, bật VT-x/AMD-V trong BIOS | 6–8 nhân |
+| RAM | 8 GB (chỉ chạy 1–2 máy IoT cùng lúc) | 16 GB (chạy cả 4) |
+| Ổ trống | 40 GB | 60 GB |
 
+Windows: VMware chạy nhanh nhất khi **tắt Hyper-V/VBS**. Mục 10.2 có lệnh kiểm và tắt giúp. Tắt Hyper-V thì WSL2,
+Docker Desktop, Windows Sandbox ngừng chạy cho tới khi bật lại.
+
+### 10.2 Lấy repo về laptop, kiểm laptop
+
+- Có `git`: `git clone https://github.com/Mrgintamago/Squad_3_IOT.git`. Repo riêng tư: khi hỏi mật khẩu, dán
+  **Personal Access Token** (GitHub → Settings → Developer settings → Personal access tokens → Fine-grained →
+  chọn repo `Squad_3_IOT`, quyền Contents: Read), không phải mật khẩu GitHub.
+- Không có `git`: trên trang GitHub của repo bấm **Code → Download ZIP**, giải nén.
+
+Kiểm laptop (chưa có máy ảo nên phần SSH sẽ báo hỏng, bỏ qua):
+
+```powershell
+# Windows, mở PowerShell trong thư mục repo
+powershell -ExecutionPolicy Bypass -File .\emu\sandbox\host\lab.ps1 doctor
+```
 ```bash
-git clone https://github.com/Mrgintamago/Squad_3_IOT.git && cd Squad_3_IOT
-bash emu/sandbox/setup/sandbox_env.sh      # cài: gói apt, venv, 4 netns + luật cô lập, systemd, IP cố định Host-only
-sandbox selftest                            # chạy busybox của image (lành tính) qua analysis.py, kiểm đủ 4 file log
-# tắt card NAT trong VMware (VM Settings → Network Adapter NAT → bỏ "Connected")
-sandbox check                               # kiểm lại; mục nào hỏng thì hỏi y/N có sửa không
-sandbox check --boot-test --all             # tuỳ chọn: bật thử 4 máy IoT, kiểm cô lập từ trong máy IoT, đo RAM thật
+# Linux
+bash emu/sandbox/host/lab.sh doctor
 ```
 
-`sandbox_env.sh` chạy bằng user thường (tự `sudo`), in đúng lệnh trước khi chạy, ghi nhật ký
-`~/sandbox_var/logs/setup_*.log`, chạy lại bao nhiêu lần cũng được. Cuối cùng nó in `VM_IP` để điền vào `lab.conf`.
+Lần đầu, script tạo `emu/sandbox/host/lab.conf`. Nó kiểm: CPU/RAM, VT-x, Hyper-V (Windows), có `vmrun` không, có card
+Host-only `VMnet1` không, có OpenSSH Client không. Mục nào sửa được thì hỏi y/N.
 
-**Trên laptop:**
+**Xong khi:** không còn HỎNG ở các mục "Ảo hoá phần cứng", "Hyper-V", "Phần mềm ảo hoá", "Mạng Host-only". Nếu vừa
+tắt Hyper-V thì khởi động lại Windows rồi chạy lại.
+
+### 10.3 Tạo máy ảo Ubuntu trong VMware
+
+VMware → **File → New Virtual Machine → Typical** → chọn file `.iso` Ubuntu → đặt tên (vd `sandbox-ubuntu`) → ổ
+40 GB → **Customize Hardware**:
+
+| Mục | Đặt |
+|---|---|
+| Memory | 8 GB (laptop 8 GB thì 4–6 GB và chỉ chạy 1–2 máy IoT) |
+| Processors | 4 (tổng số nhân) |
+| Network Adapter (có sẵn) | **NAT**: chỉ để tải gói lúc cài, cài xong ngắt (10.6) |
+| Add → Network Adapter | **Host-only** (VMnet1): laptop nói chuyện với Ubuntu qua card này |
+
+Cài Ubuntu bình thường. Đặt user tên `sandbox` cho khớp `lab.conf` (tên khác thì sửa `VM_USER`). Màn hình "SSH
+Setup": tick **Install OpenSSH server** (không tick cũng được, script tự cài).
+
+**Xong khi:** đăng nhập được vào Ubuntu ở cửa sổ VMware.
+
+### 10.4 Cài môi trường trong Ubuntu (1 lệnh)
+
+Trong cửa sổ VMware (Ubuntu):
 
 ```bash
-cp emu/sandbox/host/lab.conf.example emu/sandbox/host/lab.conf    # sửa VM_IP, VM_USER, VMX_PATH
-bash emu/sandbox/host/lab.sh doctor                                # Windows: .\emu\sandbox\host\lab.ps1 doctor
+sudo apt update && sudo apt install -y git          # Ubuntu Server thường có sẵn git
+git clone https://github.com/Mrgintamago/Squad_3_IOT.git   # hỏi mật khẩu thì dán Personal Access Token
+cd Squad_3_IOT
+bash emu/sandbox/setup/sandbox_env.sh
 ```
+
+Script tự làm hết, mất khoảng 5–15 phút tuỳ mạng. Nó chỉ hỏi:
+
+| Câu hỏi | Trả lời |
+|---|---|
+| `[sudo] password` | Mật khẩu Ubuntu của bạn |
+| `Card Host-only [ens37]` | Enter (script tự chọn card không có Internet) |
+| `IP cố định cho Ubuntu [192.168.x.10/24]` | Enter, **nếu** `192.168.x` trùng với card VMnet1 trên laptop (Windows: `ipconfig`, dòng *VMware Network Adapter VMnet1*; Linux: `ip -br a show vmnet1`). Không trùng thì gõ IP cùng mạng, đuôi `.10/24` |
+
+Muốn để dữ liệu (mẫu, log) ở chỗ khác `~/sandbox_var`: `SBX_VAR=/đường/dẫn bash emu/sandbox/setup/sandbox_env.sh`.
+
+**Xong khi:** cuối màn hình có dòng `Laptop: điền vào emu/sandbox/host/lab.conf  VM_IP=...`. Ghi lại `VM_IP`.
+
+### 10.5 Thử chạy 1 chương trình lành tính
+
+```bash
+sandbox selftest
+```
+
+Chạy busybox lấy từ chính image (lành tính) trên cả 4 máy IoT qua quy trình của CIC, mất khoảng 3 phút.
+
+**Xong khi:** 4 dòng `arm/mips/mipsel/x86: ĐẠT: strace.log ..., sar.out ..., network.pcap ..., qemu.log ...`.
+
+### 10.6 Ngắt Internet của Ubuntu
+
+VMware → chuột phải máy ảo → **Settings** → **Network Adapter** (cái NAT) → bỏ tick **Connected** và **Connect at
+power on**. Rồi trong Ubuntu:
+
+```bash
+sandbox check
+```
+
+**Xong khi:** `Đạt hết` và có dòng `[ĐẠT] Ubuntu không ra Internet`. Muốn cài thêm gói về sau thì tick lại tạm thời.
+
+### 10.7 Nối laptop với Ubuntu
+
+Sửa `emu/sandbox/host/lab.conf` trên laptop:
+
+| Dòng | Điền |
+|---|---|
+| `VM_IP` | IP ở cuối 10.4 (không có `/24`) |
+| `VM_USER` | user Ubuntu |
+| `VMX_PATH` | file `.vmx` của máy ảo. Windows thường ở `Documents\Virtual Machines\<tên>\<tên>.vmx` |
+
+Chạy lại `lab doctor` (lệnh ở 10.2). Ở mục SSH nó đề nghị **tạo khoá SSH và chép lên Ubuntu**: gõ `y`, rồi nhập
+mật khẩu Ubuntu **một lần**. Từ đó về sau không phải nhập mật khẩu SSH nữa (lệnh cần `sudo` trong Ubuntu vẫn hỏi
+mật khẩu sudo). Cuối cùng nó chạy `sandbox check` trong Ubuntu.
+
+Làm tay nếu muốn: `ssh-keygen -t ed25519` rồi `ssh-copy-id <user>@<VM_IP>` (Linux), hoặc trên Windows
+`type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <user>@<VM_IP> "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"`.
+
+**Xong khi:** `lab doctor: đạt` (hoặc chỉ còn mục không áp dụng cho máy bạn).
+
+### 10.8 Dùng hằng ngày (từ laptop)
+
+Windows thay `bash emu/sandbox/host/lab.sh` bằng `powershell -ExecutionPolicy Bypass -File .\emu\sandbox\host\lab.ps1`.
+
+| Việc | Lệnh |
+|---|---|
+| Bật Ubuntu + worker | `lab start` |
+| Xem trạng thái / theo dõi liên tục | `lab status` / `lab watch` |
+| Gửi mẫu | Bỏ file `.zip` có mật khẩu vào thư mục mẫu trên laptop, rồi `lab push` |
+| Chạy hàng đợi | `lab run` (chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới) |
+| Xem console 1 máy IoT | `lab console arm` (hoặc mips, mipsel, x86) |
+| Lấy kết quả về laptop | `lab pull` (thêm `--no-pcap` / `-NoPcap` nếu không muốn pcap) |
+| Tắt | `lab stop` |
+| Menu | `lab` (không kèm gì) |
+
+**Đường dẫn và mật khẩu:**
+
+| Ở đâu | Mặc định | Đổi ở |
+|---|---|---|
+| Thư mục mẫu trên laptop | `~/sandbox_samples` (Windows `%USERPROFILE%\sandbox_samples`); gửi xong file chuyển vào `sent/` | `SAMPLES_DIR` trong `lab.conf`. **Đặt ngoài repo** |
+| Gửi 1 file / 1 thư mục khác | | `lab push <file hoặc thư mục>` |
+| Thư mục nhận mẫu trong Ubuntu | `~/sandbox_var/samples/inbox/` | `SAMPLE_INBOX` trong `~/sandbox_var/sandbox.conf` |
+| Toàn bộ dữ liệu trong Ubuntu | `~/sandbox_var/` | Lúc cài: `SBX_VAR=... bash emu/sandbox/setup/sandbox_env.sh` |
+| Mật khẩu zip | `infected` | `SAMPLE_ZIP_PASSWORD` trong `~/sandbox_var/sandbox.conf`, nhiều mật khẩu cách nhau `\|` (vd `"infected\|virus"`); 1 lần: `sandbox queue --password <mk>` |
+| Kết quả kéo về laptop | `emu/sandbox/host/sandbox_pull/` (git bỏ qua) | `PULL_DIR` trong `lab.conf` |
+
+Mẫu được giải nén **trong Ubuntu** bằng 7z (đọc được zip AES của MalwareBazaar), không bao giờ trên laptop. Zip sai mật
+khẩu nằm ở `~/sandbox_var/samples/rejected/` kèm file `.reason.txt` ghi lý do.
+
+**Chạy mẫu thật** chỉ khi lab/GVHD đã cho phép: sửa `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf`.
+Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và từ chối nếu không đạt.
+
+### 10.9 Lỗi hay gặp
+
+| Thấy | Làm |
+|---|---|
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Thường do vừa cài lại Ubuntu. `lab doctor` hỏi có xoá key cũ không: chỉ đồng ý nếu đúng là vừa cài lại |
+| `Không tới được <VM_IP>:22` | Ubuntu chưa bật; hoặc `VM_IP` khác mạng với card VMnet1 của laptop: sửa `HOSTONLY_IP` trong `~/sandbox_var/sandbox.conf` rồi `sandbox check` |
+| `apt` lỗi lúc cài | Ubuntu chưa ra Internet: bật lại card NAT (10.6, tick Connected), chạy lại script |
+| `[HỎNG] Hyper-V/VBS đang bật` (Windows) | Đồng ý tắt trong `lab doctor`, khởi động lại Windows |
+| `Không thấy VT-x/AMD-V` | Bật trong BIOS/UEFI (Intel Virtualization Technology / SVM Mode) |
+| `KIỂM THẬT cô lập: KHÔNG đạt` | `sandbox check`, đồng ý dựng lại mạng riêng. Vẫn hỏng thì gửi `~/sandbox_var/logs/` cho nhóm, **không chạy mẫu** |
+| `worker KHÔNG chạy` | Xem `~/sandbox_var/logs/worker_<chip>.log`; thường do mạng riêng chưa dựng: `sandbox check` |
+| `RAM ... đề nghị tối đa N máy` | Tăng RAM máy ảo (VMware Settings → Memory) hoặc chấp nhận chạy ít máy hơn (`MAX_PARALLEL` đã tự đặt) |
+| Windows: `lab.ps1 cannot be loaded because running scripts is disabled` | Chạy bằng `powershell -ExecutionPolicy Bypass -File ...` như trên |
+
+Mọi lần chạy đều ghi nhật ký: Ubuntu `~/sandbox_var/logs/`, laptop `emu/sandbox/host/lab.log`. Báo lỗi thì gửi kèm.
+
+### 10.10 Ghi chú kỹ thuật
 
 Chế độ theo phần mềm ảo hoá tìm thấy: có `vmrun` → `lab start/stop` tự bật/tắt máy; VMware Player cũ (không `vmrun`)
 → chỉ SSH, tự bật máy; VirtualBox → `VBoxManage`; không có gì → dừng, in link tải VMware Workstation Pro.
@@ -197,7 +337,7 @@ IPv6 tắt trong netns. `iot-sandbox-net.service` dựng lại sau mỗi lần k
 không chạy nếu cấu hình cô lập sai. `sandbox run` kiểm thật bằng máy dò trước mỗi lượt và từ chối nếu không đạt;
 ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (chỉ đổi khi lab/GVHD cho phép).
 
-### Ghi chú IPv6
+### 10.11 Ghi chú IPv6
 
 - **Làm gì:** tắt IPv6 trong cả 4 netns (`net.ipv6.conf.all/default.disable_ipv6=1`, đặt trước khi tạo card) và trên
   đầu `veth` phía Ubuntu (`sbx-<chip>-h`). Thêm `ip6tables` DROP ở cả hai phía cho chắc. Code: `net/sandbox_net.sh`
@@ -214,7 +354,7 @@ ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (
   (có IPv6) cần kiểm: `sandbox_net.sh verify` đạt mục "tắt IPv6", và pcap của `sandbox selftest` không có gói IPv6 nào
   do Ubuntu gửi (`tshark -r network.pcap -Y "ipv6 && !(eth.src == <MAC máy IoT>)"` phải rỗng).
 
-### Đã kiểm ở đâu (2026-10-21)
+### 10.12 Đã kiểm ở đâu (2026-10-21)
 
 | Phần | Đã chạy thật | Chưa kiểm |
 |---|---|---|
@@ -222,6 +362,6 @@ ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (
 | Cô lập | Máy dò: mọi phép thử đạt ở cả 4 chip; đối chứng âm (gỡ luật) thì báo HỎNG đúng. Từ trong 4 máy IoT thật (`--boot-test`): tới được cổng worker, bị chặn tới Ubuntu (gateway, IP Host-only), máy IoT khác, Internet | Trên Ubuntu có Docker/ufw chạy cùng |
 | `analysis.py` CIC | `sandbox selftest` 4 chip song song, `ANALYSIS_DURATION=30`: đủ `strace.log`, `sar.out`, `network.pcap` (10–38 gói), `qemu.log`, 95–141 s mỗi chip | Hiệu chỉnh `ANALYSIS_DURATION` (~120 s sar) |
 | RAM | `--boot-test --all`: QEMU 465/627/658/626 MB (ARM/MIPS/MIPSEL/x86), tshark+dumpcap 151, analysis 43, server.py 50 MB mỗi chip | RAM Ubuntu nền trên VMware (`UBUNTU_BASE` vẫn là ước lượng) |
-| Từ máy trắng (theo `huong_dan_cai_dat.md`) | Gỡ hết gói/cấu hình, user mới `team` (sudo có mật khẩu), clone repo, 1 lệnh `sandbox_env.sh` → `sandbox selftest` 4 chip ĐẠT. Laptop mới (chưa có khoá SSH, host key cũ đã đổi): `lab doctor` xoá key cũ, tạo khoá, chép lên, chạy `sandbox check`; rồi `status`, `console`, `push` zip AES, `run` (từ chối đúng), `pull` | Như các dòng trên: VMware, systemd, Windows |
+| Từ máy trắng (theo 10.1–10.8) | Gỡ hết gói/cấu hình, user mới `team` (sudo có mật khẩu), clone repo, 1 lệnh `sandbox_env.sh` → `sandbox selftest` 4 chip ĐẠT. Laptop mới (chưa có khoá SSH, host key cũ đã đổi): `lab doctor` xoá key cũ, tạo khoá, chép lên, chạy `sandbox check`; rồi `status`, `console`, `push` zip AES, `run` (từ chối đúng), `pull` | Như các dòng trên: VMware, systemd, Windows |
 | `lab.sh` | `status`, `console`, `push`, `pull`, `doctor` (chế độ `VIRT=ssh`) qua SSH vào Ubuntu thử | `vmrun`, `VBoxManage`, `vmware-networks` |
 | `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |
