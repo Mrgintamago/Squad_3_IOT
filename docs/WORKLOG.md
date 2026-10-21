@@ -13,10 +13,10 @@
 
 ---
 
-## Tuần 2 (2026-10-19 → 2026-10-25) — người tổng hợp: zantumm
+## Tuần 2 (2026-10-19 → 2026-10-25) — người tổng hợp: Tâm
 
 | Người | Phần phụ trách | Đã xong | Đang làm / bị chặn |
 |---|---|---|---|
 | Quang | `src/` pipeline cũ, báo cáo kiến trúc, giả lập QEMU (`emu/`) | Sửa `src/` theo REVIEW (contract, split theo Hash), báo cáo tổng hợp, đưa image QEMU vào repo, đổi `src/README.md` → `src/WALKTHROUGH.md` (6 buổi, xem `worklog/quang.md`) | Chưa train lại pipeline cũ |
-| Tâm | Định hướng nghiên cứu (`docs/research_notes/Tâm/`) | Tóm tắt nghiên cứu triển khai | Chưa có entry worklog |
-| zantumm | Pipeline offline (`src/offline/`), dataset viewer, review tài liệu | Review + đối chiếu repo, `dataset_viewer.py`, pipeline offline 6/8 thí nghiệm (3 buổi, xem `worklog/zantumm.md`) | Còn `explain`, `response`, phản biện độc lập (`docs/offline_pipeline_specs.md`) |
+| Tâm | Định hướng nghiên cứu (`docs/research_notes/Tâm/`), pipeline offline (`src/offline/`), dataset viewer, review tài liệu | Review + đối chiếu repo, `dataset_viewer.py`, pipeline offline 6/8 thí nghiệm (3 buổi, xem `worklog/tam.md`) | Còn `explain`, `response`, phản biện độc lập (`docs/offline_pipeline_specs.md`) |
+| Thuyên | (cập nhật phần phụ trách) | | Chưa có entry worklog |
