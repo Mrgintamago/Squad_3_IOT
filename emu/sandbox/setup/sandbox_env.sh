@@ -434,7 +434,12 @@ fix_hostonly() {
   [ -n "$iface" ] && ip link show "$iface" >/dev/null 2>&1 || { info "    không xác định được card Host-only (cần 1 card không có route ra Internet). Thêm card Host-only trong VMware (VM Settings → Add → Network Adapter → Host-only) rồi chạy: sandbox check"; return 1; }
   if [ "$iface" = "$def" ] && ! ask_yn "    $iface đang có route ra Internet, không giống card Host-only. Vẫn dùng?" "n"; then return 1; fi
   ip_now="$(ip -o -4 addr show dev "$iface" | awk '{print $4; exit}')"
-  if [ -n "$ip_now" ]; then ip_new="${ip_now%.*/*}.10/${ip_now#*/}"; else ip_new="${HOSTONLY_IP:-192.168.56.10/24}"; fi
+  if [ -n "$ip_now" ]; then ip_new="${ip_now%.*/*}.10/${ip_now#*/}"; else
+    ip_new="${HOSTONLY_IP:-192.168.56.10/24}"
+    say "    ${C_WARN}$iface chưa có IP (DHCP Host-only của VMware chưa cấp?). Đề xuất $ip_new chỉ là đoán: IP phải CÙNG MẠNG"
+    say "    với card VMnet1 trên laptop (Windows: ipconfig, dòng 'VMware Network Adapter VMnet1'; Linux: ip -br a show vmnet1),"
+    say "    ví dụ laptop 192.168.150.1 thì nhập 192.168.150.10/24.${C_0}"
+  fi
   [ -n "$HOSTONLY_IP" ] && ip_new="$HOSTONLY_IP"
   if [ -t 0 ] && [ "${SBX_YES:-0}" != 1 ]; then
     say "    VMware Host-only cấp DHCP từ .128; .10 nằm ngoài dải DHCP. VirtualBox: 192.168.56.10/24."
