@@ -1,0 +1,60 @@
+{
+ "split_id": "12c71c5d",
+ "part": "val",
+ "rtol": 1e-05,
+ "atol": 1e-06,
+ "strace": {
+  "n_hash": 2724,
+  "n_values": 9411240,
+  "n_exact": 9411240,
+  "n_close": 9411240,
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "n_avail_mismatch": 0,
+  "other_arch_bad": 0,
+  "worst": [],
+  "share_exact": 1.0,
+  "share_close": 1.0,
+  "pass": true,
+  "seconds": 109.5
+ },
+ "sar": {
+  "n_hash": 2724,
+  "n_values": 25691856,
+  "n_exact": 25691856,
+  "n_close": 25691856,
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "n_avail_mismatch": 0,
+  "other_arch_bad": 0,
+  "worst": [],
+  "share_exact": 1.0,
+  "share_close": 1.0,
+  "pass": true,
+  "seconds": 119.3
+ },
+ "pcap": {
+  "n_hash": 2724,
+  "n_values": 1912248,
+  "n_exact": 1912246,
+  "n_close": 1912248,
+  "max_abs": 5.960464477539063e-08,
+  "max_rel": 0.0,
+  "n_avail_mismatch": 0,
+  "other_arch_bad": 0,
+  "worst": [],
+  "share_exact": 0.9999989541105547,
+  "share_close": 1.0,
+  "pass": true,
+  "seconds": 21.0
+ },
+ "strace_window": {
+  "n_hash": 1200,
+  "n_rows": 1288681,
+  "n_rows_equal": 1288681,
+  "n_unrecoverable": 0,
+  "pass": true,
+  "seconds": 35.9
+ },
+ "pass": true
+}

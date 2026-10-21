@@ -20,15 +20,19 @@ Ký hiệu nguồn: **[đọc từ file]** (đọc trong repo), **[đo]** (đã 
 - Đo forwarder trong máy MIPS thật: đủ 19 lần chạy (4 cách + cổng nối tiếp, 2 tải), lệch giờ máy ảo, độ lệch đặc trưng sar
   do forwarder (7.2), dư âm khi không reset (7.4).
 - Code đặc trưng cộng dồn dùng chung (`src/realtime/stream_features.py`): khớp **từng giá trị** với bảng tiền tố offline
-  trên mẫu 160 lần chạy validation (strace, sar), pcap lệch tối đa 3e-8; dựng lại dòng strace từ dãy syscall khớp 100%.
+  trên **toàn bộ 2.724 lần chạy validation** (strace, sar khớp tuyệt đối; pcap lệch tối đa 6e-8 do float32); dựng lại
+  dòng strace từ dãy syscall khớp 1.288.681/1.288.681 dòng (`outputs/results/realtime/stream_parity.json`).
+- So sánh công cụ forwarder có kiểm chứng chéo (7.3): Wazuh, Splunk, Fluent Bit, Vector, Filebeat đều không hợp; dùng
+  busybox có sẵn.
+- Xem xét độc lập code mới: 17 lỗi xác nhận (chủ yếu ở cách đối chiếu và báo cáo, không đổi đặc trưng), đã sửa hết; thêm
+  biến thể `nonet` (sar bỏ cột mạng và ngắt, 7.5).
 
 **Đang làm**
-- Kiểm khớp đặc trưng trên toàn bộ validation; so sánh công cụ forwarder (7.3); xem xét độc lập code mới.
-- `src/offline/exp_stream.py` (mô hình theo tầm, ngưỡng theo lần chạy, hợp nhất, kiểm soát lối tắt) và bộ phát lại
-  `src/realtime/replay.py`: đã viết, chưa chạy kết quả chính. Test chỉ mở 1 lần ở cuối.
+- `src/offline/exp_stream.py` (mô hình theo tầm, ngưỡng theo lần chạy, hợp nhất, kiểm soát lối tắt): chạy trên
+  validation. Bộ phát lại `src/realtime/replay.py`: chạy sau đó. Test chỉ mở 1 lần ở cuối.
 
-**Tiếp theo**: chạy `exp_stream.py` trên validation → bộ phát lại (đối chiếu kết quả, đo trễ và sức xử lý) → mở test 1
-lần → điền kết quả vào tài liệu → gửi Quang câu hỏi ở mục 14.
+**Tiếp theo**: bộ phát lại (đối chiếu kết quả, đo trễ và sức xử lý) → mở test 1 lần → điền kết quả vào tài liệu → gửi
+Quang câu hỏi ở mục 14.
 
 ## 1. Tóm tắt
 
@@ -293,20 +297,52 @@ queue, kernel, hugepages, power-management, swap-pages, process-and-context-swit
 - Ghi thẳng vào ống: chậm một nửa. Đọc ổ đĩa ảo: không thấy gì trên MIPS.
 Cách xử lý đề xuất ở 7.5.
 
-### 7.3 So sánh các công cụ forwarder
+### 7.3 So sánh các công cụ forwarder **[nghiên cứu + kiểm chứng chéo]**
 
-**ĐANG LÀM DỞ.** Mới có kết quả nghiên cứu **chưa kiểm chứng chéo** cho 2 công cụ
-(`outputs/results/realtime/forwarder_tools_partial.json`):
+Mỗi công cụ có 1 bản nghiên cứu (tài liệu chính thức, mã nguồn, gói OpenWrt, vài phép đo nhỏ) và 1 bản kiểm chứng độc lập
+cố tìm chỗ sai. Kết quả đầy đủ, kèm nguồn: `outputs/results/realtime/forwarder_tools.json`. 4 máy IoT là OpenWrt (musl),
+1 vCPU giả lập (TCG), RAM 128 MB (ARM, MIPS) hoặc 512 MB (MIPSEL, x86), ổ đĩa còn ~80–86 MB trống.
 
-| Công cụ | Chạy được trong máy IoT không | Kết luận sơ bộ |
-|---|---|---|
-| Splunk Universal Forwarder | Không: chưa bao giờ có bản MIPS; bản ARM 32-bit đã bỏ từ 8.2; chỉ còn x86_64, ARM 64-bit, PPCLE, s390x; cần glibc (OpenWrt dùng musl); tối thiểu 512 MB RAM, 5 GB đĩa; mã nguồn đóng nên không tự build được | Không dùng. Chỉ có thể làm nơi nhận phía máy chủ, mà vẫn cần busybox để đưa dữ liệu ra khỏi máy IoT |
-| Wazuh agent | Không: chưa bao giờ có bản MIPS; không có gói OpenWrt; bản musl chỉ có cho Alpine ở 4.4–4.8; bản i386/armhf 4.14 cần glibc; 5.0 bỏ Linux 32-bit | Không dùng. Muốn dùng phải tự build C/C++ cho 4 chip (trái tinh thần "chỉ Python") và cài vào image (trái điều 1) |
+| Công cụ | Có bản chạy được trong 4 máy IoT không | Cài thêm vào máy IoT | Chi phí trong máy IoT | Trễ | Kết luận |
+|---|---|---|---|---|---|
+| Wazuh agent | Không. Chưa bao giờ có bản MIPS; bản i386/armhf 4.14 cần glibc; bản musl (Alpine) dừng ở 4.8.2; 5.0 bỏ Linux 32-bit | Có, phải tự build C/C++ cho 4 chip | ~35 MB RAM (số của hãng); mỗi sự kiện 1 gói TCP mã hoá qua `tap0` | 1–2 s (đọc file theo chu kỳ 2 s); mặc định tối đa 500 sự kiện/s, mẫu nặng **mất dòng**; mặc định có thể **bỏ ~64 s đầu** của file mới | Không dùng |
+| Splunk Universal Forwarder | Không. Chưa bao giờ có bản MIPS; ARM 32-bit bỏ từ 8.2; không có x86 32-bit; cần glibc; tối thiểu 512 MB RAM, 5 GB đĩa | Không cài được | (không áp dụng) | Bản Free không có xác thực (ai cũng là admin, cả cổng REST), là chỗ hở nếu mã độc với tới | Không dùng trên đường sống |
+| Fluent Bit | Gói OpenWrt chỉ có từ 2024 (24.10: 3.1.3; mới nhất 5.0.8). Không có cho 18.06 (máy ARM). Gói cùng thời với image (GCC 14) gần như chắc **bị lỗi crash** với musl, sửa xong mới vào 7–8/2026 | Có, ~8 MiB + 7–9 thư viện (OpenSSL, libstdc++, libyaml…) | Hơn busybox; chưa ai đo trên TCG | ~0,1 s (dùng inotify), cần chỉnh nhiều tham số để không âm thầm mất dữ liệu | Không dùng |
+| Vector | Bản chính thức chỉ có cho ARM; MIPS, MIPSEL, x86 32-bit phải tự build Rust (MIPS là Tier 3) | Có, file ~135 MB | Đo thử bằng qemu-arm: ~35–65% vCPU ở tải xấu nhất; 33–117 MB RAM; hãng khuyên tối thiểu 2 vCPU | vài ms | Không dùng |
+| Filebeat | Không có bản chính thức cho máy nào. 9.5.5 build được cho 386, armv7 (~97–99 MB); MIPS cần vá 1 dòng | Có, ~97–99 MB (không vừa ổ của 3/4 image) | ~13 lần CPU so với chạy thật ở 1.500 dòng/s (qemu-arm) | 1,6–12 s mặc định, chỉnh còn ~0,1 s | Không dùng |
+| **busybox `tail -F` + `nc`** (có sẵn trong image) | **Có**, cả 4 image | **Không** | **Đo ở 7.2**: không làm chậm chương trình; lưu lượng hiện trong ~30 cột mạng của sar | p50 0,62–0,72 s (thật ~0,5–0,6 s sau khi trừ lệch giờ), p99 1,1–1,4 s; sàn ~1 s vì `tail` của busybox chỉ ngủ theo giây nguyên | **Dùng** |
 
-Chưa xong: Fluent Bit, Vector, Filebeat, các cách đọc từ máy chủ. Điểm đã chắc: Wazuh agent, Splunk Universal Forwarder,
-Filebeat, Vector, Fluent Bit đều là chương trình **chạy trong máy được theo dõi**, tức là trong máy IoT; không có sẵn
-trong image CIC, nên dùng chúng là **cài thêm vào image** (trái điều 1) và tốn RAM/CPU trong máy IoT 1 vCPU, 128 MB.
-Phía máy chủ, Wazuh manager và Splunk Enterprise là hệ thống lớn (vài GB RAM) chạy chung máy với 4 QEMU.
+Điểm chung của mọi công cụ "có sẵn ngoài kia":
+- Đều phải **chạy trong máy IoT** (đọc ổ đĩa ảo từ máy chủ không thấy gì trên MIPS, mục 7.2), tức là **cài thêm vào image
+  và thêm lệnh** (trái điều 1, 5, 6 của README sandbox), và tốn CPU/RAM trên 1 vCPU giả lập.
+- Đều **gửi qua cùng card mạng** `eth0 → tap0`, nên **không** tránh được lệch cột mạng của sar; còn gửi nhiều byte hơn
+  mỗi dòng (Vector ~543 B, Filebeat ~967 B, so với ~300 B dòng thô) nên làm lệch nhiều hơn.
+- Ưu điểm duy nhất là **trễ thấp hơn** (Fluent Bit, Vector: dưới 0,1 s so với ~0,6 s). So với thời gian phát hiện tính
+  bằng giây (mục 10) thì không đáng đổi lấy hiệu ứng người quan sát.
+- Phía máy chủ, Wazuh manager (≥ 2 GB, 2 nhân; cả bộ 8 GB) hay Splunk Enterprise (tham chiếu 12 nhân, 12 GB) chạy chung máy
+  với 4 QEMU sẽ tranh CPU (mục 7.4: máy chủ bận làm chậm máy IoT ~6%). Chúng không thêm gì mà một bộ nhận Python ~50 dòng
+  không làm được. Nếu cần dashboard Splunk cho báo cáo: chạy ở máy khác, trên file pha 2.
+
+Những điều bản kiểm chứng phát hiện thêm (ảnh hưởng thiết kế, không riêng công cụ nào):
+- **Mỗi máy IoT chỉ với tới IP worker của chính nó** (mỗi worker là 1 container riêng có `tap0` riêng, luật iptables chỉ
+  cho tới IP đó). Vậy **bộ nhận phải chạy trong từng worker** (4 bản, hoặc 4 relay), không thể 1 bộ nhận chung trên máy
+  chủ mà không nới luật cô lập (trái điều 4). Đây là suy ra từ `run.sh` của CIC, chưa thử trên sandbox của Quang.
+- **Dữ liệu sống không đáng tin**: mã độc chạy trong máy IoT với tới được IP worker, nên có thể gửi dòng giả, gửi ồ ạt cho
+  bộ nhận nghẽn, hoặc giết tiến trình `tail`/`nc`. Bộ nhận chỉ mở đúng 1 cổng, không mở cổng quản trị ra phía máy IoT, giới
+  hạn kích thước dòng, và **file pha 2 vẫn là dữ liệu gốc** để kiểm.
+- **sar gửi dạng byte thô** (`tail -F -c +1 sar.out | nc`), giải mã trên máy chủ bằng `sadf` **đúng phiên bản** của máy IoT:
+  12.7.5 cho MIPS/MIPSEL/x86, 11.6.0 cho ARM (OpenWrt 18.06). `sadf` 12.6.1 của Ubuntu 24.04 không đọc được file MIPS (đã thử).
+  Không chạy `sadf` trong máy IoT mỗi giây (thêm 1 tiến trình mỗi giây, hiện trong cột tiến trình/CPU của sar).
+- **strace ghi từng dòng ngay** (`fflush` sau mỗi dòng, cả bản 4.22 lẫn bản mới), nên `tail` thấy dòng ngay. Nhưng CIC
+  dùng `-T` (thời gian của syscall): dòng chỉ được ghi **khi syscall trả về**, nên syscall chặn lâu (`connect`, `recv`,
+  `nanosleep`, rất hay gặp ở Mirai) tới muộn **dù forwarder nào**. Với `-f`, dòng bị tách thành `<unfinished ...>` và
+  `<... resumed>`; bộ tách của ta tính syscall ở dòng bắt đầu, bỏ dòng `resumed` (giả định, cần Quang xác nhận cách CIC
+  tách, mục 14).
+- **Cổng nối tiếp có sẵn** (console mà CIC gõ lệnh) không thêm thiết bị, nhưng sar của MIPS, MIPSEL, x86 có cột
+  `serial[N].rcvin/xmtin` nên gửi qua đó cũng làm lệch đặc trưng ở 3/4 chip; cổng phụ `ttyS1/ttyS2` thì phải thêm tùy
+  chọn `-serial` vào lệnh QEMU (trái điều 2) và đã đo chậm 52% (7.2).
+- Repo CIC đặt mặc định `ANALYSIS_DURATION=30` s trong khi dataset ghi ~110–120 s; trễ và lượng dữ liệu mỗi mẫu phụ thuộc
+  số này (mục 14).
 
 ### 7.4 Dư âm khi không reset **[đo]**
 
@@ -339,9 +375,10 @@ trong máy IoT, giống chuyện nhiều máy IoT chạy song song (mục 4.2).
 1. **Trong máy IoT: `tail -F /strace.log | nc <IP worker> <cổng>` và `tail -F -c +1 sar.out | nc <IP worker> <cổng>`**,
    chạy ngay trước lệnh `sar` và `strace` của CIC. Không cài gì, không đổi lệnh strace/sar, máy IoT chỉ nói chuyện với
    IP worker (luật cô lập hiện có đã cho phép, cần mở thêm cổng ngoài 8011).
-2. **Phía Ubuntu: một relay nhỏ bằng Python** (trong netns của chip, cạnh `server.py`) nhận 2 kết nối đó, gắn thêm
-   chip, Hash, `run_id`, số thứ tự, giờ nhận, rồi gửi sang máy biên theo định dạng ở mục 9. Đây là code Python, đúng
-   yêu cầu GVHD.
+2. **Phía Ubuntu: một relay nhỏ bằng Python** (trong netns của chip, cạnh `server.py`; mỗi worker 1 bản, mục 7.3) nhận 2
+   kết nối đó, gắn thêm chip, Hash, `run_id`, số thứ tự, giờ nhận, rồi gửi sang máy biên theo định dạng ở mục 9. Đây là
+   code Python, đúng yêu cầu GVHD. Coi dữ liệu nhận là **không đáng tin** (mã độc có thể gửi dòng giả): chỉ mở 1 cổng,
+   giới hạn độ dài dòng, đối chiếu với file pha 2. sar giải mã bằng `sadf` đúng phiên bản của chip (12.7.5; ARM 11.6.0).
 3. **Giữ nguyên pha 2 của CIC** (curl gửi log): dùng để **kiểm** forwarder không mất dòng nào (so số dòng, SHA-256) và
    làm **dự phòng** khi forwarder lỗi. File pha 2 cũng là bản giống dataset nhất, dùng cho train.
 4. **Xử lý dấu vết của forwarder** (đo ở 7.2), vì mô hình đọc đúng những cột bị lệch:
@@ -578,6 +615,10 @@ Không cần đổi: cách chia theo Hash, bộ mô hình (`zoo`), chỉ số (`
    12.6.1 của Ubuntu 24.04 không đọc được file 12.7.5).
 8. **Đo độ lệch**: chạy cùng một tập mẫu lành tính có và không có forwarder (RT4); và cho biết `ANALYSIS_DURATION`
    cuối cùng.
+9. **Tách strace**: CIC đếm dòng `<unfinished ...>` / `<... resumed>` (khi có `-f`) thế nào? Bộ tách của ta tính mỗi
+   syscall 1 lần ở dòng bắt đầu, bỏ dòng `resumed`. Nếu CIC tính khác, đặc trưng sống sẽ lệch dataset.
+10. **An toàn bộ nhận**: bộ nhận trong worker chỉ mở 1 cổng cho forwarder, giới hạn độ dài dòng, và coi dữ liệu sống là
+    không đáng tin (mã độc có thể gửi dòng giả); file pha 2 vẫn là bản gốc (mục 7.3).
 
 ## 15. Kế hoạch làm
 
@@ -610,5 +651,5 @@ Bước 1–3 làm ngay được.
 - Python docs, free threading: https://docs.python.org/3.13/howto/free-threading-python.html ; PEP 779: https://peps.python.org/pep-0779/
 - LightGBM Python package (`ctypes`): https://lightgbm.readthedocs.io/en/latest/_modules/lightgbm/basic.html
 - BusyBox `tail` (`-f`, `-F`, `-s SECONDS`): trợ giúp của busybox 1.37 trong image MIPS.
-- Nguồn cho Splunk UF và Wazuh: xem trường `sources` trong `outputs/results/realtime/forwarder_tools_partial.json`
+- Nguồn cho Wazuh, Splunk UF, Fluent Bit, Vector, Filebeat: trường `sources` của từng công cụ trong `outputs/results/realtime/forwarder_tools.json`
   (chưa kiểm chứng chéo).
