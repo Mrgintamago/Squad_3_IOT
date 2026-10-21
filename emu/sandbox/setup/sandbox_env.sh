@@ -4,6 +4,8 @@
 # Thiết kế: emu/sandbox/README.md; lý do: docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md.
 #
 #   bash emu/sandbox/setup/sandbox_env.sh                cài (= install). Chạy lại nhiều lần không sao.
+#   SBX_VAR=/đường/dẫn bash emu/sandbox/setup/sandbox_env.sh   cài, đặt thư mục dữ liệu khác ~/sandbox_var (ghi vào
+#                                                        /etc/iot-sandbox.conf; file cũ không tự chuyển sang)
 #   bash emu/sandbox/setup/sandbox_env.sh check          kiểm lại mọi thứ, mục nào hỏng thì hỏi y/N có sửa không
 #   bash emu/sandbox/setup/sandbox_env.sh check --boot-test [--all] [--idle 120]
 #                                                        như check, thêm bật thử máy IoT: kiểm cô lập từ trong máy IoT,
@@ -20,8 +22,9 @@ set -euo pipefail
 # Không --no-install-recommends: thiếu gói khuyến nghị (seabios, ipxe-qemu) thì QEMU báo "failed to find romfile".
 # openssh-server: laptop điều khiển qua SSH. e2fsprogs (debugfs): lấy busybox trong image làm chương trình lành tính
 # cho `sandbox selftest`. Không cần sysstat (sadf chạy trong máy IoT) và uml-utilities (tap0 tạo bằng ip tuntap).
-APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip tmux
-          python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates)
+# p7zip-full: giải nén zip mẫu có mật khẩu kiểu AES (MalwareBazaar); `unzip` chỉ giải được kiểu ZipCrypto cũ.
+APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip p7zip-full
+          tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates)
 PY_EXTRA=("rich==13.9.4")    # bảng trạng thái; phần còn lại theo worker/requirements.txt
 UNIT_NET=iot-sandbox-net.service
 UNIT_WORKER=iot-sandbox-worker@.service
@@ -176,7 +179,10 @@ chk_tun() {
   [ "$m" = 666 ] || { REASON="/dev/net/tun quyền $m, QEMU chạy bằng user thường cần 666"; return 1; }
   REASON="/dev/net/tun"; return 0
 }
-fix_tun() { fix "nạp module tun và mở quyền như mặc định của Ubuntu" "sudo modprobe tun" "sudo chmod 0666 /dev/net/tun"; }
+fix_tun() {
+  if [ -c /dev/net/tun ]; then fix "mở quyền /dev/net/tun như mặc định của Ubuntu" "sudo chmod 0666 /dev/net/tun"
+  else fix "nạp module tun" "sudo modprobe tun" "sudo chmod 0666 /dev/net/tun"; fi
+}
 
 # ---------------------------------------------------------------- gói
 apt_missing() {
@@ -280,12 +286,12 @@ fix_var() {
   fix "tạo ~/sandbox_var (README mục 3) và sandbox.conf" "${cmds[@]}"
 }
 
-etc_conf_content() { printf 'SBX_OWNER="%s"\nSBX_REPO="%s"\n' "$SBX_USER" "$SBX_REPO"; }
+etc_conf_content() { printf 'SBX_OWNER="%s"\nSBX_REPO="%s"\nSBX_VAR="%s"\n' "$SBX_USER" "$SBX_REPO" "$SBX_VAR"; }
 chk_etc_conf() {
   [ "$(cat "$SBX_ETC_CONF" 2>/dev/null)" = "$(etc_conf_content)" ] && { REASON="$SBX_ETC_CONF"; return 0; }
   REASON="$SBX_ETC_CONF chưa có hoặc trỏ repo/user khác"; return 1
 }
-fix_etc_conf() { fix "ghi user và đường dẫn repo cho dịch vụ chạy bằng root" "printf '%s\n' 'SBX_OWNER=\"$SBX_USER\"' 'SBX_REPO=\"$SBX_REPO\"' | sudo tee '$SBX_ETC_CONF' >/dev/null"; }
+fix_etc_conf() { fix "ghi user, đường dẫn repo và thư mục dữ liệu cho dịch vụ chạy bằng root và lệnh sandbox" "printf '%s\n' 'SBX_OWNER=\"$SBX_USER\"' 'SBX_REPO=\"$SBX_REPO\"' 'SBX_VAR=\"$SBX_VAR\"' | sudo tee '$SBX_ETC_CONF' >/dev/null"; }
 
 cmd_content() {
   printf '#!/bin/sh\n# Sinh bởi emu/sandbox/setup/sandbox_env.sh, đừng sửa tay\nexec "%s/bin/python" "%s/cli/sandbox.py" "$@"\n' "$SBX_VENV" "$SBX_DIR"
@@ -448,6 +454,20 @@ fix_hostonly() {
   fix "đặt IP cố định ${ip_new} cho card Host-only $iface" "${cmds[@]}"
 }
 
+ssh_unit() { systemctl list-unit-files ssh.service >/dev/null 2>&1 && echo ssh || echo sshd; }
+chk_sshd() {
+  # Ubuntu 24.04 bật ssh qua ssh.socket; 22.04 qua ssh.service. Đang nghe cổng 22 là đủ.
+  ss -ltn 2>/dev/null | grep -qE '[:.]22\s' || { REASON="không có tiến trình nghe cổng 22 (laptop không SSH vào được)"; return 1; }
+  if [ $HAS_SYSTEMD = 1 ] && ! systemctl is-enabled -q "$(ssh_unit).service" 2>/dev/null && ! systemctl is-enabled -q ssh.socket 2>/dev/null; then
+    REASON="ssh đang chạy nhưng chưa bật lúc khởi động"; return 1
+  fi
+  REASON="đang nghe cổng 22. Khoá của laptop: lab doctor tự tạo và chép vào ~/.ssh/authorized_keys"; return 0
+}
+fix_sshd() {
+  if [ $HAS_SYSTEMD = 1 ]; then fix "bật SSH server (và bật lúc khởi động)" "sudo systemctl enable --now $(ssh_unit).service"
+  else fix "chạy SSH server (máy không có systemd: phải chạy lại sau mỗi lần khởi động)" "sudo mkdir -p /run/sshd" "sudo /usr/sbin/sshd"; fi
+}
+
 check_internet_note() {
   local d; d="$(default_iface)"
   if [ -n "$d" ] && timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443' 2>/dev/null; then
@@ -583,6 +603,7 @@ section_net() {
 section_access() {
   step "Truy cập từ laptop và màn hình VMware"
   item "IP cố định Host-only" chk_hostonly fix_hostonly || true
+  item "SSH server" chk_sshd fix_sshd || true
   check_internet_note
   item "tmux khi đăng nhập" chk_login fix_login || true
   [ "$MODE" = install ] && offer_autologin

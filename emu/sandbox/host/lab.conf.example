@@ -16,5 +16,10 @@ VBOX_NAME=
 # Số máy IoT chạy cùng lúc (lab doctor đặt theo RAM). `lab run` không vượt quá số này lẫn MAX_PARALLEL trong Ubuntu.
 MAX_PARALLEL=4
 
+# Thư mục trên laptop chứa mẫu (.zip có mật khẩu) chờ gửi. `lab push` không kèm file thì gửi mọi file trong đây rồi
+# chuyển chúng vào <SAMPLES_DIR>/sent/. Để trống = ~/sandbox_samples (Windows: %USERPROFILE%\sandbox_samples).
+# Đặt NGOÀI repo (lab doctor cảnh báo nếu nằm trong repo). Không giải nén mẫu trên laptop: Ubuntu tự giải nén.
+SAMPLES_DIR=
+
 # Nơi `lab pull` chép kết quả về (mỗi lần một thư mục con theo giờ). Không phải outputs/: tự chọn rồi chép tay.
 PULL_DIR=sandbox_pull

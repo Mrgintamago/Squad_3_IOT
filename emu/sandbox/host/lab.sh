@@ -9,7 +9,8 @@
 #   lab.sh status | watch     bảng trạng thái 4 máy IoT
 #   lab.sh run                chạy hàng đợi mẫu trong Ubuntu (tôn trọng MAX_PARALLEL)
 #   lab.sh console <chip>     xem console máy IoT (arm, mips, mipsel, x86)
-#   lab.sh push <file>        chép 1 file mẫu (nên là zip có mật khẩu) vào ~/sandbox_var/samples/inbox/ của Ubuntu
+#   lab.sh push [file|thư mục]  chép mẫu (zip có mật khẩu) vào inbox của Ubuntu (sandbox path inbox). Không kèm gì:
+#                             gửi mọi file trong SAMPLES_DIR (lab.conf, mặc định ~/sandbox_samples) rồi chuyển vào sent/
 #   lab.sh pull [--no-pcap]   chép kết quả + log về PULL_DIR; KHÔNG chép mẫu (samples/, data/)
 #
 # Cấu hình: lab.conf cạnh file này (chép từ lab.conf.example). Cờ -y: tự trả lời "có".
@@ -62,7 +63,8 @@ load_conf() {
   [ -f "$CONF" ] || { cp "$HOST_DIR/lab.conf.example" "$CONF"; warn "Chưa có lab.conf, đã tạo từ lab.conf.example: $CONF (sửa VM_IP, VM_USER, VMX_PATH)"; }
   VM_IP="$(conf_get VM_IP)"; VM_USER="$(conf_get VM_USER)"; SSH_KEY="$(conf_get SSH_KEY)"
   VIRT="$(conf_get VIRT)"; VMX_PATH="$(conf_get VMX_PATH)"; VBOX_NAME="$(conf_get VBOX_NAME)"
-  MAX_PARALLEL="$(conf_get MAX_PARALLEL)"; PULL_DIR="$(conf_get PULL_DIR)"
+  MAX_PARALLEL="$(conf_get MAX_PARALLEL)"; PULL_DIR="$(conf_get PULL_DIR)"; SAMPLES_DIR="$(conf_get SAMPLES_DIR)"
+  SAMPLES_DIR="${SAMPLES_DIR:-$HOME/sandbox_samples}"; case "$SAMPLES_DIR" in "~"*) SAMPLES_DIR="$HOME${SAMPLES_DIR#\~}" ;; esac
   SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"; VIRT="${VIRT:-auto}"; MAX_PARALLEL="${MAX_PARALLEL:-4}"
   PULL_DIR="${PULL_DIR:-sandbox_pull}"; case "$PULL_DIR" in /*) ;; *) PULL_DIR="$HOST_DIR/$PULL_DIR" ;; esac
 }
@@ -70,8 +72,10 @@ prof() { sed -n "s/^$1=\([^#]*\).*/\1/p" "$PROFILE" | tr -d ' \r'; }
 
 SSH_OPTS=()
 ssh_opts() {
-  SSH_OPTS=(-o ConnectTimeout=5 -o ServerAliveInterval=15)
-  [ -f "$SSH_KEY" ] && SSH_OPTS+=(-i "$SSH_KEY")
+  # accept-new: lần đầu tự nhận host key của Ubuntu (mạng Host-only riêng), về sau đổi key thì vẫn báo lỗi như thường.
+  # Không có dòng này thì lệnh không tương tác (BatchMode) bị chặn ở câu hỏi "yes/no" và lab start chờ mãi.
+  SSH_OPTS=(-o ConnectTimeout=5 -o ServerAliveInterval=15 -o StrictHostKeyChecking=accept-new)
+  if [ -f "$SSH_KEY" ]; then SSH_OPTS+=(-i "$SSH_KEY"); fi
 }
 target() { echo "$VM_USER@$VM_IP"; }
 ssh_ok() { ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>/dev/null; }
@@ -150,6 +154,12 @@ doctor() {
   free="$(df -Pm "$dir" | awk 'NR==2{print $4}')"
   if [ "$free" -ge 20000 ]; then ok "ổ trống $free MB ở $dir"; else warn "ổ trống $free MB ở $dir (máy ảo Ubuntu nên có ≥ 20 GB)"; fi
 
+  step "Thư mục mẫu trên laptop"
+  mkdir -p "$SAMPLES_DIR" 2>/dev/null || true
+  if in_repo "$SAMPLES_DIR"; then bad "SAMPLES_DIR=$SAMPLES_DIR nằm trong repo: mẫu dễ bị git add nhầm. Đổi SAMPLES_DIR trong lab.conf ra ngoài repo."
+  elif [ -d "$SAMPLES_DIR" ]; then ok "SAMPLES_DIR=$SAMPLES_DIR (bỏ .zip mẫu vào đây rồi: lab.sh push)"
+  else bad "Không tạo được SAMPLES_DIR=$SAMPLES_DIR"; fi
+
   step "Ảo hoá phần cứng"
   if grep -qE '\b(vmx|svm)\b' /proc/cpuinfo; then ok "VT-x/AMD-V đang bật"
   else bad "Không thấy VT-x/AMD-V. Không tự sửa được: vào BIOS/UEFI (thường phím F2/Del/F10 khi khởi động) → bật 'Intel Virtualization Technology' / 'SVM Mode', lưu, khởi động lại."; fi
@@ -210,8 +220,8 @@ doctor() {
       if timeout 5 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null; then
         bad "Ubuntu mở cổng 22 nhưng SSH bằng khoá không được"
         local cmds=()
-        [ -f "$SSH_KEY" ] || cmds+=("ssh-keygen -t ed25519 -N '' -f '$SSH_KEY'")
-        cmds+=("ssh-copy-id -i '$SSH_KEY.pub' $(target)")
+        [ -f "$SSH_KEY" ] || cmds+=("mkdir -p '$(dirname "$SSH_KEY")'" "chmod 700 '$(dirname "$SSH_KEY")'" "ssh-keygen -t ed25519 -N '' -f '$SSH_KEY'")
+        cmds+=("ssh-copy-id -o StrictHostKeyChecking=accept-new -i '$SSH_KEY.pub' $(target)")
         fix "tạo khoá (nếu chưa có) và chép lên Ubuntu (hỏi mật khẩu Ubuntu 1 lần)" "${cmds[@]}" && ssh_opts && ssh_ok && { ok "SSH được"; FAILS=$((FAILS - 1)); }
       else
         bad "Không tới được $VM_IP:22. Kiểm: Ubuntu đã bật? card mạng của máy ảo là Host-only? sandbox_env.sh đã đặt IP $VM_IP? (cửa sổ VMware: ip -br a)"
@@ -256,22 +266,48 @@ cmd_stop() {
   esac
 }
 need_ssh() { load_conf; ssh_opts; ssh_ok || die "Không SSH được vào $(target). Chạy: lab.sh start hoặc lab.sh doctor"; }
+REPO_DIR="$(cd "$HOST_DIR/../../.." && pwd)"
+in_repo() { local d; d="$(cd "$1" 2>/dev/null && pwd -P)" || return 1; case "$d/" in "$(cd "$REPO_DIR" && pwd -P)/"*) return 0 ;; esac; return 1; }
+remote_path() {   # đường dẫn trong Ubuntu (thư mục dữ liệu đổi được lúc cài): var | inbox
+  local r; r="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "sandbox path $1" 2>/dev/null | tr -d '\r' | tail -1)"
+  [ -n "$r" ] || die "Không hỏi được đường dẫn '$1' trong Ubuntu (lệnh sandbox đã cài chưa? sandbox_env.sh)"
+  echo "$r"
+}
 cmd_push() {
-  local f="${1:-}"; [ -f "$f" ] || die "Cách dùng: lab.sh push <file>"
   need_ssh
-  case "$f" in *.zip) ;; *) warn "File không phải .zip: nên nén mẫu kèm mật khẩu (SAMPLE_ZIP_PASSWORD trong Ubuntu) để laptop không giữ file chạy được." ;; esac
-  say "\$ scp $f $(target):sandbox_var/samples/inbox/"
-  scp "${SSH_OPTS[@]}" "$f" "$(target):sandbox_var/samples/inbox/"
-  say "Đã chép. Xếp hàng + chạy: lab.sh run"
+  local src="${1:-}" files=() f move=0
+  if [ -z "$src" ]; then
+    src="$SAMPLES_DIR"; move=1
+    mkdir -p "$src"
+  fi
+  if [ -d "$src" ]; then
+    for f in "$src"/*; do [ -f "$f" ] && files+=("$f"); done
+    [ ${#files[@]} -gt 0 ] || { say "Không có file nào trong $src. Bỏ mẫu (.zip có mật khẩu) vào đó rồi chạy lại."; return 0; }
+  elif [ -f "$src" ]; then files=("$src")
+  else die "Không có file/thư mục: $src"; fi
+  in_repo "$(dirname "${files[0]}")" && warn "Mẫu đang nằm trong repo ($REPO_DIR): dễ bị git add nhầm. Nên chuyển ra ngoài (SAMPLES_DIR trong lab.conf)."
+  local inbox; inbox="$(remote_path inbox)"
+  for f in "${files[@]}"; do
+    local name; name="$(basename "$f")"; name="${name//[^A-Za-z0-9._-]/_}"
+    case "$name" in *.zip|*.7z) ;; *) warn "$name không phải .zip/.7z: nên nén mẫu kèm mật khẩu để laptop không giữ file chạy được." ;; esac
+    # Chép vào tên tạm .<tên>.part rồi mới đổi tên: sandbox queue bỏ qua file ẩn nên không xếp hàng file đang chép dở
+    say "\$ scp $f $(target):$inbox/.$name.part && ssh $(target) mv .$name.part $name"
+    scp "${SSH_OPTS[@]}" -q "$f" "$(target):$inbox/.$name.part" \
+      && ssh "${SSH_OPTS[@]}" "$(target)" "mv -f -- '$inbox/.$name.part' '$inbox/$name'" \
+      || { bad "chép $f lỗi"; continue; }
+    if [ $move = 1 ]; then mkdir -p "$SAMPLES_DIR/sent"; mv -f "$f" "$SAMPLES_DIR/sent/"; fi
+  done
+  say "Đã chép ${#files[@]} file vào $inbox$([ $move = 1 ] && echo ", bản trên laptop chuyển vào $SAMPLES_DIR/sent/"). Xếp hàng + chạy: lab.sh run"
 }
 cmd_pull() {
   need_ssh
-  local dst ex=()
+  local dst ex=() var
+  var="$(remote_path var)"
   dst="$PULL_DIR/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$dst"
   # network.pcap chứa cả lượt máy IoT tải mẫu về qua HTTP (như CIC) → --no-pcap nếu không muốn có bản mẫu trong pcap
   [ "${1:-}" = --no-pcap ] && ex=("--exclude='*.pcap'")
-  say "\$ ssh $(target) \"tar -C ~/sandbox_var -cf - ${ex[*]} features runs logs\" | tar -xf - -C $dst"
-  ssh "${SSH_OPTS[@]}" "$(target)" "tar -C ~/sandbox_var -cf - ${ex[*]} features runs logs" | tar -xf - -C "$dst"
+  say "\$ ssh $(target) \"tar -C '$var' -cf - ${ex[*]} features runs logs\" | tar -xf - -C $dst"
+  ssh "${SSH_OPTS[@]}" "$(target)" "tar -C '$var' -cf - ${ex[*]} features runs logs" | tar -xf - -C "$dst"
   say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs/results/sandbox/ rồi commit."
 }
 menu() {

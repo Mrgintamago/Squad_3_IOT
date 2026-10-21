@@ -19,5 +19,11 @@ POST_ANALYSIS_WAIT="30"
 # Dù "yes", `sandbox run` vẫn kiểm thật luật cô lập trước mỗi lượt và từ chối nếu không đạt.
 SAMPLE_RUN_APPROVED="no"
 
-# Mật khẩu file zip chứa mẫu trong samples/inbox/ (quy ước của MalwareBazaar).
+# Thư mục nhận mẫu (lab push chép vào đây; sandbox queue đọc từ đây). Để trống = <thư mục dữ liệu>/samples/inbox.
+# Đặt NGOÀI repo để mẫu không bị git add nhầm. Đổi xong không cần khởi động lại gì; lab hỏi lại đường dẫn mỗi lần push.
+SAMPLE_INBOX=""
+
+# Mật khẩu file .zip / .7z chứa mẫu, thử lần lượt, cách nhau bằng "|" (vd "infected|virus"). Mặc định "infected"
+# (MalwareBazaar, VirusShare). Giải nén bằng 7z trong Ubuntu nên đọc được cả zip AES. Một lần dùng mật khẩu khác:
+# sandbox queue --password <mk>. Zip sai mật khẩu bị chuyển sang samples/rejected/ kèm lý do.
 SAMPLE_ZIP_PASSWORD="infected"
