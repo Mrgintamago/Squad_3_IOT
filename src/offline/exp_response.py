@@ -22,12 +22,12 @@ Cách làm:
   5. Tỉ lệ cơ sở: precision của "chặn" nếu tỉ lệ mã độc thực tế là 1% và 0.1%.
 
 Đầu ra outputs/results/offline/response/:
-  thresholds.csv   τ_log, τ_alert theo (bài toán, mốc N) + FPR/TPR trên val
-  policy.csv       1 dòng / (bài toán, chính sách, nhóm): tỉ lệ đạt từng mức, mốc chặn, bỏ lọt
+  thresholds.csv   τ_log, τ_alert, τ_alert_nghiem theo (bài toán, mốc N) + FPR/TPR trên val
+  policy.csv       1 dòng / (bài toán, kiểu ngưỡng 1pct|nghiem, chính sách, nhóm): tỉ lệ đạt từng mức, mốc chặn, bỏ lọt
   policy_arch.csv  như trên theo kiến trúc
   hash_levels.csv  mức cao nhất + mốc chặn của từng Hash test, theo (bài toán, chính sách)
   audit_log.csv    nhật ký kiểm toán mẫu (lệnh in ra, KHÔNG chạy)
-  base_rate.csv    precision của chặn ở tỉ lệ mã độc 1% / 0.1%
+  base_rate.csv    precision của chặn ở tỉ lệ mã độc 1% / 0.1% (điểm + bi quan theo cận trên Wilson của FPR)
   summary.json     = giá trị run() trả về + ghi chú
 Hình outputs/figures/offline/response/: max_level, block_horizon.
 """
@@ -45,6 +45,9 @@ EXP = "response"
 LGBM_KW = {"n_estimators": 150, "learning_rate": 0.2}   # nhanh hơn mặc định: 10 mốc x 2 bài toán
 GRID = list(cfg.PREFIX_STRACE_N)
 FPR_LOG, FPR_ALERT = 0.05, cfg.TARGET_FPR
+# 2 kiểu ngưỡng cảnh báo: "1pct" = FPR lành tính val <= 1% (đặc tả); "nghiem" = điểm lành tính cao nhất trên val
+# (FPR val = 0). Ngưỡng 1% dùng HẾT ngân sách báo nhầm kể cả khi đã tách hoàn hảo (phản biện độc lập 2026-10-21).
+THRESHOLDS = {"1pct": FPR_ALERT, "nghiem": 0.0}
 POLICIES = [(1, 1), (2, 3), (3, 5)]
 ISOLATE_AFTER = 2          # số lần chấm liên tiếp sau khi chặn vẫn cảnh báo -> cô lập
 AUDIT_POLICY, AUDIT_N = (2, 3), 20
@@ -73,6 +76,10 @@ NOTES = {
     "dot_thu_thap": "Benign thu 01/2026, mã độc thu 2025 -> mirai/binary có nguy cơ học đợt thu thập (xem exp_audit).",
     "nguong_nho": "Từ mốc N=5, τ chỉ cỡ 1e-7..1e-5: mô hình đẩy gần như mọi lành tính về p ~ 0, nên ngưỡng nằm ở "
                   "đuôi điểm số lành tính và quyết định chặn nhạy với sai khác rất nhỏ (xem thresholds.csv).",
+    "phan_bien": "Phản biện độc lập 2026-10-21: bỏ hẳn 100 syscall đầu vẫn tách Mirai/Benign (TPR 0,996), nên % chặn "
+                 "~100% và mốc chặn sớm là lối tắt của dataset, không phải năng lực phát hiện hành vi. Mốc chặn chỉ "
+                 "phản ánh k của chính sách. Kiểu ngưỡng 'nghiem' (FPR val = 0) cho thấy phần lớn chặn nhầm của "
+                 "'1pct' là do quy tắc ngưỡng; 'bỏ lọt' của 3/5 là Mirai ARM 3-4 syscall (không đủ 3 lần chấm).",
     "ti_le_co_so": "Trên test, mã độc chiếm gần nửa số Hash; ngoài thực tế tỉ lệ thấp hơn nhiều nên precision của "
                    "chặn giảm mạnh dù FPR nhỏ (base_rate.csv).",
 }
@@ -92,9 +99,9 @@ def _wilson(k: int, n: int, z: float = 1.96):
 
 def _scores(base: pd.DataFrame, split: dict, task: str):
     """P(dương tính) trên test theo từng mốc + ngưỡng chọn trên val.
-    Trả về (info_test, S[n_test, n_mốc], T_log[n_mốc], T_alert[n_mốc], bảng ngưỡng)."""
+    Trả về (info_test, S[n_test, n_mốc], T_log[n_mốc], {kiểu ngưỡng: T_alert[n_mốc]}, bảng ngưỡng)."""
     pos = TASKS[task]
-    S, t_log, t_alert, rows, info_te = [], [], [], [], None
+    S, t_log, t_alert, t_strict, rows, info_te = [], [], [], [], [], None
     for n in GRID:
         t = time.perf_counter()
         X, y, info = data.get_xy(data.with_prefix(base, {"strace": n}), task, "strace")
@@ -103,6 +110,7 @@ def _scores(base: pd.DataFrame, split: dict, task: str):
         s_va, s_te = m.proba(X[va], pos), m.proba(X[te], pos)
         neg_va = s_va[y[va] == BENIGN]
         tl, ta = metrics.threshold_at_fpr(neg_va, FPR_LOG), metrics.threshold_at_fpr(neg_va, FPR_ALERT)
+        tst = metrics.threshold_at_fpr(neg_va, THRESHOLDS["nghiem"])
         if info_te is None:
             info_te = info[te].reset_index(drop=True)
         elif not (info[te]["Hash"].to_numpy() == info_te["Hash"].to_numpy()).all():
@@ -110,10 +118,12 @@ def _scores(base: pd.DataFrame, split: dict, task: str):
         S.append(s_te)
         t_log.append(tl)
         t_alert.append(ta)
-        rows.append({"task": task, "N": n, "tau_log": tl, "tau_alert": ta,
+        t_strict.append(tst)
+        rows.append({"task": task, "N": n, "tau_log": tl, "tau_alert": ta, "tau_alert_nghiem": tst,
                      "val_fpr_log": float((neg_va > tl).mean()), "val_fpr_alert": float((neg_va > ta).mean()),
                      "val_tpr_alert": float((s_va[y[va] != BENIGN] > ta).mean()), "fit_s": time.perf_counter() - t})
-    return info_te, np.column_stack(S), np.array(t_log), np.array(t_alert), pd.DataFrame(rows)
+    taus = {"1pct": np.array(t_alert), "nghiem": np.array(t_strict)}
+    return info_te, np.column_stack(S), np.array(t_log), taus, pd.DataFrame(rows)
 
 
 # ----------------------------------------------------------------------
@@ -145,12 +155,12 @@ def _replay(p, tl, ta, chk, k, mwin):
     return level, blocked_at, events
 
 
-def _hash_levels(task, info, S, tl, ta, chk, n_strace) -> tuple:
+def _hash_levels(task, info, S, tl, ta, chk, n_strace, mode="1pct") -> tuple:
     rows, logs = [], {}
     for k, mwin in POLICIES:
         for h in range(len(info)):
             lv, b, ev = _replay(S[h], tl, ta, chk[h], k, mwin)
-            rows.append({"task": task, "policy": f"{k}/{mwin}", "Hash": info["Hash"].iat[h], "Arch": info["Arch"].iat[h],
+            rows.append({"task": task, "nguong": mode, "policy": f"{k}/{mwin}", "Hash": info["Hash"].iat[h], "Arch": info["Arch"].iat[h],
                          "label": info["MalwareFamily"].iat[h], "malware": info["MalwareFamily"].iat[h] != BENIGN,
                          "max_level": lv, "block_N": GRID[b] if b is not None else np.nan,
                          "block_obs": min(GRID[b], n_strace[h]) if b is not None else np.nan,
@@ -180,9 +190,10 @@ def _group_stats(g: pd.DataFrame) -> dict:
 
 def _policy_table(lv: pd.DataFrame, by: list) -> pd.DataFrame:
     rows = []
-    for key, g in lv.groupby(["task", "policy"] + by):
+    keys = ["task", "nguong", "policy"] + by
+    for key, g in lv.groupby(keys):
         for grp, gg in (("mã độc", g[g["malware"]]), ("lành tính", g[~g["malware"]])):
-            rows.append({**dict(zip(["task", "policy"] + by, key)), "group": grp, **_group_stats(gg)})
+            rows.append({**dict(zip(keys, key)), "group": grp, **_group_stats(gg)})
     out = pd.DataFrame(rows)
     out["bo_lot"] = np.where(out["group"] == "mã độc", 1 - out["rate_chặn"], np.nan)
     return out
@@ -190,13 +201,18 @@ def _policy_table(lv: pd.DataFrame, by: list) -> pd.DataFrame:
 
 def _base_rate(pol: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for (task, policy), g in pol.groupby(["task", "policy"]):
+    def prec(tpr, fpr, pi):
+        return tpr * pi / (tpr * pi + fpr * (1 - pi)) if tpr * pi + fpr * (1 - pi) > 0 else np.nan
+    for (task, mode, policy), g in pol.groupby(["task", "nguong", "policy"]):
         tpr = float(g.loc[g["group"] == "mã độc", "rate_chặn"].iloc[0])
-        fpr = float(g.loc[g["group"] == "lành tính", "rate_chặn"].iloc[0])
+        b = g[g["group"] == "lành tính"].iloc[0]
+        fpr, fpr_hi = float(b["rate_chặn"]), float(b["block_hi"])     # block_hi = cận trên Wilson 95%
         for pi in BASE_RATES:
-            prec = tpr * pi / (tpr * pi + fpr * (1 - pi)) if tpr * pi + fpr * (1 - pi) > 0 else np.nan
-            rows.append({"task": task, "policy": policy, "ti_le_ma_doc": pi, "tpr_chan": tpr, "fpr_chan": fpr,
-                         "precision_chan": prec, "chan_nham_moi_1000_thiet_bi_lanh": fpr * 1000})
+            rows.append({"task": task, "nguong": mode, "policy": policy, "ti_le_ma_doc": pi, "tpr_chan": tpr,
+                         "fpr_chan": fpr, "fpr_chan_wilson_hi": fpr_hi, "precision_chan": prec(tpr, fpr, pi),
+                         # FPR đo được rất nhỏ (VD 0/1.865) -> precision điểm lạc quan; dùng cận trên Wilson
+                         "precision_chan_bi_quan": prec(tpr, fpr_hi, pi),
+                         "chan_nham_moi_1000_thiet_bi_lanh": fpr * 1000})
     return pd.DataFrame(rows)
 
 
@@ -264,11 +280,14 @@ def run() -> dict:
         n_strace_of = base.set_index("Hash")["n_strace"]
         thr, lvs, audit = [], [], None
         for task in TASKS:
-            info, S, tl, ta, tab = _scores(base, split, task)
+            info, S, tl, taus, tab = _scores(base, split, task)
             n_strace = n_strace_of.loc[info["Hash"]].to_numpy()
-            lv, logs = _hash_levels(task, info, S, tl, ta, _checks(n_strace), n_strace)
             thr.append(tab)
-            lvs.append(lv)
+            for mode, ta in taus.items():
+                lv_m, logs_m = _hash_levels(task, info, S, tl, ta, _checks(n_strace), n_strace, mode)
+                lvs.append(lv_m)
+                if mode == "1pct":
+                    lv, logs = lv_m, logs_m
             if task == "mirai":
                 pol = lv[lv["policy"] == f"{AUDIT_POLICY[0]}/{AUDIT_POLICY[1]}"]
                 audit = _audit(info, logs, pol, rng)
@@ -276,20 +295,21 @@ def run() -> dict:
     thr, lv = pd.concat(thr, ignore_index=True), pd.concat(lvs, ignore_index=True)
     pol, pol_arch = _policy_table(lv, []), _policy_table(lv, ["Arch"])
     br = _base_rate(pol)
-    thr_csv = thr.assign(**{c: thr[c].map("{:.3e}".format) for c in ("tau_log", "tau_alert")})
+    thr_csv = thr.assign(**{c: thr[c].map("{:.3e}".format) for c in ("tau_log", "tau_alert", "tau_alert_nghiem")})
     for name, d in (("thresholds", thr_csv), ("policy", pol), ("policy_arch", pol_arch), ("hash_levels", lv),
                     ("audit_log", audit), ("base_rate", br)):
         report.save_csv(d, EXP, name)
+    lv1 = lv[lv["nguong"] == "1pct"]
     for task in TASKS:
-        _fig_levels(lv, task)
-        _fig_block(lv, task)
+        _fig_levels(lv1, task)
+        _fig_block(lv1, task)
 
-    def pick(task, grp, col):
-        g = pol[(pol["task"] == task) & (pol["group"] == grp)]
+    def pick(task, grp, col, mode="1pct"):
+        g = pol[(pol["task"] == task) & (pol["group"] == grp) & (pol["nguong"] == mode)]
         return {r.policy: (round(float(getattr(r, col)), 4) if np.isfinite(getattr(r, col)) else None)
                 for r in g.itertuples()}
 
-    arm = pol_arch[(pol_arch["task"] == "mirai") & (pol_arch["Arch"] == "ARM")]
+    arm = pol_arch[(pol_arch["task"] == "mirai") & (pol_arch["Arch"] == "ARM") & (pol_arch["nguong"] == "1pct")]
     out = {
         "split_id": split["split_id"], "grid_N": GRID, "policies": [f"{k}/{m}" for k, m in POLICIES],
         "model": {"name": "lgbm", **LGBM_KW, "fset": "strace (tiền tố)"},
@@ -304,12 +324,15 @@ def run() -> dict:
                                     arm[arm["group"] == "lành tính"].itertuples()}},
         "binary": {"chan_ma_doc": pick("binary", "mã độc", "rate_chặn"),
                    "chan_nham_lanh_tinh": pick("binary", "lành tính", "rate_chặn")},
-        "precision_ti_le_co_so_1pct": {f"{r.task}:{r.policy}": round(r.precision_chan, 4)
+        "mirai_nguong_nghiem": {"chan_ma_doc": pick("mirai", "mã độc", "rate_chặn", "nghiem"),
+                                "chan_nham_lanh_tinh": pick("mirai", "lành tính", "rate_chặn", "nghiem")},
+        "precision_ti_le_co_so_1pct": {f"{r.task}:{r.nguong}:{r.policy}": [round(r.precision_chan, 4),
+                                                                           round(r.precision_chan_bi_quan, 4)]
                                        for r in br[br["ti_le_ma_doc"] == 0.01].itertuples()},
         "caveats": [
             f"lgbm nhanh {LGBM_KW} cho mọi mốc; đặc trưng chỉ STRACE tiền tố (không dùng n_avail_strace).",
             "Mô phỏng trên bản ghi offline, không chạy lệnh thật; các mốc liên tiếp không độc lập.",
-            NOTES["khoi_dong"], "Chưa qua phản biện độc lập.",
+            NOTES["khoi_dong"], NOTES["phan_bien"],
         ],
         "runtime_s": round(time.time() - t0, 1),
     }

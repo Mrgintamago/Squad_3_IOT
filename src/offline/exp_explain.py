@@ -67,8 +67,10 @@ NOTES = {
                 "để họ hiếm (Gafgyt, Generic) có trọng số ngang Mirai/Benign.",
     "permutation": "Permutation importance tính trên validation; đặc trưng không có trong cây nào (gain = 0) có "
                    "importance đúng bằng 0 nên bỏ qua khi tính (không phải xấp xỉ).",
-    "kien_truc": "Mô hình riêng từng kiến trúc chỉ học trên kiến trúc đó (all:common), nên Jaccard thấp nghĩa là "
-                 "các kiến trúc dựa vào đặc trưng khác nhau - liên quan tới việc sụp đổ khi giữ lại ARM (E4).",
+    "kien_truc": "Mô hình riêng từng kiến trúc chỉ học trên kiến trúc đó (all:common). Jaccard giữa kiến trúc chỉ "
+                 "đọc được khi so với nền nhiễu cùng kiến trúc (arch_noise_baseline.csv): đo được TB 0,11 giữa kiến "
+                 "trúc so với 0,14-0,21 cùng kiến trúc, nên KHÔNG đủ để kết luận các kiến trúc dựa vào đặc trưng "
+                 "khác nhau; phần lớn là top-20 SHAP không ổn định. Các kiến trúc còn có tập lớp khác nhau.",
     "loi_tat": "Đặc trưng có |Spearman| > 0.8 với n_strace / n_sar / n_pcap là ứng viên lối tắt độ dài bản ghi "
                "(VD strace_sem_*_mean tỉ lệ với 1/n_strace khi bản ghi ngắn).",
     "lime": "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME.",
@@ -132,8 +134,20 @@ def _permutation(model, X_va, y_va, used) -> pd.Series:
     return imp
 
 
+def _half_baseline(X_tr, y_tr, X_ev, y_ev) -> float:
+    """Đường nền nhiễu: 2 mô hình học trên 2 nửa (phân tầng) train của CÙNG kiến trúc, SHAP trên cùng mẫu
+    -> Jaccard top-20. Jaccard giữa kiến trúc chỉ có nghĩa khi thấp hơn rõ so với mức này."""
+    strat = y_tr if pd.Series(y_tr).value_counts().min() >= 2 else None
+    a, b = train_test_split(np.arange(len(y_tr)), test_size=0.5, random_state=cfg.OFFLINE_SEED, stratify=strat)
+    t = []
+    for half in (a, b):
+        m = zoo.build("lgbm").fit(X_tr.iloc[half], y_tr[half])
+        t.append(_top(_per_class(_shap_values(m, X_ev), y_ev, m.classes_, X_ev.columns)["balanced"]))
+    return _jaccard(*t)
+
+
 def _arch_stability(df, split) -> tuple:
-    rows, tops = [], {}
+    rows, tops, noise = [], {}, []
     for arch in sorted(df["Arch"].unique()):
         sub = df[df["Arch"] == arch]
         X, y, info = data.get_xy(sub, "family", "all:common")
@@ -147,6 +161,8 @@ def _arch_stability(df, split) -> tuple:
         idx = _sample(Xte, yte, ARCH_SHAP_ROWS)
         imp = _per_class(_shap_values(m, Xte.iloc[idx]), yte[idx], m.classes_, Xte.columns)["balanced"]
         tops[arch] = _top(imp)
+        base_j = _half_baseline(X[tr], y[tr], Xte.iloc[idx], yte[idx])
+        noise.append({"arch": arch, "jaccard_nua_vs_nua": base_j})
         rows += [{"arch": arch, "rank": r + 1, "feature": f, "mean_abs_shap": float(imp[f]),
                   "classes": "|".join(sorted(keep_lab)), "n_train": int(tr.sum()), "n_test": int(te.sum()),
                   "test_macro_f1": f1} for r, f in enumerate(tops[arch])]
@@ -154,7 +170,7 @@ def _arch_stability(df, split) -> tuple:
     archs = list(tops)
     jac = pd.DataFrame([[_jaccard(tops[a], tops[b]) for b in archs] for a in archs], index=archs, columns=archs)
     common = sorted(set.intersection(*(set(v) for v in tops.values())))
-    return pd.DataFrame(rows), jac, common
+    return pd.DataFrame(rows), jac, common, pd.DataFrame(noise)
 
 
 def _local_cases(model, Xte, yte, info_te) -> tuple:
@@ -323,8 +339,13 @@ def run() -> dict:
         for m in ("shap_balanced", "gain", "permutation"):
             imp[f"rank_{m}"] = imp[m].rank(ascending=False, method="min")
         imp = imp.sort_values("shap_balanced", ascending=False).rename_axis("feature").reset_index()
+        # SHAP cân bằng trên VALIDATION: so với permutation trên cùng tập (cùng mục tiêu cân bằng lớp)
+        iv = _sample(X[va], y[va], SHAP_ROWS)
+        imp["shap_val_balanced"] = _per_class(_shap_values(model, X[va].iloc[iv]), y[va][iv], model.classes_,
+                                              X.columns)["balanced"].reindex(imp["feature"]).to_numpy()
         tops = {m: list(imp.sort_values(c, ascending=False)["feature"][:TOP])
-                for m, c in (("shap", "shap_balanced"), ("gain", "gain"), ("permutation", "permutation"))}
+                for m, c in (("shap", "shap_balanced"), ("gain", "gain"), ("permutation", "permutation"),
+                             ("shap_val", "shap_val_balanced"))}
         mj = pd.DataFrame([{"a": a, "b": b, "jaccard_top20": _jaccard(tops[a], tops[b])}
                            for i, a in enumerate(tops) for b in list(tops)[i + 1:]])
         per_fam = pd.concat([pd.DataFrame({"label": c, "rank": range(1, TOP_FAMILY + 1),
@@ -333,7 +354,7 @@ def run() -> dict:
                              for c in pc.columns if c != "balanced"], ignore_index=True)
 
         # Bước 4: ổn định giữa kiến trúc
-        arch_top, arch_jac, arch_common = _arch_stability(df, split)
+        arch_top, arch_jac, arch_common, arch_noise = _arch_stability(df, split)
         off = arch_jac.to_numpy()[~np.eye(len(arch_jac), dtype=bool)]
 
         # Bước 5-7
@@ -350,6 +371,7 @@ def run() -> dict:
     report.save_csv(mj, EXP, "method_jaccard")
     report.save_csv(arch_top, EXP, "arch_top")
     report.save_csv(arch_jac.rename_axis("arch").reset_index(), EXP, "arch_jaccard")
+    report.save_csv(arch_noise, EXP, "arch_noise_baseline")
     report.save_csv(local, EXP, "local_cases")
     report.save_csv(flags, EXP, "length_flags")
     report.save_csv(pd.DataFrame([cost]), EXP, "cost")
@@ -370,6 +392,7 @@ def run() -> dict:
         "arch_jaccard_mean": round(float(off.mean()), 3),
         "arch_jaccard_min": round(float(off.min()), 3),
         "arch_common_top20": arch_common,
+        "arch_jaccard_nua_vs_nua": arch_noise.set_index("arch")["jaccard_nua_vs_nua"].round(3).to_dict(),
         "local_cases": found,
         "length_flags": list(flags.loc[flags["co_loi_tat_do_dai"], "feature"]),
         "cost": {k: round(v, 3) if isinstance(v, float) else v for k, v in cost.items()},
@@ -381,7 +404,9 @@ def run() -> dict:
             "(các cột còn lại = 0 đúng).",
             f"Mô hình riêng kiến trúc bỏ lớp < {MIN_ARCH_CLASS} Hash trong train của kiến trúc đó (xem arch_top.csv).",
             "Thời gian đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
-            NOTES["lime"], "Chưa qua phản biện độc lập.",
+            NOTES["lime"],
+            "Phản biện độc lập 2026-10-21: thêm nền nhiễu Jaccard (2 nửa train cùng kiến trúc) và SHAP trên validation "
+            "để so với permutation cùng tập.",
         ],
         "runtime_s": round(time.time() - t0, 1),
     }
