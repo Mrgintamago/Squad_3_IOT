@@ -1,91 +1,128 @@
-# Kiến trúc pipeline thời gian thực (T7): nghiên cứu và đề xuất
+# Kiến trúc pipeline thời gian thực (T7): nghiên cứu, đề xuất và kế hoạch đo
 
-Ngày: 2026-10-21. Người yêu cầu: Tâm. Phạm vi: phần của nhóm Tâm, tức là **nhận dữ liệu Quang thu từ sandbox → tách
-(parse) → dựng cửa sổ → mô hình chấm điểm → quyết định và phản ứng**. Phần thu dữ liệu (sandbox, QEMU, tshark,
-strace, sar) là của Quang, ở đây chỉ coi là **giao diện** mà Quang sẽ chốt.
+Ngày: 2026-10-21. Người yêu cầu: Tâm. Bản 2: cập nhật theo quyết định của Tâm là **cả 3 nguồn (strace, sar, pcap)
+đều phải sống**, Quang làm bộ chuyển tiếp (forwarder), và theo mục tiêu đo của T7 (mục 2).
 
-Ký hiệu nguồn: **[đọc từ file]** (đọc trong repo), **[đo]** (đã chạy `src/realtime/bench_realtime.py`, kết quả ở
-`outputs/results/realtime/bench.json`), **[ước lượng]** (suy ra, chưa đo), **[tài liệu]** (nguồn ngoài, mục 11).
+Phạm vi: phần của nhóm Tâm, tức là **nhận dữ liệu Quang gửi ra từ sandbox → tách (parse) → dựng cửa sổ và đặc trưng →
+mô hình chấm điểm → quyết định và phản ứng → đo thời gian phát hiện**. Phần thu dữ liệu (sandbox, QEMU, tshark,
+strace, sar, forwarder) là của Quang; ở đây coi là **giao diện** (mục 9) mà hai bên cùng chốt.
+
+Ký hiệu nguồn: **[đọc từ file]** (đọc trong repo), **[đo]** (đã chạy script trong `src/realtime/`, kết quả ở
+`outputs/results/realtime/`), **[ước lượng]** (suy ra, chưa đo), **[tài liệu]** (nguồn ngoài, mục 16).
 
 ## 1. Tóm tắt
 
-- GVHD đánh giá DPDK, gắn virtio trên VMware là quá phức tạp và lạc đề. "Thời gian thực" ở đây nên hiểu là **kiến
-  trúc phần mềm của pipeline chạy sống**: các tầng nối với nhau bằng hàng đợi, chạy song song, không tầng nào chặn
-  tầng khác, và **đo được** độ trễ từng tầng.
-- Sandbox của Quang (nhánh `main`, thư mục `emu/sandbox/`) cho thấy một ràng buộc lớn: **chỉ pcap đọc được trong lúc
-  mẫu đang chạy**. `strace.log` và `sar.out` nằm trong ổ đĩa máy ảo, chỉ lấy ra ở pha 2, khoảng **2,5–3 phút** sau
-  khi mẫu bắt đầu. Muốn lấy sớm hơn thì phải sửa quy trình trong máy ảo, làm số đo lệch dataset (README sandbox mục 4).
-- Lượng dữ liệu **nhỏ** so với sức máy: tải xấu nhất của 4 máy IoT cùng lúc khoảng **5.400 syscall/giây và 6.200
-  gói/giây** **[đo từ dataset, ước lượng tải]**. Với cách gọi đúng, cả pipeline chỉ tốn khoảng **0,1 nhân CPU**.
-- Cái làm chậm thật sự **không phải mô hình**, mà là: (1) **cách gọi** mô hình: chấm 1 dòng qua DataFrame chậm hơn
-  chấm theo lô khoảng **600–1.100 lần mỗi dòng** **[đo]**; (2) **thư viện đọc gói**: scapy chậm hơn dpkt **18 lần**
-  **[đo]**; (3) **chờ dữ liệu**: một cửa sổ pcap 10 gói mất trung bình **2–4 giây** mới đủ gói **[đo từ dataset]**.
-- Nhiều luồng (thread) **có ích** trong Python ở bài này: LightGBM nhả GIL khi chấm nên 4 luồng chấm nhanh gấp 2–3
-  lần 1 luồng **[đo]**. Nhưng lý do chính để dùng luồng là **không để tầng bắt gói bị chặn** khi mô hình đang chấm,
-  không phải để chạy nhanh hơn.
-- Đề xuất: **"hai tốc độ"**. Đường nhanh: pcap chạy sống, chấm theo cửa sổ, báo động theo k-trong-m. Đường chậm: khi
-  strace/sar về (cuối lần chạy), mô hình đầy đủ cho kết luận cuối theo Hash, xác nhận hoặc lật lại đường nhanh. Một
-  tiến trình, nhiều luồng, hàng đợi có giới hạn, gom lô nhỏ; SHAP chạy ở tiến trình riêng, ưu tiên thấp.
-- Rủi ro mới mà trước giờ chưa ai nêu: **hiệu ứng người quan sát**. Máy biên chạy chung Ubuntu với 4 máy QEMU. Nếu
-  máy biên ăn CPU, QEMU chạy chậm lại và chính các đặc trưng `IAT`, `Rate`, % CPU trong sar thay đổi. Phải giới hạn
-  CPU của máy biên và đo độ lệch (mục 6.9).
+- **Mục tiêu đo** (Tâm, 2026-10-21): chạy một mẫu mã độc, thu đặc trưng của dataset **trong lúc nó chạy**, và đo mô
+  hình phát hiện ra **sau bao nhiêu giây**. Kết quả chính: thời gian tới khi phát hiện (TTD, giây) ở một mức báo
+  động giả cố định trên các lần chạy lành tính, và đường "tỉ lệ mẫu đã bị bắt theo từng giây".
+- **Không cần đa luồng.** Kể cả khi cả 3 nguồn đều sống, lúc bận nhất cả pipeline chỉ cần khoảng **0,1 nhân CPU**. Một
+  vòng lặp sự kiện (event loop) đọc được cả 12 luồng dữ liệu (3 nguồn × 4 máy) và chạy mô hình, vì mỗi lần chấm chỉ
+  mất dưới 1 ms. Chỉ phần giải thích SHAP (mất vài giây) cần một tiến trình phụ riêng. Đa luồng là một lựa chọn,
+  không phải yêu cầu (mục 8.2).
+- **Mỗi máy IoT chạy 1 mẫu một lúc, và được reset sau mỗi mẫu** (đĩa mới, boot mới, RAM trống) ở cả CIC lẫn sandbox
+  của Quang. Mẫu trước không để lại gì trong máy cho mẫu sau. Cái có thể làm lệch số đo là **các máy khác chạy cùng lúc
+  trên cùng máy chủ** (chung CPU) và chính forwarder (mục 4.2).
+- **Forwarder** (đo trong máy IoT MIPS thật bằng image CIC, mục 7): dùng `tail` + `nc` có sẵn trong máy IoT, không cài
+  gì thêm, dòng strace tới máy chủ sau **~0,65 s (p50), ~1,1 s (p99)**, chương trình bị chậm đi chỉ **~3%**. Cho strace
+  ghi thẳng vào ống thì nhanh hơn (~0,1 s) nhưng chương trình bị chậm **~56%**: không dùng. Máy chủ đọc thẳng ổ đĩa
+  ảo thì **không thấy gì trong 60 s** (nhật ký ext4): không dùng. Các công cụ lớn (Wazuh, Splunk...) xem mục 7.3.
+- **Pipeline offline phải đổi** (mục 12): mô hình hiện học từ cả lần chạy 2 phút, nên chấm khi mới chạy vài giây sẽ báo
+  động giả gần như 100% (đã đo offline: FPR = 1,00 với strace và sar ở tầm ngắn). Cần **mô hình theo tầm** (học trên
+  những gì biết được sau N syscall / T giây / N cửa sổ pcap), **ngưỡng chọn theo cả lần chạy** (một lần chạy lành tính
+  báo động bất kỳ lúc nào là 1 báo động giả), và **một code tính đặc trưng dùng chung** cho train và chạy sống.
+- **Lối tắt** (mục 11): Mirai/lành tính bị "phát hiện" ngay ở syscall thứ 2 vì dấu vân tay khởi động, và vẫn tách được
+  khi bỏ 100 syscall đầu. Nên kết quả chính báo cáo trên **bài toán họ mã độc** (không có lành tính), còn Mirai/lành
+  tính chỉ tin khi chạy trên dữ liệu của Quang (lành tính và Mirai chạy **cùng điều kiện**).
+- **Làm ngay được, không cần Quang**: bộ **phát lại** (replay) các lần chạy trong dataset theo đúng nhịp thời gian, qua
+  đúng pipeline sống, để đo TTD trên tập validation (mục 10.1).
 
-## 2. "Thời gian thực" nghĩa là gì trong đề tài này
+## 2. Mục tiêu đo và các từ dùng trong tài liệu
 
-Có 3 nghĩa hay bị trộn lẫn:
+**Câu hỏi của T7:** một mẫu bắt đầu chạy lúc t = 0 trên máy IoT. Đặc trưng được thu và xử lý ngay khi có. Mô hình báo
+động đúng lần đầu lúc nào? Và trên các lần chạy lành tính, nó có báo động nhầm không?
+
+| Từ | Nghĩa trong tài liệu này |
+|---|---|
+| **Dòng** (row) | Một **vector đặc trưng** đưa vào mô hình. Offline: 1 dòng = 1 Hash (tổng hợp cả lần chạy). Sống: 1 dòng có thể là 1 cửa sổ 10 gói của 1 máy, 1 cửa sổ 20 syscall, 1 giây sar, hoặc trạng thái tổng hợp của 1 lần chạy tới thời điểm t |
+| **Gom lô** (batching) | Đưa **nhiều dòng đã sẵn sàng cùng lúc** vào mô hình trong **một lần gọi**. Mỗi dòng vẫn có câu trả lời riêng. Không phải "đoán nhiều mã độc làm một": các dòng có thể đến từ 4 máy khác nhau, mỗi dòng được trả kết quả riêng cho đúng máy, đúng mẫu của nó. Số đo: 1 dòng gọi qua DataFrame tốn 1,2–1,5 ms; trong lô 128 dòng, mỗi dòng chỉ tốn 1–2,6 µs (mục 6.1) |
+| **Lần chạy** (run) | Một mẫu (Hash) chạy một lần trên một máy IoT, từ lúc `strace ./exec` bắt đầu tới khi dừng ghi. Mỗi lần chạy có một mã `run_id` |
+| **Tầm** (horizon) | Lượng dữ liệu đã biết của một lần chạy: N syscall đầu, T giây sar đầu, N cửa sổ pcap đầu. Mô hình theo tầm học đúng trên lượng dữ liệu đó |
+| **TTD** | Thời gian tới khi phát hiện: lúc báo động đúng lần đầu − lúc mẫu bắt đầu chạy. Đo bằng giây; khi dữ liệu không có giờ thì đo bằng số syscall / số cửa sổ |
+| **FPR theo lần chạy** | Tỉ lệ lần chạy lành tính có **ít nhất một** báo động trong cả lần chạy. Khác FPR theo cửa sổ: chấm 120 lần mỗi lần chạy thì FPR theo lần chạy lớn hơn nhiều |
+
+## 3. "Thời gian thực" nghĩa là gì
 
 | Nghĩa | Ý | Có áp dụng không |
 |---|---|---|
-| Hard real-time (hệ nhúng, RTOS) | Trễ hạn là hỏng | Không. Không ai mất mạng nếu cảnh báo trễ 1 giây |
-| Tốc độ đường truyền (line rate, DPDK, kernel bypass) | Bắt hàng triệu gói/giây | Không. GVHD đã loại. Tải ở đây chỉ vài nghìn gói/giây |
-| **Soft real-time / streaming** | Xử lý từng phần dữ liệu **ngay khi nó tới**, không chờ đủ cả file; độ trễ có giới hạn, đo được; không tụt lại phía sau khi tải cao | **Có.** Đây là nghĩa nên dùng cho T7 |
+| Hard real-time (hệ nhúng, RTOS) | Trễ hạn là hỏng | Không |
+| Tốc độ đường truyền (DPDK, kernel bypass) | Bắt hàng triệu gói/giây | Không. GVHD đã loại; tải ở đây chỉ vài nghìn sự kiện/giây |
+| **Soft real-time / streaming** | Xử lý từng phần dữ liệu **ngay khi nó tới**; trễ có giới hạn, đo được; không tụt lại khi tải cao | **Có.** Đây là nghĩa dùng cho T7 |
 
-Vậy T7 cần chứng minh 3 điều, đo bằng số:
+T7 cần 3 nhóm số: (1) **kịp tải** (sức xử lý > tải xấu nhất, còn dư), (2) **trễ của pipeline** p50/p95/p99 tách chờ
+và xử lý, (3) **TTD và FPR theo lần chạy**. Nhóm (3) là kết quả chính; (1) và (2) chứng minh (3) không bị pipeline
+làm chậm.
 
-1. **Kịp tải**: sức xử lý lớn hơn tải xấu nhất, còn dư (spec cũ R12: tải không quá 60–70% sức xử lý).
-2. **Độ trễ nhỏ và biết nó nằm ở đâu**: p50/p95/p99 cho từng tầng, tách thời gian **chờ** khỏi thời gian **xử lý**
-   (spec cũ R11, R13).
-3. **Phát hiện sớm**: thời gian từ lúc mẫu bắt đầu chạy tới lúc báo động (TTD), tính bằng **giây thật**, không phải
-   chỉ bằng số cửa sổ như offline.
+## 4. Sandbox của Quang: dữ liệu tới lúc nào, mỗi máy chạy bao nhiêu mẫu
 
-## 3. Hiện trạng: Quang đã làm gì, dữ liệu tới lúc nào
+**[đọc từ file]** `emu/sandbox/README.md`, `emu/sandbox/worker/service/analysis.py`, `emu/sandbox/worker/CHANGES.md`,
+`emu/sandbox/setup/sandbox.conf.example` (nhánh `main`); `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`.
 
-**[đọc từ file]** `emu/sandbox/README.md`, `emu/sandbox/worker/service/analysis.py` (nhánh `main`, commit ngày
-2026-10-21), `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`.
-
-- 4 máy IoT QEMU (ARM, MIPS, MIPSEL, x86), mỗi máy trong 1 network namespace riêng của Ubuntu VMware, chạy nguyên
-  worker CIC (`analysis.py`). Có lệnh `sandbox` để xếp hàng mẫu, chạy, theo dõi.
-- `convert/` (log → bảng cửa sổ giống parquet) và `edge/` (máy biên) **còn trống**. Đây đúng là phần của nhóm Tâm.
-- Máy biên theo hướng mới **chạy trong Ubuntu**, không phải trong OpenWrt. Hướng cũ (máy ảo OpenWrt ARM làm thiết bị
-  biên, Python 3.6 chỉ thư viện chuẩn) chuyển sang `emu/edge_openwrt/`, giữ làm demo.
-
-Dòng thời gian mỗi mẫu (theo `analysis.py`):
+### 4.1 Một lần chạy
 
 ```
-t0      tải mẫu vào máy ảo xong
-t0      tshark -i tap0 -w network.pcap bắt đầu        ← pcap đọc được từ đây (ở phía Ubuntu)
-t0+ε    sar -o sar.out 1 (trong máy ảo)
-t0+ε    strace ... -o /strace.log ./exec (trong máy ảo) ← mẫu bắt đầu chạy: mốc 0 của TTD
-        ... chạy ANALYSIS_DURATION (~110–115 s để khớp dataset) ...
-        dừng tshark, kill strace, kill sar, chờ 30 s, tắt QEMU
-        pha 2: boot lại, curl gửi strace.log, sar.out lên worker  ← strace/sar tới máy biên ở đây (~150–180 s)
+giải nén image MỚI (image.zip) → boot QEMU → đặt mạng → tải mẫu về ./exec
+t0      tshark -i tap0 -w network.pcap (phía Ubuntu)
+t0+ε    sar -o sar.out 1 &            (trong máy IoT)
+t0+ε    strace ... -o /strace.log ./exec &   ← mốc 0 của TTD
+        ... ANALYSIS_DURATION (CIC lúc ghi dataset ~110–115 s; Quang hiện để 30 s, chưa hiệu chỉnh) ...
+        dừng tshark, kill -9 strace, kill -9 sar, chờ 30 s, tắt QEMU (SIGINT): RAM mất hết
+pha 2:  boot lại đúng ổ đĩa đó, curl gửi strace.log, sar.out lên worker, tắt QEMU
 ```
 
-| Nguồn | Tới máy biên lúc nào | Có thể làm sống không |
-|---|---|---|
-| pcap | **Ngay**, từng gói, trên `tap0` của từng netns | Có, không đổi gì trong máy ảo |
-| strace | Sau pha 2 (~2,5–3 phút) | Chỉ khi sửa quy trình trong máy ảo (gửi log ra trong lúc chạy). Thêm tiến trình, thêm gói tin, thêm thiết bị ảo đều trái mục 4 của README sandbox |
-| sar | Sau pha 2 | Như strace |
+Tổng mỗi mẫu khoảng **3–3,5 phút** khi đã hiệu chỉnh (khoảng 2 phút ghi, 30 s chờ, ~30–60 s boot lại và gửi log).
 
-Kết luận: **đường sống chỉ có pcap**, khớp với hướng T7 cũ (mô hình chỉ pcap cho Mirai). strace/sar là "gần thời
-gian thực" (kết luận ngay khi mẫu chạy xong). Đây là quyết định của Quang và GVHD, không phải của nhóm Tâm; kiến trúc
-dưới đây chạy được cả hai trường hợp mà không phải viết lại.
+### 4.2 Mỗi máy chạy bao nhiêu mẫu, có reset không
 
-## 4. Tải dữ liệu: cần xử lý nhanh cỡ nào
+- **1 mẫu một lúc** trên mỗi máy IoT (file khoá của worker CIC; Quang giữ nguyên, mỗi chip 1 network namespace).
+- **Reset sau mỗi mẫu**: mỗi mẫu giải nén image mới từ `image.zip` (`_run_analysis_locked`), boot mới, và QEMU bị tắt sau
+  pha 1 nên RAM mất. Pha 2 dùng lại ổ đĩa đó chỉ để gửi log, rồi bỏ. Vậy **tiến trình, file, kết nối, tải CPU/RAM của
+  mẫu trước không sang được mẫu sau**. Điều 1 và 9 trong mục 4 README sandbox bắt buộc điều này.
+- **Tổng số mẫu**: dataset CIC có khoảng 4.300–5.600 mẫu mỗi chip. Quang dự định khoảng 1.000 mẫu Mirai cho cả 4 chip.
+  Nếu chia theo tỉ lệ các hash Mirai tìm được trên mạng (`outputs/results/mb_lookup.csv`: ARM 1.434, MIPS 585, MIPSEL
+  594, x86 683) thì khoảng 430 ARM, 180 MIPS, 180 MIPSEL, 210 x86 **[ước lượng]**. Với ~3,5 phút/mẫu, chip ARM là cổ
+  chai: ~25 giờ máy nếu chạy liên tục.
+- **Cái có thể làm lệch số đo dù đã reset**:
+  - **Các máy khác chạy cùng lúc trên cùng máy chủ.** QEMU giả lập CPU bằng phần mềm, nên khi máy chủ bận thì máy IoT
+    chạy chậm lại: ít syscall hơn trong 2 phút, khoảng cách gói (`IAT`) dài hơn, `Rate` thấp hơn. CIC thường chạy ~3
+    máy cùng chip một lúc (tối đa 10). Quang để `MAX_PARALLEL` = 4.
+  - **Forwarder và máy biên** chạy cùng máy chủ hoặc trong máy IoT (mục 7, 8.4).
+  - Khác biệt giữa 2 đợt thu của CIC (mã độc 2025, lành tính 01/2026) đã ghi trong ghi chú đối chiếu sandbox.
 
-**[đo từ dataset]** Số cửa sổ mỗi Hash. Dataset không có thời gian cho strace/pcap, nên "mỗi giây" là chia đều cho
-~120 s của một lần chạy. Lúc chạy thật sẽ có lúc dồn dập hơn (strace.log có dấu thời gian `-tt`, đo lại được khi có
-dữ liệu của Quang).
+### 4.3 Nếu KHÔNG reset thì sao
+
+Nếu một máy chạy liên tục và nhận mẫu thứ hai mà không reset, mẫu trước có thể vẫn chạy (Mirai tự chạy nền; `kill -9
+strace` không giết chương trình đang bị theo dõi). Khi đó:
+
+| Nguồn | Dư âm hiện ra thế nào |
+|---|---|
+| sar | Đo **cả máy**: CPU, RAM, số tiến trình, socket đã cao ngay giây đầu của mẫu sau |
+| strace | Chỉ theo dõi mẫu mới (`strace ./exec`), nên gần như sạch; nhưng mẫu mới chạy chậm hơn vì chia CPU |
+| pcap | Bắt mọi gói trên `tap0`: gói của mẫu cũ trộn vào |
+
+Đo bằng chương trình vô hại thay cho mã độc: `src/realtime/exp_carryover_qemu.py`, kết quả ở mục 7.4.
+Mô hình train trên các lần chạy sạch, mỗi lần 1 mẫu, nên pipeline sống **phải giữ reset giữa các mẫu** và tách dữ
+liệu theo `run_id` (mục 8.3).
+
+### 4.4 Quyết định mới: cả 3 nguồn đều sống
+
+Trong quy trình CIC, `strace.log` và `sar.out` nằm trong ổ đĩa máy IoT và chỉ ra ngoài ở pha 2. Tâm đã yêu cầu Quang
+làm **forwarder** để gửi strace và sar ra **trong lúc** mẫu đang chạy (Wazuh / Splunk / công cụ có sẵn, hoặc tự viết).
+pcap vẫn đọc được trực tiếp trên `tap0` ở phía Ubuntu mà không đụng gì trong máy IoT. Mục 7 đo và so sánh các cách
+làm forwarder.
+
+## 5. Tải dữ liệu
+
+**[đo từ dataset]** Dataset không có thời gian cho strace/pcap, nên "mỗi giây" là chia đều cho ~120 s.
 
 | Chip | strace: cửa sổ/Hash trung vị · p99 · max | strace/giây ở max | pcap: cửa sổ/Hash trung vị · p99 · max | pcap gói/giây ở max | Thời gian đầy 1 cửa sổ pcap (trung vị) |
 |---|---|---|---|---|---|
@@ -94,300 +131,389 @@ dữ liệu của Quang).
 | MIPSEL | 1.603 · 119.836 · 178.125 | ~1.480 | 53 · 1.359 · 15.430 | ~1.290 | ~2,3 s |
 | x86 | 1.152 · 121.466 · 175.532 | ~1.460 | 35 · 623 · 2.192 | ~180 | ~3,4 s |
 
-Cửa sổ strace là 20 syscall, bước 1, nên **số cửa sổ ≈ số syscall**. Cửa sổ pcap là 10 gói.
+Cửa sổ strace là 20 syscall, bước 1 (số cửa sổ ≈ số syscall). Cửa sổ pcap là 10 gói. sar: 1 bản ghi/giây; file
+`sar.out` nhị phân tăng khoảng **3,4 KB/giây** **[đo trong máy MIPS]**.
 
-**Tải xấu nhất** (4 chip cùng chạy mẫu nặng nhất cùng lúc): khoảng **5.400 syscall/giây** và **6.200 gói/giây**
-(~620 cửa sổ pcap/giây). Phần lớn thời gian tải thấp hơn hàng trăm lần (trung vị: dưới 15 syscall/giây và dưới 5
-gói/giây mỗi máy).
+**Tải xấu nhất** (4 chip cùng chạy mẫu nặng nhất): ~**5.400 syscall/giây**, ~**6.200 gói/giây**, 4 bản ghi sar/giây.
+Trung vị: dưới 15 syscall/giây và dưới 5 gói/giây mỗi máy. **Thời gian chờ dữ liệu lớn hơn thời gian xử lý rất nhiều.**
 
-Điều này cho thấy: ở bài này **thời gian chờ dữ liệu lớn hơn thời gian xử lý rất nhiều**. Một cửa sổ pcap 10 gói
-thường mất 2–4 giây mới đầy, trong khi chấm điểm nó mất vài micro giây.
+## 6. Số đo các khối của pipeline
 
-## 5. Số đo: từng khối tốn bao nhiêu
+**[đo]** `src/realtime/bench_realtime.py` → `outputs/results/realtime/bench.json`. Máy trạm x86_64 4 nhân Xeon 2,8 GHz,
+Python 3.13, LightGBM 4.7, **không phải thiết bị IoT**. Mô hình đo: LightGBM 50 cây, 31 lá, train trên cửa sổ MIPS
+Mirai/Benign (pcap 39 đặc trưng, strace 127 đặc trưng), ~175 KB.
 
-**[đo]** Máy trạm x86_64, 4 nhân Xeon 2,8 GHz, Python 3.13, LightGBM 4.7. **Không phải thiết bị IoT**, chỉ dùng để so
-sánh các cách làm với nhau. Mô hình đo: LightGBM 50 cây, 31 lá, train trên cửa sổ MIPS Mirai/Benign (pcap 39 đặc
-trưng, strace 127 đặc trưng), ~175 KB.
-
-### 5.1 Cách gọi mô hình
+### 6.1 Cách gọi mô hình
 
 | Cách gọi | pcap (µs/dòng) | strace (µs/dòng) | Ghi chú |
 |---|---|---|---|
-| `predict_proba(DataFrame 1 dòng)` (cách offline đang đo) | 1.156 | 1.459 | p50. Chủ yếu là chi phí kiểm tra DataFrame của pandas/sklearn |
-| `booster.predict(numpy 1 dòng)` | 32 | 35 | Bỏ pandas, gọi thẳng booster: nhanh hơn ~35–40 lần |
+| `predict_proba(DataFrame 1 dòng)` (cách offline đang đo) | 1.156 | 1.459 | p50; chủ yếu là chi phí kiểm tra DataFrame |
+| `booster.predict(numpy 1 dòng)` | 32 | 35 | Bỏ pandas: nhanh hơn ~35–40 lần |
 | Lô 8 dòng | 4,6 | 6,3 | |
 | Lô 32 dòng | 1,7 | 3,3 | |
-| Lô 128 dòng | **1,0** | **2,6** | Đã gần chạm đáy |
-| Lô 512 / 2048 dòng | 1,0 | 2,4–2,5 | Không nhanh thêm, chỉ thêm trễ chờ gom |
-| Python thuần, duyệt cây (cho OpenWrt không có numpy) | 27 | 170 | Kết quả khớp LightGBM (sai khác 3e-15) |
+| Lô 128 dòng | **1,0** | **2,6** | Gần chạm đáy |
+| Lô 512 / 2048 dòng | 1,0 | 2,4–2,5 | Không nhanh thêm |
+| Python thuần, duyệt cây (cho OpenWrt không có numpy) | 27 | 170 | Khớp LightGBM (sai khác 3e-15) |
 
-Ý nghĩa: số "6,8 ms mỗi dự đoán" trong `benchmark/cost.csv` offline gần như toàn là chi phí của DataFrame. Ở tải
-xấu nhất 5.400 dòng strace/giây, cách gọi đó cần **~7,8 giây CPU cho mỗi giây dữ liệu** (không kịp), còn gọi theo lô
-128 chỉ cần **~14 ms** (dư sức).
+Số "6,8 ms mỗi dự đoán" trong `benchmark/cost.csv` offline gần như toàn là chi phí DataFrame. Ở 5.400 dòng strace/giây,
+cách gọi đó cần ~7,8 giây CPU mỗi giây dữ liệu (không kịp); gọi theo lô 128 chỉ cần ~14 ms.
 
-### 5.2 Song song: luồng hay tiến trình
+### 6.2 Luồng hay tiến trình (khi cần chấm thật nhiều)
 
-Chấm 400 lô × 256 dòng, mỗi đơn vị dùng 1 luồng LightGBM.
-
-| | 1 | 2 | 4 |
+| Dòng/giây (lô 256) | 1 | 2 | 4 |
 |---|---|---|---|
-| Luồng (`ThreadPoolExecutor`), pcap, dòng/giây | 620 nghìn | 898 nghìn | **1,26 triệu** |
-| Tiến trình (`ProcessPoolExecutor`), pcap | 346 nghìn | 579 nghìn | 659 nghìn |
-| Luồng, strace | 350 nghìn | 617 nghìn | **999 nghìn** |
+| Luồng, pcap | 620 nghìn | 898 nghìn | 1,26 triệu |
+| Tiến trình, pcap | 346 nghìn | 579 nghìn | 659 nghìn |
+| Luồng, strace | 350 nghìn | 617 nghìn | 999 nghìn |
 | Tiến trình, strace | 274 nghìn | 394 nghìn | 418 nghìn |
 
-LightGBM gọi thư viện C qua `ctypes`, và `ctypes` nhả GIL trong lúc gọi, nên nhiều luồng chạy song song thật. Tiến
-trình chậm hơn vì mỗi lô phải đóng gói (pickle) và gửi qua ống. **Với phần chấm điểm, luồng tốt hơn tiến trình.**
-Với phần Python thuần (tách dòng, dựng cửa sổ), luồng **không** chạy song song được vì GIL, nhưng phần này rất rẻ
-(mục 5.3) nên không cần.
+LightGBM nhả GIL khi chấm nên luồng chạy song song thật. Nhưng tải thật chỉ vài nghìn dòng/giây, nhỏ hơn sức 1 luồng
+hàng trăm lần, nên **ở bài này không cần** song song để kịp tải.
 
-### 5.3 Đọc, tách, dựng cửa sổ, hàng đợi
+### 6.3 Đọc, tách, cửa sổ, hàng đợi
 
 | Khối | Chi phí | Ở tải xấu nhất |
 |---|---|---|
-| Tách 1 dòng strace bằng regex (lấy tên syscall; dòng giả lập theo định dạng `-f -tt -T -y -yy`) | 0,5 µs | 5.400 dòng/s → ~3 ms/s |
-| Cập nhật cửa sổ trượt 20 syscall kiểu cộng/trừ | 0,6 µs | ~3 ms/s |
-| Đếm lại cả cửa sổ mỗi lần (`Counter`) | 1,9 µs | Chậm hơn 3 lần, vẫn rẻ (cửa sổ chỉ 20) |
-| Đọc 1 gói pcap bằng **dpkt** | 10 µs | 6.200 gói/s → ~63 ms/s |
-| Đọc 1 gói pcap bằng **scapy** | 188 µs | ~1,2 s/s: **không kịp**, đừng dùng scapy cho đường sống |
-| `queue.Queue` giữa 2 luồng, 1 phần tử | 1,7 µs | |
-| `multiprocessing.Queue` giữa 2 tiến trình, 1 phần tử | 33 µs | Đắt: gửi theo lô |
-| `multiprocessing.Queue`, lô 64 dòng | 1,0 µs/dòng | Gom lô làm hàng đợi tiến trình rẻ ngang hàng đợi luồng |
+| Tách 1 dòng strace bằng regex (dòng giả lập theo định dạng `-f -tt -T -y -yy`) | 0,5 µs | ~3 ms/s |
+| Cập nhật cửa sổ 20 syscall kiểu cộng/trừ | 0,6 µs | ~3 ms/s |
+| Đọc 1 gói pcap bằng **dpkt** | 10 µs | ~63 ms/s |
+| Đọc 1 gói pcap bằng **scapy** | 188 µs | ~1,2 s/s: không kịp, đừng dùng scapy |
+| Giải mã `sar.out` bằng `sadf -j` (1 lần gọi, 15 bản ghi) | 3,7 ms | 4 lần/giây → ~15 ms/s |
+| `queue.Queue` giữa 2 luồng | 1,7 µs/phần tử | |
+| `multiprocessing.Queue` | 33 µs/phần tử; 1 µs/dòng nếu gửi lô 64 | |
 
-**Tổng ở tải xấu nhất, theo cách đề xuất**: ~63 ms (đọc gói) + ~6 ms (strace) + ~15 ms (chấm) ≈ **0,1 nhân CPU**
-**[ước lượng từ số đo]**. Ubuntu VMware chậm hơn máy trạm, và còn phải chia CPU với 4 QEMU, nên phải đo lại tại chỗ
-(mục 8, RT1).
+Tổng ở tải xấu nhất, cả 3 nguồn: ~63 ms (pcap) + ~6 ms (strace) + ~15 ms (sar) + ~15 ms (chấm) ≈ **0,1 nhân CPU**
+**[ước lượng từ số đo]**. Ubuntu VMware chậm hơn máy trạm và còn chia CPU với 4 QEMU: đo lại tại chỗ (RT1).
 
-### 5.4 Thiết bị biên OpenWrt (hướng demo cũ)
+### 6.4 Thiết bị biên OpenWrt (hướng demo cũ)
 
-Máy ảo OpenWrt ARM có **1 vCPU** (lệnh QEMU của CIC không có `-smp`) và Python 3.6 chỉ thư viện chuẩn. Ở đó:
+Máy ảo OpenWrt ARM có 1 vCPU và Python 3.6 chỉ thư viện chuẩn. Mô hình pcap bằng Python thuần kịp tải (~1/3 CPU ở mẫu
+ARM nặng nhất); mô hình strace thì không kịp ở ~1.500 cửa sổ/giây **[ước lượng]**. Hướng chính bây giờ là máy biên
+trong Ubuntu (đủ thư viện, nhiều nhân).
 
-- Nhiều luồng hay nhiều tiến trình **không làm nhanh hơn** vì chỉ có 1 nhân. Luồng chỉ dùng để tách việc chờ
-  (đọc mạng) khỏi việc tính.
-- Mô hình pcap bằng Python thuần: 27 µs/dòng trên máy trạm. Repo đã đo ~1 ms/cửa sổ cho một mô hình 100 cây trên
-  máy ảo ARM (`emu/edge_openwrt/README.md`). Với ~340 cửa sổ/giây (mẫu ARM nặng nhất) là khoảng 1/3 CPU: **kịp**
-  **[ước lượng]**.
-- Mô hình strace bằng Python thuần chậm hơn ~6 lần mô hình pcap. Ở ~1.500 cửa sổ/giây thì **không kịp** trên máy ảo
-  ARM **[ước lượng]**. Nếu GVHD muốn strace chạy trên thiết bị biên thì phải chấm thưa (ví dụ 1 cửa sổ mỗi 20
-  syscall, tức bước 20 thay vì bước 1) hoặc gom theo giây.
+## 7. Forwarder: đo trong máy IoT thật và so sánh công cụ
 
-## 6. Các kỹ thuật, và dùng thế nào ở bài này
+### 7.1 Máy IoT có gì **[đo, đọc từ image CIC]**
 
-### 6.1 Pipeline nhiều tầng nối bằng hàng đợi (producer–consumer)
-
-Chia việc thành các tầng, mỗi tầng làm 1 việc, nối với nhau bằng hàng đợi. Tầng trước bỏ dữ liệu vào, tầng sau lấy
-ra. Lợi ích: tầng chậm không làm tầng nhanh phải đứng chờ; đo được từng tầng; thay một tầng (ví dụ nguồn sống ↔ nguồn
-phát lại) không đụng các tầng khác. Đây là ý của kiến trúc SEDA (Welsh và cộng sự, 2001) **[tài liệu]**, và cũng là
-cách Kitsune (NDSS 2018) chia "bắt gói → trích đặc trưng → mô hình" để chạy trực tuyến trên Raspberry Pi **[tài liệu]**.
-
-Tầng ở bài này: **Nguồn → Tách → Cửa sổ → Chấm → Quyết định → Phản ứng / Ghi log / Giải thích**.
-
-### 6.2 Luồng, tiến trình hay asyncio
-
-| Cách | Hợp với | Ở bài này |
+| | ARM | MIPS / MIPSEL / x86 |
 |---|---|---|
-| `threading` | Chờ I/O (đọc socket, đọc file), và gọi thư viện C có nhả GIL (LightGBM, numpy) | **Dùng chính**: mỗi chip 1 luồng đọc pcap; 1 luồng chấm |
-| `multiprocessing` | Tính toán Python thuần nặng, cần nhiều nhân; hoặc cần cách ly (lỗi một bên không kéo sập bên kia) | Dùng cho **SHAP** (nặng, không được chặn đường nóng) và cho việc **chuyển đổi cả file** strace/sar lúc cuối lần chạy nếu file rất lớn |
-| `asyncio` | Rất nhiều kết nối mạng cùng lúc, mỗi cái ít việc | Không cần: chỉ có 4 nguồn. Có thể dùng nếu sau này nhận log qua HTTP từ nhiều worker |
-| Python không GIL (3.13t/3.14t, PEP 703/779) | Luồng Python thuần chạy song song thật | Không dùng: còn mới, nhiều thư viện chưa hỗ trợ, OpenWrt không có. Ghi vào phần "hướng mở" |
+| Hệ điều hành | OpenWrt 18.06.1 (armvirt/32) | OpenWrt SNAPSHOT r30207 (kernel 6.6 trên MIPS, 6.12 trên x86) |
+| CPU, RAM | 1 vCPU, 128 MB | 1 vCPU; MIPS 128 MB (~89 MB trống sau boot), MIPSEL/x86 512 MB |
+| Có sẵn | busybox (`tail -F`, `nc`, `mkfifo`, `logger`), `curl`, `strace`, `sar`/`sadf` (sysstat 11.6.0), lua | busybox 1.37 (`tail -F`, `nc`), `curl`, `strace` 6.14, `sar`/`sadf` (sysstat 12.7.5) |
+| Không có | Python, Go, Java, Node | như ARM |
+| Ổ đĩa | ext4 thô trên máy chủ | ext4 thô, có journal |
 
-Quy tắc ngắn: **luồng cho chờ, tiến trình cho tính Python nặng, gom lô khi qua ranh giới tiến trình.**
+Hệ quả: **mọi forwarder chạy trong máy IoT** phải hoặc dùng `busybox` có sẵn, hoặc **cài thêm vào image** (trái điều 1
+mục 4 README sandbox). Không có Python trong máy IoT. `tail -f` của busybox mặc định **đọc lại mỗi 1 giây** (tuỳ chọn
+`-s` chỉ nhận số nguyên).
 
-### 6.3 Gom lô nhỏ (micro-batching)
+### 7.2 Đo chi phí trong máy MIPS thật **[đo]**
 
-Tầng chấm không chấm từng cửa sổ một. Nó lấy từ hàng đợi **tới khi đủ B cửa sổ hoặc đã chờ T mili giây**, cái nào
-tới trước thì chấm cả lô. Ví dụ B = 128, T = 20 ms. Lúc tải thấp, mỗi lô chỉ có 1–2 cửa sổ và trễ thêm tối đa 20 ms;
-lúc tải cao, lô đầy và mỗi dòng chỉ tốn ~1–2,5 µs (mục 5.1). Đây là cách Spark Streaming đổi một ít trễ lấy nhiều
-thông lượng **[tài liệu]**; ở đây phần trễ thêm (≤ T) rất nhỏ so với 2–4 giây chờ đầy một cửa sổ pcap.
+`src/realtime/exp_forwarder_qemu.py` → `outputs/results/realtime/forwarder_qemu.json`. QEMU `-M malta` đúng lệnh CIC,
+image MIPS của CIC (giải nén mới mỗi lần), đúng lệnh `strace -f -tt -T -y -yy -s 2048` và `sar -o sar.out 1`. Mạng là
+user-mode của QEMU (máy IoT gọi `10.0.2.2` = máy chủ), **không phải** `tap0`/`br0` của sandbox: chỉ dùng để đo chi phí
+bên trong máy IoT. 60 s mỗi lần, 2 tải: **nặng** (`dd bs=1`, ~1.000 syscall/s) và **nhẹ** (vòng lặp `cat` + `sleep 1`,
+~75 syscall/s). Độ trễ = giờ máy chủ nhận dòng − giờ `-tt` của dòng (giờ máy IoT đặt theo máy chủ lúc boot, sai số
+khoảng 0,1 s).
 
-### 6.4 Cửa sổ trượt tính dần (incremental)
+<!-- BẢNG_FORWARDER_QEMU -->
 
-- strace: cửa sổ 20 syscall, bước 1. Giữ 1 `deque` 20 phần tử và 1 mảng đếm: thêm syscall mới thì +1, đẩy syscall cũ
-  ra thì −1. Mỗi syscall O(1) (mục 5.3).
-- pcap: cửa sổ 10 gói, không chồng nhau. Giữ tổng, tổng bình phương, min, max... của 10 gói để ra trung bình,
-  phương sai mà không phải lưu lại cả 10 gói.
-- **Cửa sổ chưa đầy**: lúc lưu lượng thưa, 10 gói có thể mất nhiều giây. Có thể "xả" cửa sổ thiếu sau X giây để chấm
-  sớm hơn, **nhưng** dataset chỉ có cửa sổ thiếu ở cuối file, nên mô hình ít thấy cửa sổ thiếu: chấm sớm có thể kém
-  chính xác hơn. Đây là một đánh đổi cần đo (mục 8, RT5), không tự quyết.
-- **Một code cho cả hai**: `convert/` (log → bảng giống parquet, để train) và máy biên (chạy sống) phải dùng **cùng
-  một lớp tính đặc trưng**. Nếu viết hai lần, rất dễ lệch công thức giữa lúc train và lúc chạy (training/serving
-  skew), và mô hình sẽ kém mà khó tìm ra vì sao.
+| Cách | Trong máy IoT thêm gì | Tải nặng: syscall/s (so với gốc) | Trễ tới máy chủ p50 / p99 | Ghi chú |
+|---|---|---|---|---|
+| Gốc (quy trình CIC) | Không | 1.004 | — | |
+| **`tail -F` + `nc`** | 2 tiến trình busybox (strace) + 2 (sar) | 977 (**−3%**) | **0,65 s / 1,11 s** | Đủ 100% dòng. Lệnh strace giữ nguyên |
+| strace ghi thẳng vào ống `-o '\|tee … \| nc …'` | Đổi lệnh strace + 2 tiến trình | 445 (**−56%**) | 0,11 s / 0,12 s | Mỗi dòng phải đi qua ống trước khi chương trình chạy tiếp |
+| Máy chủ đọc thẳng ổ đĩa ảo (`debugfs`, mỗi 2 s) | Không | (như gốc) | **không thấy dòng nào trong 60 s** | Dữ liệu và kích thước file nằm trong cache và journal ext4 của máy IoT, chưa xuống phần chính của ổ đĩa |
 
-### 6.5 Hàng đợi có giới hạn và xử lý quá tải (backpressure)
+Tải nhẹ: gốc 74,8 syscall/s, `tail -F` + `nc` 74,5 (không đổi), trễ p50 0,72 s, p99 1,36 s.
 
-Mọi hàng đợi đều có giới hạn (`queue.Queue(maxsize=...)`). Khi đầy, phải chọn 1 trong 3:
+sar: gửi nguyên **byte** của `sar.out` (`tail -F -c +1 sar.out | nc`) nhận được **giống hệt từng byte** file trong máy
+IoT. Máy chủ giải mã được bằng `sadf -j` **cùng phiên bản** (12.7.5 cho MIPS big-endian: ra đủ 15 nhóm như dataset:
+cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io, queue, kernel, hugepages,
+power-management, swap-pages, process-and-context-switch). `sadf` 12.6.1 của Ubuntu 24.04 đọc **không ra bản ghi nào**.
+File đang ghi dở: `sadf` đọc được các bản ghi đủ, báo cuối file thiếu, không lỗi.
 
-| Chính sách | Khi nào |
-|---|---|
-| **Chặn** (tầng trước đứng chờ) | Chế độ phát lại: không được mất dữ liệu, chậm một chút không sao |
-| **Bỏ cái cũ nhất** và đếm số bị bỏ | Chế độ sống: thà bỏ vài cửa sổ còn hơn để cảnh báo trễ mãi |
-| **Lấy mẫu thưa** (ví dụ chỉ chấm 1/k cửa sổ strace) | Khi biết trước tải quá sức (OpenWrt, mục 5.4) |
+Kết luận đo: `tail -F` + `nc` là cách rẻ nhất, không cài gì, giữ nguyên lệnh strace/sar; trễ ~1 s là do busybox đọc lại
+mỗi 1 giây. Cái giá phải trả: 4 tiến trình busybox nhỏ trong máy IoT (hiện trong số tiến trình và CPU của sar) và lưu
+lượng gửi ra (hiện trong pcap và đếm mạng của sar), xem 7.5.
 
-Ở chế độ sống, tầng bắt gói **không bao giờ được chặn**, vì gói đã qua thì mất. Độ dài hàng đợi là tín hiệu sớm của
-quá tải, nên ghi nó vào log mỗi giây.
+### 7.3 So sánh các công cụ forwarder
 
-### 6.6 Thời gian sự kiện và thời gian xử lý
+<!-- BẢNG_CONG_CU -->
+Đang kiểm chứng từng nguồn (bản cập nhật sẽ thay mục này). Điểm đã chắc: Wazuh agent, Splunk Universal Forwarder,
+Filebeat, Vector, Fluent Bit đều là chương trình **chạy trong máy được theo dõi**, tức là trong máy IoT; không có sẵn
+trong image CIC, nên dùng chúng là **cài thêm vào image** (trái điều 1) và tốn RAM/CPU trong máy IoT 1 vCPU, 128 MB.
+Phía máy chủ, Wazuh manager và Splunk Enterprise là hệ thống lớn (vài GB RAM) chạy chung máy với 4 QEMU.
 
-Mỗi bản ghi mang 2 dấu thời gian: **lúc nó xảy ra** (thời gian của gói tin, hoặc `-tt` trong strace) và **lúc máy biên
-xử lý xong**. Hiệu của hai cái là độ trễ thật. Tách thêm các mốc giữa (vào hàng đợi, ra hàng đợi, chấm xong) thì biết
-trễ nằm ở **chờ** hay **xử lý**. TTD = lúc báo động − lúc `strace ./exec` bắt đầu (mốc lấy từ log worker hoặc
-`run.json` của Quang).
+### 7.4 Dư âm khi không reset **[đo]**
 
-Mọi dữ liệu gắn với **Hash** của mẫu đang chạy trên chip đó, vì mỗi netns chỉ chạy 1 mẫu một lúc. Máy biên cần biết
-lúc nào mẫu bắt đầu và kết thúc trên từng chip (sự kiện "bắt đầu/kết thúc lần chạy").
+<!-- BẢNG_DU_AM -->
+Đang chạy (`src/realtime/exp_carryover_qemu.py`).
 
-### 6.7 Quyết định theo luồng
+### 7.5 Khuyến nghị forwarder
 
-- Mỗi cửa sổ cho một xác suất. **Không** báo động theo một cửa sổ, mà theo **k trong m cửa sổ gần nhất của cùng một
-  Hash** vượt ngưỡng τ (spec cũ R7; offline E5 đã thử (2,3) và ngưỡng chặt).
-- Các mức: ghi log → cảnh báo → chặn (in luật `iptables`, không chặn thật) → cô lập, như E5.
-- Có thể **dừng sớm**: đã chắc chắn thì không cần chấm tiếp Hash đó, đỡ tải.
+1. **Trong máy IoT: `tail -F /strace.log | nc <IP worker> <cổng>` và `tail -F -c +1 sar.out | nc <IP worker> <cổng>`**,
+   chạy ngay trước lệnh `sar` và `strace` của CIC. Không cài gì, không đổi lệnh strace/sar, máy IoT chỉ nói chuyện với
+   IP worker (luật cô lập hiện có đã cho phép, cần mở thêm cổng ngoài 8011).
+2. **Phía Ubuntu: một relay nhỏ bằng Python** (trong netns của chip, cạnh `server.py`) nhận 2 kết nối đó, gắn thêm
+   chip, Hash, `run_id`, số thứ tự, giờ nhận, rồi gửi sang máy biên theo định dạng ở mục 9. Đây là code Python, đúng
+   yêu cầu GVHD.
+3. **Giữ nguyên pha 2 của CIC** (curl gửi log): dùng để **kiểm** forwarder không mất dòng nào (so số dòng, SHA-256) và
+   làm **dự phòng** khi forwarder lỗi. File pha 2 cũng là bản giống dataset nhất, dùng cho train.
+4. **Ghi rõ cái giá** và đo nó (RT4): forwarder là thay đổi so với quy trình CIC (thêm 4 tiến trình, thêm lưu lượng), nên
+   ghi vào `worker/CHANGES.md` và báo cáo. Lưu lượng forwarder đi tới 1 cổng riêng của IP worker: lọc khỏi đặc trưng pcap
+   theo cổng; với đếm mạng của sar thì không lọc được, chỉ đo được mức lệch.
 
-### 6.8 Tách việc nặng khỏi đường nóng
+## 8. Kiến trúc đề xuất (bản 2: cả 3 nguồn sống)
 
-SHAP, ghi file lớn, vẽ hình **không** chạy trong luồng chấm. Khi có cảnh báo, luồng chấm chỉ bỏ "cửa sổ + xác suất"
-vào một hàng đợi riêng. Một tiến trình khác, ưu tiên thấp (`nice`), chạy SHAP và ghi giải thích. Nếu tiến trình này
-chậm thì giải thích tới muộn, nhưng cảnh báo vẫn đúng giờ (spec cũ R4).
+### 8.1 Sơ đồ
 
-### 6.9 Hiệu ứng người quan sát (rủi ro riêng của bài này)
+```
+Máy IoT (QEMU, 1 vCPU)                       Ubuntu (máy chủ của 4 QEMU)
+  strace ... -o /strace.log ./exec             netns <chip>
+  sar -o sar.out 1                               relay Python (của Quang): nhận 2 luồng nc,
+  tail -F /strace.log | nc ── TCP ─────────────▶ gắn chip/Hash/run_id/seq/giờ ─┐
+  tail -F -c +1 sar.out | nc ── TCP ──────────▶                                │ NDJSON qua TCP/Unix socket
+                                                 tap0 ── gói tin ───────────┐   │
+                                                                            ▼   ▼
+                                          MÁY BIÊN (1 tiến trình Python, nice, 1 vòng lặp sự kiện)
+                                            [Nguồn]  12 luồng: strace × 4, sar × 4 (từ relay), pcap × 4 (AF_PACKET trên tap0)
+                                                     + sự kiện run_start / run_end / heartbeat
+                                            [Tách]   dòng strace → tên syscall; byte sar → sadf -j (đúng phiên bản); gói → dpkt
+                                            [Trạng thái theo run_id]  cửa sổ 20 syscall, cửa sổ 10 gói, bản ghi sar từng giây,
+                                                     và tổng hợp tiền tố (mean/std/max cộng dồn) của cả lần chạy tới lúc này
+                                            [Chấm]   mỗi lần có tầm mới (N syscall / T giây / N cửa sổ): mô hình theo tầm của
+                                                     nguồn đó; gom lô nếu nhiều dòng sẵn sàng cùng lúc
+                                            [Hợp nhất]  kết hợp xác suất của 3 nguồn (hợp nhất muộn) → điểm của lần chạy
+                                            [Quyết định]  ngưỡng chọn theo cả lần chạy; log → cảnh báo → chặn (in luật) → cô lập
+                                            [Ghi]    JSONL mọi mốc thời gian → tính TTD, trễ, FPR
+                                            [Giải thích]  hàng đợi → TIẾN TRÌNH PHỤ (nice): SHAP cho mỗi cảnh báo
+  Pha 2 (giữ nguyên CIC): strace.log, sar.out → so với dữ liệu đã nhận sống (mất dòng?) → kết luận cuối bằng mô hình đầy đủ
+```
 
-Máy biên chạy chung Ubuntu với 4 máy QEMU. QEMU giả lập CPU bằng phần mềm, rất ăn CPU, và tốc độ của nó quyết định
-`IAT`, `Rate`, số syscall trong 120 s, % CPU trong sar. Nếu máy biên lấy CPU của QEMU thì **chính dữ liệu bị đo thay
-đổi**, và mô hình train trên dataset có thể kém đi mà không phải do mô hình.
+### 8.2 Có cần đa luồng không
 
-Cách hạn chế:
+**Không.** Lý do:
 
-1. Giữ máy biên nhẹ (mục 5: ~0,1 nhân), chạy với `nice`, có thể ghim vào 1 nhân riêng (`taskset`).
-2. **Đo**: chạy cùng một tập mẫu lành tính 2 lần, có và không có máy biên, so phân bố đặc trưng bằng PSI/KS (mục 8,
-   RT4). Nếu lệch, ghi vào báo cáo hoặc chuyển máy biên sang máy khác.
-3. Đọc gói từ phía Ubuntu (`tap0`), **không** cài gì vào máy IoT.
+- Tải tổng ~0,1 nhân (mục 6.3). Một vòng lặp đủ sức.
+- Mọi nguồn đều là **socket** (TCP từ relay, AF_PACKET trên `tap0`), nên một vòng lặp `selectors`/`asyncio` chờ được cả
+  12 luồng cùng lúc mà không cái nào chặn cái nào.
+- Lần chấm lâu nhất (lô 128 dòng strace) ~0,3 ms; `sadf` ~4 ms. Trong lúc đó dữ liệu mới nằm chờ trong bộ đệm socket của
+  hệ điều hành (ở 1.500 dòng/giây, 4 ms chỉ là ~6 dòng). Không mất gì, không cần luồng riêng.
+- Chỉ **SHAP** (vài giây mỗi cảnh báo) là phải tách ra một tiến trình phụ, để cảnh báo không phải chờ giải thích.
+- Ít tiến trình thì ít lấy CPU của QEMU (hiệu ứng người quan sát, mục 8.4).
 
-### 6.10 Những thứ không khuyên dùng
+Đa luồng hay đa tiến trình vẫn là một **phương án để so sánh** trong báo cáo (RT3): cùng một lần phát lại, đo vòng lặp
+đơn, nhiều luồng, mỗi chip một tiến trình. Nếu đo tại chỗ thấy không kịp thì mới tách. Thiết kế theo tầng nên đổi được
+mà không viết lại tầng nào.
+
+### 8.3 Tách theo lần chạy (`run_id`)
+
+- Mỗi bản ghi mang `run_id`. Relay phát `run_start` (chip, Hash, giờ bắt đầu) và `run_end`. Máy biên tạo **trạng thái
+  mới** (cửa sổ, tổng tiền tố, bộ đếm k-trong-m) khi có `run_start`, đóng khi `run_end`.
+- Dữ liệu không có `run_id` hợp lệ thì bỏ và đếm. Không bao giờ ghép dữ liệu của hai lần chạy.
+- Giữ reset giữa các mẫu (mục 4.3). Nếu sau này muốn máy chạy liên tục không reset, phải có dữ liệu train kiểu đó: ngoài
+  phạm vi hiện tại.
+
+### 8.4 Hiệu ứng người quan sát
+
+Có ở **hai chỗ**:
+
+1. **Trong máy IoT**: forwarder dùng chung 1 vCPU giả lập và card mạng. Đã đo: `tail -F` + `nc` làm chương trình chậm
+   ~3% ở tải nặng, không đổi ở tải nhẹ; ghi thẳng vào ống làm chậm 56%.
+2. **Trên máy chủ**: máy biên, relay, tshark chạy chung CPU với 4 QEMU. Giữ máy biên nhẹ (`nice`, có thể `taskset` 1
+   nhân riêng), không chạy Wazuh/Splunk server trên cùng máy.
+
+Đo bằng RT4 (mục 10): cùng các mẫu lành tính, chạy có và không có forwarder + máy biên, so phân bố đặc trưng (PSI/KS).
+
+### 8.5 Những thứ không khuyên dùng
 
 | | Vì sao không |
 |---|---|
-| DPDK, kernel bypass, gắn virtio | GVHD đã loại; tải chỉ vài nghìn gói/giây, không cần |
-| Kafka, Flink, Spark Streaming | Dành cho hàng triệu sự kiện/giây trên nhiều máy. Ở đây 1 máy, vài nghìn sự kiện/giây; thêm phần cài đặt mà không thêm gì để đo |
-| scapy / pyshark trên đường sống | Chậm hơn dpkt 18 lần (scapy) hoặc gọi tshark ở dưới (pyshark) |
+| DPDK, kernel bypass | GVHD đã loại; tải nhỏ |
+| Kafka, Flink, Spark Streaming | Cho hàng triệu sự kiện/giây trên nhiều máy; ở đây 1 máy, vài nghìn sự kiện/giây |
+| Wazuh / Splunk server chạy chung máy với QEMU | Nặng (vài GB RAM), lấy CPU của QEMU; thêm một tầng trễ giữa dữ liệu và mô hình |
+| strace ghi thẳng vào ống | Làm chương trình chậm 56% (đã đo) |
+| scapy / pyshark trên đường sống | Chậm hơn dpkt 18 lần |
 | Viết lại bằng C | GVHD yêu cầu chỉ Python |
 
-## 7. Kiến trúc đề xuất
+## 9. Forwarder nên gửi gì (giao diện với Quang)
 
-### 7.1 Sơ đồ
+Đề xuất **NDJSON** (mỗi dòng 1 JSON, UTF-8) qua TCP (hoặc Unix socket) từ relay tới máy biên. Forwarder **không tách,
+không tính gì**: gửi nguyên văn, việc tách là của nhóm Tâm.
 
-```
-Ubuntu VMware (cùng máy với 4 QEMU)
-│
-│  netns arm / mips / mipsel / x86 (của Quang)
-│   ├── tap0 ──────────────┐ (gói tin, sống)
-│   └── worker CIC ──┐     │
-│                    │     │
-│      run start/end, strace.log, sar.out (sau pha 2)
-│                    │     │
-└── MÁY BIÊN (1 tiến trình Python, nice)
-    │
-    │  [Nguồn]  luồng đọc pcap × 4 chip (AF_PACKET trên tap0, hoặc đọc dần network.pcap, hoặc phát lại parquet)
-    │           luồng theo dõi sự kiện lần chạy (bắt đầu/kết thúc, file log về)
-    │              │ queue (giới hạn, bỏ cũ nhất + đếm)
-    │  [Tách + Cửa sổ]  1 luồng mỗi chip: gói → cửa sổ 10 gói (cùng code với convert/)
-    │              │ queue
-    │  [Chấm]   1 luồng: gom lô (≤128 hoặc ≤20 ms) → booster.predict(numpy)
-    │              │
-    │  [Quyết định]  theo Hash: k trong m, các mức log/cảnh báo/chặn/cô lập, dừng sớm
-    │      │                 │                          │
-    │  [Phản ứng]       [Ghi log JSONL]          queue → [Giải thích] tiến trình riêng: SHAP
-    │  in luật iptables  mốc thời gian từng tầng
-    │
-    └── ĐƯỜNG CHẬM (khi strace/sar về sau pha 2):
-        file → convert (cùng code) → mô hình đầy đủ (strace+sar+pcap) → kết luận cuối theo Hash
-        → so với kết luận của đường nhanh: xác nhận / lật lại, ghi cả hai
+```json
+{"v":1,"type":"run_start","chip":"mips","run_id":"mips-000123","sha256":"<hash>","t_host":1792578001.512,"t_guest_offset_s":0.08,"cfg":{"analysis_duration":112}}
+{"v":1,"type":"strace","chip":"mips","run_id":"mips-000123","seq":1,"t_host":1792578001.630,"line":"1203 10:30:01.512345 execve(\"./exec\", ...) = 0 <0.000412>"}
+{"v":1,"type":"sar","chip":"mips","run_id":"mips-000123","seq":7,"t_host":1792578002.101,"offset":20480,"b64":"<byte nguyên của sar.out>"}
+{"v":1,"type":"heartbeat","chip":"mips","run_id":"mips-000123","t_host":1792578003.000,"strace_lines":812,"sar_bytes":24576,"dropped":0}
+{"v":1,"type":"run_end","chip":"mips","run_id":"mips-000123","t_host":1792578114.020,"reason":"timeout","strace_lines":98123,"sar_bytes":409600}
 ```
 
-### 7.2 Vì sao 1 tiến trình nhiều luồng, không phải mỗi chip 1 tiến trình
+| Trường | Vì sao cần |
+|---|---|
+| `run_id`, `chip`, `sha256` | Tách theo lần chạy (8.3); nối với nhãn |
+| `seq` (tăng dần theo từng nguồn) | Biết có mất dòng không |
+| `t_host` (giờ Ubuntu lúc relay nhận) | Tính trễ và TTD bằng một đồng hồ chung |
+| `t_guest_offset_s` | Lệch giữa giờ máy IoT (`strace -tt`, giờ sar) và giờ Ubuntu, đo lúc boot. Máy IoT không có NTP (mạng cô lập) |
+| `line` nguyên văn | Giữ đúng định dạng `-f -tt -T -y -yy` để tách giống dataset |
+| `offset` + `b64` cho sar | sar là file nhị phân; gửi nguyên byte, máy biên giải mã bằng `sadf` đúng phiên bản (ARM 11.6.x, còn lại 12.7.5) |
+| `heartbeat` mỗi 1 s | Phát hiện forwarder bị treo; đếm để so với pha 2 |
+| `run_end` có tổng số dòng/byte | So với file pha 2 để kiểm mất mát |
 
-- Tải tổng ~0,1 nhân (mục 5.3), một tiến trình là đủ, còn dư nhiều.
-- Phần nặng nhất là đọc gói (dpkt, Python thuần, giữ GIL) ~63 ms/s ở tải xấu nhất: vẫn nhỏ.
-- Chấm bằng LightGBM nhả GIL, nên luồng chấm chạy song song với luồng đọc.
-- Ít tiến trình thì ít ăn CPU của QEMU (mục 6.9), dễ gỡ lỗi, không phải gửi dữ liệu qua ống.
-- Nếu đo tại chỗ thấy không kịp (RT1), mới tách mỗi chip ra 1 tiến trình và gửi theo lô (mục 5.3 cho thấy gửi theo
-  lô 64 thì rẻ). Thiết kế theo tầng + hàng đợi nên đổi được mà không viết lại tầng nào.
+pcap: máy biên tự đọc `tap0` (AF_PACKET) trong netns, không cần forwarder. Bỏ qua gói của forwarder theo cổng.
 
-### 7.3 Ba kiểu nguồn, cùng một giao diện
+Yêu cầu chất lượng: relay không gom quá 200 ms; hàng đợi có giới hạn, bỏ thì phải đếm (`dropped`); nếu máy biên chưa
+kết nối thì relay vẫn chạy, mẫu vẫn được ghi như CIC.
 
-Mọi tầng sau chỉ thấy "bản ghi có dấu thời gian, kèm chip và Hash", không cần biết nó từ đâu tới:
+## 10. Kế hoạch đo
 
-| Nguồn | Dùng khi | Ghi chú |
-|---|---|---|
-| **Phát lại parquet** của dataset, theo tốc độ ×1, ×2, ×10 | **Làm ngay**, chưa cần Quang | Dataset không có thời gian cho pcap/strace, nên phải giả định nhịp (chia đều 120 s, mục 4) |
-| **Đọc dần `network.pcap`** đang được tshark ghi | Khi có sandbox | Đúng y gói mà dataset dùng. Cần thử: tshark ghi pcapng và có thể đệm, gói tới trễ |
-| **AF_PACKET trên `tap0`** (socket thư viện chuẩn, cần root trong netns) | Khi có sandbox, chế độ sống chính | Không đụng tshark của CIC. Kiểm khớp: sau mỗi lần chạy so số gói với `network.pcap` |
+### 10.1 Làm ngay: phát lại dataset theo đúng nhịp (không cần Quang)
 
-Cách này cũng giúp **kiểm**: cùng một mẫu, phát lại từ file và chạy sống phải ra cùng các cửa sổ.
+Lấy các lần chạy có sẵn trong dataset, **phát lại** qua đúng pipeline sống như thể đang chạy thật:
 
-### 7.4 Bản ghi log
+- **Nhịp thời gian**: sar có giờ thật (1 dòng/giây) → dùng đúng giờ đó. strace và pcap **không có giờ** trong dataset →
+  giả định chia đều trên khoảng thời gian sar của lần chạy (giả định U). Vì giả định này, TTD của strace và pcap báo
+  cáo **cả bằng số syscall / số cửa sổ** (không cần giả định) **và** bằng giây theo U (ghi rõ là ước lượng). Thêm một
+  giả định khác để xem kết quả nhạy thế nào (ví dụ dồn 50% syscall vào 10 s đầu).
+- **Tập dữ liệu**: phát triển và chọn ngưỡng trên **validation** của split chính. **Test chỉ mở 1 lần** ở cuối, theo
+  luật của đặc tả offline.
+- **Tốc độ phát**: ×1 (đúng nhịp, đo trễ của pipeline), ×10, ×100 (đo sức chịu tải, RT1). TTD tính theo giờ sự kiện nên
+  không đổi khi phát nhanh.
+- Kết quả: đường "tỉ lệ đã bắt theo giây", TTD trung vị/p90, tỉ lệ bỏ lọt, FPR theo lần chạy, cho từng nguồn và cho hợp
+  nhất; cho bài toán họ mã độc (malfam) và Mirai/lành tính (có kiểm soát lối tắt, mục 11).
 
-Mỗi cửa sổ 1 dòng JSONL: chip, Hash, số thứ tự cửa sổ, thời gian sự kiện, các mốc `t_in_queue`, `t_scored`,
-`t_decided`, xác suất, mức quyết định, độ dài các hàng đợi lúc đó, số bản ghi đã bỏ. Từ log này tính hết các số đo ở
-mục 8 mà không cần chạy lại.
+### 10.2 Trên sandbox của Quang (khi có forwarder)
 
-## 8. Cần đo gì để viết vào báo cáo T7
+1. Chạy **cùng điều kiện** một tập mẫu lành tính (`emu/sandbox/benign/`) và các mẫu Mirai (khi lab cho phép), forwarder
+   bật, máy biên chạy sống.
+2. Mốc 0 = `run_start` (lúc `strace ./exec`), giờ báo động = `t_host` của sự kiện làm vượt ngưỡng + thời gian xử lý.
+   TTD bằng **giây thật**.
+3. So với phát lại trên cùng các lần chạy (dùng file pha 2): TTD sống phải gần TTD phát lại; nếu lệch là do pipeline
+   hoặc forwarder.
+4. Ngưỡng **giữ nguyên** như đã chọn trên validation của dataset (không chỉnh trên dữ liệu của Quang), rồi báo cáo luôn
+   ngưỡng chọn lại trên một phần dữ liệu của Quang (ghi rõ hai cái khác nhau).
+
+Không chạy mã độc thật trong container này; ở đây chỉ dùng chương trình vô hại.
+
+### 10.3 Các số đo
 
 | # | Đo gì | Cách | Đạt khi |
 |---|---|---|---|
-| RT1 | Sức xử lý tối đa so với tải xấu nhất | Phát lại ×1, ×2, ×5, ×10 tới khi hàng đợi dài mãi hoặc bắt đầu bỏ | Tải thật ≤ 60–70% sức xử lý |
-| RT2 | Độ trễ từng tầng | Từ log JSONL: p50/p95/p99, tách chờ và xử lý | p99 xử lý < khoảng cách giữa 2 cửa sổ |
-| RT3 | So sánh cách làm | Cùng 1 lần phát lại: (a) 1 luồng làm hết, chấm từng dòng DataFrame; (b) nhiều luồng, chấm từng dòng numpy; (c) nhiều luồng + gom lô; (d) mỗi chip 1 tiến trình | Bảng: sức xử lý, p99, CPU dùng. Đây là phần "kỹ thuật thời gian thực" để trình bày |
-| RT4 | Hiệu ứng người quan sát | Cùng tập mẫu lành tính, có/không máy biên; PSI/KS trên `IAT`, `Rate`, CPU sar | PSI < 0,1 ở các đặc trưng chính |
-| RT5 | TTD bằng giây | Mẫu Mirai của Quang: lúc báo động − lúc `strace ./exec`; thử xả cửa sổ thiếu sau X giây | Trung vị và p90 TTD; recall và FPR theo X |
-| RT6 | Đường nhanh so với đường chậm | Theo Hash: kết luận pcap sống vs mô hình đầy đủ sau pha 2 | Tỉ lệ đồng ý, số ca lật lại |
-| RT7 | Kiểm dữ liệu chưa thấy | Mẫu Mirai Quang mới chạy, cả lành tính và mã độc trong **cùng điều kiện** | Nếu recall vẫn cao thì pcap không chỉ học "đợt thu thập" (phản biện offline đã cảnh báo) |
+| RT1 | Sức xử lý so với tải xấu nhất | Phát lại ×1…×100 tới khi hàng đợi dài mãi hoặc bắt đầu bỏ | Tải thật ≤ 60–70% sức xử lý |
+| RT2 | Trễ của pipeline | Từ log JSONL: p50/p95/p99, tách chờ và xử lý | p99 xử lý < 1 s |
+| RT3 | So sánh cách làm | Cùng 1 lần phát lại: vòng lặp đơn; nhiều luồng; mỗi chip 1 tiến trình; chấm từng dòng DataFrame | Bảng sức xử lý, p99, CPU dùng |
+| RT4 | Hiệu ứng người quan sát | Cùng mẫu lành tính, có/không forwarder + máy biên; PSI/KS trên syscall/s, `IAT`, `Rate`, CPU sar | PSI < 0,1 ở đặc trưng chính |
+| **RT5** | **TTD** | Phát lại (10.1) và sống (10.2); đường tỉ lệ đã bắt theo giây, TTD trung vị/p90, bỏ lọt | Kết quả chính của T7 |
+| RT6 | FPR theo lần chạy | Tỉ lệ lần chạy lành tính có ≥ 1 báo động; thời điểm báo động giả | ≤ 1% (chọn trên validation) |
+| RT7 | Mất mát của forwarder | So dữ liệu sống với file pha 2 (số dòng, SHA-256) | 0 dòng mất, hoặc báo cáo tỉ lệ |
+| RT8 | Dữ liệu chưa thấy | Dữ liệu của Quang làm holdout (G6 của phản biện offline) | Báo cáo riêng, không chỉnh ngưỡng trước |
 
-RT7 quan trọng: offline, mô hình pcap tách Mirai/lành tính rất tốt (TPR 0,83 ở 10 cửa sổ đầu, ngưỡng chặt, FPR 0), nhưng
-phản biện độc lập đã cảnh báo một phần có thể là khác biệt giữa 2 đợt thu thập của CIC. Dữ liệu Quang chạy lại trong
-cùng điều kiện là cách kiểm tốt nhất.
+### 10.4 Luật thống kê
 
-## 9. Cần Quang chốt (giao diện)
+- **Ngưỡng theo cả lần chạy.** Nếu chấm mỗi giây trong 120 s, một ngưỡng có FPR 1% mỗi lần chấm có thể cho FPR theo
+  lần chạy gần 100%. Ngưỡng τ (và k-trong-m) chọn trên validation sao cho **FPR theo lần chạy ≤ 1%**.
+- **Khoảng tin cậy** bootstrap theo Hash cho TTD và tỉ lệ bắt được.
+- **Mẫu số đúng**: TTD chỉ tính trên mẫu mã độc; mẫu không bị bắt ghi là "bỏ lọt" (không bỏ khỏi bảng); FPR chỉ tính trên
+  lành tính.
+- **Trễ báo cáo p50/p95/p99**, không dùng trung bình.
 
-1. **pcap**: máy biên đọc `tap0` bằng AF_PACKET (đọc thứ 2, song song với tshark) có được không, hay phải đọc dần
-   `network.pcap`? tshark đang ghi pcapng hay pcap?
-2. **Sự kiện lần chạy**: lấy mốc "bắt đầu chạy mẫu" và "kết thúc" ở đâu (dòng log worker như `Started strace`, hay
-   `run.json`)? Hash của mẫu đang chạy trên mỗi chip lấy ở đâu?
-3. **strace/sar**: giữ quy trình CIC (chỉ có sau pha 2) hay có làm chế độ thứ hai gửi log sống? Nếu có, gửi qua đâu.
-4. **File log về đâu**: đường dẫn `~/sandbox_var/runs/<chip>/<sha256>/` có cố định không, có file "xong" để máy biên
-   biết lúc nào đọc được không.
-5. **Đồng hồ**: thời gian trong máy ảo (`strace -tt`) và thời gian của Ubuntu có lệch nhau không (NTP bị chặn vì mạng
-   cô lập). Cần để tính TTD.
-6. **CPU**: Ubuntu VM có bao nhiêu vCPU, chạy mấy QEMU cùng lúc, có chừa được 1 nhân cho máy biên không.
-7. **`convert/`**: ai viết bộ tính đặc trưng pcap/strace. Đề xuất: nhóm Tâm viết **một lớp dùng chung** cho cả
-   `convert/` và máy biên (mục 6.4).
+## 11. Chống lối tắt: không để "phát hiện ngay" giả làm kết quả
 
-## 10. Kế hoạch làm
+Đã biết từ phản biện offline (`docs/review/phan_bien_doc_lap_offline.md`, nhánh PR #2):
+
+- 100% lần chạy lành tính có syscall thứ 2 là `set_thread_area`/`set_tls`; Mirai chỉ 0,7%. Mirai/lành tính bị "bắt" ở
+  syscall thứ 2. Bỏ 100 syscall đầu vẫn tách được (TPR 0,996), nên lối tắt không chỉ nằm ở đoạn khởi động.
+- Lành tính và mã độc được CIC thu ở 2 đợt cách nhau nhiều tháng; sar và pcap có thể mang dấu vết của đợt thu.
+
+Cách đo để không báo cáo nhầm:
+
+| # | Biện pháp | Bỏ được lối tắt nào |
+|---|---|---|
+| C1 | **Kết quả chính là bài toán họ mã độc** (malfam: chỉ các mẫu mã độc, đoán họ). TTD = lúc đoán **đúng họ** với độ tin cậy ≥ τ lần đầu | Không có lành tính nên không có dấu vân tay lành tính, không có khác biệt đợt lành tính/mã độc |
+| C2 | Mirai/lành tính báo cáo **hai bản**: đủ dữ liệu, và **bỏ đoạn khởi động** (bỏ K syscall đầu, ví dụ K = 100; đồng hồ TTD vẫn tính từ 0) | Dấu vân tay syscall thứ 2 |
+| C3 | **Đầu dò lối tắt**: mô hình chỉ dùng đặc trưng "rỗng" (số dòng đã thấy, thời gian, kiến trúc) và mô hình đoán đợt thu từ sar/pcap. Nếu chúng bắt nhanh như mô hình thật thì tốc độ đó là giả | Đặc trưng độ dài, đợt thu |
+| C4 | **Mirai/lành tính chỉ coi là kết quả thật trên dữ liệu của Quang**, nơi lành tính và Mirai chạy cùng điều kiện, cùng đợt | Đợt thu; một phần dấu vân tay (nếu chương trình lành tính của Quang build khác) |
+| C5 | Báo cáo TTD **theo từng nguồn**. sar bắt ở giây 1 với độ chính xác gần tuyệt đối là dấu hiệu nghi lối tắt (ít hành vi nào hiện rõ trong 1 giây CPU) | Đọc nhầm nguồn |
+| C6 | Kiểm dấu vân tay trên dữ liệu của Quang trước khi chạy: chương trình lành tính của Quang có `set_tls` ở syscall 2 không? Nếu có, báo cho Quang để build lành tính giống kiểu mã độc (tĩnh, cùng libc) hoặc ghi rõ | Dấu vân tay mang sang dữ liệu mới |
+
+## 12. Pipeline offline phải đổi gì
+
+Đề xuất, **chờ Tâm đồng ý** trước khi làm phần lớn. Theo luật đặc tả offline: không sửa module nền (`features`, `data`,
+`splits`, `metrics`, `zoo`, `report`, `config`), chỉ thêm file `exp_*` mới, kết quả ghi vào `outputs/`, test mở 1 lần.
+
+| # | Thay đổi | Vì sao | Làm ở đâu |
+|---|---|---|---|
+| O1 | **Mô hình theo tầm**: học trên tiền tố (N syscall, T giây sar, N cửa sổ pcap) thay vì cả lần chạy. Hai cách: mỗi tầm một mô hình (như E1), hoặc một mô hình học trên tiền tố độ dài ngẫu nhiên có thêm đặc trưng "đã thấy bao nhiêu" | Mô hình cả lần chạy chấm tiền tố cho FPR 1,00 (strace, sar ở tầm ngắn) và 0,75 (pcap 1 cửa sổ): đã đo trong E1 | `src/offline/exp_stream.py` (mới), dùng `features.load_prefix` có sẵn |
+| O2 | **Lịch chấm theo đếm, TTD theo giây**: train theo số đếm (dataset không có giờ cho strace/pcap); lúc chạy, ở giây t lấy số syscall/cửa sổ/giây sar đã có thật để chọn mô hình tầm tương ứng | Không cần giờ trong dữ liệu train; giờ thật đến từ dữ liệu sống | `src/realtime/` |
+| O3 | **Ngưỡng theo cả lần chạy** (mục 10.4), thay cho `threshold_at_fpr` theo dòng | FPR theo lần chạy mới là con số người dùng thấy | `exp_stream.py` |
+| O4 | **Một code tính đặc trưng dùng chung**: lớp tính tiền tố cộng dồn (mean/std/max, cùng `ddof`, cùng cách xử lý NaN/inf, cùng tên syscall đã gộp và cột bị cắt cụt) dùng cho cả phát lại, chạy sống, và `convert/` | Lệch công thức giữa train và chạy sống làm mô hình kém mà khó tìm ra | `src/realtime/stream_features.py` + **test so khớp** với `features.load_prefix` trên validation (sai khác ≤ 1e-9) |
+| O5 | **Hợp nhất muộn** 3 nguồn: mỗi nguồn một xác suất đã hiệu chỉnh, kết hợp bằng luật (trung bình các nguồn đã có, hoặc 2 trong 3) | 3 nguồn không cùng đồng hồ trong dataset, không train được mô hình chung theo thời điểm | `exp_stream.py` |
+| O6 | **Tên syscall và cột**: dòng strace sống → cột `Call_*` theo đúng tên của từng chip (gồm tên bị cắt cụt, gộp ngữ nghĩa giữa chip) | Mô hình chỉ biết tên cột của dataset | Dùng `features.semantic_name`, `truncated_calls`; ghi đề xuất nền nếu cần |
+| O7 | **Đặc trưng pcap**: 39 công thức kiểu CICIoT2023 phải đối chiếu với số trong dataset (README sandbox mục 5) | Chạy sống phải tự tính từ gói | Cùng `convert/`; đây là rủi ro lớn nhất (mục 13) |
+| O8 | Dữ liệu của Quang làm **holdout chưa thấy** (G6) | Kết quả cuối không bị lối tắt của dataset | `exp_stream.py --holdout` |
+
+Không cần đổi: cách chia theo Hash, bộ mô hình (`zoo`), chỉ số (`metrics`).
+
+## 13. Rủi ro
+
+| Rủi ro | Ảnh hưởng | Cách xử lý |
+|---|---|---|
+| Công thức pcap và cách chia cửa sổ của CIC chưa công bố | Đặc trưng sống khác dataset → mô hình kém | Đối chiếu từng cột với dataset (PSI), làm trước khi đo TTD sống |
+| strace ARM chỉ ~50 syscall/mẫu trong dataset | strace gần như vô dụng trên ARM | Báo cáo theo chip; ARM dựa vào sar + pcap |
+| Forwarder lệch số đo (tiến trình, lưu lượng) | Mô hình kém trên dữ liệu sống | RT4; lọc cổng forwarder khỏi pcap |
+| Giả định nhịp U khi phát lại | TTD theo giây của phát lại không đúng thật | Báo cáo cả theo đếm; giây thật lấy từ dữ liệu Quang |
+| Nhiều lần chấm trong 1 lần chạy | Báo động giả tăng | Ngưỡng theo lần chạy (10.4) |
+| Máy chủ quá tải khi chạy 4 QEMU | Mẫu chạy chậm, số đo lệch | `MAX_PARALLEL` đúng sức máy; đo syscall/s so với dataset |
+
+## 14. Cần Quang chốt
+
+1. **Cách forwarder**: đồng ý `tail -F … | nc` bằng busybox có sẵn (đề xuất, mục 7.5), hay dùng công cụ khác? Công cụ nào
+   cũng phải chạy trong máy IoT; cài thêm vào image là trái điều 1.
+2. **Relay phía Ubuntu**: Quang viết relay Python trong netns (nhận `nc`, gắn `run_id`, gửi NDJSON mục 9)? Mở cổng nào
+   cho forwarder trong luật cô lập (hiện chỉ có TCP 8011)?
+3. **Định dạng**: đồng ý NDJSON mục 9 (gửi nguyên văn dòng strace, nguyên byte sar)? Máy biên kết nối tới relay hay relay
+   đẩy tới máy biên (cổng/Unix socket)?
+4. **Đồng hồ**: đặt giờ máy IoT theo Ubuntu lúc boot (`date -s`) và ghi `t_guest_offset_s` được không? (máy IoT bật NTP
+   nhưng mạng cô lập nên không đồng bộ được).
+5. **Sự kiện lần chạy**: phát `run_start` đúng lúc lệnh `strace ./exec` được gửi, và `run_end` lúc dừng; `run_id` lấy
+   từ đâu.
+6. **pcap**: máy biên đọc `tap0` bằng AF_PACKET trong netns được không? Có thêm bộ lọc để `network.pcap` không chứa gói
+   forwarder, hay giữ nguyên tshark và nhóm Tâm lọc sau?
+7. **sadf**: cài `sadf` 12.7.5 (MIPS/MIPSEL/x86) và 11.6.x (ARM) trên Ubuntu để giải mã sar ở máy biên (đã thử: `sadf`
+   12.6.1 của Ubuntu 24.04 không đọc được file 12.7.5).
+8. **Đo độ lệch**: chạy cùng một tập mẫu lành tính có và không có forwarder (RT4); và cho biết `ANALYSIS_DURATION`
+   cuối cùng.
+
+## 15. Kế hoạch làm
 
 | # | Việc | Phụ thuộc | Ra gì |
 |---|---|---|---|
-| 1 | Khung pipeline: các tầng, hàng đợi có giới hạn, log JSONL, nguồn phát lại parquet | Không | `src/realtime/` chạy được trên dataset |
-| 2 | Mô hình pcap theo cửa sổ (Mirai/lành tính), xuất booster; bản Python thuần cho OpenWrt | Không | Mô hình + kiểm khớp |
-| 3 | RT1–RT3 trên máy trạm bằng nguồn phát lại | 1, 2 | Bảng so sánh cách làm |
-| 4 | Lớp tính đặc trưng pcap/strace dùng chung với `convert/` | Quang chốt công thức đối chiếu dataset | Một code, hai chỗ dùng |
-| 5 | Nguồn sống (AF_PACKET / đọc dần pcap), sự kiện lần chạy | Quang trả lời mục 9 | Chạy trong Ubuntu sandbox |
-| 6 | Đường chậm strace/sar sau pha 2 + so với đường nhanh | 4, 5 | RT6 |
-| 7 | RT4, RT5, RT7 trên mẫu thật của Quang | 5 | Số liệu cho báo cáo T7 |
+| 1 | Bộ **phát lại** + khung pipeline (vòng lặp sự kiện, `run_id`, log JSONL) trên validation, dùng mô hình tầm có sẵn của E1 | Không | `src/realtime/` chạy được trên dataset; TTD theo đếm và theo giây (U) |
+| 2 | Lớp đặc trưng tiền tố cộng dồn + test so khớp với `load_prefix` | Không | O4 |
+| 3 | RT1–RT3 trên máy trạm | 1 | Bảng so sánh cách làm |
+| 4 | `exp_stream.py`: mô hình theo tầm, ngưỡng theo lần chạy, hợp nhất, kiểm soát lối tắt C1–C3, test mở 1 lần | Tâm đồng ý mục 12 | TTD cho báo cáo (phần dataset) |
+| 5 | Nguồn sống: client NDJSON, AF_PACKET, giải mã sar | Quang trả lời mục 14 | Chạy trong Ubuntu sandbox |
+| 6 | Đặc trưng pcap/strace từ dữ liệu thô, đối chiếu dataset | Quang + O6, O7 | `convert/` dùng chung |
+| 7 | RT4–RT8 trên dữ liệu của Quang | 5, 6 | TTD sống, kết quả cuối |
 
-Bước 1–3 làm được ngay, không phải chờ ai.
+Bước 1–3 làm ngay được.
 
-## 11. Nguồn
+## 16. Nguồn
 
-- Repo: `emu/sandbox/README.md`, `emu/sandbox/worker/service/analysis.py` (nhánh `main`);
+- Repo: `emu/sandbox/README.md`, `emu/sandbox/worker/service/analysis.py`, `emu/sandbox/worker/CHANGES.md`,
+  `emu/sandbox/setup/sandbox.conf.example`, `emu/cic_images/` (nhánh `main`);
   `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`; `emu/edge_openwrt/README.md`;
-  `docs/200lab/system-design/spec.md` (R7, R11–R15); kết quả offline `outputs/results/offline/early/horizon_mirai.csv`
-  và `docs/review/phan_bien_doc_lap_offline.md` (nhánh của PR #2).
-- Số đo của tài liệu này: `src/realtime/bench_realtime.py`, `outputs/results/realtime/bench.json`.
-- Mirsky, Y., Doitshman, T., Elovici, Y., Shabtai, A. (2018). *Kitsune: An Ensemble of Autoencoders for Online
-  Network Intrusion Detection.* NDSS. https://arxiv.org/abs/1802.09089
-- Welsh, M., Culler, D., Brewer, E. (2001). *SEDA: An Architecture for Well-Conditioned, Scalable Internet Services.*
-  SOSP. (Kiến trúc nhiều tầng nối bằng hàng đợi, có kiểm soát quá tải.)
-- Zaharia, M. và cộng sự (2013). *Discretized Streams: Fault-Tolerant Streaming Computation at Scale.* SOSP. (Gom lô
-  nhỏ đổi trễ lấy thông lượng.) Tóm tắt bài giảng: https://www.cs.princeton.edu/courses/archive/spr19/cos518/docs/L12-streaming.pdf
-- Python docs, *Python support for free threading*: https://docs.python.org/3.13/howto/free-threading-python.html ;
-  PEP 779: https://peps.python.org/pep-0779/
-- LightGBM Python package (gọi thư viện C qua `ctypes`): https://lightgbm.readthedocs.io/en/latest/_modules/lightgbm/basic.html
+  `docs/200lab/system-design/spec.md`; `docs/offline_pipeline_specs.md`; `outputs/results/mb_lookup.csv` (nhánh `main`);
+  kết quả offline `outputs/results/offline/early/horizon_mirai.csv`, `horizon_malfam.csv` và
+  `docs/review/phan_bien_doc_lap_offline.md` (nhánh của PR #2).
+- Số đo của tài liệu này: `src/realtime/bench_realtime.py` → `bench.json`; `src/realtime/exp_forwarder_qemu.py` →
+  `forwarder_qemu.json`; `src/realtime/exp_carryover_qemu.py` → `carryover_qemu.json` (trong `outputs/results/realtime/`).
+- Mirsky, Y. và cộng sự (2018). *Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection.* NDSS.
+  https://arxiv.org/abs/1802.09089
+- Welsh, M., Culler, D., Brewer, E. (2001). *SEDA: An Architecture for Well-Conditioned, Scalable Internet Services.* SOSP.
+- Zaharia, M. và cộng sự (2013). *Discretized Streams.* SOSP. Tóm tắt: https://www.cs.princeton.edu/courses/archive/spr19/cos518/docs/L12-streaming.pdf
+- Python docs, free threading: https://docs.python.org/3.13/howto/free-threading-python.html ; PEP 779: https://peps.python.org/pep-0779/
+- LightGBM Python package (`ctypes`): https://lightgbm.readthedocs.io/en/latest/_modules/lightgbm/basic.html
+- BusyBox `tail` (`-f`, `-F`, `-s SECONDS`): trợ giúp của busybox 1.37 trong image MIPS.
+<!-- NGUON_CONG_CU -->
