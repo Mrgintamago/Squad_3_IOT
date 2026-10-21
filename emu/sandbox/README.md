@@ -30,14 +30,14 @@ máy ảo, không tốn RAM. Cần vì code CIC luôn dùng tên `tap0`, và đ�
 
 | Thư mục | Chạy ở | Chứa gì | Thay cho gì bên CIC |
 |---|---|---|---|
-| `host/` | Laptop | `lab.ps1` (Windows), `lab.sh` (Linux), `lab.conf.example`; lệnh `lab doctor` kiểm máy | Không có (CIC chạy trên server) |
-| `setup/` | Ubuntu | `sandbox_env.sh` (cài + `check`): gói apt, venv, systemd unit, IP cố định Host-only, `tmux` khi đăng nhập; `boottest.py` (bật thử máy IoT, kiểm cô lập từ trong máy IoT, đo RAM); `ram_profile.conf` (bảng RAM, dùng chung với `lab`); `sandbox.conf.example` | `sandbox-worker/Dockerfile`, `requirements.txt` |
-| `net/` | Ubuntu | `sandbox_net.sh`: tạo / xoá / kiểm 4 netns (`veth` gateway `.1`, `tap0`, `br0`), luật `iptables` cô lập, `probe` kiểm thật bằng máy dò | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
-| `worker/` | Ubuntu, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
-| `cli/` | Ubuntu | `sandbox.py` (lệnh `sandbox`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `menu`, `check`), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
-| `convert/` | Ubuntu | `sar.out` → JSON (chạy `sadf` **trong máy ảo**); `strace.log`, `sar.json`, `network.pcap` → bảng cửa sổ giống parquet | CIC không công bố |
-| `edge/` | Ubuntu | Máy biên: đọc pcap live, nhận strace/sar sau pha 2, chấm điểm theo cửa sổ, kết luận theo hash | Không có |
-| `benign/` | Ubuntu (build) | Mã nguồn chương trình lành tính, script build ELF cho 4 chip, server cục bộ (HTTP/MQTT) cho chúng gọi tới | CIC sinh bằng LLM, chưa công bố |
+| `host/` | Laptop/Linux | `lab.ps1` (Windows), `lab.sh` (Linux), `lab.conf.example`; lệnh `lab doctor` kiểm máy | Không có (CIC chạy trên server) |
+| `setup/` | Ubuntu VM | `sandbox_env.sh` (cài + `check`): gói apt, venv, systemd unit, IP cố định Host-only, `tmux` khi đăng nhập; `boottest.py` (bật thử máy IoT, kiểm cô lập từ trong máy IoT, đo RAM); `ram_profile.conf` (bảng RAM, dùng chung với `lab`); `sandbox.conf.example` | `sandbox-worker/Dockerfile`, `requirements.txt` |
+| `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm 4 netns (`veth` gateway `.1`, `tap0`, `br0`), luật `iptables` cô lập, `probe` kiểm thật bằng máy dò | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
+| `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
+| `cli/` | Ubuntu VM | `sandbox.py` (lệnh `sandbox`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `menu`, `check`), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
+| `convert/` | Ubuntu VM | `sar.out` → JSON (chạy `sadf` **trong máy ảo**); `strace.log`, `sar.json`, `network.pcap` → bảng cửa sổ giống parquet | CIC không công bố |
+| `edge/` | Ubuntu VM | Máy biên: đọc pcap live, nhận strace/sar sau pha 2, chấm điểm theo cửa sổ, kết luận theo hash | Không có |
+| `benign/` | Ubuntu VM (build) | Mã nguồn chương trình lành tính, script build ELF cho 4 chip, server cục bộ (HTTP/MQTT) cho chúng gọi tới | CIC sinh bằng LLM, chưa công bố |
 
 Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contract.json`) thì import từ `src/`, không chép.
 
