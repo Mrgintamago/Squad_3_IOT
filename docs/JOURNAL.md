@@ -18,6 +18,14 @@
 
 ---
 
+## 2026-10-21 — Realtime: forwarder phía Ubuntu thay vì agent trong máy IoT; 1 lệnh mỗi OS (Claude)
+
+**Bối cảnh:** Nhóm muốn mọi chức năng nằm trong 1 script, chỉ chia Windows / Linux, và muốn realtime kiểu agent trace rồi forward sang Wazuh hoặc Splunk (1 VM riêng, headless).
+**Vấn đề / quyết định:** Giữ các file bên trong, nhưng người dùng chỉ gọi `lab.sh` (Linux, tự biết đang ở laptop hay trong Ubuntu) hoặc `lab.ps1` (Windows). Không cài agent vào máy IoT: image OpenWrt 32-bit không có Wazuh agent / Splunk UF, agent làm lệch sar/strace, thêm gói vào pcap và cần mở đường mạng (trái README mục 4). Forwarder chạy trên Ubuntu, đọc đĩa ảo + pcap, gửi syslog (Wazuh) / HEC (Splunk) sang VM SIEM; máy IoT vẫn không tới được VM đó (probe kiểm). Cách hạ thời gian ghi đĩa để là tuỳ chọn (mặc định tắt), worker ghi giá trị vào `run.json`.
+**Đã thử:** Đọc thẳng image chỉ đủ cho ARM; MIPS/MIPSEL/x86 gần như không thấy dòng mới vì cỡ file nằm trong journal ext4 (lần thử trước chỉ thử ARM). Chép thưa image ra `/dev/shm` rồi replay journal trên bản chép chỉ tốn ~0,06–0,09 s nên để mặc định. Script đo lần đầu đọc sai `sadf` vì sysstat 12.x tô màu tiêu đề → `S_COLORS=never`.
+**Kết luận / bài học:** Thử 1 chip chưa đủ để kết luận cho cả 4 (khác kernel, khác ổ ảo virtio/IDE). Hạ `dirty_expire` không chỉ lệch nhóm disk mà còn lệch `memory.dirty`. Số trễ phải đo mỗi lượt đọc (độ cũ của dòng mới nhất), không chỉ lúc có dữ liệu mới, kẻo ra số lạc quan.
+**Câu hỏi mở:** Keep hay dirty; Wazuh hay Splunk; có gửi hết strace lên SIEM không (handoff mục 8.6).
+
 ## 2026-10-21 — Chạy theo đợt từng chip, nhiều máy mỗi chip, mạng giả tuỳ chọn (Claude, theo handoff của Quang)
 
 **Bối cảnh:** Làm mục 4 của `docs/handoff_2026-10-21_realtime.md`: phần mạng đã chia theo máy (`arm`, `arm-2`...) và có netns gateway + INetSim, nhưng lệnh `sandbox`, script cài và `lab` vẫn theo chip.

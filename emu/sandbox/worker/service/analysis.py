@@ -220,6 +220,15 @@ class Analysis:
         )
         logger.info("Started network capture")
 
+        # [iot-sandbox, worker/CHANGES.md] Tuỳ chọn đọc realtime: hạ thời gian ghi đĩa để strace/sar sớm xuất hiện trong
+        # root.ext4. Mặc định tắt (SBX_RT_DIRTY_CS rỗng) = đúng chuỗi lệnh CIC.
+        rt_dirty = os.environ.get("SBX_RT_DIRTY_CS", "")
+        if rt_dirty.isdigit():
+            proc.sendline(f"echo {rt_dirty} > /proc/sys/vm/dirty_expire_centisecs;"
+                          f" echo {rt_dirty} > /proc/sys/vm/dirty_writeback_centisecs")
+            proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+            logger.info(f"Set dirty_expire/dirty_writeback = {rt_dirty} cs (realtime)")
+
         # Start system resource monitor inside the VM
         proc.sendline("sar -o sar.out 1 >/dev/null 2>&1 & echo $! > sar_pid")
         proc.expect([pexpect.TIMEOUT, 'root@OpenWrt:/# ', pexpect.EOF])

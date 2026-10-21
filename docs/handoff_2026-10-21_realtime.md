@@ -141,3 +141,77 @@ Sửa thêm: cảnh báo "emu/sandbox có sửa chưa commit" cắt mất chữ 
 3. systemd: `iot-sandbox-worker@arm-2` chạy được (template unit nhận tên máy), `sandbox run` tự bật/tắt nó.
 4. `lab run --inetsim` (Linux) và `.\lab.ps1 run -Inetsim` (Windows).
 5. Mục 6 vẫn mở; thêm: có dùng `--gap` cho giống dataset không.
+
+## 8. Lần 3 (2026-10-21): 1 lệnh mỗi OS, forwarder realtime → Wazuh / Splunk
+
+### 8.1 Quyết định (theo yêu cầu)
+
+- **Một lệnh mỗi hệ điều hành:** `emu/sandbox/lab.sh` (Linux: cả laptop lẫn trong Ubuntu sandbox) và
+  `emu/sandbox/lab.ps1` (Windows). Chuyển từ `host/` lên `emu/sandbox/` (`host/lab.conf` cũ tự chuyển sang). `lab.sh`
+  tự biết đang ở trong Ubuntu (có `/etc/iot-sandbox.conf` trỏ đúng repo) thì làm tại chỗ, không thì gửi qua SSH; ép
+  bằng `--here` / `--laptop`. Thêm `lab install`, `check`, `net`, `selftest`, `queue`, `realtime`, `siem`, `tmux`.
+  Menu và `help` theo nhóm, canh lề đúng với chữ có dấu. Cài xong có lệnh `lab` trong Ubuntu.
+- **Realtime kiểu forwarder phía Ubuntu, không cài agent vào máy IoT** (README mục 7.1: image OpenWrt 32-bit không có
+  agent; agent làm lệch sar/strace, thêm gói vào pcap, phải mở đường mạng). Wazuh hoặc Splunk đặt trên **1 VM riêng
+  headless** cùng mạng Host-only; Ubuntu gửi qua syslog (Wazuh) hoặc HEC (Splunk). `probe` thử thêm IP của VM đó (cổng
+  514, 8088): máy IoT phải không tới được.
+- Hai cách chọn sau, mặc định giữ nguyên như CIC: `RT_DIRTY_CENTISECS` trống (mặc định) hoặc `"100"`.
+
+### 8.2 Đã đổi
+
+| File | Đổi gì |
+|---|---|
+| `cli/realtime.py` (mới) | Forwarder: đọc strace/sar từ `data/<sha>/image/root.ext4` (`RT_READ="replay"` mặc định: chép thưa ra `/dev/shm` + `e2fsck -E journal_only` trên bản chép; `"direct"`: debugfs thẳng), pcap từng gói; sự kiện JSONL (`live/events.jsonl`, `live/<máy>/<sha>/`); `SyslogSink` (RFC 5424, TCP/UDP), `HecSink` (Splunk HEC); gửi tối đa 5000 sự kiện / lượt, đích lỗi thì đếm không dừng; cuối lượt đối chiếu với `strace.log` thật (`verified`); `test` gửi sự kiện thử |
+| `cli/sandbox.py` | `sandbox realtime [máy|chip] [--follow] [--test]`, `run/selftest --realtime` (1 forwarder mỗi mẫu → `runs/<chip>/<sha>/live/`, `run.json.realtime`), `sandbox net ...`; `run.json` thêm `rt_dirty_cs` (giá trị worker thật sự dùng), cảnh báo nếu khác `sandbox.conf` |
+| `worker/service/analysis.py` | Móc tuỳ chọn trước dòng bật `sar`: `SBX_RT_DIRTY_CS` là số thì gửi thêm lệnh hạ `dirty_expire`/`dirty_writeback`. Mặc định tắt = chuỗi lệnh CIC. Ghi trong `worker/CHANGES.md` |
+| `cli/sandbox_worker.sh`, `setup/lib.sh`, `setup/sandbox.conf.example` | `RT_DIRTY_CENTISECS`, `RT_READ`, `RT_SYSLOG`, `RT_HEC_URL`, `RT_HEC_TOKEN`; worker ghi `worker/<máy>/rt_dirty_cs` |
+| `net/sandbox_net.sh` | `probe` thử thêm IP máy nhận realtime |
+| `setup/sandbox_env.sh` | Cài thêm lệnh `/usr/local/bin/lab` |
+| `lab.sh`, `lab.ps1`, `lab.conf.example` | Như 8.1; `SIEM_VMX_PATH` / `SIEM_VBOX_NAME` / `SIEM_IP`; `lab start` bật VM SIEM trước; `lab siem start|stop|status` |
+| `experiments/realtime_read/rt_measure.py`, `ket_qua_2026-10-21.md` | Đo 4 chip × 2 cách × 2 kiểu đọc, mức lệch sar so với dataset |
+
+### 8.3 Kết quả đo (`experiments/realtime_read/ket_qua_2026-10-21.md`, mỗi ô 1 lượt 120 s, chương trình lành tính)
+
+| Chip | Giữ nguyên (`keep`), đọc replay: trễ trung vị / tối đa | Hạ ghi đĩa (`dirty`), replay | Đọc thẳng (`direct`) |
+|---|---|---|---|
+| ARM | 14,6 / 30,6 s | 0,7 / 2,3 s | như replay |
+| MIPS | 12,4 / 30,4 s | 2,3 / 5,5 s | gần như không thấy gì mới (54 / 108 s) |
+| MIPSEL | 9,1 / 24,0 s | 2,9 / 5,7 s | như MIPS |
+| x86 | 16,1 / 37,0 s | 2,8 / 5,6 s | không thấy dòng nào |
+
+- **Phát hiện mới:** trên MIPS/MIPSEL/x86, đọc thẳng image không đủ: cỡ file mới chỉ có trong journal ext4 (lần thử
+  trước chỉ có ARM nên không thấy). Replay trên bản chép thưa trong RAM chỉ tốn 0,06–0,09 s/lượt (lần trước 0,4–1,3 s
+  vì chép đầy đủ ra đĩa) nên để mặc định.
+- Ước lượng trễ của forwarder (giả định đồng hồ máy IoT = giờ host) lệch trễ thật ≤ 2,6 s.
+- **Mức lệch khi `dirty`** (dirty − keep, chia độ lệch chuẩn của cột trong dataset): `disk.tps` +2,3 (ARM),
+  +0,4…+0,8 (3 chip kia); `memory.dirty` −0,4…−0,9 (cả 4 chip, **nhóm memory cũng lệch**, không chỉ `sar_disk_*`);
+  `wkB`, `areq-sz`, `await`, `aqu-sz` < 0,3. Trung vị của các cột disk trong dataset là 0 (đa số giây không ghi đĩa).
+  Chưa đo ảnh hưởng tới điểm của mô hình (`src/`): cần chạy lại mô hình trên log `keep` và `dirty` của cùng mẫu.
+
+### 8.4 Đã kiểm
+
+- Bài thử đầu-cuối `realtime.py follow` trên máy IoT thật (ARM `arm`, MIPS `mips-2`, 60 s): giả lập 1 lượt worker
+  (khoá, `run/<máy>.json`, pcap ghi dở từng nửa block), máy nhận giả syslog TCP + HEC → strace gửi đủ 4007 / 4339 dòng
+  = file thật, **khớp từng byte** (`verified`), pcap 60 gói không đọc block dở, syslog và HEC nhận đúng 4071 / 4405 sự
+  kiện = số dòng JSONL, có sự kiện sar + `sar.out`.
+- Bài thử đích gửi: RFC 5424 có JSON, HEC đúng token/sourcetype, UDP, đích chết chỉ đếm lỗi, cắt 5000/lượt; parse strace
+  (unfinished/resumed/signal/exit), `LineTail` bỏ dòng cụt và byte 0, `PcapTail`.
+- `lab.sh help/menu`, chế độ `--here` (status, push bị chặn đúng), kiểm tham số console; `lab.ps1` parse sạch,
+  `help`/`menu`/kiểm tham số bằng PowerShell 7.4.6 trên Linux. `shellcheck -x` sạch cả 5 script; bài thử dispatch
+  vẫn đạt.
+
+### 8.5 Chưa kiểm
+
+- Wazuh manager / Splunk **thật** (mới thử bằng máy nhận giả): decoder JSON của Wazuh cho thông điệp syslog, rule,
+  dashboard; Splunk index/sourcetype.
+- `run --realtime` qua worker + `analysis.py` thật (bài thử 8.4 giả lập worker; worker thật chưa chạy được ở container
+  này, mục 7.2). Móc `SBX_RT_DIRTY_CS` trong `analysis.py` mới kiểm cú pháp; lệnh nó gửi là đúng lệnh đã đo ở 8.3.
+- `lab.ps1` trên Windows PowerShell 5.1 thật; `lab siem` với `vmrun` thật.
+- Mẫu mã độc thật (ghi đĩa dày hơn nhiều → trễ `keep` có thể khác).
+
+### 8.6 Còn mở, cần nhóm quyết
+
+1. Dùng `keep` (giống dataset, trễ ~10–37 s) hay `dirty` (trễ ~1–6 s, lệch `disk.tps` và `memory.dirty`).
+2. Wazuh hay Splunk; VM SIEM cấp bao nhiêu RAM (Wazuh ≥ 4 GB) trên laptop nào.
+3. Có gửi hết strace lên SIEM không (mẫu thật có thể vài MB strace mỗi lượt) hay chỉ gửi pcap + điểm của mô hình.
+

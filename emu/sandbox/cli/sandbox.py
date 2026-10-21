@@ -21,10 +21,15 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
                              kiểm đủ 4 log. Mặc định máy 1 của 4 chip, chạy song song
   sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
                              hỏi bật 1 máy để thao tác tay
+  sandbox realtime [chip|máy] [--follow] [--interval S]   đọc realtime strace/sar/pcap của mẫu đang chạy (từ phía
+                             Ubuntu), ghi live/events.jsonl và gửi sang Wazuh/Splunk nếu có RT_SYSLOG / RT_HEC_URL
+  sandbox realtime --test    gửi 1 sự kiện thử tới máy nhận realtime
+  (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
+  sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
   sandbox tmux               1 ô bảng trạng thái + 4 ô console (tự mở khi đăng nhập ở cửa sổ VMware)
   sandbox check [...]        = setup/sandbox_env.sh check [...]
 
-Laptop gọi các lệnh này qua SSH (emu/sandbox/host/lab.sh, lab.ps1). Thiết kế: emu/sandbox/README.md.
+Người dùng gọi qua lab.sh / lab.ps1 (emu/sandbox/): trên laptop qua SSH, trong Ubuntu tại chỗ. Thiết kế: emu/sandbox/README.md.
 """
 import argparse
 import datetime
@@ -47,6 +52,7 @@ IMG_DIR = os.path.join(REPO, "emu", "cic_images")
 NET_SH = os.path.join(SBX_DIR, "net", "sandbox_net.sh")
 WORKER_SH = os.path.join(CLI_DIR, "sandbox_worker.sh")
 ENV_SH = os.path.join(SBX_DIR, "setup", "sandbox_env.sh")
+RT_PY = os.path.join(CLI_DIR, "realtime.py")
 
 CHIPS = ["arm", "mips", "mipsel", "x86"]
 ARCH = {"arm": "ARM", "mips": "MIPS", "mipsel": "MIPSEL", "x86": "x86"}
@@ -100,7 +106,8 @@ def P(*parts):
 
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
-            "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": ""}
+            "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
+            "RT_DIRTY_CENTISECS": "", "RT_READ": "replay", "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": ""}
     try:
         for line in open(CONF_PATH):
             m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
@@ -732,6 +739,45 @@ def submit(slot, sha, path):
     return "TASK_RECEIVED" in (r.stdout or ""), (r.stdout or "").strip()
 
 
+def worker_rt_dirty(slot):
+    """RT_DIRTY_CENTISECS mà worker của máy đang chạy (sandbox_worker.sh ghi lúc bật). None = giữ nguyên như CIC."""
+    try:
+        v = open(P("worker", slot, "rt_dirty_cs")).read().strip()
+    except OSError:
+        return None
+    return int(v) if v.isdigit() else None
+
+
+def start_reader(slot, sha):
+    """Chạy realtime.py follow cho 1 mẫu (tiến trình riêng, nhật ký logs/realtime_<máy>.log)."""
+    os.makedirs(P("logs"), exist_ok=True)
+    lf = open(P("logs", f"realtime_{slot}.log"), "a")
+    return subprocess.Popen([sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30"], stdout=lf,
+                            stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+
+
+def stop_reader(job, dst):
+    """Chờ bộ đọc đọc nốt (nó tự dừng khi worker nhận strace.log ở pha 2), chuyển live/<máy>/<sha> vào kết quả."""
+    pr = job["rt_proc"]
+    try:
+        pr.wait(30)
+    except subprocess.TimeoutExpired:
+        pr.terminate()
+        try:
+            pr.wait(10)
+        except subprocess.TimeoutExpired:
+            pr.kill()
+    src = P("live", job["slot"], job["sha"])
+    summary = None
+    if os.path.isdir(src):
+        shutil.move(src, os.path.join(dst, "live"))
+        try:
+            summary = json.load(open(os.path.join(dst, "live", "summary.json")))
+        except (OSError, ValueError):
+            summary = {"error": "bộ đọc không ghi summary.json (xem logs/realtime_" + job["slot"] + ".log)"}
+    return summary
+
+
 def collect(job, status, conf):
     chip, slot, sha = job["chip"], job["slot"], job["sha"]
     d = P("data", sha)
@@ -748,6 +794,9 @@ def collect(job, status, conf):
             fake_logs = sorted(os.listdir(os.path.join(dst, "inetsim")))
         except OSError:
             fake_logs = []
+    rt = None
+    if job.get("rt_proc"):
+        rt = stop_reader(job, dst)
     present = {}
     for f in LOG_FILES:
         src = os.path.join(d, f)
@@ -765,6 +814,8 @@ def collect(job, status, conf):
             "worker": "CIC commit 0ce8796 (emu/sandbox/worker)", "note": job.get("note", ""),
             # null = cô lập (gateway không trả lời gì); khác null = có mạng giả, KHÔNG trộn với mẫu chạy cô lập
             "fake_net": job.get("fake_net"), "fake_net_logs": fake_logs,
+            # cách đọc realtime của worker lúc chạy: null = chuỗi lệnh đúng CIC; số = có thêm lệnh hạ dirty_* (lệch sar_disk)
+            "rt_dirty_cs": worker_rt_dirty(slot), "realtime": rt,
             "concurrent_at_start": job.get("concurrent", []), "dispatch": job.get("dispatch", {}),
             "provenance": job.get("provenance", {})}
     if missing and os.path.isfile(os.path.join(d, "qemu.log")):
@@ -823,17 +874,19 @@ def provenance(chips, conf):
         "pip_freeze": freeze.splitlines(),
         "os": os_name, "kernel": platform.release(), "virt": _out(["systemd-detect-virt"]),
         "vcpu": os.cpu_count(), "mem_total_mb": mem,
-        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL", "SLOTS_PER_CHIP")},
+        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL", "SLOTS_PER_CHIP",
+                                      "RT_DIRTY_CENTISECS")},
     }
 
 
-def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False):
+def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, realtime=False):
     """jobs: [{chip, sha, path, kind, slot?}] → chạy qua worker CIC. plan: {chip: [máy được dùng]}.
     Mỗi máy 1 mẫu một lúc, tổng tối đa max_parallel máy. Job có "slot" chỉ chạy trên đúng máy đó.
     waves: theo đợt từng chip như CIC (docs/.../cic_sandbox_doi_chieu.md): hết chip này mới sang chip khác, trong
     đợt mỗi máy rảnh nhận mẫu kế tiếp. Không waves: các chip chạy song song (selftest).
     gap: tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu (0: máy rảnh là nhận ngay).
-    inetsim: bật mạng giả cho máy trước khi gửi mẫu, tắt + lưu log khi lấy xong log."""
+    inetsim: bật mạng giả cho máy trước khi gửi mẫu, tắt + lưu log khi lấy xong log.
+    realtime: mỗi mẫu 1 bộ đọc realtime (cli/realtime.py), kết quả vào runs/<chip>/<sha>/live/."""
     chips = [c for c in CHIPS if c in plan]
     pending = {c: [j for j in jobs if j["chip"] == c] for c in chips}
     prov = provenance(chips, conf)
@@ -847,7 +900,8 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False):
             log("LỖI: không đọc được thông tin mạng giả (sandbox_net.sh sim-info). Đã cài inetsim? sandbox check")
             return [("failed", None, {"chip": j["chip"], "sha256": j["sha"], "error": "sim-info lỗi"}) for j in jobs]
     disp = {"mode": "waves" if waves else "chips_parallel", "max_parallel": max_parallel, "gap_s": gap,
-            "slots": {c: plan[c] for c in chips}}
+            "slots": {c: plan[c] for c in chips}, "realtime": realtime}
+    warned_rt = set()
     active, results = {}, []          # active: máy → job
     ready, started = set(), set()     # chip đã bật worker; máy (k>1) do lệnh này bật, tắt lại khi xong chip
     last_start = [0.0]
@@ -902,6 +956,13 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False):
             return fail_job(j, f"worker không nhận mẫu: {resp or 'không trả lời'} (worker có chạy không? sandbox start {s})")
         json.dump({"sha": j["sha"], "kind": j["kind"], "started": j["started"], "status": "running",
                    "fake_net": bool(inetsim)}, open(P("run", s + ".json"), "w"))
+        want = int(conf["RT_DIRTY_CENTISECS"]) if conf["RT_DIRTY_CENTISECS"].isdigit() else None
+        if worker_rt_dirty(s) != want and s not in warned_rt:
+            warned_rt.add(s)
+            log(f"LƯU Ý: worker {s} đang chạy với RT_DIRTY_CENTISECS={worker_rt_dirty(s)}, sandbox.conf ghi {want}:"
+                f" sandbox stop {s} && sandbox start {s} để đổi. run.json ghi giá trị worker thật sự dùng.")
+        if realtime:
+            j["rt_proc"] = start_reader(s, j["sha"])
         active[s] = j
         last_start[0] = time.time()
         log(f"{s}: bắt đầu {j['sha'][:12]} ({j['kind']}{', mạng giả' if inetsim else ''}), "
@@ -977,6 +1038,8 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False):
         for s, j in list(active.items()):     # lỗi bất ngờ giữa chừng: không để mạng giả bật
             if j.get("fake_net"):
                 sim_down(s)
+            if j.get("rt_proc") and j["rt_proc"].poll() is None:
+                j["rt_proc"].terminate()
         if started:
             stop_workers(sorted(started, key=slot_key), quiet=True)
     return results
@@ -1007,14 +1070,24 @@ def gate_and_dispatch(jobs, args, conf, waves=True):
         log("LỖI: luật cô lập KHÔNG đạt khi kiểm thật → không cho chạy mẫu. Sửa: sandbox check")
         return None
     inetsim = getattr(args, "inetsim", False)
+    realtime = getattr(args, "realtime", False)
     gap = getattr(args, "gap", 0) or 0
     log(f"Chạy {len(jobs)} mẫu: {'theo đợt từng chip' if waves else 'các chip song song'}, tối đa {mp} máy IoT cùng lúc"
         f" (MAX_PARALLEL={conf['MAX_PARALLEL']}, SLOTS_PER_CHIP={conf['SLOTS_PER_CHIP']}); máy: "
         + "; ".join(f"{c} {', '.join(plan[c])}" for c in chips)
         + f"; ANALYSIS_DURATION={conf['ANALYSIS_DURATION']} s"
         + (f"; cách nhau tối thiểu {gap} s" if gap else "")
-        + ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)"))
-    return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim)
+        + ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)")
+        + (f"; đọc realtime ({rt_desc(conf)})" if realtime else ""))
+    return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim, realtime=realtime)
+
+
+def rt_desc(conf):
+    sinks = [x for x in (conf["RT_SYSLOG"] and "Wazuh syslog " + conf["RT_SYSLOG"],
+                         conf["RT_HEC_URL"] and "Splunk HEC " + conf["RT_HEC_URL"]) if x]
+    how = (f"RT_DIRTY_CENTISECS={conf['RT_DIRTY_CENTISECS']}, trễ ~1–2 s, lệch sar_disk" if conf["RT_DIRTY_CENTISECS"]
+           else "giữ nguyên máy IoT, trễ ~26 s")
+    return how + ", gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
 
 
 def cmd_run(args):
@@ -1084,9 +1157,54 @@ def cmd_selftest(args):
         if pk == 0:
             fails += 1
         extra = f", mạng giả: log {', '.join(info['fake_net_logs']) or 'KHÔNG CÓ'}" if info.get("fake_net") else ""
+        if info.get("realtime"):
+            rt = info["realtime"]
+            lg = rt.get("lag_s") or {}
+            extra += (f", realtime: {rt.get('lines', 0)} dòng strace, {rt.get('pcap_packets', 0)} gói"
+                      + (f", trễ trung vị {lg['median']} s" if lg else "") + ("" if rt.get("complete") else " (CHƯA ĐỦ)"))
         log(f"  {s}: {'ĐẠT' if pk else 'HỎNG (pcap không có gói)'}: {sizes}, pcap {pk} gói, {info['seconds']} s{extra}"
             f" → {dst}")
     return 1 if fails else 0
+
+
+# ---------------------------------------------------------------- realtime (forwarder phía Ubuntu)
+def cmd_realtime(args):
+    conf = load_conf()
+    if args.test:
+        return subprocess.call([sys.executable, RT_PY, "test"])
+    name = args.machine
+    cands = [s for s in known_slots(conf) if not name or s == name or (name in CHIPS and slot_chip(s) == name)]
+    if name and not cands:
+        cands = [name]
+    print(f"Realtime: {rt_desc(conf)}. Ctrl-C thoát.", flush=True)
+    said = False
+    try:
+        while True:
+            act = [s for s in cands if busy(s) and current(s).get("sha") and current(s).get("status") == "running"]
+            # mẫu đã có bộ đọc của `run --realtime` thì không đọc trùng (2 bộ đọc = gửi đôi sang Wazuh/Splunk)
+            act = [s for s in act if not os.path.isdir(P("live", s, current(s)["sha"]))]
+            if act:
+                procs = [subprocess.Popen([sys.executable, RT_PY, "follow", s, "--interval", str(args.interval)])
+                         for s in act]
+                for pr in procs:
+                    pr.wait()
+                said = False
+                if not args.follow:
+                    return 0
+                continue
+            if not args.follow:
+                print(f"{name or 'mọi máy'}: không có mẫu nào đang chạy (hoặc run --realtime đang đọc).")
+                return 0
+            if not said:
+                print(f"{name or 'mọi máy'}: chờ mẫu kế tiếp...", flush=True)
+                said = True
+            time.sleep(2)
+    except KeyboardInterrupt:
+        return 0
+
+
+def cmd_net(args):
+    os.execvp(sudo(["bash"])[0], sudo(["bash", NET_SH] + args.rest))
 
 
 # ---------------------------------------------------------------- console
@@ -1227,6 +1345,8 @@ def cmd_check(args):
 MENU = [("Bảng trạng thái (tự làm mới)", ["watch"]), ("Bật worker (máy 1 của 4 chip)", ["start"]),
         ("Dừng worker", ["stop"]), ("Xếp mẫu trong inbox vào hàng đợi", ["queue"]),
         ("Chạy hàng đợi (cô lập)", ["run"]), ("Chạy hàng đợi với mạng giả (INetSim)", ["run", "--inetsim"]),
+        ("Chạy hàng đợi + đọc realtime, gửi Wazuh/Splunk", ["run", "--realtime"]),
+        ("Realtime: theo dõi mọi máy", ["realtime", "--follow"]), ("Realtime: gửi sự kiện thử", ["realtime", "--test"]),
         ("Selftest: 1 chương trình lành tính / chip", ["selftest"]), ("Console ARM", ["console", "arm"]),
         ("Console MIPS", ["console", "mips"]), ("Console MIPSEL", ["console", "mipsel"]),
         ("Console x86", ["console", "x86"]), ("Kiểm môi trường (sandbox check)", ["check"]),
@@ -1274,10 +1394,19 @@ def main():
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả (INetSim + DNS giả) lúc chạy mẫu")
     p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu")
     p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
+    p.add_argument("--realtime", action="store_true", help="đọc realtime + gửi Wazuh/Splunk cho mỗi mẫu")
     p = sub.add_parser("selftest")
     p.add_argument("machines", nargs="*", default=[], help="máy: arm, arm-2, ... (mặc định máy 1 của 4 chip)")
     p.add_argument("--max-parallel", type=int, default=0)
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả lúc chạy")
+    p.add_argument("--realtime", action="store_true", help="đọc realtime + gửi Wazuh/Splunk")
+    p = sub.add_parser("realtime")
+    p.add_argument("machine", nargs="?", default="", help="chip hoặc máy (bỏ trống: mọi máy)")
+    p.add_argument("--follow", action="store_true", help="đọc tiếp các mẫu sau")
+    p.add_argument("--interval", type=float, default=2.0)
+    p.add_argument("--test", action="store_true", help="gửi 1 sự kiện thử tới Wazuh/Splunk")
+    p = sub.add_parser("net")
+    p.add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("console")
     p.add_argument("machine", help="chip (máy đang chạy của chip đó) hoặc máy (arm-2; arm-1 = máy 1)")
     p.add_argument("--follow", action="store_true", help="chờ và xem lần chạy kế tiếp (ô tmux dùng)")
@@ -1297,6 +1426,8 @@ def main():
         names.append(a.machine)
     if a.cmd == "console" and not re.fullmatch(r"[a-z0-9]+-1", a.machine):
         names.append(a.machine)
+    if a.cmd == "realtime" and a.machine:
+        names.append(a.machine)
     for s in names:
         if not is_slot(s):
             ap.error(f"không có máy '{s}' (chip {', '.join(CHIPS)} = máy 1, hoặc <chip>-k với k ≤ {MAX_SLOTS}, vd arm-2)")
@@ -1304,7 +1435,7 @@ def main():
         ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
           "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
-          "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
+          "realtime": cmd_realtime, "net": cmd_net, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 
 
