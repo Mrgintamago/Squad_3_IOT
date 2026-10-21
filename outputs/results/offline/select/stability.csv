@@ -1,0 +1,5 @@
+ranking,K,nogueira,jaccard_tb
+mi,200,0.9479,0.9186
+gain,200,0.4644,0.3926
+shap,200,0.6031,0.5116
+dong_thuan,200,0.7086,0.6164
