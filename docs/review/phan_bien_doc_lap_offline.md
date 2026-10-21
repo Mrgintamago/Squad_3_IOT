@@ -4,7 +4,7 @@
 > Phạm vi: 6 thí nghiệm trên `dev` (`exp_audit`, `exp_benchmark`, `exp_modality`, `exp_crossarch`, `exp_early`, `exp_select`)
 > và 2 thí nghiệm của PR #1 (`exp_explain`, `exp_response`), đối chiếu với `docs/offline_pipeline_specs.md`.
 > Phiên bản: `dev` @ `f298fb2`, PR #1 @ `c417994`, split chính `12c71c5d`.
-> **Không sửa code thí nghiệm.** Mọi đề xuất sửa ở mục 6 cần Tâm đồng ý trước.
+> Bản đầu không sửa code thí nghiệm. Sau đó Tâm đồng ý làm hết ("try everything"): mọi đề xuất ở mục 6 và các cách xử lý mất cân bằng lớp đã được làm và chạy lại, kết quả ở **mục 6b**.
 
 ## 1. Tóm tắt (đọc mục này là đủ)
 
@@ -156,7 +156,7 @@ Các thí nghiệm sau được viết khi đã biết kết quả test của th
 - Không chạy lại audit/benchmark/modality/crossarch/early/select đầy đủ (mỗi cái 4-10 phút). Lgbm family seed 42 trong phép chia lại (G3) cho 0,7951, khớp benchmark 0,7951.
 - Thư viện: lightgbm 4.7.0, xgboost 3.4.1, shap 0.54.1, duckdb 1.5.6, scikit-learn 1.9.1, Python 3.13. `requirements.txt` không ghim phiên bản; nên ghim để tái lập.
 
-## 6. Đề xuất (CHƯA làm - cần Tâm đồng ý)
+## 6. Đề xuất (đã làm hết ngày 2026-10-21, xem mục 6b)
 
 Ưu tiên cao (thay đổi cách diễn giải, ít code):
 1. Trong báo cáo/đặc tả: ghi rõ mirai/binary và các con số TPR "phát hiện sớm" / "chặn sớm" là **giới hạn trên do lối tắt dataset**, kèm bảng G1/G2. Chuyển kết quả phát hiện sớm chính sang `malfam`/`family` theo tầm.
@@ -168,6 +168,43 @@ Các thí nghiệm sau được viết khi đã biết kết quả test của th
 5. `exp_select` bước 1: chỉ bỏ cột toàn NaN / toàn hằng **kể cả NaN**, hoặc ghi rõ việc bỏ 477 cột SAR hằng-có-NaN.
 6. `exp_explain`: thêm đường nền Jaccard (cùng kiến trúc, 2 seed hoặc 2 nửa mẫu test) và so 3 phương pháp trên cùng 1 tập, cùng 1 mục tiêu (cân bằng theo lớp).
 7. Ghim phiên bản thư viện trong `src/requirements.txt`.
+
+## 6b. Kết quả sau khi sửa (2026-10-21)
+
+Tất cả chạy lại trên split chính `12c71c5d`, không chọn gì trên test. Thí nghiệm mới `exp_robust` chỉ dùng train+val (CV 5 fold).
+
+| # | Đã làm | Kết quả chính |
+|---|--------|---------------|
+| 1 | Đặc tả/báo cáo ghi mirai/binary là giới hạn trên; `exp_early` thêm tầm phát hiện cho `malfam` (`horizon_malfam.csv`, hình `malfam_macro_f1`) | malfam macro-F1 theo tầm STRACE: N=10: 0,433; N=50: 0,619; N=200: 0,639; N=1000: 0,684; cả bản ghi 0,688. Đây mới là đường "phát hiện sớm" có ý nghĩa: cần vài trăm syscall chứ không phải 2. |
+| 2 | Ngưỡng nghiêm (FPR val = 0) trong `exp_early` và `exp_response`, cận trên Wilson 95% của FPR, precision bi quan | E5 mirai, ngưỡng nghiêm: chặn 100% Mirai ở 1/1 và 2/3, 92,1% ở 3/5; chặn nhầm 0,16% (1/1), 0% (2/3, 3/5) so với 2,73% / 0,75% / 0,16% ở ngưỡng 1%. Precision 2/3 ở tỉ lệ cơ sở 1%: 1,00 (bi quan theo Wilson 0,83), so với 0,57 (bi quan 0,45) ở ngưỡng 1%. E1 ngưỡng nghiêm: TPR STRACE N=10..1000 vẫn 0,999-1,0, FPR test 0-0,05%. |
+| 3 | `exp_audit` mục 10: `10_startup_tls.csv`, `10_skip_startup.csv` | Lặp lại được G2: 100% Benign có TLS ở syscall 2, Mirai 0,67%, họ khác 0%. Bỏ 21 hoặc 100 syscall đầu, kể cả bỏ luôn mọi syscall TLS: TPR mirai 0,996-1,0, FPR 0,8-1,3%. Lối tắt không nằm riêng ở khởi động. |
+| 4 | Cột `test_macro_f1_lop_lon` (macro-F1 3 lớp lớn Benign/DarkNexus/Mirai, bỏ Gafgyt/Generic) trong benchmark, modality, select; `exp_robust` (CV 5 fold) | Benchmark family: xgb 0,827 / lgbm 0,795 nhưng lớp lớn 0,978 / 0,971. CV: xgb hơn lgbm +0,004 ± 0,008 (3/5 fold) -> **không khác nhau**. Modality lớp lớn: strace 0,970, sar+strace 0,974, all 0,971 -> khác biệt giữa nhóm nguồn có STRACE là nhiễu. |
+| 5 | `exp_select` bước 1 giữ cột hằng-có-NaN | Còn 1.558/2.016 cột (trước là 1.081). K* đổi từ 200 thành 100. Mô hình gọn: test macro-F1 0,840 (lớp lớn 0,969) so với đầy đủ 0,795 (lớp lớn 0,970) -> lợi thế của mô hình gọn chỉ nằm ở 2 lớp nhỏ, lớp lớn bằng nhau. |
+| 6 | `exp_explain`: nền nhiễu Jaccard (2 nửa train cùng kiến trúc), SHAP trên validation | Jaccard top-20 giữa kiến trúc TB 0,113 (min 0,053); nền nhiễu cùng kiến trúc chỉ 0,14-0,21. Nghĩa là **top-20 SHAP không ổn định ngay cả trong 1 kiến trúc**, nên con số 0,11 không chứng minh "mỗi kiến trúc dùng đặc trưng khác nhau". SHAP test ~ SHAP val 0,74; SHAP val ~ permutation (cùng tập) 0,33, gain ~ permutation 0,21 -> các phương pháp vẫn bất đồng thật, không chỉ do khác tập. |
+| 7 | Ghim phiên bản trong `src/requirements.txt` | pandas 3.0.5, numpy 2.5.3, scikit-learn 1.9.1, xgboost 3.4.1, lightgbm 4.7.0, shap 0.54.1, matplotlib 3.11.2, duckdb 1.5.6, pyarrow 26.0.0. |
+
+### Mất cân bằng lớp (`exp_robust`, CV 5 fold trên train+val, family)
+
+| Cấu hình | macro-F1 | macro-F1 lớp lớn | F1 Gafgyt | F1 Generic | Hơn `can_bang` |
+|----------|----------|------------------|-----------|------------|----------------|
+| `can_bang` (trọng số balanced, mặc định zoo) | 0,792 ± 0,029 | 0,967 | 0,82 | 0,24 | - |
+| `khong_trong_so` | 0,760 ± 0,036 | 0,967 | 0,68 | 0,23 | -0,031 (1/5 fold hơn) |
+| `can_bang_sqrt` (trọng số căn bậc 2) | 0,768 ± 0,026 | 0,966 | 0,77 | 0,17 | -0,024 (2/5) |
+| `lap_mau` (lặp mẫu lớp nhỏ lên 500) | 0,774 ± 0,029 | 0,966 | 0,77 | 0,20 | -0,017 (1/5) |
+| `nguong_lop` (hệ số xác suất theo lớp, chọn trên 20% tách từ train) | **0,811 ± 0,025** | 0,968 | 0,84 | 0,31 | **+0,019 ± 0,017 (4/5)** |
+| `xgb` | 0,796 ± 0,031 | 0,965 | 0,80 | 0,28 | +0,004 (3/5) |
+| `k_sao` (K*=100 của select) | 0,776 ± 0,032 | 0,965 | 0,81 | 0,18 | -0,015 (2/5) |
+| `gop_khac` (Gafgyt+Generic -> "Khác", 4 lớp) | 0,870 ± 0,019 | 0,969 | - | - | bài toán khác; F1 "Khác" 0,58 |
+
+malfam: `can_bang` 0,734 ± 0,043 so với `khong_trong_so` 0,699 ± 0,034.
+
+Kết luận về mất cân bằng:
+- Trọng số balanced hiện tại đã là lựa chọn tốt; các cách cân bằng khác (sqrt, lặp mẫu) không hơn. Mọi cách đều **không đổi** 3 lớp lớn (0,965-0,969).
+- Cái duy nhất giúp thật là **ngưỡng theo lớp** (+0,019, hơn ở 4/5 fold), chủ yếu nhờ Generic (0,24 -> 0,31). Mức tăng nhỏ và hệ số chọn trên rất ít mẫu (~6 Generic), nên coi là gợi ý, chưa đưa vào mô hình chính.
+- Generic vẫn ~0,2-0,3 với mọi cách: vấn đề là lớp này không tách được (nhãn "Generic" có thể là tập hợp nhiều họ), không phải do mất cân bằng. Gộp vào "Khác" cho macro-F1 0,87 nhưng F1 "Khác" chỉ 0,58.
+- Đề xuất cho báo cáo cuối: báo cả macro-F1 5 lớp và macro-F1 3 lớp lớn, kèm độ lệch qua fold; không xếp hạng mô hình khi chênh lệch < ~0,03.
+
+Còn lại chưa làm: G6 (một kiểm chứng chưa từng nhìn cho con số cuối) cần dữ liệu mới hoặc một tập giữ lại do nhóm quyết định; CV mới lặp 1 lần (5 fold), chưa lặp nhiều seed.
 
 ## 7. File của người phản biện
 
