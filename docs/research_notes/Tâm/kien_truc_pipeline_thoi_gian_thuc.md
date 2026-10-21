@@ -10,6 +10,29 @@ strace, sar, forwarder) là của Quang; ở đây coi là **giao diện** (mụ
 Ký hiệu nguồn: **[đọc từ file]** (đọc trong repo), **[đo]** (đã chạy script trong `src/realtime/`, kết quả ở
 `outputs/results/realtime/`), **[ước lượng]** (suy ra, chưa đo), **[tài liệu]** (nguồn ngoài, mục 16).
 
+## 0. Trạng thái (TẠM DỪNG 2026-10-21, khoảng 10:47 UTC, theo yêu cầu của Tâm)
+
+**Đã xong**
+- Bản 1: đọc sandbox của Quang, đo tải dữ liệu và tốc độ từng khối (`bench_realtime.py`, mục 5–6).
+- Bản 2 (tài liệu này): cả 3 nguồn sống, không cần đa luồng (8.2), reset giữa các mẫu (4.2), giao diện NDJSON (9),
+  kế hoạch đo TTD (10), chống lối tắt (11), danh sách thay đổi offline (12), câu hỏi cho Quang (14).
+- Đo forwarder trong máy MIPS thật: **7 / 12 lần chạy** xong (đủ lượt 1 của cả 3 cách × 2 tải, cộng lượt 2 của "gốc,
+  tải nặng"). Dữ liệu thô: `outputs/results/realtime/forwarder_qemu_partial.jsonl`. Giải mã sar ở máy chủ đã thử xong.
+
+**Đang làm dở khi dừng**
+- Đo forwarder: còn 5 lần chạy của lượt 2. Kết quả mục 7.2 mới là 1 lượt.
+- So sánh công cụ forwarder (mục 7.3): mới có kết quả nghiên cứu **chưa kiểm chứng chéo** cho Splunk UF và Wazuh
+  (`outputs/results/realtime/forwarder_tools_partial.json`); Fluent Bit, Vector/Filebeat, busybox, đọc từ máy chủ chưa xong.
+- Đo dư âm khi không reset (mục 7.4): script đã viết (`exp_carryover_qemu.py`), **chưa chạy**.
+- Tâm **đã đồng ý** làm toàn bộ thay đổi offline ở mục 12 (2026-10-21 10:47 UTC), nhưng chưa bắt đầu vì tạm dừng.
+
+**Việc tiếp theo, theo thứ tự**
+1. Chạy nốt đo forwarder (lượt 2) và đo dư âm; điền mục 7.2, 7.4.
+2. Chạy lại phần nghiên cứu công cụ còn thiếu + kiểm chứng chéo; điền mục 7.3.
+3. Viết bộ phát lại dataset (mục 10.1, bước 1–3 mục 15): không cần Quang, không đổi code offline.
+4. Viết `src/offline/exp_stream.py` (Tâm đã đồng ý) (mô hình theo tầm, ngưỡng theo lần chạy, kiểm soát lối tắt).
+5. Gửi Quang 8 câu hỏi ở mục 14.
+
 ## 1. Tóm tắt
 
 - **Mục tiêu đo** (Tâm, 2026-10-21): chạy một mẫu mã độc, thu đặc trưng của dataset **trong lúc nó chạy**, và đo mô
@@ -216,7 +239,9 @@ bên trong máy IoT. 60 s mỗi lần, 2 tải: **nặng** (`dd bs=1`, ~1.000 sy
 ~75 syscall/s). Độ trễ = giờ máy chủ nhận dòng − giờ `-tt` của dòng (giờ máy IoT đặt theo máy chủ lúc boot, sai số
 khoảng 0,1 s).
 
-<!-- BẢNG_FORWARDER_QEMU -->
+**ĐANG LÀM DỞ**: bảng dưới mới là lượt 1 (1 lần chạy mỗi ô); lượt 2 mới có "gốc, tải nặng" = 952 syscall/s, tức
+2 lần chạy gốc đã lệch nhau ~5%. Vậy mức chậm −3% của `tail -F` + `nc` **nằm trong độ dao động** giữa các lần chạy.
+
 
 | Cách | Trong máy IoT thêm gì | Tải nặng: syscall/s (so với gốc) | Trễ tới máy chủ p50 / p99 | Ghi chú |
 |---|---|---|---|---|
@@ -225,7 +250,8 @@ khoảng 0,1 s).
 | strace ghi thẳng vào ống `-o '\|tee … \| nc …'` | Đổi lệnh strace + 2 tiến trình | 445 (**−56%**) | 0,11 s / 0,12 s | Mỗi dòng phải đi qua ống trước khi chương trình chạy tiếp |
 | Máy chủ đọc thẳng ổ đĩa ảo (`debugfs`, mỗi 2 s) | Không | (như gốc) | **không thấy dòng nào trong 60 s** | Dữ liệu và kích thước file nằm trong cache và journal ext4 của máy IoT, chưa xuống phần chính của ổ đĩa |
 
-Tải nhẹ: gốc 74,8 syscall/s, `tail -F` + `nc` 74,5 (không đổi), trễ p50 0,72 s, p99 1,36 s.
+Tải nhẹ: gốc 74,8 syscall/s; `tail -F` + `nc` 74,5 (không đổi), trễ p50 0,72 s, p99 1,36 s; ghi thẳng vào ống 66,7
+(−11%), trễ p50 0,10 s.
 
 sar: gửi nguyên **byte** của `sar.out` (`tail -F -c +1 sar.out | nc`) nhận được **giống hệt từng byte** file trong máy
 IoT. Máy chủ giải mã được bằng `sadf -j` **cùng phiên bản** (12.7.5 cho MIPS big-endian: ra đủ 15 nhóm như dataset:
@@ -239,16 +265,23 @@ lượng gửi ra (hiện trong pcap và đếm mạng của sar), xem 7.5.
 
 ### 7.3 So sánh các công cụ forwarder
 
-<!-- BẢNG_CONG_CU -->
-Đang kiểm chứng từng nguồn (bản cập nhật sẽ thay mục này). Điểm đã chắc: Wazuh agent, Splunk Universal Forwarder,
+**ĐANG LÀM DỞ.** Mới có kết quả nghiên cứu **chưa kiểm chứng chéo** cho 2 công cụ
+(`outputs/results/realtime/forwarder_tools_partial.json`):
+
+| Công cụ | Chạy được trong máy IoT không | Kết luận sơ bộ |
+|---|---|---|
+| Splunk Universal Forwarder | Không: chưa bao giờ có bản MIPS; bản ARM 32-bit đã bỏ từ 8.2; chỉ còn x86_64, ARM 64-bit, PPCLE, s390x; cần glibc (OpenWrt dùng musl); tối thiểu 512 MB RAM, 5 GB đĩa; mã nguồn đóng nên không tự build được | Không dùng. Chỉ có thể làm nơi nhận phía máy chủ, mà vẫn cần busybox để đưa dữ liệu ra khỏi máy IoT |
+| Wazuh agent | Không: chưa bao giờ có bản MIPS; không có gói OpenWrt; bản musl chỉ có cho Alpine ở 4.4–4.8; bản i386/armhf 4.14 cần glibc; 5.0 bỏ Linux 32-bit | Không dùng. Muốn dùng phải tự build C/C++ cho 4 chip (trái tinh thần "chỉ Python") và cài vào image (trái điều 1) |
+
+Chưa xong: Fluent Bit, Vector, Filebeat, các cách đọc từ máy chủ. Điểm đã chắc: Wazuh agent, Splunk Universal Forwarder,
 Filebeat, Vector, Fluent Bit đều là chương trình **chạy trong máy được theo dõi**, tức là trong máy IoT; không có sẵn
 trong image CIC, nên dùng chúng là **cài thêm vào image** (trái điều 1) và tốn RAM/CPU trong máy IoT 1 vCPU, 128 MB.
 Phía máy chủ, Wazuh manager và Splunk Enterprise là hệ thống lớn (vài GB RAM) chạy chung máy với 4 QEMU.
 
 ### 7.4 Dư âm khi không reset **[đo]**
 
-<!-- BẢNG_DU_AM -->
-Đang chạy (`src/realtime/exp_carryover_qemu.py`).
+**CHƯA CHẠY** (tạm dừng). Script: `src/realtime/exp_carryover_qemu.py` (chương trình vô hại thay cho mã độc: vòng lặp
+bận CPU + 20 MB trong `/tmp` + 1 kết nối TCP mở, rồi ghi mẫu sau mà không boot lại).
 
 ### 7.5 Khuyến nghị forwarder
 
@@ -439,7 +472,7 @@ Cách đo để không báo cáo nhầm:
 
 ## 12. Pipeline offline phải đổi gì
 
-Đề xuất, **chờ Tâm đồng ý** trước khi làm phần lớn. Theo luật đặc tả offline: không sửa module nền (`features`, `data`,
+Tâm đã đồng ý (2026-10-21); chưa bắt đầu. Theo luật đặc tả offline: không sửa module nền (`features`, `data`,
 `splits`, `metrics`, `zoo`, `report`, `config`), chỉ thêm file `exp_*` mới, kết quả ghi vào `outputs/`, test mở 1 lần.
 
 | # | Thay đổi | Vì sao | Làm ở đâu |
@@ -516,4 +549,5 @@ Bước 1–3 làm ngay được.
 - Python docs, free threading: https://docs.python.org/3.13/howto/free-threading-python.html ; PEP 779: https://peps.python.org/pep-0779/
 - LightGBM Python package (`ctypes`): https://lightgbm.readthedocs.io/en/latest/_modules/lightgbm/basic.html
 - BusyBox `tail` (`-f`, `-F`, `-s SECONDS`): trợ giúp của busybox 1.37 trong image MIPS.
-<!-- NGUON_CONG_CU -->
+- Nguồn cho Splunk UF và Wazuh: xem trường `sources` trong `outputs/results/realtime/forwarder_tools_partial.json`
+  (chưa kiểm chứng chéo).
