@@ -1,7 +1,7 @@
 # Đặc tả thí nghiệm của pipeline offline
 
 Dùng để viết tiếp các bước còn thiếu (`src/offline/exp_<tên>.py`, mỗi file có hàm `run()` trả về dict).
-Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` **CHƯA VIẾT**, `response` **CHƯA VIẾT**.
+Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` đã có, `response` đã có (8/8; chưa phản biện độc lập).
 
 ## Quy tắc chung (đã giao cho từng agent)
 
@@ -113,7 +113,7 @@ Bước 6: mở test ĐÚNG 1 LẦN: mô hình K* (đồng thuận, cấu hình 
 Lưu selected_features.json (danh sách K*, cấu hình mô hình gọn) để xuất C sau này. Hình: đường K (val) theo cách xếp hạng; Pareto kích thước - macro-F1; tần suất ổn định top-K*.
 run() trả về K*, macro-F1 val/test của K* và đầy đủ, chỉ số ổn định, số syscall cần thu.
 
-## T4/T5 - Giải thích bằng SHAP — `exp_explain.py` (CHƯA VIẾT)
+## T4/T5 - Giải thích bằng SHAP — `exp_explain.py` (đã có)
 
 Mục tiêu: XAI được đánh giá chứ không chỉ vẽ hình (độ trung thực, độ ổn định, chi phí, ca sai).
 1) Mô hình: lgbm, bài toán family, feature set 'all', train trên train-split. SHAP TreeExplainer trên test (có thể lấy mẫu phân tầng <= 2000 Hash, ghi rõ).
@@ -127,7 +127,7 @@ Mục tiêu: XAI được đánh giá chứ không chỉ vẽ hình (độ trung
 Ghi chú: SHAP chỉ nói mô hình dựa vào đặc trưng nào, không chứng minh nhân quả; LIME không cài - ghi trong caveats.
 run() trả về top-10 toàn cục, Jaccard giữa phương pháp, Jaccard trung bình giữa kiến trúc, cờ lối tắt.
 
-## E5 - Mô phỏng cảnh báo và chặn — `exp_response.py` (CHƯA VIẾT)
+## E5 - Mô phỏng cảnh báo và chặn — `exp_response.py` (đã có)
 
 Mục tiêu: mô phỏng chuỗi phản ứng theo nấc (log -> cảnh báo -> chặn -> cô lập) trên luồng tiền tố STRACE, đếm chặn nhầm và bỏ lọt; KHÔNG chạy lệnh thật.
 1) Bài toán chính: mirai (Mirai vs Benign); phụ: binary (mọi mã độc vs Benign). Mỗi tầm N trong cfg.PREFIX_STRACE_N: lgbm trên tiền tố strace của train; trên val chọn τ_log (FPR Benign 5%) và τ_alert (FPR Benign 1%).
