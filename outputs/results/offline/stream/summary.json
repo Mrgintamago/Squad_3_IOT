@@ -1,0 +1,7 @@
+{
+ "split_id": "12c71c5d",
+ "final": false,
+ "minutes": 7.6,
+ "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
+ "target_rate": 0.01
+}

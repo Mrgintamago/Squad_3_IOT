@@ -1,0 +1,53 @@
+{
+ "task": "malfam",
+ "part": "val",
+ "speed": 0.0,
+ "n_runs": 200,
+ "devices": 12,
+ "time_model": "F50",
+ "rules": [
+  "strace",
+  "sar",
+  "pcap",
+  "any"
+ ],
+ "wall_s": 12.63,
+ "cpu_s": 29.59,
+ "cpu_share_of_wall": 2.342,
+ "rows_processed": 1171191,
+ "rows_per_s": 92699.3,
+ "pipeline_busy_s": 10.43,
+ "n_checks": 4481,
+ "latency_s": {
+  "wait_s": {
+   "p50": 0.11200068400012242,
+   "p95": 0.19896680600049876,
+   "p99": 0.23847745720031524,
+   "max": 0.31460728799993376
+  },
+  "proc_s": {
+   "p50": 0.007938896000268869,
+   "p95": 0.014975596000113,
+   "p99": 0.06752013499954046,
+   "max": 0.07151838099980523
+  },
+  "total_s": {
+   "p50": 0.11939948800045386,
+   "p95": 0.2046482030000334,
+   "p99": 0.2832090029996813,
+   "max": 0.3166687490002005
+  }
+ },
+ "batch": {
+  "mean": 1.2852041954920777,
+  "max": 8
+ },
+ "match_exp_stream": {
+  "n": 800,
+  "same_alarm_time": 800,
+  "same_pred": 800,
+  "all_match": true
+ },
+ "log": "outputs/results/realtime/replay_malfam_val_F50_x0_200runs.jsonl",
+ "note": "giờ sự kiện strace/pcap theo giả định U; trễ = từ lúc forwarder giả gửi dòng tới lúc có điểm"
+}

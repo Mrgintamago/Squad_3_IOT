@@ -244,7 +244,7 @@ async def main_async(a):
     n_dev = min(a.devices, len(runs))
     per_dev = [runs[i::n_dev] for i in range(n_dev)]
     os.makedirs(OUT, exist_ok=True)
-    tag = f"{a.task}_{a.part}_x{a.speed:g}_{len(runs)}runs"
+    tag = f"{a.task}_{a.part}_{a.time_model}_x{a.speed:g}_{len(runs)}runs"
     log_path = os.path.join(OUT, f"replay_{tag}.jsonl")
     with open(log_path, "w", encoding="utf-8") as log:
         pipe = Pipeline(scorer, rules, log)
