@@ -6,72 +6,96 @@
       "p95": 32465.49999999992,
       "p99": 72215.72000000007,
       "max": 106660,
-      "sar_seconds_p50": 119.0,
-      "rate_per_s_p99": 601.7976666666673,
-      "rate_per_s_max": 888.8333333333334
+      "sar_rows_p50": 119.0,
+      "sar_span_s_p50": 119.0,
+      "rate_per_s_p50": 0.15,
+      "rate_per_s_p95": 275.29330234159755,
+      "rate_per_s_p99": 621.374617647059,
+      "rate_per_s_max": 76581.0
     },
     "arm/pcap": {
       "windows_per_hash_p50": 27.0,
       "p95": 429.0,
       "p99": 572.0199999999995,
       "max": 41171,
-      "sar_seconds_p50": 119.0,
-      "rate_per_s_p99": 4.766833333333329,
-      "rate_per_s_max": 343.09166666666664
+      "sar_rows_p50": 119.0,
+      "sar_span_s_p50": 119.0,
+      "rate_per_s_p50": 0.226890756302521,
+      "rate_per_s_p95": 3.6134453781512605,
+      "rate_per_s_p99": 5.156357142857149,
+      "rate_per_s_max": 12994.0
     },
     "mips/strace": {
       "windows_per_hash_p50": 1592.5,
       "p95": 19212.44999999999,
       "p99": 122387.2600000002,
       "max": 184253,
-      "sar_seconds_p50": 95.0,
-      "rate_per_s_p99": 1019.893833333335,
-      "rate_per_s_max": 1535.4416666666666
+      "sar_rows_p50": 95.0,
+      "sar_span_s_p50": 121.0,
+      "rate_per_s_p50": 14.553719008264462,
+      "rate_per_s_p95": 166.39057851239667,
+      "rate_per_s_p99": 1032.4350303030296,
+      "rate_per_s_max": 53651.5
     },
     "mips/pcap": {
       "windows_per_hash_p50": 37.0,
       "p95": 588.0,
       "p99": 1032.4400000000023,
       "max": 15175,
-      "sar_seconds_p50": 95.0,
-      "rate_per_s_p99": 8.603666666666687,
-      "rate_per_s_max": 126.45833333333333
+      "sar_rows_p50": 95.0,
+      "sar_span_s_p50": 121.0,
+      "rate_per_s_p50": 0.3140495867768595,
+      "rate_per_s_p95": 5.175301724137924,
+      "rate_per_s_p99": 13.164285123966962,
+      "rate_per_s_max": 1829.75
     },
     "mipsel/strace": {
       "windows_per_hash_p50": 1602.5,
       "p95": 19163.949999999993,
       "p99": 119835.83,
       "max": 178125,
-      "sar_seconds_p50": 98.0,
-      "rate_per_s_p99": 998.6319166666667,
-      "rate_per_s_max": 1484.375
+      "sar_rows_p50": 98.0,
+      "sar_span_s_p50": 120.0,
+      "rate_per_s_p50": 14.045454545454547,
+      "rate_per_s_p95": 156.43057851239664,
+      "rate_per_s_p99": 1004.0424590163934,
+      "rate_per_s_max": 53859.0
     },
     "mipsel/pcap": {
       "windows_per_hash_p50": 53.0,
       "p95": 569.0,
       "p99": 1358.7699999999977,
       "max": 15430,
-      "sar_seconds_p50": 98.0,
-      "rate_per_s_p99": 11.323083333333313,
-      "rate_per_s_max": 128.58333333333334
+      "sar_rows_p50": 98.0,
+      "sar_span_s_p50": 120.0,
+      "rate_per_s_p50": 0.4827586206896552,
+      "rate_per_s_p95": 4.833333333333333,
+      "rate_per_s_p99": 11.829000000000025,
+      "rate_per_s_max": 1504.0
     },
     "x86/strace": {
       "windows_per_hash_p50": 1152.0,
       "p95": 15757.0,
       "p99": 121466.0,
       "max": 175532,
-      "sar_seconds_p50": 120.0,
-      "rate_per_s_p99": 1012.2166666666667,
-      "rate_per_s_max": 1462.7666666666667
+      "sar_rows_p50": 120.0,
+      "sar_span_s_p50": 120.0,
+      "rate_per_s_p50": 9.4625,
+      "rate_per_s_p95": 152.1033733133427,
+      "rate_per_s_p99": 1008.5884573002775,
+      "rate_per_s_max": 122026.0
     },
     "x86/pcap": {
       "windows_per_hash_p50": 35.0,
       "p95": 337.0,
       "p99": 622.8000000000065,
       "max": 2192,
-      "sar_seconds_p50": 120.0,
-      "rate_per_s_p99": 5.190000000000055,
-      "rate_per_s_max": 18.266666666666666
+      "sar_rows_p50": 120.0,
+      "sar_span_s_p50": 120.0,
+      "rate_per_s_p50": 0.2916666666666667,
+      "rate_per_s_p95": 2.828512396694216,
+      "rate_per_s_p99": 7.323015151515148,
+      "rate_per_s_max": 159.0
     }
   },
   "model_pcap": {

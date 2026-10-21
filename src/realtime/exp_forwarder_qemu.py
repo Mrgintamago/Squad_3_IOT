@@ -16,8 +16,14 @@ Mỗi cách chạy với 2 tải: heavy (dd bs=1, rất nhiều syscall) và lig
 Đo: số syscall máy ảo làm được trong DUR giây (tải bị chậm lại bao nhiêu), CPU và mạng trong sar, độ trễ từ lúc
 syscall xảy ra (giờ máy ảo, `-tt`) tới lúc máy chủ nhận được dòng đó, và độ trễ khi đọc ổ đĩa ảo.
 
+Giờ máy ảo đặt bằng `date -s` (chỉ tới giây, lệnh đi qua console nối tiếp), nên sau khi đặt, đo lệch giờ máy ảo so
+với máy chủ 5 lần (giờ `strace -tt` của 1 lệnh `true` so với điểm giữa lúc gửi lệnh và lúc nhận kết quả); độ trễ được
+báo cả bản thô và bản đã trừ lệch, kèm sai số (nửa thời gian khứ hồi). `--clock-check`: chỉ boot và đo lệch giờ.
+
 Mạng dùng QEMU user-mode (máy ảo gọi 10.0.2.2 = máy chủ), KHÔNG phải tap0/br0 như sandbox: chỉ dùng để đo chi phí
-bên trong máy ảo. Chạy: python src/realtime/exp_forwarder_qemu.py [--image-dir DIR] [--reps 2] [--dur 60]
+bên trong máy ảo. Cần trên máy chủ: `qemu-system-mips` (hoặc `-mipsel`), `debugfs` (e2fsprogs), image CIC (root.ext4 +
+vmlinux), Python `pexpect`.
+Chạy: python src/realtime/exp_forwarder_qemu.py --image-dir DIR --scratch DIR [--reps 2] [--dur 60] [--clock-check]
 """
 from __future__ import annotations
 
@@ -111,6 +117,42 @@ def summarize(v):
     return {"n": len(v), "p50": pct(v, .5), "p95": pct(v, .95), "p99": pct(v, .99), "max": max(v) if v else None}
 
 
+def clock_offset(sh, n=5):
+    """Lệch giờ máy ảo - máy chủ (giây) và sai số (nửa khứ hồi), trung vị của n lần đo."""
+    probes = []
+    for _ in range(n):
+        t0 = time.time()
+        out = sh("strace -tt -e trace=execve true 2>&1 | head -1")
+        t1 = time.time()
+        m = re.search(r"(\d\d):(\d\d):(\d\d)\.(\d{6})", out)
+        if not m:
+            continue
+        h, mi, sec, us = (int(x) for x in m.groups())
+        day0 = datetime.fromtimestamp(t0, timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        probes.append(((day0 + h * 3600 + mi * 60 + sec + us / 1e6) - (t0 + t1) / 2, (t1 - t0) / 2))
+    if not probes:
+        return None
+    off = statistics.median([p[0] for p in probes])
+    return {"offset_s": off, "half_rtt_s": statistics.median([p[1] for p in probes]), "n": len(probes),
+            "probes": [[round(a, 4), round(b, 4)] for a, b in probes]}
+
+
+def boot_and_set_clock(image_dir, arch, scratch, extra=""):
+    rootfs = scratch / "run.ext4"
+    shutil.copy(image_dir / "root.ext4", rootfs)
+    qemu = (f"qemu-system-{arch} -M malta -kernel {image_dir / 'vmlinux'} -hda {rootfs} -append \"root=/dev/sda\" "
+            f"-nographic -no-reboot -device pcnet,netdev=net0 -netdev user,id=net0{extra}")
+    p = pexpect.spawn(qemu, encoding="utf-8", timeout=240, codec_errors="replace")
+    p.expect("entered forwarding state")
+    time.sleep(3)
+    sh = lambda c, t=60: (p.sendline(c), p.expect("root@OpenWrt", timeout=t), p.before)[2]
+    sh("")
+    while time.time() % 1 > 0.05:
+        time.sleep(0.01)
+    sh("date -u -s '%s' >/dev/null" % datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+    return p, sh
+
+
 def run_once(image_dir, arch, variant, workload, dur, scratch, rep=0):
     rootfs = scratch / "run.ext4"
     shutil.copy(image_dir / "root.ext4", rootfs)  # image mới mỗi lần, như CIC
@@ -131,6 +173,7 @@ def run_once(image_dir, arch, variant, workload, dur, scratch, rep=0):
     while time.time() % 1 > 0.05:
         time.sleep(0.01)
     sh("date -u -s '%s' >/dev/null" % datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+    clock = clock_offset(sh)
     sh("ifconfig br-lan 10.0.2.15 netmask 255.255.255.0 up")
     sh("cd /")
     cmds = []
@@ -197,6 +240,10 @@ def run_once(image_dir, arch, variant, workload, dur, scratch, rep=0):
             lat.append(t - (day0 + s))
     res["forwarded_lines"] = len(arr)
     res["forward_latency_s"] = summarize(lat)
+    res["clock"] = clock
+    if clock:
+        # giờ máy ảo nhanh hơn máy chủ offset_s -> độ trễ thật = độ trễ thô + offset_s (± half_rtt_s)
+        res["forward_latency_corrected_s"] = summarize([x + clock["offset_s"] for x in lat])
     # sar: số byte nhận và độ trễ giữa 2 lần nhận
     sar_recv = b"".join(b for _, b in rr.chunks)
     if variant == "tail_serial":
@@ -241,9 +288,21 @@ def main():
     ap.add_argument("--variants", default="base,tail_nc,pipe_nc")
     ap.add_argument("--workloads", default="heavy,light")
     ap.add_argument("--rep-start", type=int, default=0, help="số thứ tự lượt đầu (chạy tiếp sau khi tạm dừng)")
+    ap.add_argument("--clock-check", type=int, default=0, help="chỉ đo lệch giờ sau khi đặt giờ, N lần boot")
     a = ap.parse_args()
     a.scratch.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
+    if a.clock_check:
+        checks = []
+        for _ in range(a.clock_check):
+            p, sh = boot_and_set_clock(a.image_dir, a.arch, a.scratch)
+            checks.append(clock_offset(sh, 7))
+            p.terminate(force=True)
+            print(json.dumps(checks[-1]), flush=True)
+        (OUT / "forwarder_clock_check.json").write_text(json.dumps(
+            {"note": "lệch giờ máy ảo - máy chủ ngay sau 'date -s' như exp_forwarder_qemu (giây); dương = máy ảo nhanh hơn",
+             "boots": checks}, indent=1, ensure_ascii=False))
+        return
     runs = []
     for rep in range(a.rep_start, a.rep_start + a.reps):
         for wl in a.workloads.split(","):

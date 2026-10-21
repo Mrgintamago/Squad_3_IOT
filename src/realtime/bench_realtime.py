@@ -1,12 +1,12 @@
 """Đo nhanh các khối của pipeline thời gian thực (máy trạm, không phải thiết bị IoT).
 
-Trả lời 4 câu hỏi cho tài liệu docs/realtime/kien_truc_pipeline_thoi_gian_thuc.md:
+Trả lời 4 câu hỏi cho tài liệu docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md:
   1. Dữ liệu đến nhanh cỡ nào (số cửa sổ mỗi giây, mỗi máy IoT) -> đọc từ dataset/.
   2. Mô hình chấm 1 dòng một lần so với chấm theo lô (batch) khác nhau bao nhiêu.
   3. Nhiều luồng (thread) có chấm nhanh hơn không (GIL), so với nhiều tiến trình.
   4. Đọc pcap, tách dòng strace, cập nhật cửa sổ trượt tốn bao nhiêu mỗi bản ghi.
 
-Chạy: python src/realtime/bench_realtime.py  (ghi outputs/results/realtime/bench.json)
+Chạy: python src/realtime/bench_realtime.py [--rates-only]  (ghi outputs/results/realtime/bench.json)
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import os
 import platform
 import queue
 import re
-import statistics
+import sys
 import tempfile
 import threading
 import time
@@ -48,17 +48,26 @@ def timeit(fn, n):
 
 # 1. Tốc độ dữ liệu đến -------------------------------------------------------
 def data_rates():
+    """Số dòng mỗi giây của từng lần chạy = số dòng / thời lượng của CHÍNH lần chạy đó (giờ sar đầu → cuối + 1 s).
+    Số dòng sar ít hơn thời lượng khi sar bị hụt bản ghi (MIPS có khoảng trống 32-33 s), nên không chia cho số dòng
+    sar. strace/pcap không có giờ trong dataset: tốc độ ở đây là trung bình cả lần chạy (giả định chia đều)."""
     res = {}
     for a in ARCHS:
-        sar = pq.read_table(ROOT / f"dataset/{a}/sar.parquet", columns=["Hash"]).to_pandas()
-        dur = sar.groupby("Hash").size().median()  # ~1 dòng/giây
+        sar = pq.read_table(ROOT / f"dataset/{a}/sar.parquet", columns=["Hash", "timestamp"]).to_pandas()
+        ts = pd.to_datetime(sar["timestamp"])
+        g_sar = ts.groupby(sar["Hash"])
+        span = ((g_sar.max() - g_sar.min()).dt.total_seconds() + 1).rename("span")
+        rows_sar = sar.groupby("Hash").size()
         for m in ["strace", "pcap"]:
             g = pq.read_table(ROOT / f"dataset/{a}/{m}.parquet", columns=["Hash"]).to_pandas().groupby("Hash").size()
+            rate = (g / span.reindex(g.index)).dropna()
             q = g.quantile([0.5, 0.95, 0.99]).to_dict()
+            r = rate.quantile([0.5, 0.95, 0.99]).to_dict()
             res[f"{a}/{m}"] = {"windows_per_hash_p50": float(q[0.5]), "p95": float(q[0.95]), "p99": float(q[0.99]),
-                               "max": int(g.max()), "sar_seconds_p50": float(dur),
-                               # cửa sổ/giây nếu chia đều trên ~120 s
-                               "rate_per_s_p99": float(q[0.99] / 120), "rate_per_s_max": float(g.max() / 120)}
+                               "max": int(g.max()), "sar_rows_p50": float(rows_sar.median()),
+                               "sar_span_s_p50": float(span.median()),
+                               "rate_per_s_p50": float(r[0.5]), "rate_per_s_p95": float(r[0.95]),
+                               "rate_per_s_p99": float(r[0.99]), "rate_per_s_max": float(rate.max())}
     return res
 
 
@@ -244,6 +253,12 @@ def main():
     res = {"env": f"Python {platform.python_version()} trên máy trạm {platform.processor() or platform.machine()}, "
                   f"{os.cpu_count()} nhân, lightgbm {lgb.__version__}; KHÔNG phải thiết bị IoT"}
     res["data_rates"] = data_rates()
+    if "--rates-only" in sys.argv:              # chỉ đo lại tốc độ dữ liệu, giữ các phần khác của bench.json
+        old = json.loads((OUT / "bench.json").read_text())
+        old.update(env=res["env"], data_rates=res["data_rates"])
+        (OUT / "bench.json").write_text(json.dumps(old, indent=2, ensure_ascii=False))
+        print(json.dumps(res["data_rates"], indent=2, ensure_ascii=False))
+        return
     res["model_pcap"] = bench_model("pcap")
     res["model_strace"] = bench_model("strace")
     res["parse"] = bench_parse()
