@@ -34,3 +34,7 @@ outputs/models/
 
 # Ghi chú cục bộ, không đưa lên git
 *.local.md
+
+# Key MalwareBazaar và cache tra hash (src/mb_check_hashes.py)
+.env
+outputs/results/mb_lookup.jsonl
