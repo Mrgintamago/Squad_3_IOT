@@ -235,13 +235,17 @@ def syscalls_from_rows(raw: np.ndarray, cols: list, window: int = WINDOW) -> lis
 # ----------------------------------------------------------------------
 # Đọc các lần chạy của dataset (để phát lại / huấn luyện)
 # ----------------------------------------------------------------------
-def load_runs(mod: str, arch: str, hashes, max_rows: int = None, start_row: int = 0) -> dict:
+def load_runs(mod: str, arch: str, hashes, max_rows: int = None, start_row: int = 0, cols: list = None) -> dict:
     """{Hash: DataFrame các dòng của lần chạy, đúng thứ tự file}. sar thêm cột 'sec' (giây từ dòng đầu, như
-    bảng tiền tố). max_rows/start_row: chỉ lấy dòng k với start_row <= k < start_row + max_rows."""
+    bảng tiền tố). max_rows/start_row: chỉ lấy dòng k với start_row <= k < start_row + max_rows.
+    cols: chỉ đọc các cột này (VD pcap ["Number", "IAT"] cho đồng hồ pcap); mặc định mọi cột vào của nguồn."""
     import duckdb
     path = cfg.get_arch_paths(arch)[mod]
     sp = spec(mod, arch)
-    cols = sp.raw_cols if mod == "strace" else sp.in_cols + (["timestamp"] if mod == "sar" else [])
+    if cols is None:
+        cols = sp.raw_cols if mod == "strace" else sp.in_cols
+    if mod == "sar" and "timestamp" not in cols:
+        cols = list(cols) + ["timestamp"]
     sel = ", ".join('r."' + c.replace('"', '""') + '"' for c in cols)
     src = f"read_parquet('{path}', file_row_number=true)"
     con = duckdb.connect()

@@ -5,49 +5,119 @@
  "n_runs": 400,
  "devices": 12,
  "time_model": "U",
+ "live": false,
+ "strace_text": false,
+ "heavy": false,
+ "stagger_s": 0.0,
+ "max_strace_rows": 20000,
+ "lgbm_num_threads": 1,
  "rules": [
   "strace",
   "sar",
   "pcap",
   "any"
  ],
- "wall_s": 22.34,
- "cpu_s": 49.02,
- "cpu_share_of_wall": 2.195,
- "rows_processed": 2138229,
- "rows_per_s": 95732.0,
- "pipeline_busy_s": 18.24,
+ "wall_s": 6.71,
+ "process_cpu_s": 6.64,
+ "process_cpu_share_of_wall": 0.989,
+ "pipeline_cpu_s": 6.427,
+ "pipeline_cpu_share_of_wall": 0.9577,
+ "pipeline_busy_s": 6.498,
+ "pipeline_busy_share_of_wall": 0.9683,
+ "rows_uncapped_total": 4191449,
+ "rows_emitted": 2138229,
+ "rows_received": 2138229,
+ "rows_pushed": 328039,
+ "rows_received_per_s": 318651.0,
+ "rows_pushed_per_pipeline_cpu_s": 51044.5,
+ "strace_text_runs": 0,
+ "strace_text_fallback": 0,
  "n_checks": 8921,
- "latency_s": {
+ "n_checks_by_timer": 83,
+ "n_sar_checks_short": 0,
+ "latency_per_check_s": {
   "wait_s": {
-   "p50": 0.10154829200018867,
-   "p95": 0.20341996299976017,
-   "p99": 0.26311899320044174,
-   "max": 0.30340260000048147
+   "n": 8921,
+   "p50": 0.00010880599984375294,
+   "p90": 0.0001832240000112506,
+   "p95": 0.00021378500014179735,
+   "p99": 0.0002737330000854854,
+   "max": 0.0005444639996312617
   },
   "proc_s": {
-   "p50": 0.00884753699938301,
-   "p95": 0.016162376000465883,
-   "p99": 0.020976345000235597,
-   "max": 0.0673433500005558
+   "n": 8921,
+   "p50": 0.011824016999980813,
+   "p90": 0.018086353999933635,
+   "p95": 0.022065192999889405,
+   "p99": 0.04278047300022081,
+   "max": 0.04278047300022081
   },
   "total_s": {
-   "p50": 0.11122341999998753,
-   "p95": 0.2111874500005797,
-   "p99": 0.27619521520027773,
-   "max": 0.3068379080004888
+   "n": 8921,
+   "p50": 0.011929572000099142,
+   "p90": 0.0181842609999876,
+   "p95": 0.022285800999725325,
+   "p99": 0.042840381000132766,
+   "max": 0.04298752400018202
   }
  },
- "batch": {
-  "mean": 1.3064678847662818,
-  "max": 7
+ "per_iteration": {
+  "n_iter": 888,
+  "qlen_chunks": {
+   "n": 888,
+   "p50": 0.0,
+   "p90": 0.0,
+   "p95": 0.0,
+   "p99": 0.0,
+   "max": 0
+  },
+  "n_events": {
+   "n": 888,
+   "p50": 2908.0,
+   "p90": 3072.0,
+   "p95": 3072.0,
+   "p99": 3072.0,
+   "max": 3072
+  },
+  "n_checks": {
+   "n": 888,
+   "p50": 5.0,
+   "p90": 24.0,
+   "p95": 32.0,
+   "p99": 45.0,
+   "max": 176
+  },
+  "proc_s": {
+   "n": 888,
+   "p50": 0.006393410999862681,
+   "p90": 0.013993569000194845,
+   "p95": 0.01619716659979531,
+   "p99": 0.022258099739897255,
+   "max": 0.04278047300022081
+  },
+  "max_total_s": {
+   "n": 783,
+   "p50": 0.007501729000068735,
+   "p90": 0.014791579000029744,
+   "p95": 0.016822504600304454,
+   "p99": 0.02390574149998426,
+   "max": 0.04298752400018202
+  }
+ },
+ "checks_per_model_call": {
+  "mean": 1.2673675237959938,
+  "max": 12,
+  "n_calls": 7039
  },
  "match_exp_stream": {
   "n": 1600,
+  "n_runs": 400,
   "same_alarm_time": 1600,
   "same_pred": 1600,
+  "same_source": 1600,
+  "same_h": 1600,
   "all_match": true
  },
  "log": "outputs/results/realtime/replay_malfam_val_U_x0_400runs.jsonl",
- "note": "giờ sự kiện strace/pcap theo giả định U; trễ = từ lúc forwarder giả gửi dòng tới lúc có điểm"
+ "note": "giờ sự kiện: sar giờ thật, pcap đồng hồ Number×IAT, strace giả định U. Trễ = từ lúc forwarder giả gửi dòng (hoặc lúc dòng đến hạn) tới lúc có điểm; giờ báo động là giờ tới tay (giờ sự kiện nếu không --live), không gồm trễ xử lý. Tốc độ 0: trễ chỉ là thời gian xả hàng đợi, không dùng làm trễ."
 }
