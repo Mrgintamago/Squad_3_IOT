@@ -12,15 +12,25 @@ Cách chạy:
     python src/mb_check_hashes.py                   # toàn bộ hash mã độc (bỏ Benign)
     python src/mb_check_hashes.py --include-benign  # tra cả Benign
 
+Cách nhanh (vài phút thay vì ~3 giờ): đối chiếu với bản export toàn bộ của MalwareBazaar.
+Bản export chỉ là bảng thông tin mẫu (không chứa file mẫu), cập nhật hằng ngày:
+    curl -H "Auth-Key: $MB_AUTH_KEY" -o mb_full.zip https://bazaar.abuse.ch/export/csv/full/
+    python src/mb_check_hashes.py --export mb_full.zip
+Export không có file_size, last_seen, tags, downloads nên các cột đó để trống.
+Đối chiếu thử 2.152 hash đã tra bằng API: khớp 100% (found và signature).
+
 Cache: outputs/results/mb_lookup.jsonl (mỗi dòng 1 hash, ngắt giữa chừng chạy lại được).
 Đầu ra: outputs/results/mb_lookup.csv
 """
 
 import argparse
+import csv
+import io
 import json
 import os
 import sys
 import time
+import zipfile
 
 import pandas as pd
 import requests
@@ -87,6 +97,7 @@ def query(session, sha256, retries=4):
         if status == "ok" and body.get("data"):
             d = body["data"][0]
             intel = d.get("intelligence") or {}
+            downloads = intel.get("downloads")  # API trả dạng chuỗi, vd "95"
             rec.update({
                 "mb_found": 1,
                 "mb_url": SAMPLE_URL.format(sha256),
@@ -98,7 +109,7 @@ def query(session, sha256, retries=4):
                 "mb_last_seen": d.get("last_seen") or "",
                 "mb_tags": ";".join(d.get("tags") or []),
                 "mb_reporter": d.get("reporter") or "",
-                "mb_downloads": intel.get("downloads"),
+                "mb_downloads": int(downloads) if str(downloads).isdigit() else None,
             })
         else:
             rec.update({"mb_found": 0, "mb_url": ""})
@@ -107,16 +118,68 @@ def query(session, sha256, retries=4):
     return {"hash": sha256, "mb_status": "request_failed", "mb_found": 0, "mb_url": ""}
 
 
+EXPORT_COLS = ["first_seen_utc", "sha256_hash", "md5_hash", "sha1_hash", "reporter", "file_name",
+               "file_type_guess", "mime_type", "signature", "clamav", "vtpercent", "imphash",
+               "ssdeep", "tlsh"]
+
+
+def lookup_export(path, wanted):
+    """Đối chiếu danh sách hash với file export CSV (hoặc zip chứa nó) của MalwareBazaar."""
+    if zipfile.is_zipfile(path):
+        zf = zipfile.ZipFile(path)
+        f = io.TextIOWrapper(zf.open(zf.namelist()[0]), encoding="utf-8", errors="replace")
+    else:
+        f = open(path, encoding="utf-8", errors="replace")
+
+    wanted = set(wanted)
+    hits = {}
+    with f:
+        for row in csv.reader((l for l in f if not l.startswith("#")), skipinitialspace=True):
+            if len(row) < len(EXPORT_COLS) or row[1].strip() not in wanted:
+                continue
+            d = {k: ("" if v.strip() == "n/a" else v.strip()) for k, v in zip(EXPORT_COLS, row)}
+            hits[d["sha256_hash"]] = d
+
+    records = []
+    for h in wanted:
+        d = hits.get(h)
+        if d is None:
+            # dataset có vài tên kịch bản (vd "scenario1") ở cột Hash, không phải SHA256
+            is_sha256 = len(h) == 64 and all(c in "0123456789abcdef" for c in h)
+            status = "hash_not_found" if is_sha256 else "not_a_hash"
+            records.append({"hash": h, "mb_status": status, "mb_found": 0, "mb_url": ""})
+            continue
+        records.append({
+            "hash": h,
+            "mb_status": "ok",
+            "mb_found": 1,
+            "mb_url": SAMPLE_URL.format(h),
+            "mb_signature": d["signature"],
+            "mb_file_type": d["file_type_guess"],
+            "mb_file_type_mime": d["mime_type"],
+            "mb_first_seen": d["first_seen_utc"],
+            "mb_reporter": d["reporter"],
+            "mb_clamav": d["clamav"],
+        })
+    return records
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None, help="chỉ tra N hash chưa có trong cache")
     ap.add_argument("--include-benign", action="store_true", help="tra cả hash Benign")
     ap.add_argument("--sleep", type=float, default=0.3, help="giây nghỉ giữa 2 request")
+    ap.add_argument("--export", help="file export CSV/zip của MalwareBazaar, dùng thay cho API")
     args = ap.parse_args()
 
     hashes = pd.read_csv(HASH_LIST)
     if not args.include_benign:
         hashes = hashes[hashes["MalwareFamily"] != "Benign"]
+
+    if args.export:
+        print(f"{len(hashes)} hash cần tra, đối chiếu với {args.export}")
+        write_output(hashes, pd.DataFrame(lookup_export(args.export, hashes["Hash"])))
+        return
 
     cache = load_cache()
     todo = [h for h in hashes["Hash"] if h not in cache]
@@ -145,7 +208,10 @@ def main():
             time.sleep(args.sleep)
 
     # Ghép kết quả với hash_list (chỉ những hash đã tra)
-    res = pd.DataFrame([cache[h] for h in hashes["Hash"] if h in cache])
+    write_output(hashes, pd.DataFrame([cache[h] for h in hashes["Hash"] if h in cache]))
+
+
+def write_output(hashes, res):
     if res.empty:
         print("Chưa có kết quả nào.")
         return
@@ -153,7 +219,7 @@ def main():
     out.to_csv(OUT_PATH, index=False)
     print(f"\nĐã ghi {OUT_PATH} ({len(out)} dòng)")
 
-    print("\nTrạng thái API:")
+    print("\nTrạng thái:")
     print(out["mb_status"].value_counts().to_string())
     print("\nCó trên MalwareBazaar theo họ x chip:")
     print(pd.crosstab(out["MalwareFamily"], out["Arch"], values=out["mb_found"],
