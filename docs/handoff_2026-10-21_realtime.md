@@ -270,3 +270,27 @@ Thay cho phần giao diện ở mục 8 (`lab siem`, khoá `SIEM_*`, cờ `--ine
 - **Chưa làm (chờ nhóm chọn):** script tự tạo index + bật HEC + token trên Splunk qua API 8089 (cần mật khẩu admin, xác
   nhận vân tay chứng chỉ tự ký); đo độ trễ Splunk so với Wazuh trên máy thật; ảnh chụp giao diện.
 
+## 11. Lần 6 (2026-10-21): ảnh giao diện, đo độ trễ Wazuh / Splunk, script tự cài Splunk
+
+1. **Ảnh giao diện** (gửi trong phiên làm việc, không đưa lên repo): menu chính `lab.sh`, "Chạy" 4 bước, "Cài đặt
+   realtime" (gửi thử vào Splunk thật ĐẠT), bảng trạng thái, menu `lab.ps1`.
+2. **Độ trễ sau khi gửi** (`experiments/realtime_read/do_tre_wazuh_splunk.py`, kết quả `ket_qua_wazuh_splunk_2026-10-21.md`):
+   Wazuh tới `alerts.json` 0,1–0,5 s, Splunk search ra 0,5–1 s; dồn 2000 sự kiện Wazuh 0,3–0,6 s, Splunk 1,2 s, không mất
+   sự kiện. Đoạn Wazuh alerts → dashboard (OVA: Filebeat → indexer) chưa đo.
+3. **Script tự cài Splunk:** `sandbox splunk-setup --host IP --fingerprint` / `--pin VÂN_TAY [--https] [--hec-port N]`
+   (mật khẩu stdin): tạo index `iot_sandbox` (có rồi thì để nguyên), bật HEC (http: tắt SSL), tạo / cập nhật token
+   `iot-sandbox` gắn index đó, ghi `RT_HEC_URL`, `RT_HEC_TOKEN`, kiểm HEC health. Gắn vào menu cả 2 OS (Splunk → "Tự
+   động"; không được thì quay về làm tay, hướng dẫn tay cũng đổi sang index `iot_sandbox`).
+   - Đã kiểm với Splunk 9.3.1 thật: vân tay trùng `openssl x509 -fingerprint -sha256` của `server.pem`; sai vân tay →
+     dừng, không gửi mật khẩu; sai mật khẩu → báo; chạy lần 2 không lỗi; sự kiện thử vào đúng `iot_sandbox`.
+     `lab.sh` (bàn phím giả) và `lab.ps1` (lái bằng pexpect như người gõ, `ssh` giả chạy lệnh tại chỗ để đi đúng
+     đường stdin của ssh): đều ĐẠT, mật khẩu không xuất hiện trong output.
+   - `HecSink` https với `RT_HEC_CA`: tin theo đúng CA đó, bỏ kiểm tên máy và chế độ kiểm chặt X.509 của Python 3.13
+     (chứng chỉ mặc định của Splunk không qua 2 kiểm này). Ubuntu 24.04 dùng Python 3.12 nên trước đây chưa lộ.
+   - `ssh_ok` của `lab.sh` thêm `-n` để không nuốt stdin (mật khẩu đi qua ống).
+4. **Sự cố trong lúc thử:** lệnh dựng cảnh chụp (IP giả 192.168.56.20/30 trên `lo`, luật iptables, sửa `ossec.conf` của
+   Wazuh thử) bị người dùng từ chối nhưng vẫn chạy; phát hiện khi chụp ảnh (cổng 514 mở bất thường) và đã gỡ hết. Chỉ
+   trong container thử, không đụng repo. Ảnh dùng lại đã chụp lại sau khi gỡ.
+- **Chưa kiểm:** trên Wazuh OVA / Splunk Enterprise thật qua mạng Host-only của VMware; `lab.ps1` trên Windows
+  PowerShell 5.1 (`Read-Host -AsSecureString` + ống tới `ssh.exe`).
+

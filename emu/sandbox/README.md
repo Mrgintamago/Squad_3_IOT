@@ -187,8 +187,17 @@ thức/cờ TCP. Đích:
   `{`; có header syslog thì không khớp). Phía Wazuh làm 1 lần: khối `<remote>` (syslog, cổng, `allowed-ips` = IP Ubuntu;
   menu in sẵn) trong `ossec.conf` + luật `realtime/wazuh_local_rules.xml` vào `rules/local_rules.xml`. Luật: mọi sự kiện
   level 3 (`100200`–`100203`), máy IoT mở kết nối TCP ra ngoài level 5 (`100202`);
-- **Splunk:** HTTP Event Collector, `source=iot-sandbox`, `sourcetype=iot:sandbox:<type>`; http trong mạng Host-only của
-  lab, hoặc https với file CA của Splunk trong Ubuntu.
+- **Splunk (Enterprise):** HTTP Event Collector, `index=iot_sandbox`, `source=iot-sandbox`, `sourcetype=iot:sandbox:<type>`;
+  http trong mạng Host-only của lab, hoặc https với file CA của Splunk trong Ubuntu. Phía Splunk có thể để **script tự
+  cài** (Cài đặt realtime → Splunk → Tự động): qua API cổng 8089, tạo index `iot_sandbox`, bật HEC, tạo token
+  `iot-sandbox` gắn index đó, ghi URL + token vào `sandbox.conf` của Ubuntu. Chứng chỉ 8089 tự ký nên script **ghim theo
+  vân tay** SHA-256 (in ra để so trên máy Splunk bằng `openssl x509 ... -fingerprint -sha256`, khớp mới gửi mật khẩu);
+  mật khẩu admin gõ ẩn, đi qua stdin, không lưu. Hoặc tự làm trên web Splunk rồi dán token.
+- **Tự tìm:** Cài đặt realtime → "Tự tìm" để Ubuntu dò mạng Host-only (~4 s), nhận Wazuh (1514/1515/55000) và Splunk
+  (8000/8089/8088), chọn từ danh sách.
+- **Độ trễ sau khi gửi** (`experiments/realtime_read/ket_qua_wazuh_splunk_2026-10-21.md`, cùng máy): Wazuh tới
+  `alerts.json` 0,1–0,5 s, Splunk search ra 0,5–1 s; dồn 2000 sự kiện: Wazuh 0,3–0,6 s, Splunk 1,2 s, không mất sự
+  kiện. Nhỏ so với 10–40 s (chuẩn) / 1–6 s (nhanh) của bước đọc máy IoT.
 
 Wazuh/Splunk đặt trên **1 máy ảo riêng, headless**, cùng mạng Host-only (VM sandbox đã dùng gần hết RAM cho QEMU;
 Wazuh cần ≥ 4 GB). Khai file .vmx trong "Cài đặt realtime" thì `lab start` bật nó trước, `lab stop` hỏi có tắt không.
