@@ -217,7 +217,8 @@ doctor() {
       [ "$MODE" = vmware ] || [ "$MODE" = virtualbox ] && ask_yn "    Thử lab start?" y && { cmd_start || true; }
     fi
     if ! ssh_ok; then
-      if ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>&1 | grep -q 'HOST IDENTIFICATION HAS CHANGED'; then
+      local hk; hk="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>&1 || true)"
+      if [[ "$hk" == *"HOST IDENTIFICATION HAS CHANGED"* ]]; then
         bad "Host key của Ubuntu ở $VM_IP đã đổi so với lần trước laptop lưu (thường do vừa cài lại Ubuntu / SSH server)"
         info "    Chỉ đồng ý nếu bạn vừa cài lại máy ảo Ubuntu này; nếu không thì dừng lại hỏi nhóm (có thể là máy khác trùng IP)."
         fix "xoá host key cũ của $VM_IP trong known_hosts của laptop" "ssh-keygen -R '$VM_IP'" && FAILS=$((FAILS - 1))
