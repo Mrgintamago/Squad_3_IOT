@@ -1,7 +1,7 @@
 # Đặc tả thí nghiệm của pipeline offline
 
 Dùng để viết tiếp các bước còn thiếu (`src/offline/exp_<tên>.py`, mỗi file có hàm `run()` trả về dict).
-Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` **CHƯA VIẾT**, `explain` **CHƯA VIẾT**, `response` **CHƯA VIẾT**.
+Trạng thái: `audit` đã có, `benchmark` đã có, `modality` đã có, `crossarch` đã có, `early` đã có, `select` đã có, `explain` **CHƯA VIẾT**, `response` **CHƯA VIẾT**.
 
 ## Quy tắc chung (đã giao cho từng agent)
 
@@ -100,7 +100,7 @@ Mục tiêu: đường chất lượng theo thời gian quan sát, đúng nhân 
 5) Hình: TPR@FPR1% theo N (strace), theo T (sar), theo N (pcap) trên cùng 1 hình 3 ô; macro-F1 family theo tầm; histogram TTD.
 run() trả về TPR@FPR1% ở vài tầm tiêu biểu (N=10,50,200,1000; T=10,60; pcap N=10) và TTD trung vị/p90.
 
-## T2/E2 - Chọn đặc trưng + mô hình gọn — `exp_select.py` (CHƯA VIẾT)
+## T2/E2 - Chọn đặc trưng + mô hình gọn — `exp_select.py` (đã có)
 
 Mục tiêu: quy trình chọn đặc trưng KHÔNG rò rỉ, ổn định, có tính chi phí thu thập (đúng 6 bước đã thống nhất với người dùng).
 Bước 0: split chính 64/16/20; test chỉ mở ở bước 6. Bài toán chính: family; lặp lại rút gọn cho mirai.
