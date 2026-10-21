@@ -16,7 +16,7 @@
   "share_exact": 1.0,
   "share_close": 1.0,
   "pass": true,
-  "seconds": 109.5
+  "seconds": 101.7
  },
  "sar": {
   "n_hash": 2724,
@@ -31,7 +31,7 @@
   "share_exact": 1.0,
   "share_close": 1.0,
   "pass": true,
-  "seconds": 119.3
+  "seconds": 120.7
  },
  "pcap": {
   "n_hash": 2724,
@@ -46,7 +46,7 @@
   "share_exact": 0.9999989541105547,
   "share_close": 1.0,
   "pass": true,
-  "seconds": 21.0
+  "seconds": 23.1
  },
  "strace_window": {
   "n_hash": 1200,
@@ -54,7 +54,7 @@
   "n_rows_equal": 1288681,
   "n_unrecoverable": 0,
   "pass": true,
-  "seconds": 35.9
+  "seconds": 37.7
  },
  "pass": true
 }

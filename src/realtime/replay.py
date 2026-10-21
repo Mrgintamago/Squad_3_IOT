@@ -139,6 +139,9 @@ def build_runs(a) -> tuple:
     t0, t1 = pd.to_datetime(sub["sar_t0"]), pd.to_datetime(sub["sar_t1"])
     sub = sub.assign(D=((t1 - t0).dt.total_seconds() + 1).round().astype(int))
     if a.heavy:
+        # như mục 5 của tài liệu: bỏ lần chạy sar hỏng (D < 60 s, thời lượng thật không biết); nếu không, vài chục
+        # nghìn dòng strace bị dồn vào 1-5 s và phép thử thành một cú dồn dập, không phải tải của mẫu nặng
+        sub = sub[sub["D"] >= 60]
         sub = sub.assign(rate=sub["n_strace"] / sub["D"]).nlargest(a.runs, "rate")
     elif a.runs < len(sub):
         sub = sub.sample(a.runs, random_state=a.seed)
@@ -214,6 +217,7 @@ class Pipeline:
         self.iters = []
         self.recs = []
         self.rows_in = self.rows_pushed = 0
+        self.pending_ev = 0                        # sự kiện đã vào hàng đợi mà pipeline chưa lấy (tồn đọng)
         self.busy_s = self.cpu_s = 0.0
         self.n_timer = self.n_sar_short = 0
 
@@ -284,6 +288,8 @@ class Pipeline:
                 n_ev += len(items[-1][2][0]) if items[-1][0] == "chunk" else 0
             t_deq, c0 = time.perf_counter(), time.thread_time()
             qlen = self.q.qsize()
+            backlog = self.pending_ev                   # tồn đọng lúc lấy ra = sự kiện vừa lấy + còn trong hàng đợi
+            self.pending_ev -= n_ev
             due = []                                        # các lần chấm đến hạn, theo đúng thứ tự sự kiện
             for kind, run_id, payload in items:
                 if kind == "start":
@@ -320,7 +326,8 @@ class Pipeline:
                         rec.setdefault("alarm", []).append(rule)
                 recs.append(rec)
             t_done = time.perf_counter()
-            self.cpu_s += time.thread_time() - c0
+            cpu_it = time.thread_time() - c0
+            self.cpu_s += cpu_it
             self.busy_s += t_done - t_deq
             # ghi log ngoài phần đo
             for rec in recs:
@@ -331,15 +338,16 @@ class Pipeline:
                     self.stats[k].append(rec[k])
                 del rec["t_sched"], rec["t_emit"]
             self.recs += recs
-            self.iters.append({"n_events": n_ev, "qlen": qlen, "n_checks": len(due), "proc_s": t_done - t_deq,
+            self.iters.append({"t": t_deq, "cpu_s": cpu_it, "n_events": n_ev, "qlen": qlen, "backlog_events": backlog,
+                               "n_checks": len(due), "proc_s": t_done - t_deq,
                                "max_total_s": max((r["total_s"] for r in recs), default=np.nan),
                                "max_sched_to_score_s": max((r["sched_to_score_s"] for r in recs), default=np.nan)})
 
 
-async def device(runs, q: asyncio.Queue, speed: float, t_start: float):
+async def device(runs, pipe: "Pipeline", speed: float, t_start: float):
     """1 máy IoT: chạy lần lượt các mẫu. Gửi các dòng theo từng khúc như 1 lần đọc socket: mỗi lần thức dậy gửi 1 khúc
     gồm mọi dòng đã đến hạn (giờ tới tay / tốc độ), để chi phí của forwarder giả không đè lên pipeline."""
-    clock = t_start
+    q, clock = pipe.q, t_start
     for run in runs:
         await q.put(("start", run["run_id"], run))
         ev, i, n = run["events"], 0, len(run["events"])
@@ -358,6 +366,7 @@ async def device(runs, q: asyncio.Queue, speed: float, t_start: float):
                 while q.qsize() > QUEUE_CAP:
                     await asyncio.sleep(0)
                 j, now = min(i + CHUNK, n), time.perf_counter()
+            pipe.pending_ev += j - i
             await q.put(("chunk", run["run_id"], (ev[i:j], clock, now)))
             i = j
             if speed == 0:
@@ -403,7 +412,17 @@ def _compare(res: pd.DataFrame, a) -> tuple:
                      "alarm_event": int(np.isfinite(g["t_alarm_ref"]).sum()),
                      "same_pred": int(same_p[g.index].sum()), "same_source": int(same_src[g.index].sum()),
                      "delay_live_minus_event_s": dist((g["t_alarm"] - g["t_alarm_ref"])[both])}
+        if a.task == "mirai":   # báo động giả trên lành tính, cùng π của cả validation (π của bundle, không phải bỏ-một-ra)
+            neg = g["y"] != "Mirai"
+            out[rule].update({"false_alarm_live": int((neg & np.isfinite(g["t_alarm"])).sum()),
+                              "false_alarm_event": int((neg & np.isfinite(g["t_alarm_ref"])).sum()),
+                              "n_benign": int(neg.sum())})
     return out, m[(fin != fin_ref) | ~same_p]
+
+
+def _peak_cpu(it: pd.DataFrame, wall0: float, w: float) -> float:
+    """CPU của pipeline trong cửa sổ w giây bận nhất, chia cho w (1 lần lặp tính hết vào cửa sổ nó bắt đầu)."""
+    return float(it.groupby((it["t"] - wall0) // w)["cpu_s"].sum().max() / w)
 
 
 async def main_async(a):
@@ -423,7 +442,7 @@ async def main_async(a):
     t0 = time.perf_counter() + 0.2
     wall0, cpu0 = time.perf_counter(), time.process_time()
     await asyncio.gather(pipe.run(len(runs), a.speed),
-                         *(device(d, pipe.q, a.speed, t0 + o) for d, o in zip(per_dev, offs)))
+                         *(device(d, pipe, a.speed, t0 + o) for d, o in zip(per_dev, offs)))
     wall, cpu = time.perf_counter() - wall0, time.process_time() - cpu0
     with open(log_path, "w", encoding="utf-8") as log:
         for rec in pipe.recs:
@@ -455,7 +474,11 @@ async def main_async(a):
            "n_sar_checks_short": pipe.n_sar_short,
            "latency_per_check_s": {k: dist(pipe.stats[k]) for k in ("wait_s", "proc_s", "total_s")
                                    + (("sched_to_score_s", "emit_late_s") if a.speed > 0 else ())},
-           "per_iteration": {"n_iter": len(it), "qlen_chunks": dist(it["qlen"]), "n_events": dist(it["n_events"]),
+           "pipeline_cpu_peak_share": ({f"per_{w:g}s": _peak_cpu(it, t0, w) for w in (1.0, 0.25)}
+                                       | {"first_1s": float(it.loc[it["t"] - t0 < 1.0, "cpu_s"].sum())}
+                                       if a.speed > 0 else None),
+           "per_iteration": {"n_iter": len(it), "qlen_chunks": dist(it["qlen"]),
+                             "backlog_events_at_dequeue": dist(it["backlog_events"]), "n_events": dist(it["n_events"]),
                              "n_checks": dist(it["n_checks"]), "proc_s": dist(it["proc_s"]),
                              "max_total_s": dist(it["max_total_s"])}
            | ({"max_sched_to_score_s": dist(it["max_sched_to_score_s"])} if a.speed > 0 else {}),
@@ -483,7 +506,8 @@ def main():
     ap.add_argument("--speed", type=float, default=1.0, help="1 = đúng nhịp, 10, 100; 0 = nhanh nhất có thể")
     ap.add_argument("--time-model", default="U", choices=P.TIME_MODELS, help="giả định giờ cho strace")
     ap.add_argument("--seed", type=int, default=cfg.OFFLINE_SEED)
-    ap.add_argument("--heavy", action="store_true", help="lấy --runs lần chạy có nhiều dòng strace / giây nhất")
+    ap.add_argument("--heavy", action="store_true",
+                    help="lấy --runs lần chạy có nhiều dòng strace / giây nhất (chỉ lần chạy có sar >= 60 s)")
     ap.add_argument("--max-strace-rows", type=int, default=MAX_STRACE_ROWS, help="0 = không giới hạn")
     ap.add_argument("--stagger", type=float, default=0.0, help="lệch giờ bắt đầu của mỗi máy, đều trong [0, S] giây")
     ap.add_argument("--strace-text", action="store_true", help="strace đi dạng dòng log, tách + dựng cửa sổ khi chạy")

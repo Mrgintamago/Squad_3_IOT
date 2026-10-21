@@ -16,20 +16,28 @@ Cách làm:
     lệ báo giả đo được thấp hơn thật (ở cùng α, xem cột *_insample của alpha.json). Test và bộ phát lại dùng π của cả
     validation với α đó.
     Thêm kiểm tra chia đôi validation (hiệu chỉnh trên nửa A, đo trên nửa B, 20 lần) để thấy độ lệch do hiệu chỉnh và
-    do chọn α (α lớn nhất còn đạt mục tiêu trên A thì trên B thường vượt một chút).
+    do chọn α (α lớn nhất còn đạt mục tiêu trên A thì trên B thường vượt một chút). Lần chạy lẻ của mỗi tầng (họ ×
+    chip) vào A hay B ngẫu nhiên (nếu luôn vào B thì B có nhiều họ hiếm hơn A ở mọi lần chia). α "không khả thi"
+    (không α > 0 nào vừa đạt mục tiêu vừa báo động được ít nhất 1 lần chạy) được đánh dấu (cột feasible) và bỏ khỏi
+    trung bình của bản tóm tắt, đếm riêng (n_infeasible).
   - α 'pooled' (mặc định, mục tiêu tính gộp) và 'balanced' (chỉ cách main, để xem độ nhạy): mirai = đạt 1% trên TỪNG
     chip; malfam = trung bình các họ của tỉ lệ báo sai họ <= 1% (Mirai chiếm ~96% nên tỉ lệ gộp gần như chỉ đo Mirai).
   - Luật: từng nguồn; 'any' (nguồn nào báo trước); '2of3' (2 nguồn cùng báo, chỉ mirai) (O5).
   - Kiểm soát lối tắt: C2 'bo100' = strace bỏ 100 syscall đầu (tính đặc trưng bằng realtime/stream_features, đồng hồ
-    vẫn từ 0); C3 'probe' = mô hình chỉ thấy những gì biết được lúc chấm mà không cần nội dung: số dòng đã có, kiến
-    trúc, và giờ chấm khi giờ đó là thật (sar, pcap). strace không có giờ thật (U/F50 suy từ độ dài cả bản ghi, là
-    nhìn trước tương lai) nên probe strace chỉ có số dòng + kiến trúc. C3 ở đây CHỈ là probe số dòng / giờ / kiến
-    trúc; phần "đoán đợt thu thập" của C3 không làm ở E9 (E0 có probe tháng thu thập trên cả lần chạy).
+    vẫn từ 0); C3 'probe' = mô hình chỉ thấy số dòng đã có, kiến trúc, và giờ chấm khi có giờ: sar giờ thật (không
+    nội dung); pcap giờ theo đồng hồ Number × IAT, tức là CÓ một đặc trưng nội dung (nhịp gói tới, ~ pcap_IAT_mean),
+    nên probe pcap = "chỉ nhịp gói tới + chip", không phải "không nội dung". strace không có giờ thật (U/F50 suy từ
+    độ dài cả bản ghi, là nhìn trước tương lai) nên probe strace chỉ có số dòng + kiến trúc. C3 ở đây CHỈ là probe số
+    dòng / giờ / kiến trúc; phần "đoán đợt thu thập" của C3 không làm ở E9 (E0 có probe tháng thu thập trên cả lần
+    chạy).
   - 'nonet' = sar bỏ cột mạng (sar_network_*) và ngắt (sar_interrupts_*): các cột forwarder làm lệch khi đo trong máy
     MIPS (tài liệu mục 7.2, 7.5). Chỉ là kiểm soát một phần: forwarder còn làm lệch vài cột sar khác.
   - Báo cáo thêm: khoảng tin cậy chính xác (Clopper-Pearson) cho các tỉ lệ; TTD cộng trễ forwarder đo được (+0,6 s
     ~ p50, +1,1 s ~ p99); với luật hợp nhất, nguồn của báo động đầu tiên; nhóm theo chip, họ, lần chạy có > 119 dòng
-    strace (mới chấm được ở bo100), và lần chạy có strace_sig trùng 1 lần chạy train (bản ghi sao chép) hay không.
+    strace (mới chấm được ở bo100), và lần chạy có strace_sig trùng 1 lần chạy train hay không (sig_cu / sig_moi).
+    Lưu ý: dấu strace trùng train gần như chỉ xảy ra với bản ghi strace cụt (<= ~34 syscall: chương trình in ra rồi
+    thoát, hoặc strace hỏng); bản ghi thật dài gần như không bao giờ trùng. Nên sig_cu ~ "strace cụt", sig_moi ~
+    "strace thật", không phải "bản sao" / "chương trình mới".
   - TEST chỉ mở với --final, và chỉ 1 lần (ghi dấu outputs/results/offline/stream/test_opened.json TRƯỚC khi chấm test).
     Đã có dấu thì cũng không chạy lại phần validation (trừ khi --force-reopen, có ghi vào lịch sử của dấu).
 
@@ -334,6 +342,12 @@ def _choose_alpha(task, series_val: dict, y_val: dict, arch: dict, mode: str = "
     return float(cand[rate <= cfg.TARGET_FPR].max())
 
 
+def _feasible(series: dict, alpha: float) -> bool:
+    """α khả thi = α > 0 và báo động ít nhất 1 lần chạy của tập hiệu chỉnh. _choose_alpha trả 0 (malfam) hoặc một
+    giá trị dưới mức π nhỏ nhất (mirai, alpha_for_rate) khi không có α nào đạt mục tiêu: cả hai đều không bao giờ báo."""
+    return bool(alpha > 0 and any(len(s) and min(x[1] for x in s) <= alpha for s in series.values()))
+
+
 def _per_run(series: dict, alpha: float, info_d: dict, task: str, variant: str) -> pd.DataFrame:
     rows = []
     for hh, s in series.items():
@@ -495,9 +509,10 @@ def evaluate(scores, info, final, pcap_t):
                     series = {part: {h: P.stat_series(e, rule) for h, e in e_.items()} for part, e_ in ev.items()}
                     for mode in ("pooled", "balanced") if variant == "main" else ("pooled",):
                         a = _choose_alpha(task, series["val"], y_d, arch_d, mode)
+                        feas = _feasible(series["val"], a)
                         key = {"task": task, "variant": variant, "rule": rule, "time_model": tm,
                                "alpha_mode": mode, "clock": _clock(rule, tm)}
-                        arow = {**key, "alpha": a}
+                        arow = {**key, "alpha": a, "feasible": feas}
                         for part in series:
                             if part == "val_deployed" and mode != "pooled":
                                 continue
@@ -514,16 +529,17 @@ def evaluate(scores, info, final, pcap_t):
                                 arow.update({f"{k}_insample": v for k, v in rates.items()})
                                 continue
                             per_run[part].append(pr.assign(**key))
-                            summ[part] += _summ_rows(pr, task, rule, key, a)
+                            summ[part] += [{**r, "feasible": feas} for r in _summ_rows(pr, task, rule, key, a)]
                             if task == "malfam":
                                 conf[part] += _confusion(pr, key)
                             if part == "val":
                                 arow.update(rates)
                             else:
-                                alphas.append({**key, "part": "test", "alpha": a, **rates})
+                                alphas.append({**key, "part": "test", "alpha": a, "feasible": feas, **rates})
                         alphas.append({**arow, "part": "val"})
                         r = arow
-                        print(f"[stream] {task:6s} {variant:5s} {rule:6s} {tm:3s} {mode:8s} α={a:.4g}: "
+                        print(f"[stream] {task:6s} {variant:5s} {rule:6s} {tm:3s} {mode:8s} α={a:.4g}"
+                              + ("" if feas else " (KHÔNG khả thi)") + ": "
                               f"bắt ≤10s {r['caught_by_10s']:.3f}, tổng {r['caught_total']:.3f}, "
                               f"TTD trung vị {r['median_ttd_s']:.2f}s, "
                               + (f"FPR lần chạy {r['fpr_run']:.4f}" if task == "mirai" else
@@ -572,7 +588,8 @@ def splithalf(scores: pd.DataFrame, info: pd.DataFrame, sched: dict, n_rep: int 
             rng = np.random.default_rng(cfg.OFFLINE_SEED + rep)
             A = set()
             for _, g in strata.groupby(["MalwareFamily", "Arch"]):
-                A.update(g.index[rng.permutation(len(g))[: len(g) // 2]])
+                k = len(g) // 2 + (int(rng.random() < 0.5) if len(g) % 2 else 0)   # lần chạy lẻ: A hay B ngẫu nhiên
+                A.update(g.index[rng.permutation(len(g))[:k]])
             in_a = s["Hash"].isin(A).to_numpy()
             pi = np.empty(len(s))
             for ix in groups.values():
@@ -586,20 +603,22 @@ def splithalf(scores: pd.DataFrame, info: pd.DataFrame, sched: dict, n_rep: int 
             for rule in _rules(task, "main"):
                 ser = {half: {hh: P.stat_series(e, rule) for hh, e in e_.items()} for half, e_ in ev.items()}
                 a = _choose_alpha(task, ser["A"], y_d, arch_d, "pooled")
+                feas = _feasible(ser["A"], a)
                 for half in ("A", "B"):
-                    rows.append({"task": task, "rule": rule, "rep": rep, "half": half, "alpha": a,
+                    rows.append({"task": task, "rule": rule, "rep": rep, "half": half, "alpha": a, "feasible": feas,
                                  **_rates(_per_run(ser[half], a, info_d, task, "main"), task)})
         print(f"[stream] chia đôi {task}: {n_rep} lần xong")
     df = pd.DataFrame(rows)
     met = [c for c in df.columns if c.startswith(("false_rate", "caught_by"))]
     agg = []
-    for (task, rule, half), g in df.groupby(["task", "rule", "half"]):
-        r = {"task": task, "rule": rule, "half": half, "n_rep": len(g)}
+    for (task, rule, half), g_all in df.groupby(["task", "rule", "half"]):
+        g = g_all[g_all["feasible"]]                  # lần chia không có α khả thi: không báo gì, không tính vào TB
+        r = {"task": task, "rule": rule, "half": half, "n_rep": len(g_all), "n_infeasible": int(len(g_all) - len(g))}
         for c in met:
             v = g[c].dropna()
             if len(v):
                 r.update({f"{c}_mean": v.mean(), f"{c}_p10": v.quantile(0.1), f"{c}_p90": v.quantile(0.9)})
-        r["share_false_rate_over_target"] = float((g["false_rate"] > cfg.TARGET_FPR).mean())
+        r["share_false_rate_over_target"] = float((g["false_rate"] > cfg.TARGET_FPR).mean()) if len(g) else np.nan
         agg.append(r)
     return df, pd.DataFrame(agg)
 
@@ -612,11 +631,16 @@ def save_bundles(bundles, alphas):
     riêng): bộ phát lại lấy U rồi đè bằng tm. π trong bundle dùng đuôi của cả validation."""
     os.makedirs(MODEL_DIR, exist_ok=True)
     a = alphas[(alphas["variant"] == "main") & (alphas["part"] == "val") & (alphas["alpha_mode"] == "pooled")]
+    bad = a[~a["feasible"].astype(bool)]
+    if len(bad):
+        print("[stream] CẢNH BÁO: α không khả thi (luật sẽ không bao giờ báo động):",
+              bad[["task", "rule", "time_model"]].to_dict("records"))
     for task, b in bundles.items():
         at = a[a["task"] == task]
         obj = {"task": task, "grids": P.GRIDS, "models": b, "lgbm": LGBM_KW, "calibration": "alpha_on_loo_val",
                "alpha_by_tm": {tm: {r["rule"]: r["alpha"] for _, r in at[at["time_model"] == tm].iterrows()}
-                               for tm in P.TIME_MODELS}}
+                               for tm in P.TIME_MODELS},
+               "infeasible": [(r["rule"], r["time_model"]) for _, r in at.iterrows() if not r["feasible"]]}
         with open(os.path.join(MODEL_DIR, f"bundle_{task}.pkl"), "wb") as f:
             pickle.dump(obj, f)
 
