@@ -1,5 +1,8 @@
 # emu/ — Thiết bị biên giả lập (OpenWrt trên QEMU)
 
+> Hướng mới (4 thiết bị IoT giả lập + 1 máy biên, làm giống sandbox CIC): xem `emu/sandbox/README.md`.
+> File này mô tả hướng cũ.
+
 ## Tổng quan setup môi trường
 
 **Thiết bị biên.** Mô hình ML chạy trên máy ảo (yêu cầu GVHD), máy ảo đóng vai thiết bị biên (đề xuất của Tâm,
