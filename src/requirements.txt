@@ -1,14 +1,15 @@
-pandas
-numpy
-scikit-learn
-xgboost
-lightgbm
+# Phiên bản đã dùng để chạy pipeline offline (2026-10-21, Python 3.13)
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+xgboost==3.4.1
+lightgbm==4.7.0
 imbalanced-learn
 tensorflow
-shap
-matplotlib
-joblib
-pyarrow
-openpyxl
+shap==0.54.1
+matplotlib==3.11.2
+joblib==1.6.0
+pyarrow==26.0.0
+openpyxl==3.1.5
 streamlit>=1.50
-duckdb
+duckdb==1.5.6

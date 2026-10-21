@@ -1,0 +1,186 @@
+{
+ "split_id": "12c71c5d",
+ "n_folds": 5,
+ "model": {
+  "lgbm": {
+   "n_estimators": 200,
+   "learning_rate": 0.1,
+   "min_child_samples": 5
+  },
+  "xgb": "zoo mặc định"
+ },
+ "macro_f1": {
+  "family|can_bang": [
+   0.7916,
+   0.0291
+  ],
+  "family|khong_trong_so": [
+   0.7603,
+   0.0356
+  ],
+  "family|can_bang_sqrt": [
+   0.7677,
+   0.0263
+  ],
+  "family|lap_mau": [
+   0.7742,
+   0.0286
+  ],
+  "family|nguong_lop": [
+   0.8109,
+   0.0254
+  ],
+  "family|xgb": [
+   0.7955,
+   0.0313
+  ],
+  "family|k_sao": [
+   0.7761,
+   0.0315
+  ],
+  "family|gop_khac": [
+   0.8702,
+   0.0189
+  ],
+  "malfam|can_bang": [
+   0.7342,
+   0.0431
+  ],
+  "malfam|khong_trong_so": [
+   0.6986,
+   0.0344
+  ]
+ },
+ "macro_f1_lop_lon": {
+  "family|can_bang": [
+   0.9672,
+   0.0121
+  ],
+  "family|khong_trong_so": [
+   0.9667,
+   0.0089
+  ],
+  "family|can_bang_sqrt": [
+   0.9659,
+   0.0106
+  ],
+  "family|lap_mau": [
+   0.9662,
+   0.008
+  ],
+  "family|nguong_lop": [
+   0.9682,
+   0.0139
+  ],
+  "family|xgb": [
+   0.965,
+   0.0124
+  ],
+  "family|k_sao": [
+   0.9646,
+   0.0096
+  ],
+  "family|gop_khac": [
+   0.9688,
+   0.0138
+  ],
+  "malfam|can_bang": [
+   0.9496,
+   0.0208
+  ],
+  "malfam|khong_trong_so": [
+   0.9458,
+   0.0189
+  ]
+ },
+ "paired_vs_can_bang": {
+  "family|khong_trong_so|macro_f1": [
+   -0.0312,
+   0.0298,
+   "1/5"
+  ],
+  "family|khong_trong_so|macro_f1_lop_lon": [
+   -0.0005,
+   0.0089,
+   "3/5"
+  ],
+  "family|can_bang_sqrt|macro_f1": [
+   -0.0239,
+   0.0314,
+   "2/5"
+  ],
+  "family|can_bang_sqrt|macro_f1_lop_lon": [
+   -0.0012,
+   0.0037,
+   "1/5"
+  ],
+  "family|lap_mau|macro_f1": [
+   -0.0174,
+   0.0187,
+   "1/5"
+  ],
+  "family|lap_mau|macro_f1_lop_lon": [
+   -0.001,
+   0.0051,
+   "2/5"
+  ],
+  "family|nguong_lop|macro_f1": [
+   0.0194,
+   0.0166,
+   "4/5"
+  ],
+  "family|nguong_lop|macro_f1_lop_lon": [
+   0.001,
+   0.0023,
+   "3/5"
+  ],
+  "family|xgb|macro_f1": [
+   0.004,
+   0.0076,
+   "3/5"
+  ],
+  "family|xgb|macro_f1_lop_lon": [
+   -0.0022,
+   0.0036,
+   "1/5"
+  ],
+  "family|k_sao|macro_f1": [
+   -0.0154,
+   0.0404,
+   "2/5"
+  ],
+  "family|k_sao|macro_f1_lop_lon": [
+   -0.0026,
+   0.0058,
+   "1/5"
+  ],
+  "family|gop_khac|macro_f1": [
+   0.0787,
+   0.0399,
+   "5/5"
+  ],
+  "family|gop_khac|macro_f1_lop_lon": [
+   0.0016,
+   0.0031,
+   "3/5"
+  ],
+  "malfam|khong_trong_so|macro_f1": [
+   -0.0356,
+   0.052,
+   "2/5"
+  ],
+  "malfam|khong_trong_so|macro_f1_lop_lon": [
+   -0.0039,
+   0.0036,
+   "1/5"
+  ]
+ },
+ "caveats": [
+  "CV 5 fold trên train+val của split chính; tập test không được dùng. Chỉ 1 lần lặp CV (không lặp nhiều seed) để chạy < 30 phút; độ lệch giữa fold là ước lượng thô.",
+  "lgbm {'n_estimators': 200, 'learning_rate': 0.1} + min_child_samples=5 cho mọi cấu hình lgbm (khác zoo mặc định 300 cây) để cấu hình không trọng số không bị phân kỳ; xgb dùng zoo mặc định.",
+  "k_sao dùng K* của exp_select, vốn chọn K trên validation - validation nằm trong các fold ở đây nên k_sao hơi lạc quan.",
+  "nguong_lop chọn hệ số trên 20% tách từ train của fold (chỉ ~6 Generic, ~8 Gafgyt) nên rất nhiễu.",
+  "gop_khac là bài toán khác (4 lớp): chỉ so macro_f1_lop_lon với các cấu hình còn lại."
+ ],
+ "runtime_s": 1485.7
+}

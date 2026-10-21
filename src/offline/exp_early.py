@@ -35,8 +35,10 @@ Cách làm:
                         model = prefix | full (cả lần chạy, mốc tham chiếu) |
                                 full_on_prefix (đối chứng, ngưỡng cả lần chạy) |
                                 full_on_prefix_rethr (đối chứng, ngưỡng chọn lại trên val tiền tố) |
-                                rule_startup (luật 1 dòng theo 2 syscall đầu, N=2)
+                                rule_startup (luật 1 dòng theo 2 syscall đầu, N=2) |
+                                prefix_strict / full_strict (ngưỡng nghiêm: FPR lành tính trên val = 0)
   horizon_family.csv    1 dòng / (nguồn, tầm, mô hình): macro-F1 (+CI), MCC, tách báo nhầm Mirai
+  horizon_malfam.csv    như trên cho malfam (chỉ mã độc) - đường phát hiện sớm KHÔNG dính lối tắt Benign/Mirai
   per_class_family.csv  F1 / support từng lớp theo tầm (mô hình tiền tố)
   horizon_arch.csv      TPR / FPR mirai theo kiến trúc ở từng tầm (mô hình tiền tố)
   reach.csv             tỉ lệ Hash test đã đạt đủ tầm, theo nhãn
@@ -45,7 +47,7 @@ Cách làm:
   ttd_hash.csv          mốc phát hiện đầu tiên của từng Hash test (Mirai + lành tính), theo nguồn
   startup_signature.csv số Hash theo (tập 2 syscall đầu, nhãn, kiến trúc)
   summary.json          = giá trị run() trả về + ghi chú diễn giải
-Hình outputs/figures/offline/early/: tpr_at_fpr1, family_macro_f1, ttd, reach, startup_signature.
+Hình outputs/figures/offline/early/: tpr_at_fpr1, family_macro_f1, malfam_macro_f1, ttd, reach, startup_signature.
 """
 
 import time
@@ -72,7 +74,8 @@ XLABEL = {"strace": "N syscall đầu tiên", "sar": "T giây SAR đầu tiên",
 TITLE = {"strace": "STRACE (syscall)", "sar": "SAR (tài nguyên hệ thống)", "pcap": "PCAP (mạng)"}
 REPORT_AT = {"strace": [10, 50, 200, 1000], "sar": [10, 60], "pcap": [10]}
 ALPHAS = [0.01, 0.005, 0.003, 0.002, 0.001, 0.0005, 0.0]   # mức α thử cho biến thể tich_luy_1pct
-TASKS = ("mirai", "family")
+TASKS = ("mirai", "family", "malfam")   # malfam: chỉ mã độc, không dính lối tắt Benign/Mirai (phản biện)
+STRICT = 0.0                     # ngưỡng "nghiêm": FPR lành tính trên val = 0 (điểm lành tính cao nhất)
 BENIGN, MIRAI = data.BENIGN, data.MIRAI
 OTHER = "Mã độc khác"
 C = {"s1": "#2a78d6", "s2": "#eb6834", "s3": "#1baf7a", "s4": "#eda100", "s5": "#e87ba4",
@@ -106,6 +109,12 @@ NOTES = {
             "MIPS/MIPSEL/x86 đã bị tách từ 1-2 bản ghi đầu - có thể vẫn là dấu vết đợt thu thập (lưu lượng nền "
             "sandbox 2025 vs 2026). ARM khó hơn nhiều (Mirai ARM gần như không có Telnet). Ngưỡng chọn chung mọi "
             "kiến trúc nên FPR theo từng kiến trúc KHÔNG được khống chế (xem horizon_arch.csv, ttd_summary.csv).",
+    "phan_bien": "Phản biện độc lập 2026-10-21 (docs/review/phan_bien_doc_lap_offline.md): bỏ hẳn 100 syscall đầu "
+                 "vẫn tách Mirai/Benign với TPR 0,996 -> TPR ~1 ở mọi tầm là lối tắt dataset, không phải phát hiện "
+                 "sớm. Kết quả phát hiện sớm nên đọc ở đường malfam (horizon_malfam.csv, malfam_macro_f1.png).",
+    "nguong_nghiem": "prefix_strict / full_strict: τ = điểm lành tính cao nhất trên val (FPR val = 0). Ngưỡng 1% "
+                     "(threshold_at_fpr) dùng HẾT ngân sách báo nhầm kể cả khi đã tách hoàn hảo, nên FPR test ~1% "
+                     "chủ yếu do quy tắc ngưỡng; so 2 dòng để thấy.",
     "mo_hinh": f"lgbm {LGBM_KW} (nhanh hơn mặc định 300 cây/lr 0.1) cho mọi tầm VÀ mô hình cả lần chạy.",
 }
 
@@ -237,8 +246,11 @@ def _run_source(base: pd.DataFrame, split: dict, mod: str, acc: dict, ctx: dict)
     key = {"source": mod, "horizon": np.nan}
     acc["mirai"].append({**key, "model": "full", "n_features": len(cols["mirai"]), "fit_s": fm["fit_s"],
                          **_mirai_row(s_te, y_te, tau_full)})
-    row, _ = _family_row(ff["y"][ff["m"][0]], ff["y"][ff["m"][2]], _family_pred(ff["model"], ff))
-    acc["family"].append({**key, "model": "full", "fit_s": ff["fit_s"], **row})
+    acc["mirai"].append({**key, "model": "full_strict", **_mirai_row(s_te, y_te, _tau(s_va, y_va, STRICT))})
+    for task in ("family", "malfam"):
+        d = full[task]
+        row, _ = _family_row(d["y"][d["m"][0]], d["y"][d["m"][2]], _family_pred(d["model"], d))
+        acc[task].append({**key, "model": "full", "fit_s": d["fit_s"], **row})
 
     for h in GRIDS[mod]:
         df = _frame(base, mod, h)
@@ -251,6 +263,7 @@ def _run_source(base: pd.DataFrame, split: dict, mod: str, acc: dict, ctx: dict)
         tau = _tau(s_va, y_va)
         acc["mirai"].append({**key, "model": "prefix", "n_features": d["X"].shape[1], "fit_s": d["fit_s"],
                              **_mirai_row(s_te, y_te, tau)})
+        acc["mirai"].append({**key, "model": "prefix_strict", **_mirai_row(s_te, y_te, _tau(s_va, y_va, STRICT))})
         c_va, c_te = _mirai_scores(fm["model"], d, cols["mirai"])
         acc["mirai"].append({**key, "model": "full_on_prefix", **_mirai_row(c_te, y_te, tau_full)})
         acc["mirai"].append({**key, "model": "full_on_prefix_rethr", **_mirai_row(c_te, y_te, _tau(c_va, y_va))})
@@ -265,9 +278,12 @@ def _run_source(base: pd.DataFrame, split: dict, mod: str, acc: dict, ctx: dict)
         acc["per_class"].append(pc.assign(**key))
         row, _ = _family_row(y_tr_f, y_te_f, _family_pred(ff["model"], f, cols["family"]), n_boot=0)
         acc["family"].append({**key, "model": "full_on_prefix", **row})
+        g = pre["malfam"]
+        row, _ = _family_row(g["y"][g["m"][0]], g["y"][g["m"][2]], _family_pred(g["model"], g))
+        acc["malfam"].append({**key, "model": "prefix", "fit_s": g["fit_s"], **row})
         if mod != COMBO:
             acc["reach"] += _reach_rows(df, mod, h, ctx["test"], ctx["sar_dur"], ctx["labels"])
-        r = acc["mirai"][-3]
+        r = acc["mirai"][-4]
         print(f"[early] {mod:11s} tầm {h:5d}: mirai TPR@FPR1% {r['tpr']:.3f} (FPR {r['fpr']:.3f}) | "
               f"family macro-F1 {acc['family'][-2]['macro_f1']:.3f} | fit {d['fit_s'] + f['fit_s']:.0f}s")
 
@@ -460,18 +476,20 @@ def _fig_tpr(mir: pd.DataFrame):
     return report.save_fig(fig, EXP, "tpr_at_fpr1")
 
 
-def _fig_family(fam: pd.DataFrame):
+def _fig_family(fam: pd.DataFrame, task: str = "family"):
     fig, axes = report.new_fig(16, 5.2, ncols=3)
     for ax, mod in zip(axes, SOURCES):
         _curves(ax, fam, mod, "macro_f1", band=("macro_f1_lo", "macro_f1_hi"))
         ax.set_ylim(0, 1.02)
         ax.set_title(TITLE[mod])
-        _style(ax, mod, "macro-F1 family (test)")
+        _style(ax, mod, f"macro-F1 {task} (test)")
     _shared_legend(fig, axes, ncol=2)
-    fig.suptitle("Bài toán family (Lành tính + Mirai, DarkNexus, Gafgyt, Generic): macro-F1 theo tầm quan sát "
-                 "- dải màu = CI 95% bootstrap theo Hash", fontsize=11)
+    title = {"family": "Bài toán family (Lành tính + Mirai, DarkNexus, Gafgyt, Generic)",
+             "malfam": "Bài toán malfam (CHỈ mã độc: Mirai, DarkNexus, Gafgyt, Generic - không dính lối tắt "
+                       "Benign/Mirai)"}[task]
+    fig.suptitle(f"{title}: macro-F1 theo tầm quan sát - dải màu = CI 95% bootstrap theo Hash", fontsize=11)
     fig.tight_layout(rect=(0, 0.12, 1, 1))
-    return report.save_fig(fig, EXP, "family_macro_f1")
+    return report.save_fig(fig, EXP, f"{task}_macro_f1")
 
 
 def _fig_startup(tab: pd.DataFrame, top: int = 8):
@@ -567,7 +585,7 @@ def _pick(df: pd.DataFrame, col: str, model: str = "prefix") -> dict:
     return {f"{m}_{unit[m]}{h}": round(float(t[(m, h)]), 4) for m, hs in REPORT_AT.items() for h in hs}
 
 
-def _summary(mir, fam, summ, alpha, split) -> dict:
+def _summary(mir, fam, mal, summ, alpha, split) -> dict:
     s = summ.set_index(["source", "variant", "group"])
 
     def ttd(mod, v, g):
@@ -589,6 +607,11 @@ def _summary(mir, fam, summ, alpha, split) -> dict:
         "control_full_on_prefix_fpr": _pick(mir, "fpr", "full_on_prefix"),
         "family_macro_f1": _pick(fam, "macro_f1"),
         "family_macro_f1_full_run": {m: round(float(ffull.loc[m, "macro_f1"]), 4) for m in SOURCES},
+        "malfam_macro_f1": _pick(mal, "macro_f1"),
+        "malfam_macro_f1_full_run": {m: round(float(v), 4) for m, v in
+                                     mal[mal["model"] == "full"].set_index("source")["macro_f1"].items() if m in SOURCES},
+        "mirai_tpr_strict": _pick(mir, "tpr", "prefix_strict"),
+        "mirai_fpr_test_strict": _pick(mir, "fpr", "prefix_strict"),
     }
     for mod in TTD_SOURCES:
         out[f"ttd_{mod}_moc_1pct"] = ttd(mod, "moc_1pct", "tat_ca")
@@ -607,7 +630,7 @@ def run() -> dict:
         dur = pd.to_datetime(base["sar_t1"]) - pd.to_datetime(base["sar_t0"])
         ctx = {"test": set(split["test"]), "labels": labels,
                "sar_dur": pd.Series(dur.dt.total_seconds().to_numpy(), index=base["Hash"])}
-        acc = {"mirai": [], "family": [], "per_class": [], "arch": [], "reach": [], "ttd": {}}
+        acc = {"mirai": [], "family": [], "malfam": [], "per_class": [], "arch": [], "reach": [], "ttd": {}}
         for mod in SOURCES + (COMBO,):
             _run_source(base, split, mod, acc, ctx)
         ttd = {mod: _ttd(acc["ttd"][mod], mod) for mod in TTD_SOURCES}
@@ -618,9 +641,11 @@ def run() -> dict:
 
     mir = pd.DataFrame(acc["mirai"] + [rule])
     fam, reach = pd.DataFrame(acc["family"]), pd.DataFrame(acc["reach"])
+    mal = pd.DataFrame(acc["malfam"])
     report.save_csv(mir, EXP, "horizon_mirai")
     report.save_csv(sig_tab, EXP, "startup_signature")
     report.save_csv(fam, EXP, "horizon_family")
+    report.save_csv(mal, EXP, "horizon_malfam")
     report.save_csv(pd.concat(acc["per_class"], ignore_index=True), EXP, "per_class_family")
     report.save_csv(pd.DataFrame(acc["arch"]), EXP, "horizon_arch")
     report.save_csv(reach, EXP, "reach")
@@ -628,10 +653,11 @@ def run() -> dict:
     report.save_csv(per_hash, EXP, "ttd_hash")
     _fig_tpr(mir)
     _fig_family(fam)
+    _fig_family(mal, "malfam")
     _fig_ttd(per_hash, summ)
     _fig_reach(reach, labels)
     _fig_startup(sig_tab)
-    out = _summary(mir, fam, summ, alpha, split)
+    out = _summary(mir, fam, mal, summ, alpha, split)
     out["startup_rule"] = {"rule": rule["rule"], "tpr": round(rule["tpr"], 4), "fpr": round(rule["fpr"], 4),
                            "share_benign_with_sig": round(share[BENIGN], 4),
                            "share_mirai_with_sig": round(share[MIRAI], 4)}
