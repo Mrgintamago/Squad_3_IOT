@@ -155,10 +155,6 @@ sbx_conf_defaults() {
   SAMPLE_RUN_APPROVED="${SAMPLE_RUN_APPROVED:-no}"
   SAMPLE_ZIP_PASSWORD="${SAMPLE_ZIP_PASSWORD:-infected}"
   SAMPLE_INBOX="${SAMPLE_INBOX:-}"
-  RT_DIRTY_CENTISECS="${RT_DIRTY_CENTISECS:-}"
-  if [ -n "$RT_DIRTY_CENTISECS" ] && ! [[ "$RT_DIRTY_CENTISECS" =~ ^[1-9][0-9]*$ ]]; then
-    die "RT_DIRTY_CENTISECS=\"$RT_DIRTY_CENTISECS\" trong $SBX_CONF phải để trống hoặc là số > 0 (vd 100)"
-  fi
   RT_SYSLOG="${RT_SYSLOG:-}"
   RT_HEC_URL="${RT_HEC_URL:-}"
   RT_HEC_TOKEN="${RT_HEC_TOKEN:-}"

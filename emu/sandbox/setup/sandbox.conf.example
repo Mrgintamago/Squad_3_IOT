@@ -35,15 +35,9 @@ SAMPLE_INBOX=""
 SAMPLE_ZIP_PASSWORD="infected"
 
 # ---- Realtime ----  Không cần sửa tay: menu "Cài đặt realtime" (lab realtime-setup) hỏi và ghi các dòng dưới.
-# Cách đọc strace/sar trong lúc mẫu chạy (docs/handoff_2026-10-21_realtime.md mục 5, 8):
-#   trống (mặc định) = giữ nguyên máy IoT như CIC: trễ ~26 s (tối đa ~53 s), số đo giống dataset
-#   "100"            = trước khi bật sar/strace, máy IoT chạy thêm 1 lệnh hạ dirty_expire/dirty_writeback xuống 1 s:
-#                      trễ ~1–2 s, nhưng lệch nhóm sar_disk_* (mức lệch: handoff mục 8). Ghi vào run.json (rt_dirty_cs).
-# Đổi xong: sandbox stop && sandbox start (worker đọc lúc bật).
-RT_DIRTY_CENTISECS=""
-# Đọc image thế nào: "replay" (mặc định, chép thưa ra RAM + replay journal, ~0,1 s/lượt, đúng cho cả 4 chip) hoặc
-# "direct" (đọc thẳng, rẻ hơn, nhưng MIPS/MIPSEL/x86 gần như không thấy gì mới: cỡ file nằm trong journal ext4).
-RT_READ="replay"
+# Cách đọc: forwarder (cli/realtime.py) đọc strace/sar từ RAM máy IoT (bộ nhớ tiến trình QEMU), KHÔNG đổi gì trong máy
+# IoT (chuỗi lệnh đúng như CIC), trễ < 1 s. Cần quyền root đọc /proc/<pid>/mem (setup cài luật sudoers hẹp; không có
+# thì tự lùi về đọc đĩa, trễ 10–40 s). Không còn lựa chọn nào phải sửa ở đây; xem docs/handoff_2026-10-21_realtime.md.
 
 # Gửi sự kiện realtime sang Wazuh / Splunk chạy trên 1 VM riêng (headless, cùng mạng Host-only). Để trống = chỉ ghi
 # file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên Ubuntu cũng đọc được file này).

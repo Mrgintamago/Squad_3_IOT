@@ -3,12 +3,15 @@
 
 Không cài gì vào máy IoT (image CIC là OpenWrt 32-bit; agent trong máy làm lệch sar/strace, thêm gói vào pcap và phải
 mở đường mạng ra ngoài). Nguồn:
-  - strace.log, sar.out: đọc từ file đĩa root.ext4 máy IoT đang dùng (data/<sha>/image/root.ext4), không mount, không
-    ghi vào image. RT_READ="replay" (mặc định): mỗi lượt chép thưa image ra RAM (/dev/shm) + `e2fsck -E journal_only`
-    trên bản chép rồi debugfs (~0,1 s): cần cho MIPS/MIPSEL/x86, vì cỡ file mới chỉ nằm trong journal ext4.
-    RT_READ="direct": debugfs thẳng trên image (rẻ hơn, chỉ đủ cho ARM). Kernel máy IoT ghi xuống đĩa trễ (dirty_expire
-    30 s); RT_DIRTY_CENTISECS="100" hạ còn 1 s nhưng lệch sar_disk_* (handoff mục 5, 8).
-  - Cuối lượt: so phần strace đã gửi với strace.log thật worker nhận ở pha 2 (summary.verified).
+  - strace.log: đọc từ RAM máy IoT (bộ nhớ tiến trình QEMU, /proc/<pid>/mem — cli/ram_read.py). strace ghi vào page
+    cache của kernel máy IoT NGAY nên dòng xuất hiện trong RAM trễ < 1 s; ghi xuống đĩa mới trễ ~10–40 s. Cần quyền
+    root để đọc /proc/<pid>/mem (forwarder được sandbox_worker chạy bằng sudo). Không có RAM (vd chạy không root) thì tự
+    chuyển sang đọc đĩa như cũ. ~4–5% dòng vắt qua 2 trang 4 KB không đọc được từ RAM ngay → bù từ file đĩa.
+  - sar.out: dựng lại từ RAM (cli/sar_ram.py) rồi giải mã bằng `sadf` ghim bản (ARM 11.6.0, chip khác 12.7.5, build ở
+    setup/sandbox_env.sh). mips/mipsel/x86 realtime đầy đủ; ARM (bản ghi > 4 KB) phần đuôi chưa ghi đĩa theo trễ đĩa.
+  - Đĩa (nền + bù): data/<sha>/image/root.ext4, chép thưa ra /dev/shm + `e2fsck -E journal_only` (replay journal) rồi
+    debugfs, không mount, không ghi vào image máy IoT đang dùng.
+  - Cuối lượt: đối chiếu mọi dòng đã gửi với strace.log thật worker nhận ở pha 2 (summary.verified / extra_strace).
   - network.pcap: tshark của worker ghi ở phía Ubuntu → thấy gói gần như ngay.
 Đích:
   - luôn ghi: ~/sandbox_var/live/events.jsonl (mọi máy, 1 dòng JSON / sự kiện) và live/<máy>/<sha>/events.jsonl
@@ -36,12 +39,16 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sandbox as sbx  # noqa: E402  (đường dẫn, cấu hình, máy: dùng chung với lệnh sandbox)
+import ram_read  # noqa: E402     (đọc strace từ RAM tiến trình QEMU)
+import sar_ram  # noqa: E402      (dựng lại sar.out từ RAM, giải mã bằng sadf ghim)
 
 ROOTFS = "/image/root.ext4"        # image_rootfs_path của cả 4 chip trong ARCH_CONFIGS (worker/service/analysis.py)
 GUEST_STRACE = "/strace.log"       # analysis.py: strace -o /strace.log
 GUEST_SAR = "/sar.out"             # analysis.py: sar -o sar.out, shell đứng ở / (cả ARM)
 MAX_FORWARD_PER_TICK = 5000        # strace của mẫu có thể rất dày: JSONL ghi đủ, gửi đi tối đa từng này mỗi lượt đọc
 ARGS_MAX = 1024                    # cắt chuỗi tham số syscall khi gửi đi
+PAGE = 4096
+SADF_VERSION = {"arm": "11.6.0", "mips": "12.7.5", "mipsel": "12.7.5", "x86": "12.7.5"}  # sysstat trong từng image
 
 
 def now_iso():
@@ -380,6 +387,67 @@ def wait_job(slot, sha, timeout):
     return None
 
 
+def reexec_root():
+    """Đọc /proc/<pid QEMU>/mem cần root. Nếu chưa phải root và có quyền sudo không mật khẩu (setup cài luật sudoers
+    hẹp cho đúng lệnh này), tự chạy lại bằng sudo. Không có thì chạy tiếp bằng user thường (tự lùi về đọc đĩa)."""
+    if os.geteuid() == 0 or os.environ.get("SBX_RT_NOROOT"):
+        return
+    try:
+        if subprocess.run(["sudo", "-n", "true"], capture_output=True, timeout=5).returncode != 0:
+            return
+    except (OSError, subprocess.SubprocessError):
+        return
+    os.execvp("sudo", ["sudo", "-n", sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+
+
+OWNER = None     # (uid, gid) của người dùng sở hữu sandbox: để chown file khi forwarder chạy bằng root
+
+
+def _owner():
+    global OWNER
+    if OWNER is None:
+        import pwd
+        name = sbx.etc_conf().get("SBX_OWNER") or ""
+        try:
+            p = pwd.getpwnam(name)
+            OWNER = (p.pw_uid, p.pw_gid)
+        except KeyError:
+            OWNER = (-1, -1)
+    return OWNER
+
+
+def own_fix(path):
+    """Khi chạy bằng root: trả quyền sở hữu file/thư mục về người dùng sandbox (để `sandbox run` user gom kết quả được)."""
+    if os.geteuid() != 0:
+        return
+    uid, gid = _owner()
+    if uid < 0:
+        return
+    try:
+        os.chown(path, uid, gid)
+    except OSError:
+        pass
+
+
+def sadf_bin(chip):
+    """Đường dẫn sadf ghim bản cho chip (setup/sandbox_env.sh build từ commit ghim vào ~/sandbox_var/tools/sadf-<ver>/;
+    kèm sysstat.ioconf cùng thư mục để tên thiết bị đĩa khớp sadf chạy trong máy IoT)."""
+    return sbx.P("tools", f"sadf-{SADF_VERSION[chip]}", "sadf")
+
+
+def open_ram(image):
+    """Tìm tiến trình QEMU của mẫu và vùng RAM máy IoT. (pid, region) hoặc (None, None) nếu không đọc được (cần root)."""
+    pid = ram_read.qemu_pid(image)
+    if not pid:
+        return None, None
+    region = ram_read.ram_region(pid, ram_read.ram_bytes_of(pid))
+    if not region:
+        return None, None
+    if ram_read.read_region(pid, (region[0], min(region[1], region[0] + PAGE))) is None:
+        return None, None            # không có quyền đọc /proc/<pid>/mem
+    return pid, region
+
+
 def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
     conf = sbx.load_conf()
     cur = wait_job(slot, sha, wait)
@@ -389,98 +457,121 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
     sha, chip = cur["sha"], sbx.slot_chip(slot)
     task = sbx.P("data", sha)
     image = task + ROOTFS
-    read_mode = conf.get("RT_READ") or "replay"
-    view = ImageView(image, read_mode, slot)
     live = sbx.P("live", slot, sha)
     os.makedirs(live, exist_ok=True)
-    try:
-        rt_dirty = open(sbx.P("worker", slot, "rt_dirty_cs")).read().strip()
-    except OSError:
-        rt_dirty = ""
+    own_fix(live); own_fix(os.path.dirname(live))
+    view = ImageView(image, "replay", slot)         # đĩa: bù dòng strace vắt trang + nền dựng lại sar + bản cuối
+    pid, region = open_ram(image)
+    sar = sar_ram.SarRam(sadf_bin(chip), chip, os.path.join(live, "sar_recon.sar"))
+    read = "ram" if pid else "disk"                 # "ram": đọc từ RAM (trễ < 1 s); "disk": chỉ đọc đĩa (cần root cho RAM)
     base = {"sandbox": {"slot": slot, "chip": chip, "arch": sbx.ARCH[chip], "sha256": sha, "run_kind": cur.get("kind"),
-                        "fake_net": bool(cur.get("fake_net")), "rt_dirty_cs": rt_dirty or None}}
+                        "fake_net": bool(cur.get("fake_net")), "rt_read": read}}
     fwd = Forwarder([JsonlSink(os.path.join(live, "events.jsonl")), JsonlSink(sbx.P("live", "events.jsonl"))],
                     remote_sinks(conf))
+    own_fix(os.path.join(live, "events.jsonl")); own_fix(sbx.P("live", "events.jsonl"))
     st, ptail = LineTail(), PcapTail(os.path.join(task, "network.pcap"))
-    seen = {"strace_lines": 0, "pcap_packets": 0, "sar_bytes": 0}
+    seen = {"strace_lines": 0, "pcap_packets": 0, "sar_records": 0, "ram_strace": 0, "backfill_strace": 0}
+    seen_lines = set()           # văn bản từng dòng strace đã phát (khử trùng RAM ↔ đĩa)
     lags, t0, last_sar = [], time.time(), 0
-    last_guest = [None]          # giờ (trong máy IoT) của dòng strace mới nhất đã thấy
+    last_guest = [None]
 
     def ev(typ, **kw):
         return dict(base, **{"@timestamp": now_iso(), "type": typ}, **kw)
 
-    def strace_events(lines, now, source):
-        out = []
+    def strace_emit(lines, now, source):
+        """lines: danh sách văn bản dòng strace (chưa phát). Khử trùng, xếp theo giờ máy IoT, phát."""
+        fresh = []
         for ln in lines:
+            if ln and ln not in seen_lines:
+                seen_lines.add(ln)
+                fresh.append(ln)
+        fresh.sort(key=lambda s: (s[:30]))           # "PID  HH:MM:SS.uuuuuu": gần đúng theo thời gian trong 1 lượt
+        out = []
+        for ln in fresh:
             seen["strace_lines"] += 1
+            if source == "ram":
+                seen["ram_strace"] += 1
+            elif source == "backfill":
+                seen["backfill_strace"] += 1
             e = parse_strace(ln)
             if "guest_time" in e:
                 e["lag_s"] = guest_lag(e["guest_time"], now)
+                last_guest[0] = e["guest_time"]
             e["line_no"], e["from"] = seen["strace_lines"], source
             out.append(ev("strace", **e))
-            if "guest_time" in e:
-                last_guest[0] = e["guest_time"]
         return out
 
-    fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval,
+    fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval, read=read,
                  sinks=[s.name for s in fwd.remote])])
     if not quiet:
-        print(f"{slot}: đọc realtime mẫu {sha[:12]} ({chip}) mỗi {interval} s ({read_mode}) → {live}/events.jsonl"
-              + (f" + {', '.join(s.name for s in fwd.remote)}" if fwd.remote else "")
-              + (f"; RT_DIRTY_CENTISECS={rt_dirty}" if rt_dirty else "; giữ nguyên máy IoT (trễ ~26 s)"), flush=True)
+        note = {"ram": "đọc từ RAM máy IoT (trễ < 1 s)", "disk": "chỉ đọc từ đĩa (cần root để đọc RAM; trễ 10–40 s)"}[read]
+        print(f"{slot}: realtime mẫu {sha[:12]} ({chip}) mỗi {interval} s, {note} → {live}/events.jsonl"
+              + (f" + {', '.join(s.name for s in fwd.remote)}" if fwd.remote else ""), flush=True)
     final, verified = False, None
     while True:
         t = time.time()
         batch = []
         uploaded = os.path.join(task, "strace.log")
+        rambuf = ram_read.read_region(pid, region) if pid else None
         if os.path.isfile(uploaded):
-            # pha 2 đã gửi strace.log lên worker: bản cuối cùng, đối chiếu, đọc nốt phần còn thiếu rồi dừng
+            # pha 2: strace.log thật đã lên worker. Đọc nốt mọi dòng chưa phát, đối chiếu rồi dừng.
             full = open(uploaded, "rb").read()
-            verified = st.verify(full)
-            batch += strace_events(st.feed(full), t, "upload")
+            truth = [ln for ln in full.decode("utf-8", "replace").split("\n") if ln]
+            batch += strace_emit(truth, t, "upload")
+            verified = all(ln in seen_lines for ln in truth)
+            seen["extra_strace"] = sum(1 for ln in seen_lines if ln not in set(truth))
             final = True
-        elif os.path.isfile(image):
-            snap = view.snapshot()
+        elif os.path.isdir(task):
+            if rambuf is not None:                   # strace từ RAM (chính)
+                lines = [x.decode("utf-8", "replace").rstrip("\n") for x in ram_read.scan_buf(rambuf)]
+                batch += strace_emit(lines, t, "ram")
+            snap = view.snapshot()                   # đĩa: bù dòng vắt trang + (nếu không có RAM) nguồn chính
             sz = guest_size(snap, GUEST_STRACE)
             if sz and sz > st.off:
-                batch += strace_events(st.feed(guest_read(snap, GUEST_STRACE)), t, "image")
+                disk_lines = st.feed(guest_read(snap, GUEST_STRACE))
+                batch += strace_emit(disk_lines, t, "backfill" if rambuf is not None else "disk")
             if last_guest[0]:
-                # mỗi lượt: dòng mới nhất thấy được đã cũ bao lâu (độ trễ thật sự của forwarder)
                 lags.append(guest_lag(last_guest[0], t))
-            ss = guest_size(snap, GUEST_SAR) or 0
+            # sar: dựng lại từ RAM đè lên file đĩa, giải mã bằng sadf ghim; ARM phần đuôi theo trễ đĩa
+            disk_sar = guest_read(snap, GUEST_SAR)
+            ss = len(disk_sar)
             if ss > last_sar:
-                data = guest_read(snap, GUEST_SAR)
                 with open(os.path.join(live, "sar.out"), "wb") as f:
-                    f.write(data)
-                last_sar = seen["sar_bytes"] = ss
-                # sar.out là file nhị phân của sysstat trong máy IoT: chuyển thành số ở convert/ (sadf), ở đây báo cỡ
-                batch.append(ev("sar", bytes=ss, records_est=None))
+                    f.write(disk_sar)
+                last_sar = ss
+            recs, _ = sar.poll(rambuf, disk_sar) if rambuf is not None else ([], 0)
+            for rec in recs:
+                seen["sar_records"] += 1
+                batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
         for pts, pkt in ptail.feed():
-            seen["pcap_packets"] += 1
+            seen["pcap_packets"] = seen.get("pcap_packets", 0) + 1
             batch.append(ev("pcap", n=seen["pcap_packets"], **parse_packet(pts, pkt)))
         fwd.emit(batch)
         if not quiet and batch:
             print(f"  +{time.time() - t0:5.0f} s  strace {seen['strace_lines']} dòng"
-                  f"{f' (trễ {lags[-1]} s)' if lags else ''}  pcap {seen['pcap_packets']} gói  sar.out {seen['sar_bytes']} B",
-                  flush=True)
+                  f"{f' (trễ {lags[-1]} s)' if lags else ''}  sar {seen['sar_records']} giây"
+                  f"  pcap {seen.get('pcap_packets', 0)} gói", flush=True)
         if final or not os.path.isdir(task) or (not sbx.busy(slot) and time.time() - t0 > 20):
             break
         time.sleep(max(0.2, interval - (time.time() - t)))
     view.close()
     lag_sorted = sorted(lags)
-    summary = {"lines": seen["strace_lines"], "pcap_packets": seen["pcap_packets"], "sar_bytes": seen["sar_bytes"],
-               "seconds": round(time.time() - t0), "complete": final, "read_mode": read_mode,
-               # True: mọi dòng strace đã gửi trùng từng byte với strace.log thật; False: có dòng đọc lúc image ghi dở
-               "verified": verified,
+    summary = {"lines": seen["strace_lines"], "ram_strace": seen["ram_strace"], "backfill_strace": seen["backfill_strace"],
+               "sar_records": seen["sar_records"], "pcap_packets": seen.get("pcap_packets", 0),
+               "seconds": round(time.time() - t0), "complete": final, "read": read,
+               # verified: mọi dòng trong strace.log thật đều đã được phát; extra_strace: dòng đã phát mà file thật không có
+               "verified": verified, "extra_strace": seen.get("extra_strace"),
                "lag_s": {"median": lag_sorted[len(lag_sorted) // 2], "max": lag_sorted[-1], "n": len(lags)} if lags else None,
-               "sent": fwd.sent, "failed": fwd.failed, "dropped_forward": fwd.dropped, "errors": fwd.last_error,
-               "rt_dirty_cs": rt_dirty or None}
+               "sent": fwd.sent, "failed": fwd.failed, "dropped_forward": fwd.dropped, "errors": fwd.last_error}
     fwd.emit([ev("status", status="end", summary=summary)])
     fwd.close()
     json.dump(summary, open(os.path.join(live, "summary.json"), "w"), ensure_ascii=False, indent=1)
+    for f in ("summary.json", "events.jsonl", "sar.out", "sar_recon.sar"):
+        own_fix(os.path.join(live, f))
     if not quiet:
         lg = summary["lag_s"]
-        print(f"{slot}: xong {sha[:12]}: strace {summary['lines']} dòng, pcap {summary['pcap_packets']} gói"
+        print(f"{slot}: xong {sha[:12]}: strace {summary['lines']} dòng ({seen['ram_strace']} từ RAM), "
+              f"sar {summary['sar_records']} giây, pcap {summary['pcap_packets']} gói"
               + (f", trễ strace trung vị {lg['median']} s / tối đa {lg['max']} s" if lg else "")
               + {True: ", khớp strace.log thật", False: ", KHÔNG khớp strace.log thật", None: ""}[verified]
               + "".join(f", {k}: gửi {fwd.sent[k]}, lỗi {fwd.failed[k]}" for k in fwd.sent), flush=True)
@@ -522,6 +613,7 @@ def main():
         return test()
     if not sbx.is_slot(a.slot):
         ap.error(f"không có máy '{a.slot}'")
+    reexec_root()                        # cần root để đọc RAM máy IoT; không có sudo thì chạy tiếp (lùi về đọc đĩa)
     return follow(a.slot, a.sha, a.interval, a.quiet, a.wait)
 
 

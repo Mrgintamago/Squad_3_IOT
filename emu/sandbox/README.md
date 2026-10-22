@@ -52,7 +52,7 @@ gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" 
 | `setup/` | Ubuntu VM | `sandbox_env.sh` (cài + `check`): gói apt, venv, systemd unit, IP cố định Host-only, `tmux` khi đăng nhập; `boottest.py` (bật thử máy IoT, kiểm cô lập từ trong máy IoT, đo RAM); `ram_profile.conf` (bảng RAM, dùng chung với `lab`); `sandbox.conf.example` | `sandbox-worker/Dockerfile`, `requirements.txt` |
 | `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm netns mỗi máy (`tap0`, `br0`, `eth0`) + netns gateway `.1`, luật `iptables` cô lập, `probe` kiểm thật bằng máy dò, `sim-up`/`sim-down` mạng giả INetSim | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
 | `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
-| `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL / Wazuh / Splunk), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
+| `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL / Wazuh / Splunk), `ram_read.py` (đọc strace từ RAM máy IoT), `sar_ram.py` + `sarfile.py` (dựng lại sar.out từ RAM, giải mã bằng `sadf` ghim bản), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
 | `convert/` | Ubuntu VM | `sar.out` → JSON (chạy `sadf` **trong máy ảo**); `strace.log`, `sar.json`, `network.pcap` → bảng cửa sổ giống parquet | CIC không công bố |
 | `edge/` | Ubuntu VM | Máy biên: đọc pcap live, nhận strace/sar sau pha 2, chấm điểm theo cửa sổ, kết luận theo hash | Không có |
 | `benign/` | Ubuntu VM (build) | Mã nguồn chương trình lành tính, script build ELF cho 4 chip, server cục bộ (HTTP/MQTT) cho chúng gọi tới | CIC sinh bằng LLM, chưa công bố |
@@ -87,8 +87,8 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
   (như CIC). URL này chỉ có trong netns của máy đó, laptop và Internet không gọi được.
 - `run.json` ghi `slot` (máy đã chạy), `concurrent_at_start` (máy nào đang chạy lúc mẫu bắt đầu), `dispatch` (theo
   đợt / song song, `--gap`), `fake_net` (`null` = cô lập; khác `null` = có mạng giả, kèm phiên bản INetSim/dnsmasq và
-  dịch vụ). **Mẫu chạy cô lập và chạy mạng giả phải tách tập, không trộn** (pcap khác nhau); tương tự `rt_dirty_cs` (tốc độ
-  realtime "nhanh") khác `null`.
+  dịch vụ). **Mẫu chạy cô lập và chạy mạng giả phải tách tập, không trộn** (pcap khác nhau). Đọc realtime không còn ảnh
+  hưởng số đo: lấy từ RAM máy IoT, chuỗi lệnh trong máy giữ nguyên CIC.
 - `lab pull` chỉ chép `features/`, `runs/*/*/` (log) và `logs/` về laptop, **không chép `samples/`, `data/`**.
 - Kết quả muốn đưa lên git thì chép vào `outputs/results/sandbox/` trên laptop rồi commit từ laptop.
 
@@ -175,11 +175,18 @@ mục 4). Thay vào đó **forwarder chạy trên Ubuntu** (`cli/realtime.py`), 
 
 | Nguồn | Đọc thế nào | Trễ |
 |---|---|---|
-| `strace.log`, `sar.out` | Từ file đĩa `data/<sha>/image/root.ext4` máy IoT đang dùng, không mount, không ghi vào image. `RT_READ="replay"` (mặc định): chép thưa ra RAM (`/dev/shm`) + `e2fsck -E journal_only` trên bản chép (~0,1 s/lượt); cần cho MIPS/MIPSEL/x86 vì cỡ file mới chỉ có trong journal ext4. `RT_READ="direct"`: debugfs thẳng, chỉ đủ cho ARM | Do kernel máy IoT ghi đĩa trễ (`dirty_expire` 30 s). `RT_DIRTY_CENTISECS="100"`: worker gửi thêm 1 lệnh hạ còn 1 s, trễ ~vài giây nhưng **lệch `sar_disk_*`** (số đo: `docs/handoff_2026-10-21_realtime.md` mục 8). Mặc định giữ nguyên như CIC |
+| `strace.log` | Từ **RAM máy IoT** (bộ nhớ tiến trình QEMU, `/proc/<pid>/mem` — `cli/ram_read.py`). `strace` ghi vào page cache của kernel máy IoT ngay, nên dòng xuất hiện trong RAM trước khi xuống đĩa. Dòng vắt qua 2 trang 4 KB (~4–5%) bù từ file đĩa | **< 1 s** (ghi xuống đĩa mới 10–40 s). Cần root đọc `/proc/<pid>/mem`: setup cài luật sudoers hẹp; không có thì tự lùi về đọc đĩa |
+| `sar.out` | Dựng lại file từ RAM (`cli/sar_ram.py`: ghim trang bằng header bản ghi), giải mã bằng `sadf` ghim bản (ARM 11.6.0, chip khác 12.7.5; `setup/build_sadf.sh`). Giá trị trùng khít `sadf` chạy trong máy IoT | **< 1 s** cho mips/mipsel/x86; ARM (bản ghi > 4 KB, có trang nối) phần đuôi chưa ghi đĩa theo trễ đĩa |
 | `network.pcap` | tshark của worker ghi ở phía Ubuntu, đọc từng gói (bỏ block ghi dở) | ~1 lượt đọc (2 s) |
 
+Đĩa dùng làm NỀN và BÙ: `data/<sha>/image/root.ext4` máy IoT đang dùng, chép thưa ra RAM (`/dev/shm`) + `e2fsck -E
+journal_only` trên bản chép, không mount, không ghi vào image. Không đổi gì trong máy IoT (chuỗi lệnh đúng CIC); cuối
+lượt đối chiếu với `strace.log` thật worker nhận ở pha 2 (`summary.verified` / `extra_strace`). Thí nghiệm đo:
+`experiments/realtime_read/ket_qua_ram_2026-10-21.md`.
+
 Mỗi sự kiện là 1 dòng JSON: `type` (`strace` / `pcap` / `sar` / `status`), `sandbox.{slot, chip, arch, sha256, run_kind,
-fake_net, rt_dirty_cs}`; strace có `pid`, `syscall`, `ret`, `dur`, `raw`, `lag_s` (trễ ước lượng); pcap có IP/cổng/giao
+fake_net, rt_read}` (`rt_read`: `ram` đọc từ RAM, `disk` lùi về đĩa); strace có `pid`, `syscall`, `ret`, `dur`, `raw`,
+`lag_s`, `from` (`ram`/`backfill`/`upload`); sar có `second` và `sar` (dict `sadf` làm phẳng); pcap có IP/cổng/giao
 thức/cờ TCP. Đích:
 
 - luôn ghi `~/sandbox_var/live/events.jsonl` (mọi máy) và `live/<máy>/<sha>/events.jsonl`;
@@ -197,7 +204,7 @@ thức/cờ TCP. Đích:
   (8000/8089/8088), chọn từ danh sách.
 - **Độ trễ sau khi gửi** (`experiments/realtime_read/ket_qua_wazuh_splunk_2026-10-21.md`, cùng máy): Wazuh tới
   `alerts.json` 0,1–0,5 s, Splunk search ra 0,5–1 s; dồn 2000 sự kiện: Wazuh 0,3–0,6 s, Splunk 1,2 s, không mất sự
-  kiện. Nhỏ so với 10–40 s (chuẩn) / 1–6 s (nhanh) của bước đọc máy IoT.
+  kiện. Nhỏ so với < 1 s của bước đọc RAM máy IoT.
 
 Wazuh/Splunk đặt trên **1 máy ảo riêng, headless**, cùng mạng Host-only (VM sandbox đã dùng gần hết RAM cho QEMU;
 Wazuh cần ≥ 4 GB). Khai file .vmx trong "Cài đặt realtime" thì `lab start` bật nó trước, `lab stop` hỏi có tắt không.

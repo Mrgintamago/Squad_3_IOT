@@ -25,14 +25,16 @@ set -euo pipefail
 # p7zip-full: giải nén zip mẫu có mật khẩu kiểu AES (MalwareBazaar); `unzip` chỉ giải được kiểu ZipCrypto cũ.
 # inetsim + dnsmasq-base: mạng giả `sandbox run --inetsim` (net/sandbox_net.sh sim-up). Gói inetsim tự bật
 # inetsim.service trên Ubuntu → chk_inetsim_off tắt đi; dnsmasq-base không kèm service.
+# build-essential + git: build `sadf` ghim bản (setup/build_sadf.sh) để giải mã sar.out đọc từ RAM máy IoT.
 APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip p7zip-full
           tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates
-          inetsim dnsmasq-base)
-PY_EXTRA=("rich==13.9.4")    # bảng trạng thái; phần còn lại theo worker/requirements.txt
+          inetsim dnsmasq-base build-essential git)
+PY_EXTRA=("rich==13.9.4" "numpy==2.1.3")    # rich: bảng trạng thái; numpy: quét RAM đọc realtime (cli/sar_ram.py)
 UNIT_NET=iot-sandbox-net.service
 UNIT_WORKER=iot-sandbox-worker@.service
 NETPLAN_FILE=/etc/netplan/60-iot-sandbox-hostonly.yaml
 NM_FILE=/etc/NetworkManager/conf.d/90-iot-sandbox.conf
+SUDOERS_FILE=/etc/sudoers.d/iot-sandbox-realtime
 CMD_FILE=/usr/local/bin/sandbox
 LAB_FILE=/usr/local/bin/lab
 PROFILE_MARK_BEGIN="# >>> iot-sandbox >>>"
@@ -293,8 +295,40 @@ chk_images() {
   return 1
 }
 
+# sadf ghim bản: giải mã sar.out đọc realtime từ RAM máy IoT (cli/sar_ram.py). ARM 11.6.0, chip khác 12.7.5.
+SADF_DIR="$SBX_VAR/tools"
+chk_sadf() {
+  local v f=""
+  for v in 11.6.0 12.7.5; do
+    [ -x "$SADF_DIR/sadf-$v/sadf" ] && [ -f "$SADF_DIR/sadf-$v/sysstat.ioconf" ] \
+      && "$SADF_DIR/sadf-$v/sadf" -V 2>&1 | grep -q "$v" || f="$f $v"
+  done
+  [ -z "$f" ] && { REASON="sadf 11.6.0 + 12.7.5 ($SADF_DIR)"; return 0; }
+  REASON="chưa build sadf:$f (đọc realtime sar sẽ bỏ qua)"; return 1
+}
+fix_sadf() {
+  local asu=""; [ "$(id -u)" -eq 0 ] && asu="sudo -u $SBX_USER "
+  fix "build sadf ghim bản (sysstat 11.6.0 + 12.7.5, cần Internet: dùng card NAT tạm như lúc cài gói)" \
+    "${asu}bash '$SBX_SETUP_DIR/build_sadf.sh' '$SADF_DIR'"
+}
+
+# realtime.py đọc /proc/<pid QEMU>/mem (cần root) để lấy strace/sar từ RAM máy IoT. Luật sudoers HẸP: chỉ cho user
+# sandbox chạy đúng lệnh forwarder đó bằng root, không mật khẩu. Không có luật này: forwarder vẫn chạy nhưng đọc từ đĩa
+# (trễ 10–40 s thay vì < 1 s). Không nới ptrace_scope toàn hệ thống.
+rtsudo_line() { printf '%s ALL=(root) NOPASSWD: %s %s/cli/realtime.py follow *\n' "$SBX_USER" "$SBX_VENV/bin/python" "$SBX_DIR"; }
+chk_rtsudo() {
+  [ "$(cat "$SUDOERS_FILE" 2>/dev/null)" = "$(rtsudo_line)" ] && { REASON="forwarder đọc RAM máy IoT bằng sudo không mật khẩu"; return 0; }
+  REASON="chưa có luật sudoers cho forwarder đọc RAM (realtime sẽ đọc đĩa, chậm hơn)"; return 1
+}
+fix_rtsudo() {
+  local t; t="$(mktemp)"; rtsudo_line > "$t"
+  # visudo -cf kiểm cú pháp trước khi đặt vào /etc/sudoers.d (sai cú pháp ở đó có thể hỏng sudo toàn máy)
+  fix "cài luật sudoers hẹp: cho $SBX_USER chạy forwarder realtime bằng root không mật khẩu (chỉ đúng lệnh đó)" \
+    "visudo -cf '$t'" "sudo install -m 440 '$t' '$SUDOERS_FILE'"
+}
+
 # ---------------------------------------------------------------- thư mục, cấu hình, lệnh sandbox
-VAR_DIRS=(samples/inbox samples/rejected data runs features logs tmp worker run)
+VAR_DIRS=(samples/inbox samples/rejected data runs features logs tmp worker run tools live)
 chk_var() {
   local d c
   for d in "${VAR_DIRS[@]}"; do [ -d "$SBX_VAR/$d" ] || { REASON="thiếu $SBX_VAR/$d"; return 1; }; done
@@ -634,6 +668,7 @@ section_packages() {
   item "INetSim không tự chạy trên Ubuntu" chk_inetsim_off fix_inetsim_off || true
   item "tshark" chk_tshark fix_tshark || true
   item "image CIC" chk_images "" || true
+  item "sadf ghim bản (đọc realtime sar)" chk_sadf fix_sadf || true
 }
 section_files() {
   step "Thư mục, venv, lệnh sandbox"
@@ -656,6 +691,7 @@ section_access() {
   step "Truy cập từ laptop và màn hình VMware"
   item "IP cố định Host-only" chk_hostonly fix_hostonly || true
   item "SSH server" chk_sshd fix_sshd || true
+  item "quyền đọc RAM máy IoT (realtime < 1 s)" chk_rtsudo fix_rtsudo || true
   check_internet_note
   item "tmux khi đăng nhập" chk_login fix_login || true
   [ "$MODE" = install ] && offer_autologin
