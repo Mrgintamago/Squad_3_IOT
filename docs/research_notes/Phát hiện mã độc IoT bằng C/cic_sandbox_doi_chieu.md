@@ -4,7 +4,7 @@ Mục tiêu: dựng môi trường chạy tiến trình lành tính và mã đ�
 biên quan sát, sao cho số đo ra **giống dataset CIC-YNU-IoTMal 2026 nhất**. Ưu tiên VMware + QEMU, Docker là
 phương án dự phòng.
 
-Nguồn: repo [UNBCIC/CIC-YNU-IoTMal-Sandbox](https://github.com/UNBCIC/CIC-YNU-IoTMal-Sandbox) commit `0ce8796`
+Nguồn: bài báo CIC ([DOI 10.1016/j.is.2026.102722](https://doi.org/10.1016/j.is.2026.102722), đọc 2026-10-22, xem mục 8), repo [UNBCIC/CIC-YNU-IoTMal-Sandbox](https://github.com/UNBCIC/CIC-YNU-IoTMal-Sandbox) commit `0ce8796`
 (đọc toàn bộ 42 file), 4 image trong `emu/cic_images/`, và parquet trong `dataset/`. Ngày: 2026-10-21.
 Ký hiệu như `iot_emulation_kiem_chung.md`: **[đọc từ file]**, **[đọc từ parquet]**, **[đã chạy thử]**, **[chưa kiểm chứng]**.
 
@@ -127,8 +127,8 @@ mới gọi là giống. Đây cũng có thể là lý do mô hình test trên A
 | Tự động hoá | `poller.py` + `pexpect`, 1 mẫu/worker | `run_vm.sh` chạy tay | Thiếu |
 | Song song | Nhiều worker, mỗi worker 1 `tap0` riêng | 1 máy ảo mỗi lúc | Thiếu |
 | `sar.out` → bảng | Có lẽ `sadf -j`, làm phẳng tên cột (`cpu-load[0].usr`) | Chưa có | Thiếu. sysstat trong máy ảo: ARM **11.6.0**, 3 chip kia **12.7.5** **[đọc từ file]**, `sadf` phải đọc được đúng định dạng của từng bản |
-| Log → parquet (cửa sổ 20 syscall, 10 gói) | CIC không công bố | Chưa có | Thiếu |
-| Mẫu lành tính | Do LLM sinh, chưa công bố code | Chưa có | Thiếu |
+| Log → parquet (cửa sổ 20 syscall, 10 gói) | Code không công bố; bài báo mô tả cách làm (mục 8) | Chưa có | Thiếu |
+| Mẫu lành tính | Do GPT-4.1-mini sinh, chưa công bố code; prompt có trong bài (mục 8) | Chưa có | Thiếu |
 
 Thông tin thêm trong image **[đọc từ file]**: cả 4 image bật sẵn NTP client (`sysntpd`), nên mỗi lần boot máy ảo tự
 hỏi DNS và NTP. Lưu lượng này nằm trong pcap của mọi mẫu, lành tính lẫn mã độc. Mạng cô lập vẫn có các gói hỏi đi,
@@ -194,3 +194,22 @@ QEMU (đã gặp, `iot_emulation_kiem_chung.md` Q5). Image `ubuntu:22.04` như C
 | 6 | Bộ chuyển `sar.out` → bảng (sadf cho sysstat 11.6.0 và 12.7.5) | Tên cột trùng `sar.parquet` |
 | 7 | Bộ chuyển strace/pcap → cửa sổ (20 syscall, 10 gói) | Chạy trên dữ liệu tự thu, kiểm phân bố bằng PSI/KS |
 | 8 | Máy biên: pcap real-time, strace/sar sau pha 2 | Chấm theo cửa sổ, kết luận theo hash |
+
+## 8. Bài báo CIC: những gì dùng được khi viết script **[đọc từ bài báo]**
+
+Dadkhah và cộng sự, *Information Systems* 140 (2026) 102722. PDF không đưa lên git (bản quyền Elsevier); số trang theo PDF.
+Tóm tắt đầy đủ: `theory_background.md` Q1.
+
+| Việc | Bài báo nói | Code CIC / dataset | Làm thế nào trong script |
+|---|---|---|---|
+| Tải mẫu vào máy IoT | `wget` (tr. 7) | `curl` | Theo code (`analysis.py`), bài viết chưa khớp |
+| Bắt gói | `tcpdump` (Algorithm 1, tr. 10), nhưng `Tshark` ở tr. 7 | `tshark -i tap0` | Theo code |
+| Bỏ lần chạy hỏng (tr. 8, mục 3.4.1) | Thiếu 1 trong 3 file thì bỏ. 5 dòng đầu `strace.log` có errno 38 (ENOSYS), `-1 EFAULT` hoặc `-1 EINTR` thì bỏ | — | `convert/` áp dụng đúng luật này để tập tự thu bị lọc giống dataset; ghi lý do bỏ vào `run.json` |
+| Cửa sổ strace (tr. 9) | Trượt 20 syscall, đếm số lần mỗi syscall trong 20 lần gọi gần nhất; bỏ thời điểm, tham số, mã trả về, thời gian | Cột `Call_*`, 19 dòng đầu tổng 1→19 | Chỉ cần tên syscall mỗi dòng; `-T`/`-tt` không đi vào đặc trưng |
+| Cửa sổ pcap (tr. 9) | Công cụ `pcap2csv` của CICIoT2023 (Neto và cộng sự, *Sensors* 2023), cửa sổ 10 gói, thêm 36 đặc trưng | 42 cột giống nhau ở 4 chip | Bắt đầu từ code `pcap2csv` của CICIoT2023, rồi đối chiếu từng cột với dataset |
+| Nhãn (tr. 9) | Họ tra trên MalwareBazaar; lành tính gán `Benign` | `MalwareFamily` | Như `outputs/results/hash_list.csv` |
+| Mẫu lành tính (tr. 8) | GPT-4.1-mini, C thuần, toolchain OpenWrt từng chip, >3.000 chương trình mỗi chip. Prompt: gửi lưu lượng tới IP nội bộ (172.50.0.1, 172.50.0.2, 192.168.1.1) và tên miền ngoài (www.google.com, www.bing.com, example.com), có hoạt động đĩa, chỉ dùng gói có sẵn trong firmware | Không công bố | `benign/` theo đúng prompt này. Các IP nội bộ nằm ngoài subnet sandbox nên gói đi ra gateway `.1`: có trả lời khi `--inetsim`, không có khi cô lập |
+| Lọc chip (tr. 5) | `file` + `elftools` đọc header ELF, chỉ giữ ARM, MIPS, MIPSEL, x86-32 | — | `sandbox queue` đã nhận chip bằng `file` |
+
+Bài **không** ghi: thời lượng chạy (dataset cho thấy ~120 s, mục 3), cấu hình máy chủ, số máy ảo song song, lý do ARM
+dùng OpenWrt 18.06. Bài cũng không chạy thử trên thiết bị thật, nên không có số đo độ lệch giữa giả lập và phần cứng.
