@@ -148,7 +148,7 @@ class Analysis:
         logger.info("Starting QEMU...")
         proc = pexpect.spawn(qemu_cmd, encoding='utf-8', timeout=arch.qemu_timeout)
         proc.logfile = open(self.task_dir + app_settings.qemu_log_path, 'w', encoding='utf-8')
-        idx = proc.expect([pexpect.TIMEOUT, 'Please press Enter to activate this console.', pexpect.EOF])
+        idx = _expect_boot(proc, 'Please press Enter to activate this console.')
         if idx == 0:
             raise RuntimeError("QEMU timed out waiting for boot prompt")
         proc.sendline("")
@@ -169,7 +169,10 @@ class Analysis:
         return proc
 
     def _configure_network(self, proc: pexpect.spawn, arch: ArchConfig):
-        idx = proc.expect([pexpect.TIMEOUT, arch.boot_ready_prompt, pexpect.EOF])
+        if arch.network_ready_prompt_optional:
+            idx = proc.expect([pexpect.TIMEOUT, arch.boot_ready_prompt, pexpect.EOF])
+        else:
+            idx = _expect_boot(proc, arch.boot_ready_prompt)
         if idx == 0 and not arch.network_ready_prompt_optional:
             raise RuntimeError("QEMU timed out waiting for network-ready prompt")
         if idx == 0:
@@ -335,6 +338,20 @@ class Analysis:
         logger.info("Shutting down QEMU...")
         proc.kill(signal.SIGINT)
         logger.info("QEMU shutdown complete")
+
+
+BOOT_EXTRA_WAIT = 120
+
+
+def _expect_boot(proc: pexpect.spawn, pattern: str) -> int:
+    """[iot-sandbox, worker/CHANGES.md] Chờ 1 prompt lúc boot như CIC (qemu_timeout); hết giờ thì chờ thêm tối đa
+    BOOT_EXTRA_WAIT giây cùng prompt đó trước khi bỏ lượt. Nhiều máy QEMU boot cùng lúc (không KVM) chậm hơn 1 máy mỗi
+    container của CIC: MIPS/MIPSEL quá 30 s là bỏ. Không gửi thêm lệnh nào vào máy."""
+    idx = proc.expect([pexpect.TIMEOUT, pattern, pexpect.EOF])
+    if idx == 0:
+        logger.info(f"Boot slow: still waiting for {pattern!r} (up to {BOOT_EXTRA_WAIT} s more)")
+        idx = proc.expect([pexpect.TIMEOUT, pattern, pexpect.EOF], timeout=BOOT_EXTRA_WAIT)
+    return idx
 
 
 _LOCK_FILE = "/tmp/sandbox_worker.lock"
