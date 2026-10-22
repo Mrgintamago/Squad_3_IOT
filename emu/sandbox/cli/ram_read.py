@@ -13,7 +13,9 @@ import os
 import re
 
 PAGE = 4096
-HEAD = re.compile(rb"^(\d{1,7})  (\d\d:\d\d:\d\d\.\d{6}) ")
+# strace in PID canh trái rộng 5 ("%-5d "): PID 3 chữ số (ARM) có 3 dấu cách, PID 5 chữ số chỉ 1 → " +"
+HEAD = re.compile(rb"^(\d{1,7}) +(\d\d:\d\d:\d\d\.\d{6}) ")
+HINT = re.compile(rb"\d +\d\d:\d\d:\d\d\.\d{6} ")   # lọc nhanh: trang có ít nhất 1 "PID giờ" kiểu strace -tt
 
 
 def qemu_pid(image_path):
@@ -85,22 +87,35 @@ def read_region(pid, region, chunk=8 << 20):
 
 
 def scan_buf(buf):
-    """Tập các dòng strace trọn vẹn (bytes, có '\\n') thấy trong buf. Bỏ dòng vắt trang (lấy sau từ đĩa).
-    buf[0] phải trùng ranh giới trang (đầu vùng RAM canh trang)."""
-    found, maybe = set(), []
+    """Tập các dòng strace trọn vẹn (bytes, có '\\n') thấy trong buf. buf[0] phải trùng ranh giới trang (đầu vùng RAM
+    canh trang). Dòng vắt qua 2 trang (~4–5 %): trang của file trong page cache không nằm liền nhau trong RAM, nên xếp
+    các trang có dòng strace theo giờ dòng trọn đầu tiên (= thứ tự trong file), nối mẩu cuối trang này với mẩu đầu
+    trang kế; chỉ nhận khi ra đúng dạng "PID giờ", PID có thật và giờ nằm giữa 2 trang. Dòng dài hơn 1 trang thì không
+    nối được (bù từ đĩa như cũ)."""
+    found, maybe, pages = set(), [], []
     for i in range(0, len(buf), PAGE):
         pg = buf[i:i + PAGE]
-        if b"  " not in pg or b"\n" not in pg:
+        if b"\n" not in pg or not HINT.search(pg):
             continue
         parts = pg.split(b"\n")
-        head, mids = parts[0], parts[1:-1]
-        for ln in mids:                          # dòng nằm trọn trong 1 trang: chắc chắn
-            if b"\x00" not in ln and HEAD.match(ln):
-                found.add(ln + b"\n")
+        head, mids, tail = parts[0], parts[1:-1], parts[-1]
+        full = [ln for ln in mids if b"\x00" not in ln and HEAD.match(ln)]   # dòng nằm trọn trong 1 trang: chắc chắn
+        for ln in full:
+            found.add(ln + b"\n")
         if b"\x00" not in head and HEAD.match(head):
             maybe.append(head)                   # đầu trang: xét sau khi biết PID có thật
+        if full:
+            pages.append((HEAD.match(full[0]).group(2), HEAD.match(full[-1]).group(2), head, tail))
     pids = {HEAD.match(x).group(1) for x in found}
     for h in maybe:
         if HEAD.match(h).group(1) in pids:
             found.add(h + b"\n")
+    pages.sort()
+    for (_f1, l1, _h1, t1), (f2, _l2, h2, _t2) in zip(pages, pages[1:]):
+        if not t1 or b"\x00" in t1 or b"\x00" in h2 or f2 < l1:
+            continue
+        j = t1 + h2
+        m = HEAD.match(j)
+        if m and m.group(1) in pids and l1 <= m.group(2) <= f2:
+            found.add(j + b"\n")
     return found
