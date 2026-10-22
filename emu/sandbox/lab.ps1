@@ -704,10 +704,12 @@ function WizRun([string]$what) {
         "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)")
     if ($n -eq 2) { $args2 += "--inetsim"; $netTxt = "mạng giả INetSim" } else { $netTxt = "cô lập" }
     RtLoad
-    $rt = Choose "Bước 4/4 · Theo dõi realtime?" 1 @("Không", "Có: gửi tới $(RtTo), tốc độ $(RtSpeed)", "Có, nhưng đổi cài đặt realtime trước")
+    $rt = Choose "Bước 4/4 · Theo dõi realtime?" 1 @("Không", "Có: gửi tới $(RtTo), tốc độ $(RtSpeed)", "Có, nhưng đổi cài đặt realtime trước",
+        "Có, bằng forwarder trong máy IoT (busybox tail | nc): trễ thấp hơn nhưng chậm chương trình, lệch sar; kết quả để riêng")
     $rtTxt = "không"
     if ($rt -eq 3) { WizRealtime; RtLoad }
-    if ($rt -ge 2) { $args2 += "--realtime"; $rtTxt = "có → $(RtTo)" }
+    if ($rt -eq 4) { $args2 += @("--realtime", "agent"); $rtTxt = "forwarder trong máy → $(RtTo)" }
+    elseif ($rt -ge 2) { $args2 += "--realtime"; $rtTxt = "có → $(RtTo)" }
     $kindTxt = if ($what -eq "run") { "mẫu trong hàng đợi" } else { "chạy thử lành tính" }
     Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host "$kindTxt · $chipsTxt · $netTxt · realtime $rtTxt"
     if (-not (AskYN "  Bắt đầu?" "y")) { return }
