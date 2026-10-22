@@ -26,7 +26,7 @@ Laptop (Windows hoặc Linux)
     │     mỗi máy: server.py + analysis.py (worker CIC) + tshark -i tap0
     │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), chọn "Mạng giả" khi chạy thì INetSim + DNS giả trả lời
     ├── lệnh `sandbox`: hàng đợi mẫu theo chip, chạy theo đợt từng chip, bảng trạng thái mỗi dòng 1 máy, menu
-    ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ đĩa ảo + pcap, ghi live/events.jsonl, gửi Wazuh / Splunk
+    ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ RAM máy IoT + pcap, ghi live/events.jsonl, gửi Wazuh HOẶC Splunk
     └── máy biên: pcap theo thời gian thực, strace/sar sau pha 2 → đặc trưng → mô hình
 ```
 
@@ -156,7 +156,7 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
   `lab` (= `lab.sh`); `sandbox <lệnh>` vẫn dùng được (là phần bên trong).
 - **Không cần nhớ cờ:** chọn bằng số. "Chạy mẫu" / "Chạy thử" hỏi lần lượt: chip nào (cả 4 / ARM / MIPS / MIPSEL /
   x86), mạng (cô lập / mạng giả INetSim), có theo dõi realtime không; in tóm tắt rồi hỏi "Bắt đầu?". "Cài đặt realtime"
-  hỏi gửi tới đâu (không gửi / Wazuh / Splunk), IP, cổng, token (Splunk), tốc độ (chuẩn / nhanh), file .vmx của máy
+  hỏi gửi tới đâu (không gửi / Wazuh / Splunk — chỉ 1 trong 2), IP, cổng, token (Splunk), file .vmx của máy
   Wazuh/Splunk, rồi in việc cần làm bên Wazuh/Splunk và gửi thử 1 sự kiện. Lệnh tắt cho ai quen: `lab run`, `lab
   selftest`, `lab watch`, `lab console`, `lab realtime`, `lab realtime-setup`, `lab realtime-test` (không kèm gì là hỏi).
 - Mở thẳng cửa sổ VMware: đăng nhập ở tty1 thì tự mở `tmux` (`sandbox tmux`), 1 ô bảng trạng thái + 4 ô console 4
@@ -187,7 +187,8 @@ lượt đối chiếu với `strace.log` thật worker nhận ở pha 2 (`summa
 Mỗi sự kiện là 1 dòng JSON: `type` (`strace` / `pcap` / `sar` / `status`), `sandbox.{slot, chip, arch, sha256, run_kind,
 fake_net, rt_read}` (`rt_read`: `ram` đọc từ RAM, `disk` lùi về đĩa); strace có `pid`, `syscall`, `ret`, `dur`, `raw`,
 `lag_s`, `from` (`ram`/`backfill`/`upload`); sar có `second` và `sar` (dict `sadf` làm phẳng); pcap có IP/cổng/giao
-thức/cờ TCP. Đích:
+thức/cờ TCP. Đích (ngoài file luôn ghi, gửi đi **chỉ 1 máy nhận: Wazuh HOẶC Splunk**, không cả hai; đặt bên này
+thì `sandbox conf set` tự xoá bên kia, forwarder từ chối nếu `sandbox.conf` sửa tay có cả hai):
 
 - luôn ghi `~/sandbox_var/live/events.jsonl` (mọi máy) và `live/<máy>/<sha>/events.jsonl`;
 - **Wazuh:** mỗi sự kiện 1 dòng JSON trần qua cổng syslog (decoder `json` có sẵn của Wazuh chỉ bắt dòng bắt đầu bằng
