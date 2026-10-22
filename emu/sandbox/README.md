@@ -1,8 +1,9 @@
 # emu/sandbox/ — Pipeline 4 thiết bị IoT giả lập + 1 máy biên (làm giống sandbox CIC)
 
-Trạng thái (2026-10-21): **đã có script dựng môi trường** (`setup/`, `net/`), lệnh `sandbox` (`cli/`:
-start/stop/status/watch/queue/run/selftest/console/tmux/realtime) và **một lệnh duy nhất cho người dùng**: `lab.sh`
-(Linux, cả laptop lẫn trong Ubuntu) / `lab.ps1` (Windows). Chưa có: `convert/`, `edge/`, `benign/`. File này nói
+Trạng thái (2026-10-22): **đã có script dựng môi trường** (`setup/`, `net/`), lệnh `sandbox` (`cli/`:
+start/stop/status/watch/queue/run/selftest/console/tmux/realtime/convert), bộ chuyển log → bảng (`convert/`), lành tính
+tự build (`benign/`) và **một lệnh duy nhất cho người dùng**: `lab.sh` (Linux, cả laptop lẫn trong Ubuntu) / `lab.ps1`
+(Windows). Chưa có: `edge/`. File này nói
 mỗi thứ nằm ở đâu, làm gì, và những điều **không được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số
 liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng từ đầu: mục 10.
 
@@ -53,9 +54,9 @@ gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" 
 | `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm netns mỗi máy (`tap0`, `br0`, `eth0`) + netns gateway `.1`, luật `iptables` cô lập, `probe` kiểm thật bằng máy dò, `sim-up`/`sim-down` mạng giả INetSim | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
 | `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
 | `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL / Wazuh / Splunk), `ram_read.py` (đọc strace từ RAM máy IoT), `sar_ram.py` + `sarfile.py` (dựng lại sar.out từ RAM, giải mã bằng `sadf` ghim bản), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
-| `convert/` | Ubuntu VM | `sar.out` → JSON (chạy `sadf` **trong máy ảo**); `strace.log`, `sar.json`, `network.pcap` → bảng cửa sổ giống parquet | CIC không công bố |
+| `convert/` | Ubuntu VM | `sandbox convert <sha\|--all>`: `strace.log` (cửa sổ 20, bước 1), `sar.out` (giải mã bằng `sadf` 12.7.9 build trên Ubuntu, `setup/build_sadf.sh`), `network.pcap` (theo `pcap2csv` CICIoT2023, cửa sổ 10 gói) → `features/<tập>/<chip>/*.parquet` giống dataset; luật bỏ lượt hỏng + nhãn; `sar_agent.py` trừ lưu lượng forwarder khỏi cột mạng sar (lượt `--realtime agent`); `compare.py` PSI/KS từng cột so với Benign dataset; test: `python -m unittest discover -s emu/sandbox/convert/tests` | CIC không công bố |
 | `edge/` | Ubuntu VM | Máy biên: đọc pcap live, nhận strace/sar sau pha 2, chấm điểm theo cửa sổ, kết luận theo hash | Không có |
-| `benign/` | Ubuntu VM (build) | Mã nguồn chương trình lành tính, script build ELF cho 4 chip, server cục bộ (HTTP/MQTT) cho chúng gọi tới | CIC sinh bằng LLM, chưa công bố |
+| `benign/` | Ubuntu VM (build) | `toolchains.sh` (SDK/toolchain OpenWrt 4 chip, ghim SHA-256), `build.sh` (build động như lành tính CIC → `manifest.tsv` có cột `model`), `generate.py` (sinh mã nguồn bằng mô hình qua lệnh ngoài, lưu prompt + câu trả lời), `src/`; chạy bằng `sandbox run --benign [--inetsim]` (chỉ ELF đúng sha256 trong manifest). Chi tiết: `benign/README.md` | CIC sinh bằng GPT-4.1-mini, chưa công bố mã |
 
 Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contract.json`) thì import từ `src/`, không chép.
 
@@ -120,7 +121,7 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 | Nguồn | Dataset có | Bộ chuyển trong `convert/` phải ra |
 |---|---|---|
 | strace | Mỗi dòng = cửa sổ trượt 20 syscall, bước 1 (19 dòng đầu tổng 1→19). số cột `Call_*`: ARM 131, MIPS 127, MIPSEL 129, x86 132; tên syscall khác nhau theo chip (hợp cả 4 chip: 181 cột) | Cùng cách chia, cùng tên cột; syscall không có trong danh sách của chip thì ghi riêng để xem |
-| sar | 1 dòng/giây, tên cột kiểu `sadf -j` làm phẳng (`cpu-load[0].usr`, `network.net-dev[1].rxpck`...). ARM 463 cột, MIPS/MIPSEL 394, x86 411. Gồm cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io, queue, kernel, hugepages, power-management, swap-pages | `sadf` **trong máy ảo** (ARM sysstat 11.6.0, 3 chip kia 12.7.5), cần chọn đủ nhóm (thử `sadf -j sar.out -- -A`), so tập cột với dataset từng chip |
+| sar | 1 dòng/giây, tên cột kiểu `sadf -j` làm phẳng (`cpu-load[0].usr`, `network.net-dev[1].rxpck`...). ARM 463 cột, MIPS/MIPSEL 394, x86 411. Gồm cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io, queue, kernel, hugepages, power-management, swap-pages `sadf -j sar.out -- -A` của sysstat **12.7.9 chạy trên Ubuntu** (`setup/build_sadf.sh`; sysstat trong máy IoT ARM 11.6.0 / chip khác 12.7.5 thiếu `memory.shared` và gọi `retrseg` là `retrans`). File ARM nâng định dạng bằng `sadf -c` trước. Tập cột và thứ tự cột trùng dataset cả 4 chip |
 | pcap | Cửa sổ 10 gói (cửa sổ cuối thiếu vẫn giữ), 39 đặc trưng kiểu CICIoT2023, cùng 42 cột ở cả 4 chip | Bài báo CIC ghi dùng `pcap2csv` của CICIoT2023 (tr. 9): bắt đầu từ code đó, vẫn đối chiếu từng cột với dataset |
 | Nhãn | `Hash`, `MalwareFamily`, `Arch` | `Hash` = SHA-256 file mẫu; họ lấy từ `outputs/results/hash_list.csv`; lành tính ghi `Benign` |
 
@@ -176,8 +177,15 @@ mục 4). Thay vào đó **forwarder chạy trên Ubuntu** (`cli/realtime.py`), 
 | Nguồn | Đọc thế nào | Trễ |
 |---|---|---|
 | `strace.log` | Từ **RAM máy IoT** (bộ nhớ tiến trình QEMU, `/proc/<pid>/mem` — `cli/ram_read.py`). `strace` ghi vào page cache của kernel máy IoT ngay, nên dòng xuất hiện trong RAM trước khi xuống đĩa. Dòng vắt qua 2 trang 4 KB (~4–5%) bù từ file đĩa | **< 1 s** (ghi xuống đĩa mới 10–40 s). Cần root đọc `/proc/<pid>/mem`: setup cài luật sudoers hẹp; không có thì tự lùi về đọc đĩa |
-| `sar.out` | Dựng lại file từ RAM (`cli/sar_ram.py`: ghim trang bằng header bản ghi), giải mã bằng `sadf` ghim bản (ARM 11.6.0, chip khác 12.7.5; `setup/build_sadf.sh`). Giá trị trùng khít `sadf` chạy trong máy IoT | **< 1 s** cho mips/mipsel/x86; ARM (bản ghi > 4 KB, có trang nối) phần đuôi chưa ghi đĩa theo trễ đĩa |
+| `sar.out` | Dựng lại file từ RAM (`cli/sar_ram.py`: ghim trang bằng header bản ghi), giải mã bằng `sadf` 12.7.9 chạy trên Ubuntu (`setup/build_sadf.sh`; file ARM 11.6.0 nâng định dạng `sadf -c` trước). Giá trị trùng khít `sadf` chạy trong máy IoT | **< 1 s** cho mips/mipsel/x86; ARM (bản ghi > 4 KB, có trang nối) phần đuôi chưa ghi đĩa theo trễ đĩa |
 | `network.pcap` | tshark của worker ghi ở phía Ubuntu, đọc từng gói (bỏ block ghi dở) | ~1 lượt đọc (2 s) |
+
+Đó là chế độ mặc định `--realtime ram`. Có thêm `--realtime agent` (đo so sánh, **không** dùng cho dữ liệu chuẩn):
+máy IoT chạy busybox `tail -F | nc` có sẵn trong image, gửi strace/sar về cổng 8012/8013 của worker; luật netns cho 2
+cổng này chỉ bật trong lượt đó, `run.json` ghi `rt_agent`. Đo (mips + x86): trễ strace p50 0,5–0,76 s, p99 1,0–1,35 s
+(ram: p50 ~1 s, p99 3–4 s, ~2 % dòng chỉ có lúc cuối); chương trình nặng chậm 7–20 %; sar lệch (tcpsck +2, softnet,
+net-dev, pgtbl +50–170 kB). Lượt agent đi vào tập riêng `features/_agent.../`; `convert/sar_agent.py` trừ phần forwarder
+khỏi cột mạng sar theo gói thật trong pcap (CPU, ldavg, pgtbl, bộ nhớ không trừ được, ghi trong `run.json`).
 
 Đĩa dùng làm NỀN và BÙ: `data/<sha>/image/root.ext4` máy IoT đang dùng, chép thưa ra RAM (`/dev/shm`) + `e2fsck -E
 journal_only` trên bản chép, không mount, không ghi vào image. Không đổi gì trong máy IoT (chuỗi lệnh đúng CIC); cuối
