@@ -525,13 +525,13 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             # pha 2: strace.log thật đã lên worker. Đọc nốt mọi dòng chưa phát, đối chiếu rồi dừng.
             full = open(uploaded, "rb").read()
             truth = [ln for ln in full.decode("utf-8", "replace").split("\n") if ln]
-            batch += strace_emit(truth, t, "upload")
+            batch += strace_emit(truth, time.time(), "upload")
             verified = all(ln in seen_lines for ln in truth)
             seen["extra_strace"] = sum(1 for ln in seen_lines if ln not in set(truth))
             final = True
         elif source == "agent":
             try:
-                batch += strace_emit(at.feed(open(os.path.join(agent_dir, "strace.log"), "rb").read()), t, "agent")
+                batch += strace_emit(at.feed(open(os.path.join(agent_dir, "strace.log"), "rb").read()), time.time(), "agent")
             except OSError:
                 pass
             try:
@@ -542,16 +542,16 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             for rec in recs:
                 seen["sar_records"] += 1
                 batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
-                edge.sar(rec, t)
+                edge.sar(rec, time.time())
         elif os.path.isdir(task):
             if rambuf is not None:                   # strace từ RAM (chính)
                 lines = [x.decode("utf-8", "replace").rstrip("\n") for x in ram_read.scan_buf(rambuf)]
-                batch += strace_emit(lines, t, "ram")
+                batch += strace_emit(lines, time.time(), "ram")
             snap = view.snapshot()                   # đĩa: bù dòng vắt trang + (nếu không có RAM) nguồn chính
             sz = guest_size(snap, GUEST_STRACE)
             if sz and sz > st.off:
                 disk_lines = st.feed(guest_read(snap, GUEST_STRACE))
-                batch += strace_emit(disk_lines, t, "backfill" if rambuf is not None else "disk")
+                batch += strace_emit(disk_lines, time.time(), "backfill" if rambuf is not None else "disk")
             # sar: dựng lại từ RAM đè lên file đĩa, giải mã bằng sadf ghim; ARM phần đuôi theo trễ đĩa
             disk_sar = guest_read(snap, GUEST_SAR)
             ss = len(disk_sar)
@@ -563,9 +563,9 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             for rec in recs:
                 seen["sar_records"] += 1
                 batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
-                edge.sar(rec, t)
+                edge.sar(rec, time.time())
         for pts, pkt, psec, pusec in ptail.feed():
-            edge.packet(psec, pusec, pkt, t)        # tự bỏ gói của forwarder trong máy (lượt agent)
+            edge.packet(psec, pusec, pkt, time.time())        # tự bỏ gói của forwarder trong máy (lượt agent)
             pk = parse_packet(pts, pkt)
             if source == "agent" and pk.get("transport") == "tcp" and (pk.get("sport") in AGENT_PORTS
                                                                       or pk.get("dport") in AGENT_PORTS):
