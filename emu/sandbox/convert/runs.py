@@ -60,6 +60,10 @@ def bad_reason(run):
 _labels = None
 
 
+PAPER_MODEL = "gpt-4.1-mini"     # mô hình bài báo dùng sinh lành tính; mô hình khác → tập riêng (subset)
+_models = {}
+
+
 def label_of(sha, kind, var):
     global _labels
     if _labels is None:
@@ -71,13 +75,17 @@ def label_of(sha, kind, var):
         for m in glob.glob(os.path.join(var, "benign", "*", "manifest.tsv")):
             for r in csv.DictReader(open(m), delimiter="\t"):
                 _labels.setdefault(r["sha256"], r.get("label") or "Benign")
+                if r.get("model"):
+                    _models[r["sha256"]] = r["model"]
     if sha in _labels:
         return _labels[sha]
     return "Benign" if kind in ("selftest", "bench") else "Unknown"
 
 
 def subset(info):
-    parts = [p for p, on in (("inetsim", info.get("fake_net")), ("agent", info.get("rt_agent")),
+    model = _models.get(info.get("sha256"))
+    parts = [f"model-{model}"] if model and model != PAPER_MODEL else []
+    parts += [p for p, on in (("inetsim", info.get("fake_net")), ("agent", info.get("rt_agent")),
                              ("selftest", info.get("kind") == "selftest"), ("bench", info.get("kind") == "bench")) if on]
     return "+".join(parts)
 
@@ -101,6 +109,7 @@ def convert_run(run, var, tools):
     """Chuyển 1 lượt. Trả về dict tóm tắt (cũng ghi vào run.json["convert"])."""
     info = json.load(open(os.path.join(run, "run.json")))
     chip, sha = info["chip"], info["sha256"]
+    label_of(sha, info.get("kind"), var)          # nạp nhãn + mô hình trước khi chọn tập
     out = {"subset": subset(info)}
     reason = bad_reason(run)
     if reason or info.get("status") not in ("done", None):
@@ -166,6 +175,7 @@ def latest_runs(var):
             info = json.load(open(rj))
         except (OSError, ValueError):
             continue
+        label_of(info.get("sha256"), info.get("kind"), var)
         key = (info.get("chip"), info.get("sha256"), subset(info))
         if key not in best or info.get("finished", "") >= best[key][1]:
             best[key] = (run, info.get("finished", ""))
