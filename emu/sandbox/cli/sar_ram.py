@@ -5,12 +5,13 @@
 ~30 s). Page cache là RAM máy IoT = vùng nhớ QEMU trên Ubuntu. Không đổi gì trong máy IoT.
 
 Cách ghép (thínghiệm experiments/realtime_read/rt_ram.py, kết quả ket_qua_ram_2026-10-21.md):
-  - Bố cục (data_start, cỡ bản ghi S, số CPU...) lấy từ FILE ĐĨA: header + vài bản ghi đầu luôn được ghi sớm và đúng,
-    nên đáng tin hơn là đoán từ RAM (trong RAM có thể còn trang header cũ của file trước).
+  - Bố cục (data_start, cỡ bản ghi S, số CPU...) lấy từ FILE ĐĨA khi đã có; chưa có (~18–40 s đầu khi nhiều QEMU chạy
+    cùng lúc) thì lấy trang đầu file từ RAM (magic sysstat, giờ tạo file trong lượt này) + cỡ bản ghi theo chip (LAYOUT).
   - Mỗi trang file 4 KB ↔ đúng 1 trang RAM. Ghim trang bằng header bản ghi tìm trong RAM: bản ghi R_STATS có
     ust_time trong cửa sổ thời gian lượt chạy, và offset-trong-trang = offset-file mod 4096. Bản ghi i nằm ở
     data_start + i*S (mọi bản ghi cùng cỡ, cách nhau 1 s trong dataset này).
-  - Trang đã có trên đĩa thì lấy luôn từ đĩa; trang chỉ có trong RAM (bản ghi mới chưa kịp ghi đĩa) ghép từ RAM.
+  - Trang tìm được trong RAM lấy từ RAM (bản mới nhất); đĩa chỉ bù trang RAM không có (đĩa có thể đủ cỡ mà dữ liệu
+    chưa ghi: ext4 cấp phát trễ, debugfs đọc ra số 0).
   - Bản ghi > 4 KB (chip ARM, 11.6.0) có "trang nối" không chứa header → chỉ ghép được khi trang đó đã có trên đĩa.
     Vì vậy ARM: phần đuôi chưa ghi đĩa của sar đi theo độ trễ đĩa; mips/mipsel/x86 (bản ghi < 4 KB) realtime đầy đủ.
 Chỉ phát các bản ghi dựng liền mạch từ đầu (mọi trang nó phủ đều có), giải mã bằng sadf đúng phiên bản (so khớp từng
@@ -29,6 +30,10 @@ except ImportError:                       # setup cài numpy vào venv; thiếu 
     np = None
 
 PAGE = 4096
+# Bố cục file sar của image CIC, cố định theo chip (đo trên mọi sar.out tự thu 2026-10-22): (format, data_start, cỡ bản
+# ghi). Dùng khi đĩa CHƯA có header (~18–40 s đầu, nhất là khi nhiều QEMU chạy cùng lúc): trang đầu file lấy từ RAM.
+LAYOUT = {"arm": (0x2173, 1004, 6732), "mips": (0x2175, 1600, 3100), "mipsel": (0x2175, 1600, 3100),
+          "x86": (0x2175, 1600, 3264)}
 
 
 def have_numpy():
@@ -51,33 +56,60 @@ def _detect_headers(ram, L, lo, hi):
     return out
 
 
-def reconstruct(ram, disk, window=3600):
+def _page0_from_ram(ram, hint, since):
+    """Trang đầu file sar (magic sysstat ở offset 0, đúng format + data_start của chip, giờ tạo file >= since) mới nhất
+    trong RAM, hoặc None."""
+    fmt, ds, _ = hint
+    best = None
+    for e in ("<", ">"):
+        mg = sarfile.SYSSTAT_MAGIC.to_bytes(2, "little" if e == "<" else "big")
+        i = ram.find(mg)
+        while i >= 0:
+            if i % PAGE == 0:
+                try:
+                    L = sarfile.Layout(ram[i:i + PAGE])
+                except ValueError:
+                    L = None
+                if L and L.fmt == fmt and L.data_start == ds and L.file_ust >= since:
+                    if best is None or L.file_ust > best[0]:
+                        best = (L.file_ust, ram[i:i + PAGE])
+            i = ram.find(mg, i + 1)
+    return best[1] if best else None
+
+
+def reconstruct(ram, disk, window=3600, hint=None, since=0):
     """Trả về (bytes file dựng được từ đầu, số bản ghi dùng được, cỡ bản ghi S). disk: nội dung file sar trên đĩa lúc
-    này (prefix, dùng cho header + các trang đã ghi). Số bản ghi cần dựng suy ra từ header mới nhất thấy trong RAM."""
-    if np is None or not disk:
+    này (prefix, dùng cho header + các trang đã ghi). Số bản ghi cần dựng suy ra từ header mới nhất thấy trong RAM.
+    hint = LAYOUT[chip], since = giờ (epoch) sớm nhất của file: đĩa chưa có bản ghi nào thì lấy trang đầu từ RAM."""
+    if np is None:
         return None, 0, 0
-    try:
-        L, rec, _ = sarfile.records(disk)
-    except ValueError:
+    rec = []
+    if disk:
+        try:
+            L, rec, _ = sarfile.records(disk)
+        except ValueError:
+            rec = []
+    if rec:
+        S = rec[0][1]
+    elif hint:
+        page0 = _page0_from_ram(ram, hint, since)
+        if page0 is None:
+            return None, 0, 0
+        L, S, disk = sarfile.Layout(page0), hint[2], page0
+    else:
         return None, 0, 0
-    if not rec:
-        return None, 0, 0
-    S = rec[0][1]
     ds = L.data_start
     if S <= 0:
         return disk, len(rec), S
     det = _detect_headers(ram, L, L.file_ust - 10, L.file_ust + window)
     anchors = sorted(u for u in det if any(o % PAGE == ds % PAGE for o in det[u]))
     if not anchors:                                   # không ghim được từ RAM → chỉ phần đã có trên đĩa
-        return disk[:ds + len(rec) * S], len(rec), S
+        return (disk[:ds + len(rec) * S], len(rec), S) if rec else (None, 0, 0)
     first = anchors[0]
     maxi = max((u - first for u in det if u >= first), default=len(rec) - 1)
     nrec = max(len(rec), maxi + 1)
     npg = (ds + nrec * S + PAGE - 1) // PAGE
     pm = [None] * npg
-    diskpg = len(disk) // PAGE                         # trang header + mọi trang đã có trên đĩa
-    for i in range(min(diskpg, npg)):
-        pm[i] = disk[i * PAGE:(i + 1) * PAGE]
     for u, offs in det.items():
         i = u - first
         if i < 0:
@@ -89,6 +121,12 @@ def reconstruct(ram, disk, window=3600):
                 if 0 <= fp < npg and 0 <= rp and rp + PAGE <= len(ram) and pm[fp] is None:
                     pm[fp] = ram[rp:rp + PAGE]
                 break
+    # Trang RAM trước (page cache là bản mới nhất), đĩa chỉ bù trang RAM không có: file trên đĩa có thể đã đủ cỡ mà
+    # dữ liệu chưa ghi (ext4 cấp phát trễ → debugfs đọc ra số 0), lấy đĩa trước thì sadf hỏng và kẹt tới khi đĩa xong.
+    diskpg = len(disk) // PAGE                         # trang header + mọi trang đã có trên đĩa
+    for i in range(min(diskpg, npg)):
+        if pm[i] is None:
+            pm[i] = disk[i * PAGE:(i + 1) * PAGE]
     good = 0                                           # bản ghi liên tục từ đầu mà MỌI trang nó phủ đều có
     for k in range(nrec):
         lo = ds + k * S
@@ -133,8 +171,9 @@ def sadf_json(sadf_bin, path):
 class SarRam:
     """Đọc realtime sar của 1 máy IoT từ RAM, giải mã bằng sadf ghim. Phát mỗi bản ghi (giây) đúng 1 lần."""
 
-    def __init__(self, sadf_bin, chip, tmp):
-        self.sadf, self.chip, self.tmp = sadf_bin, chip, tmp
+    def __init__(self, sadf_bin, chip, tmp, since=0):
+        """since: giờ (epoch) sớm nhất file sar của lượt này có thể được tạo (để không nhận nhầm trang file cũ)."""
+        self.sadf, self.chip, self.tmp, self.since = sadf_bin, chip, tmp, since
         self.emitted = 0          # số bản ghi đã phát
         self.ok = bool(sadf_bin) and os.path.isfile(sadf_bin) and have_numpy()
 
@@ -142,7 +181,7 @@ class SarRam:
         """Trả về (danh sách bản ghi sar mới chưa phát, số bản ghi dựng được). Mỗi bản ghi = dict sadf đã làm phẳng."""
         if not self.ok:
             return [], 0
-        recon, good, S = reconstruct(ram, disk)
+        recon, good, S = reconstruct(ram, disk, hint=LAYOUT.get(self.chip), since=self.since)
         if not recon or good <= self.emitted:
             return [], good
         with open(self.tmp, "wb") as f:
