@@ -29,11 +29,13 @@ emu/setup_env.log
 emu/setup_summary.md
 emu/run/
 
-# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
-outputs/models/
+# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git); giữ mô hình E9 (outputs/models/stream, ~40 MB)
+outputs/models/*
+!outputs/models/stream/
 
 # Ghi chú cục bộ, không đưa lên git
 *.local.md
 
 # Bảng đặc trưng trung gian của pipeline offline (vài trăm MB)
 outputs/cache/
+

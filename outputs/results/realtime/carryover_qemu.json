@@ -1,0 +1,35 @@
+{
+ "env": "QEMU TCG MIPS (image CIC), mạng user-mode, chương trình vô hại thay cho mã độc",
+ "dur_s": 60,
+ "fresh_B": {
+  "syscalls": 4379,
+  "syscalls_per_s": 72.98333333333333,
+  "median_syscall_time_s": 0.000212,
+  "sar_cpu_avg": "Average:        all     13.23      0.00     13.72      0.39      0.00     72.66",
+  "sar_cpu_first_second": "13:34:52        all     53.26      0.00     46.74      0.00      0.00      0.00",
+  "sar_queue_avg": "Average:            1        72      0.77      0.25      0.09         0",
+  "sar_mem_avg": "Average:        86834     69143     10229      8.69       895     12044     12019     10.21     12148      3787       155",
+  "sar_sock_avg": "Average:           55         3         2         0         0         0"
+ },
+ "leftover_A": {
+  "syscalls": 278,
+  "syscalls_per_s": 4.633333333333334,
+  "median_syscall_time_s": 0.002476,
+  "sar_cpu_avg": "Average:        all     93.01      0.00      6.99      0.00      0.00      0.00",
+  "sar_cpu_first_second": "13:36:37        all     55.10      0.00     44.90      0.00      0.00      0.00",
+  "sar_queue_avg": "Average:            2        73      1.68      0.50      0.18         0",
+  "sar_mem_avg": "Average:        67020     49288     10324      8.77       896     31741     32124     27.29     32158      3681        63",
+  "sar_sock_avg": "Average:           56         4         2         0         0         0"
+ },
+ "after_A_ps": "28",
+ "leftover_B": {
+  "syscalls": 3866,
+  "syscalls_per_s": 64.43333333333334,
+  "median_syscall_time_s": 0.000213,
+  "sar_cpu_avg": "Average:        all     95.56      0.00      4.44      0.00      0.00      0.00",
+  "sar_cpu_first_second": "13:37:42        all     86.00      0.00     14.00      0.00      0.00      0.00",
+  "sar_queue_avg": "Average:            1        74      1.37      0.64      0.25         0",
+  "sar_mem_avg": "Average:        66273     48826      9826      8.35       987     32884     32659     27.75     32626      4239       202",
+  "sar_sock_avg": "Average:           56         4         2         0         0         0"
+ }
+}
