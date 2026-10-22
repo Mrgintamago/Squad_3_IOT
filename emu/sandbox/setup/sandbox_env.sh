@@ -157,6 +157,11 @@ check_cpu_ram() {
   else
     RAM_ALLOWED=1; note "RAM Ubuntu chỉ $mem MB (dưới $RAM_OK_TWO): CHỈ chạy 1 máy IoT một lúc. Nên cấp ≥ 8 GB trong VMware (VM Settings → Memory)."
   fi
+  local by_cpu=$((cpus - ${CPU_RESERVE:-1})); [ "$by_cpu" -ge 1 ] || by_cpu=1
+  if [ "$by_cpu" -lt "$RAM_ALLOWED" ]; then
+    RAM_ALLOWED=$by_cpu
+    note "$cpus vCPU, chừa $CPU_RESERVE nhân cho Ubuntu + realtime (CPU_RESERVE, setup/ram_profile.conf): tối đa $by_cpu máy IoT cùng lúc"
+  fi
   local swap; swap="$(awk '/^SwapTotal:/{print int($2/1024)}' /proc/meminfo)"
   [ "$swap" -gt 0 ] && [ "$RAM_ALLOWED" -lt 4 ] && info "  có $swap MB swap: chạy quá số máy đề nghị sẽ dùng swap, máy IoT chậm, số đo lệch"
 
@@ -170,8 +175,8 @@ check_cpu_ram() {
 chk_max_parallel() {
   [ -f "$SBX_CONF" ] || { REASON="chưa có $SBX_CONF"; return 1; }
   sbx_conf_load
-  if [ "$MAX_PARALLEL" -le "$RAM_ALLOWED" ] 2>/dev/null; then REASON="MAX_PARALLEL=$MAX_PARALLEL (RAM cho phép $RAM_ALLOWED)"; return 0; fi
-  REASON="MAX_PARALLEL=$MAX_PARALLEL nhưng RAM chỉ đủ $RAM_ALLOWED máy cùng lúc"; return 1
+  if [ "$MAX_PARALLEL" -le "$RAM_ALLOWED" ] 2>/dev/null; then REASON="MAX_PARALLEL=$MAX_PARALLEL (RAM + CPU cho phép $RAM_ALLOWED)"; return 0; fi
+  REASON="MAX_PARALLEL=$MAX_PARALLEL nhưng RAM + CPU chỉ đủ $RAM_ALLOWED máy cùng lúc"; return 1
 }
 fix_max_parallel() {
   [ -f "$SBX_CONF" ] || return 1
