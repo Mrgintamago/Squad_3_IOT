@@ -8,9 +8,13 @@ thư mục `sandbox-worker/` (Apache-2.0, xem `LICENSE`). Không chép `Dockerfi
 
 Mọi chỗ sửa phải ghi vào bảng này (file, dòng, lý do, ảnh hưởng tới số đo hay không).
 
+**Hiện không sửa dòng lệnh nào của `analysis.py`**: chuỗi lệnh chạy trong máy IoT đúng y như CIC. Đọc realtime
+(strace/sar < 1 s) làm hoàn toàn từ phía Ubuntu bằng cách đọc RAM máy IoT (bộ nhớ tiến trình QEMU), không đổi gì trong
+máy — xem `cli/ram_read.py`, `cli/sar_ram.py`, `docs/handoff_2026-10-21_realtime.md` mục 12.
+
 | File | Sửa gì | Lý do | Ảnh hưởng số đo? |
 |---|---|---|---|
-| `service/analysis.py`, `_run_analysis`, ngay trước dòng bật `sar` | Nếu biến môi trường `SBX_RT_DIRTY_CS` là số (từ `RT_DIRTY_CENTISECS` trong `sandbox.conf`, `cli/sandbox_worker.sh` truyền vào): gửi thêm 1 lệnh `echo N > /proc/sys/vm/dirty_expire_centisecs; echo N > /proc/sys/vm/dirty_writeback_centisecs` | Đọc realtime strace/sar từ `root.ext4`: trễ ~26 s → ~1–2 s (`docs/handoff_2026-10-21_realtime.md` mục 5, 8) | **Mặc định tắt: không** (biến rỗng, chuỗi lệnh đúng CIC). Bật: **có**, thêm 1 lệnh vào chuỗi lệnh (trái README mục 4 dòng 5), máy IoT ghi đĩa dày hơn → lệch `sar_disk_*` (đo ở handoff mục 8). `run.json` ghi `rt_dirty_cs`; mẫu chạy có/không bật không trộn |
+| _(đã gỡ)_ `service/analysis.py` móc `SBX_RT_DIRTY_CS` | Trước đây tuỳ chọn hạ `dirty_expire/dirty_writeback` để file sớm xuống đĩa. Đã bỏ vì đọc realtime nay lấy từ RAM, không cần đụng đĩa | **Không**: chuỗi lệnh trở lại đúng CIC |
 
 ## Chạy khác CIC ở đâu (không sửa code)
 
@@ -25,5 +29,5 @@ Mọi chỗ sửa phải ghi vào bảng này (file, dòng, lý do, ảnh hưở
 | Worker chạy bằng root trong container | `../cli/sandbox_worker.sh`: `server.py`, `analysis.py`, QEMU, tshark chạy bằng user thường (`tap0` thuộc user, tshark qua nhóm `wireshark`) | Không ảnh hưởng số đo trong máy IoT |
 | File khoá `/tmp/sandbox_worker.lock` riêng từng container | `/tmp` riêng mỗi máy bằng mount namespace (bind `~/sandbox_var/tmp/<máy>` vào `/tmp`) | Lệnh `sandbox` đọc khoá qua `/proc/locks`, không thử `flock` (thử khoá đúng lúc worker nhận mẫu sẽ làm worker báo bận) |
 | `poller.py` lấy mẫu từ manager (worker rảnh nhận mẫu kế tiếp) | `sandbox run/selftest` gọi `POST /submit-task/<sha256>` của `server.py` (đường có sẵn trong code CIC) trên máy rảnh của chip đang chạy, rồi tự chép 4 log sang `runs/<chip>/<sha256>/` | `submit-task` không xoá file `/tmp/sandbox_stop_requested` như poller, nên `sandbox` xoá trước mỗi lần gửi |
-| Không có (CIC chỉ lấy log sau pha 2) | Forwarder realtime `../cli/realtime.py` chạy **trên Ubuntu**, ngoài máy IoT: đọc `root.ext4` đang chạy (chỉ đọc; replay journal trên bản chép trong RAM) và `network.pcap`, gửi JSONL / syslog (Wazuh) / HEC (Splunk) | Không cài gì vào máy IoT, không ghi vào image, không thêm gói vào `tap0` (máy nhận là VM riêng, máy IoT không tới được). Tốn CPU/đĩa của Ubuntu (~0,1 s mỗi 2 s mỗi máy) |
+| Không có (CIC chỉ lấy log sau pha 2) | Forwarder realtime `../cli/realtime.py` chạy **trên Ubuntu**, ngoài máy IoT: đọc **strace/sar từ RAM máy IoT** (bộ nhớ tiến trình QEMU, `/proc/<pid>/mem`, cần root — luật sudoers hẹp do setup cài) nên trễ < 1 s; dòng vắt trang + sar đuôi ARM bù từ file đĩa; `network.pcap` của tshark. Gửi JSONL / syslog (Wazuh) / HEC (Splunk) | Không cài gì vào máy IoT, không ghi vào image, không thêm gói vào `tap0`, **chuỗi lệnh máy IoT giữ nguyên CIC** (máy nhận là VM riêng, máy IoT không tới được). Tốn CPU của Ubuntu khi quét RAM (~0,1–0,4 s mỗi 2 s mỗi máy) |
 | `ANALYSIS_DURATION=30` | Đặt trong `~/sandbox_var/sandbox.conf`, `sandbox_worker.sh` ghi vào `.env` của từng worker. Hiện vẫn để 30 | Phải hiệu chỉnh (~120 s sar), xem `../README.md` mục 4 |

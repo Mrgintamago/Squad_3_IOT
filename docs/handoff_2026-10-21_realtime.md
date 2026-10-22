@@ -313,3 +313,38 @@ strace ngay, 0 dòng sai (khi bỏ ghép dòng vắt trang), mỗi lần quét 0
    thiết bị thật: realtime dựa vào pcap ở máy biên (đã ~1–2 s), hoặc agent trên thiết bị (eBPF / strace) và chấp nhận số
    đo lệch dataset (báo cáo tổng hợp, kiến trúc B1/B2).
 
+
+## 13. Lần 8 (2026-10-22): đọc RAM thành chế độ realtime CHÍNH THỨC (thay hẳn cách cũ)
+
+Quyết định của người dùng: "cả hai, thay thế chế độ realtime cũ qua cái này" (strace **và** sar từ RAM; bỏ cách cũ).
+Mọi thứ nằm trong script, cài đặt ghim phiên bản, chạy lại ra y hệt.
+
+**Đã làm:**
+- `cli/ram_read.py`: tìm tiến trình QEMU của mẫu (cmdline chứa đường dẫn `root.ext4`), chọn vùng RAM máy IoT (vùng ẩn
+  danh rw nhỏ nhất ≥ `-m`), đọc `/proc/<pid>/mem`, quét dòng strace trọn trong 1 trang (bỏ ghép dòng vắt trang).
+- `cli/sarfile.py`: bố cục file `sar` của sysstat 11.6.0 (0x2173) và 12.7.5 (0x2175) — đủ để tách bản ghi.
+- `cli/sar_ram.py`: dựng lại `sar.out` từ RAM (ghim trang file bằng header bản ghi; layout + cỡ bản ghi lấy từ file đĩa,
+  luôn đúng), giải mã bằng `sadf` ghim bản. mips/mipsel/x86 realtime đầy đủ; ARM (bản ghi > 4 KB, có trang nối không
+  header) phần đuôi chưa ghi đĩa theo trễ đĩa. **Giá trị trùng khít `sadf` chạy trong máy IoT** (test offline + live).
+- `cli/realtime.py` `follow()`: strace từ RAM (chính) + đĩa (bù dòng vắt trang) + upload (đối chiếu cuối); sar từ RAM;
+  pcap như cũ. Forwarder tự xin root bằng `sudo -n` (luật sudoers hẹp) để đọc RAM; không có thì lùi về đọc đĩa
+  (`rt_read="disk"`). File kết quả được `chown` về chủ sandbox để `sandbox run` (user) gom được.
+- `setup/build_sadf.sh`: build `sadf` 11.6.0 + 12.7.5 từ commit ghim (`94388af…`, `2d7682f…`) vào
+  `~/sandbox_var/tools/sadf-<ver>/` (kèm `sysstat.ioconf` để tên thiết bị đĩa khớp). `setup/sandbox_env.sh`: thêm mục
+  "sadf ghim bản", "quyền đọc RAM máy IoT" (luật `/etc/sudoers.d/iot-sandbox-realtime` hẹp, chỉ đúng lệnh forwarder,
+  `visudo -cf` kiểm trước), gói `build-essential git`, `numpy==2.1.3` vào venv.
+- **Gỡ hẳn** `RT_DIRTY_CENTISECS`, `RT_READ`, móc `SBX_RT_DIRTY_CS` trong `analysis.py`, bước "Tốc độ realtime" trong
+  `lab.sh`/`lab.ps1` (còn 2 bước: gửi tới đâu → nối Wazuh/Splunk). Chuỗi lệnh máy IoT trở lại **đúng y CIC**.
+
+**Kết quả kiểm (production modules):**
+- Offline (ảnh chụp RAM 4 chip): sar dựng từ RAM giải mã `sadf` trùng khít từng giá trị với `sadf` của máy IoT
+  (mips 42/42, mipsel 43/43, x86 43/43; ARM các bản ghi 1 trang).
+- Live (QEMU thật, không qua worker): strace RAM 86–92% dòng của file thật trong lúc chạy, **0 dòng thừa**, trễ trung
+  vị 1,4–2,9 s (dòng còn lại bù từ đĩa/upload cuối lượt → đủ 100%); sar phát 18–35 giây realtime.
+
+**Chưa kiểm:** chạy qua `sandbox run` thật đủ (worker trong netns + sudoers) trên máy đã `sandbox_env.sh` cài đủ (môi
+trường phát triển này không tạo được user/netns do hạn chế quyền); ARM realtime sar phần đuôi (đi theo trễ đĩa — đã rõ
+nguyên nhân: trang nối không có header để ghim).
+
+**Thiết bị thật:** vẫn như mục 12.3 — cách đọc RAM chỉ dùng trong sandbox (dựa vào QEMU). Thiết bị thật: pcap ở máy
+biên, hoặc agent trên thiết bị (eBPF/strace) và chấp nhận số đo lệch, ghi chú "có agent".

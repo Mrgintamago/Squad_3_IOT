@@ -398,20 +398,19 @@ RE_PORT='^[0-9]{1,5}$'
 
 # ---------------------------------------------------------------- cài đặt realtime (lưu trong sandbox.conf của Ubuntu)
 rt_load() {
-  RT_SYSLOG="" RT_HEC_URL="" RT_HEC_TOKEN="" RT_DIRTY_CENTISECS="" HOSTONLY_IP=""
+  RT_SYSLOG="" RT_HEC_URL="" RT_HEC_TOKEN="" HOSTONLY_IP=""
   local line
   while IFS= read -r line; do
     case "$line" in
-      RT_SYSLOG=*|RT_HEC_URL=*|RT_HEC_TOKEN=*|RT_DIRTY_CENTISECS=*|HOSTONLY_IP=*) printf -v "${line%%=*}" '%s' "${line#*=}" ;;
+      RT_SYSLOG=*|RT_HEC_URL=*|RT_HEC_TOKEN=*|HOSTONLY_IP=*) printf -v "${line%%=*}" '%s' "${line#*=}" ;;
     esac
-  done < <(sbq conf get RT_SYSLOG RT_HEC_URL RT_HEC_TOKEN RT_DIRTY_CENTISECS HOSTONLY_IP 2>/dev/null || true)
+  done < <(sbq conf get RT_SYSLOG RT_HEC_URL RT_HEC_TOKEN HOSTONLY_IP 2>/dev/null || true)
 }
 rt_to() {
   if [ -n "$RT_SYSLOG" ]; then echo "Wazuh ${RT_SYSLOG%/*}"
   elif [ -n "$RT_HEC_URL" ]; then local h="${RT_HEC_URL#*://}"; echo "Splunk ${h%%/*}"
   else echo "không gửi đi (chỉ ghi file trong Ubuntu)"; fi
 }
-rt_speed() { if [ -n "$RT_DIRTY_CENTISECS" ]; then echo "nhanh (trễ 1–6 s, sar lệch dataset)"; else echo "chuẩn (giống dataset, trễ 10–40 s)"; fi; }
 ubuntu_ip() { detect_where; if [ "$WHERE" = here ]; then echo "${HOSTONLY_IP%/*}"; else echo "$VM_IP"; fi; }
 # IP của laptop (máy chạy VMware) trên mạng Host-only
 laptop_hostonly_ip() {
@@ -482,11 +481,11 @@ wiz_realtime() {
   load_conf; ssh_opts; detect_where
   title "Cài đặt realtime"
   rt_load
-  say "  Hiện tại: gửi tới $(rt_to) · tốc độ $(rt_speed)"
-  local cur=1 old_speed="$RT_DIRTY_CENTISECS" pairs=() kind="" host port proto scheme token ca h lip
+  say "  Realtime đọc strace/sar từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy). Hiện tại: gửi tới $(rt_to)"
+  local cur=1 pairs=() kind="" host port proto scheme token ca h lip
   [ -n "$RT_SYSLOG" ] && cur=2; [ -n "$RT_HEC_URL" ] && cur=3
   FOUND_KIND="" FOUND_IP="" FOUND_PORT="" FOUND_PROTO=""
-  choose "Bước 1/3 · Gửi sự kiện realtime tới đâu?" "$cur" \
+  choose "Bước 1/2 · Gửi sự kiện realtime tới đâu?" "$cur" \
     "Tự tìm máy Wazuh / Splunk đã cài sẵn (Ubuntu dò mạng Host-only)" \
     "Wazuh (tự gõ IP)" "Splunk (tự gõ IP)" "Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)"
   case "$CHOICE" in
@@ -532,22 +531,12 @@ wiz_realtime() {
         pairs=(RT_SYSLOG= "RT_HEC_URL=$scheme://$host:$port/services/collector/event" "RT_HEC_TOKEN=$token" "RT_HEC_CA=$ca")
       fi ;;
   esac
-  cur=1; [ -n "$RT_DIRTY_CENTISECS" ] && cur=2
-  choose "Bước 2/3 · Tốc độ realtime" "$cur" \
-    "Chuẩn: máy IoT giữ nguyên như dataset, trễ khoảng 10–40 giây (dùng khi thu dữ liệu)" \
-    "Nhanh: trễ 1–6 giây, nhưng số đo sar (đĩa, bộ nhớ) lệch dataset; log này không dùng để so với dataset"
-  local speed=""; [ "$CHOICE" = 2 ] && speed=100
-  pairs+=("RT_DIRTY_CENTISECS=$speed")
   sbq conf set "${pairs[@]}" >/dev/null || die "Không lưu được cài đặt trong Ubuntu (giá trị không hợp lệ?)"
   rt_load
-  ok "Đã lưu: gửi tới $(rt_to) · tốc độ $(rt_speed)"
-  if [ "$old_speed" != "$speed" ]; then
-    say "  Tốc độ đổi: worker phải khởi động lại mới áp dụng (máy đang chạy mẫu thì chờ xong)."
-    ask_yn "  Khởi động lại worker ngay?" y && { sb stop || true; sb start; }
-  fi
+  ok "Đã lưu: gửi tới $(rt_to)"
   [ -n "$kind" ] || return 0
 
-  title "Bước 3/3 · Nối với $( [ "$kind" = wazuh ] && echo Wazuh || echo Splunk ) (làm 1 lần)"
+  title "Bước 2/2 · Nối với $( [ "$kind" = wazuh ] && echo Wazuh || echo Splunk ) (làm 1 lần)"
   lip="$(laptop_hostonly_ip)"
   if [ "$WHERE" = laptop ] && [ "$host" != "$lip" ]; then
     detect_virt

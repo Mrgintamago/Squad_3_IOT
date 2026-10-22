@@ -534,8 +534,8 @@ $ReHost = '^[A-Za-z0-9.-]+$'; $RePort = '^\d{1,5}$'
 
 # ---------------------------------------------------------------- cài đặt realtime (lưu trong sandbox.conf của Ubuntu)
 function RtLoad {
-    $script:Rt = @{ RT_SYSLOG = ""; RT_HEC_URL = ""; RT_HEC_TOKEN = ""; RT_DIRTY_CENTISECS = ""; HOSTONLY_IP = "" }
-    $lines = Sbq "conf get RT_SYSLOG RT_HEC_URL RT_HEC_TOKEN RT_DIRTY_CENTISECS HOSTONLY_IP"
+    $script:Rt = @{ RT_SYSLOG = ""; RT_HEC_URL = ""; RT_HEC_TOKEN = ""; HOSTONLY_IP = "" }
+    $lines = Sbq "conf get RT_SYSLOG RT_HEC_URL RT_HEC_TOKEN HOSTONLY_IP"
     foreach ($l in @($lines)) { if ($l -match '^([A-Z_]+)=(.*)$') { $script:Rt[$Matches[1]] = $Matches[2] } }
 }
 function RtTo {
@@ -543,7 +543,6 @@ function RtTo {
     if ($script:Rt.RT_HEC_URL) { return "Splunk " + (($script:Rt.RT_HEC_URL -replace '^https?://', '') -replace '/.*$', '') }
     return "không gửi đi (chỉ ghi file trong Ubuntu)"
 }
-function RtSpeed { if ($script:Rt.RT_DIRTY_CENTISECS) { "nhanh (trễ 1–6 s, sar lệch dataset)" } else { "chuẩn (giống dataset, trễ 10–40 s)" } }
 # IP của laptop trên mạng Host-only (VMware: VMnet1; VirtualBox: Host-Only Network)
 function LaptopHostOnlyIp {
     foreach ($n in @("VMware Network Adapter VMnet1", "VirtualBox Host-Only Network")) {
@@ -601,11 +600,11 @@ function WizRealtime {
     LoadConf; DetectVirt
     Title "Cài đặt realtime"
     RtLoad
-    Say "  Hiện tại: gửi tới $(RtTo) · tốc độ $(RtSpeed)"
-    $r = $script:Rt; $oldSpeed = $r.RT_DIRTY_CENTISECS; $port = ""; $proto = "tcp"; $scheme = "http"; $hostn = ""; $kind = ""
+    Say "  Realtime đọc strace/sar từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy). Hiện tại: gửi tới $(RtTo)"
+    $r = $script:Rt; $port = ""; $proto = "tcp"; $scheme = "http"; $hostn = ""; $kind = ""
     $cur = 1; if ($r.RT_SYSLOG) { $cur = 2 }; if ($r.RT_HEC_URL) { $cur = 3 }
     $found = $null
-    $c = Choose "Bước 1/3 · Gửi sự kiện realtime tới đâu?" $cur @("Tự tìm máy Wazuh / Splunk đã cài sẵn (Ubuntu dò mạng Host-only)",
+    $c = Choose "Bước 1/2 · Gửi sự kiện realtime tới đâu?" $cur @("Tự tìm máy Wazuh / Splunk đã cài sẵn (Ubuntu dò mạng Host-only)",
         "Wazuh (tự gõ IP)", "Splunk (tự gõ IP)", "Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)")
     switch ($c) {
         1 {
@@ -656,21 +655,12 @@ function WizRealtime {
         }
         default { $pairs = @("RT_SYSLOG=", "RT_HEC_URL=", "RT_HEC_TOKEN=") }
     }
-    $cur = if ($r.RT_DIRTY_CENTISECS) { 2 } else { 1 }
-    $s = Choose "Bước 2/3 · Tốc độ realtime" $cur @("Chuẩn: máy IoT giữ nguyên như dataset, trễ khoảng 10–40 giây (dùng khi thu dữ liệu)",
-        "Nhanh: trễ 1–6 giây, nhưng số đo sar (đĩa, bộ nhớ) lệch dataset; log này không dùng để so với dataset")
-    $speed = if ($s -eq 2) { "100" } else { "" }
-    $pairs += "RT_DIRTY_CENTISECS=$speed"
     if ($null -eq (Sbq ("conf set " + (SafeArgs $pairs)))) { Die "Không lưu được cài đặt trong Ubuntu (giá trị không hợp lệ?)" }
     RtLoad
-    Ok "Đã lưu: gửi tới $(RtTo) · tốc độ $(RtSpeed)"
-    if ($oldSpeed -ne $speed) {
-        Say "  Tốc độ đổi: worker phải khởi động lại mới áp dụng (máy đang chạy mẫu thì chờ xong)."
-        if (AskYN "  Khởi động lại worker ngay?" "y") { Sb "stop" | Out-Null; Sb "start" | Out-Null }
-    }
+    Ok "Đã lưu: gửi tới $(RtTo)"
     if (-not $kind) { return }
 
-    Title ("Bước 3/3 · Nối với " + $(if ($kind -eq "wazuh") { "Wazuh" } else { "Splunk" }) + " (làm 1 lần)")
+    Title ("Bước 2/2 · Nối với " + $(if ($kind -eq "wazuh") { "Wazuh" } else { "Splunk" }) + " (làm 1 lần)")
     $lip = LaptopHostOnlyIp
     if ($hostn -ne $lip) {
         switch ($script:Mode) {

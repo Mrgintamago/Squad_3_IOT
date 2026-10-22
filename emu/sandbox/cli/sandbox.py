@@ -112,7 +112,7 @@ def P(*parts):
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
-            "RT_DIRTY_CENTISECS": "", "RT_READ": "replay", "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": ""}
+            "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": ""}
     try:
         for line in open(CONF_PATH):
             m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
@@ -744,17 +744,9 @@ def submit(slot, sha, path):
     return "TASK_RECEIVED" in (r.stdout or ""), (r.stdout or "").strip()
 
 
-def worker_rt_dirty(slot):
-    """RT_DIRTY_CENTISECS mà worker của máy đang chạy (sandbox_worker.sh ghi lúc bật). None = giữ nguyên như CIC."""
-    try:
-        v = open(P("worker", slot, "rt_dirty_cs")).read().strip()
-    except OSError:
-        return None
-    return int(v) if v.isdigit() else None
-
-
 def start_reader(slot, sha):
-    """Chạy realtime.py follow cho 1 mẫu (tiến trình riêng, nhật ký logs/realtime_<máy>.log)."""
+    """Chạy realtime.py follow cho 1 mẫu (tiến trình riêng, nhật ký logs/realtime_<máy>.log). realtime.py tự xin quyền
+    root bằng sudo không mật khẩu (luật sudoers hẹp do setup cài) để đọc RAM máy IoT; không có thì lùi về đọc đĩa."""
     os.makedirs(P("logs"), exist_ok=True)
     lf = open(P("logs", f"realtime_{slot}.log"), "a")
     return subprocess.Popen([sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30"], stdout=lf,
@@ -819,8 +811,8 @@ def collect(job, status, conf):
             "worker": "CIC commit 0ce8796 (emu/sandbox/worker)", "note": job.get("note", ""),
             # null = cô lập (gateway không trả lời gì); khác null = có mạng giả, KHÔNG trộn với mẫu chạy cô lập
             "fake_net": job.get("fake_net"), "fake_net_logs": fake_logs,
-            # cách đọc realtime của worker lúc chạy: null = chuỗi lệnh đúng CIC; số = có thêm lệnh hạ dirty_* (lệch sar_disk)
-            "rt_dirty_cs": worker_rt_dirty(slot), "realtime": rt,
+            # máy IoT chạy đúng chuỗi lệnh CIC (đọc realtime từ RAM máy IoT, không đổi gì bên trong); "realtime": tóm tắt forwarder
+            "realtime": rt,
             "concurrent_at_start": job.get("concurrent", []), "dispatch": job.get("dispatch", {}),
             "provenance": job.get("provenance", {})}
     if missing and os.path.isfile(os.path.join(d, "qemu.log")):
@@ -879,8 +871,7 @@ def provenance(chips, conf):
         "pip_freeze": freeze.splitlines(),
         "os": os_name, "kernel": platform.release(), "virt": _out(["systemd-detect-virt"]),
         "vcpu": os.cpu_count(), "mem_total_mb": mem,
-        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL", "SLOTS_PER_CHIP",
-                                      "RT_DIRTY_CENTISECS")},
+        "conf": {k: conf[k] for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL", "SLOTS_PER_CHIP")},
     }
 
 
@@ -906,7 +897,6 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
             return [("failed", None, {"chip": j["chip"], "sha256": j["sha"], "error": "sim-info lỗi"}) for j in jobs]
     disp = {"mode": "waves" if waves else "chips_parallel", "max_parallel": max_parallel, "gap_s": gap,
             "slots": {c: plan[c] for c in chips}, "realtime": realtime}
-    warned_rt = set()
     active, results = {}, []          # active: máy → job
     ready, started = set(), set()     # chip đã bật worker; máy (k>1) do lệnh này bật, tắt lại khi xong chip
     last_start = [0.0]
@@ -961,11 +951,6 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
             return fail_job(j, f"worker không nhận mẫu: {resp or 'không trả lời'} (worker có chạy không? sandbox start {s})")
         json.dump({"sha": j["sha"], "kind": j["kind"], "started": j["started"], "status": "running",
                    "fake_net": bool(inetsim)}, open(P("run", s + ".json"), "w"))
-        want = int(conf["RT_DIRTY_CENTISECS"]) if conf["RT_DIRTY_CENTISECS"].isdigit() else None
-        if worker_rt_dirty(s) != want and s not in warned_rt:
-            warned_rt.add(s)
-            log(f"LƯU Ý: worker {s} đang chạy với RT_DIRTY_CENTISECS={worker_rt_dirty(s)}, sandbox.conf ghi {want}:"
-                f" sandbox stop {s} && sandbox start {s} để đổi. run.json ghi giá trị worker thật sự dùng.")
         if realtime:
             j["rt_proc"] = start_reader(s, j["sha"])
         active[s] = j
@@ -1090,9 +1075,7 @@ def gate_and_dispatch(jobs, args, conf, waves=True):
 def rt_desc(conf):
     sinks = [x for x in (conf["RT_SYSLOG"] and "Wazuh syslog " + conf["RT_SYSLOG"],
                          conf["RT_HEC_URL"] and "Splunk HEC " + conf["RT_HEC_URL"]) if x]
-    how = (f"RT_DIRTY_CENTISECS={conf['RT_DIRTY_CENTISECS']}, trễ ~1–2 s, lệch sar_disk" if conf["RT_DIRTY_CENTISECS"]
-           else "giữ nguyên máy IoT, trễ ~26 s")
-    return how + ", gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
+    return "đọc từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy), gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
 
 
 def cmd_run(args):
@@ -1292,8 +1275,6 @@ CONF_SETTABLE = {
     "RT_HEC_URL": r"(https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9/_.-]*)?",
     "RT_HEC_TOKEN": r"[A-Za-z0-9-]*",
     "RT_HEC_CA": r"(/[A-Za-z0-9._/-]+)?",
-    "RT_DIRTY_CENTISECS": r"([1-9][0-9]{0,3})?",
-    "RT_READ": r"replay|direct",
 }
 CONF_READABLE = set(CONF_SETTABLE) | {"HOSTONLY_IP", "HOSTONLY_IFACE", "MAX_PARALLEL", "SLOTS_PER_CHIP",
                                       "ANALYSIS_DURATION", "SAMPLE_RUN_APPROVED"}

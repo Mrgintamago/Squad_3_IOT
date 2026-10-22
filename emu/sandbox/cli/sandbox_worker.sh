@@ -48,18 +48,16 @@ DATA_DIR=$SBX_VAR/data/
 ANALYSIS_DURATION=$ANALYSIS_DURATION
 POST_ANALYSIS_WAIT=$POST_ANALYSIS_WAIT
 EOF
-# Cách đọc realtime worker này đang dùng (sandbox run ghi vào run.json, cảnh báo nếu khác sandbox.conf)
-printf '%s\n' "$RT_DIRTY_CENTISECS" > "$wdir/rt_dirty_cs"
-chown -h "$SBX_USER:" "$wdir/.env" "$wdir/$arch" "$wdir/rt_dirty_cs"
+chown -h "$SBX_USER:" "$wdir/.env" "$wdir/$arch"
 
 uid="$(id -u "$SBX_USER")"; gid="$(id -g "$SBX_USER")"
 [ "${cmd[1]:-}" = "$SBX_DIR/worker/server.py" ] && \
-  echo "worker $slot ($arch): netns $ns, IP $(sbx_wip "$slot"):$SBX_WORKER_PORT, ANALYSIS_DURATION=$ANALYSIS_DURATION, user $SBX_USER${RT_DIRTY_CENTISECS:+, realtime: dirty $RT_DIRTY_CENTISECS cs}"
+  echo "worker $slot ($arch): netns $ns, IP $(sbx_wip "$slot"):$SBX_WORKER_PORT, ANALYSIS_DURATION=$ANALYSIS_DURATION, user $SBX_USER"
 # shellcheck disable=SC2016  # $1 $2 $@ là của sh -c
 exec ip netns exec "$ns" unshare --mount --propagation private -- \
   sh -c 'mount --bind "$1" /tmp && cd "$2" && shift 2 && exec "$@"' sh "$SBX_VAR/tmp/$slot" "$wdir" \
   setpriv --reuid="$uid" --regid="$gid" --init-groups \
   env -i HOME="$SBX_HOME" USER="$SBX_USER" LOGNAME="$SBX_USER" LANG=C.UTF-8 PYTHONUNBUFFERED=1 \
-      TERM="${TERM:-xterm}" SBX_CHIP="$chip" SBX_SLOT="$slot" SBX_VAR="$SBX_VAR" SBX_RT_DIRTY_CS="$RT_DIRTY_CENTISECS" \
+      TERM="${TERM:-xterm}" SBX_CHIP="$chip" SBX_SLOT="$slot" SBX_VAR="$SBX_VAR" \
       PATH="$SBX_VENV/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
   "${cmd[@]}"
