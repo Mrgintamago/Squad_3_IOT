@@ -478,7 +478,7 @@ chúng (`features/`), giống cách `run.json` đang làm.
   (có IPv6) cần kiểm: `sandbox_net.sh verify` đạt mục "tắt IPv6", và pcap của `sandbox selftest` không có gói IPv6 nào
   do Ubuntu gửi (`tshark -r network.pcap -Y "ipv6 && !(eth.src == <MAC máy IoT>)"` phải rỗng).
 
-### 10.13 Đã kiểm ở đâu (2026-10-21)
+### 10.13 Đã kiểm ở đâu (2026-10-21, thêm 2026-10-22)
 
 | Phần | Đã chạy thật | Chưa kiểm |
 |---|---|---|
@@ -491,3 +491,4 @@ chúng (`features/`), giống cách `run.json` đang làm.
 | `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |
 | Realtime + `lab` gộp (nhánh `feature/realtime`) | Container: đo 4 chip × keep/dirty × direct/replay; `realtime.py follow` đầu-cuối trên ARM + MIPS thật, máy nhận giả syslog + HEC: đủ dòng, khớp từng byte; `lab.sh help/menu/--here`; `lab.ps1` parse + help/menu trên PowerShell 7 | Wazuh/Splunk thật; `run --realtime` qua worker thật; `lab.ps1` trên Windows PowerShell 5.1; bật máy Wazuh/Splunk bằng `vmrun` |
 | Nhiều máy mỗi chip + mạng giả (nhánh `feature/realtime`) | Container Ubuntu 24.04 (root): `sandbox_net.sh up/verify/probe` cho `arm`, `arm-2`, `mips` đạt; `sim-up`/`sim-down --save`, `sim-info`; `sandbox status` mỗi dòng 1 máy; logic `dispatch` (đợt từng chip, ≤ `min(SLOTS_PER_CHIP, MAX_PARALLEL)`, `--gap`, `--inetsim`, máy ghim, bật/tắt worker máy 2..) bằng bài thử giả lập worker | `sandbox run/selftest` với worker + QEMU thật qua đường mạng mới; VMware Ubuntu; systemd `iot-sandbox-worker@<chip>-k`; menu chọn mạng giả trên `lab.sh` / `lab.ps1` |
+| Lành tính + `convert/` (2026-10-22, nhánh `feature/realtime`) | Container Ubuntu 24.04 (root, 4 nhân, không KVM), `SLOTS_PER_CHIP=3`, `MAX_PARALLEL=4`, `ANALYSIS_DURATION=30`: `run --benign --chips-parallel` 16/16, `--inetsim` 16/16, `--realtime agent` (mips + x86) 8/8, `selftest` 4 chip 4/4; `sandbox convert --all` đủ cột sar, 0 syscall lạ; `compare.py` PSI/KS; 15 test `convert/tests` | VMware Ubuntu; lành tính sinh bằng GPT-4.1-mini; `ANALYSIS_DURATION` ~120 s |
