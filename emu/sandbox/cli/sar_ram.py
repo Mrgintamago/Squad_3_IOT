@@ -103,6 +103,20 @@ def reconstruct(ram, disk, window=3600):
     return bytes(out[:usable]), good, S
 
 
+def sadf_json(sadf_bin, path):
+    """`sadf -j <file> -- -A` (đủ mọi nhóm, như dataset) → danh sách bản ghi (dict) của sadf, hoặc None nếu lỗi.
+    Chạy trong thư mục của sadf để nó đọc ./sysstat.ioconf (tên thiết bị đĩa khớp sadf trong máy IoT)."""
+    env = dict(os.environ, S_COLORS="never")
+    r = subprocess.run([sadf_bin, "-j", path, "--", "-A"], cwd=os.path.dirname(sadf_bin) or ".",
+                       capture_output=True, env=env)
+    if r.returncode != 0:
+        return None
+    try:
+        return json.loads(r.stdout)["sysstat"]["hosts"][0]["statistics"]
+    except (ValueError, KeyError, IndexError):
+        return None
+
+
 class SarRam:
     """Đọc realtime sar của 1 máy IoT từ RAM, giải mã bằng sadf ghim. Phát mỗi bản ghi (giây) đúng 1 lần."""
 
@@ -120,14 +134,8 @@ class SarRam:
             return [], good
         with open(self.tmp, "wb") as f:
             f.write(recon)
-        env = dict(os.environ, S_COLORS="never")
-        r = subprocess.run([self.sadf, "-j", self.tmp, "--", "-A"],
-                           cwd=os.path.dirname(self.sadf) or ".", capture_output=True, env=env)
-        if r.returncode != 0:
-            return [], good
-        try:
-            stats = json.loads(r.stdout)["sysstat"]["hosts"][0]["statistics"]
-        except (ValueError, KeyError, IndexError):
+        stats = sadf_json(self.sadf, self.tmp)
+        if stats is None:
             return [], good
         new = stats[self.emitted:good]
         self.emitted = min(good, len(stats))
