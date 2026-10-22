@@ -43,18 +43,19 @@ def have_numpy():
 
 
 def _ust_hits(ram, L, lo, hi):
-    """Offset header có thể có, tìm theo 6 byte cao cố định của ust (8 byte, sysstat 12.x) bằng bytes.find (chạy ở C):
-    nhanh hơn nhiều so với xét từng vị trí bằng numpy trên 256–512 MB. None nếu không dùng được (11.x: ust 4 byte)."""
-    if L.fmt != 0x2175:
+    """Offset header có thể có, tìm theo 16 bit ust >> 16 (giờ lượt chạy, cố định trong ~18 giờ) bằng numpy trên RAM xem
+    như mảng 16 bit: header luôn ở offset chia hết cho 4 (ds, S của cả 4 chip), nên 2 byte đó nằm ở offset chẵn.
+    512 MB: ~0,3 s (bytes.find với mẫu nhiều byte 0: ~2 s). None nếu không dùng được (11.x: ust 4 byte)."""
+    if L.fmt != 0x2175 or np is None:
         return None
+    a16 = np.frombuffer(ram, dtype=np.dtype(L.e + "u2"), count=len(ram) // 2)
+    # ust 8 byte ở off+8; 16 bit (ust >> 16): little-endian ở off+10, big-endian ở off+12
+    shift = 10 if L.e == "<" else 12
     out = []
     for v in sorted({lo >> 16, hi >> 16}):
-        full = struct.pack(L.e + "Q", v << 16)
-        pat, shift = (full[2:], 8 + 2) if L.e == "<" else (full[:6], 8)
-        i = ram.find(pat)
-        while i >= 0:
-            out.append(i - shift)
-            i = ram.find(pat, i + 1)
+        if v > 0xFFFF:
+            return None
+        out += (np.flatnonzero(a16 == v) * 2 - shift).tolist()
     return out
 
 
@@ -89,10 +90,18 @@ def _detect_headers(ram, L, lo, hi, residues=None):
     return out
 
 
-def _page0_from_ram(ram, hint, since):
+def _page0_from_ram(ram, hint, since, cache=None):
     """Trang đầu file sar (magic sysstat ở offset 0, đúng format + data_start của chip, giờ tạo file >= since) mới nhất
-    trong RAM, hoặc None."""
+    trong RAM, hoặc None. cache: dict giữ offset đã tìm (trang page cache không đổi chỗ): còn đúng thì không dò lại."""
     fmt, ds, _ = hint
+    if cache and cache.get("page0") is not None:
+        i = cache["page0"]
+        try:
+            L = sarfile.Layout(ram[i:i + PAGE])
+            if L.fmt == fmt and L.data_start == ds and L.file_ust == cache.get("ust"):
+                return ram[i:i + PAGE]
+        except ValueError:
+            pass
     best = None
     for e in ("<", ">"):
         mg = sarfile.SYSSTAT_MAGIC.to_bytes(2, "little" if e == "<" else "big")
@@ -105,12 +114,16 @@ def _page0_from_ram(ram, hint, since):
                     L = None
                 if L and L.fmt == fmt and L.data_start == ds and L.file_ust >= since:
                     if best is None or L.file_ust > best[0]:
-                        best = (L.file_ust, ram[i:i + PAGE])
+                        best = (L.file_ust, i)
             i = ram.find(mg, i + 1)
-    return best[1] if best else None
+    if not best:
+        return None
+    if cache is not None:
+        cache.update(page0=best[1], ust=best[0])
+    return ram[best[1]:best[1] + PAGE]
 
 
-def reconstruct(ram, disk, window=3600, hint=None, since=0):
+def reconstruct(ram, disk, window=3600, hint=None, since=0, cache=None):
     """Trả về (bytes file dựng được từ đầu, số bản ghi dùng được, cỡ bản ghi S). disk: nội dung file sar trên đĩa lúc
     này (prefix, dùng cho header + các trang đã ghi). Số bản ghi cần dựng suy ra từ header mới nhất thấy trong RAM.
     hint = LAYOUT[chip], since = giờ (epoch) sớm nhất của file: đĩa chưa có bản ghi nào thì lấy trang đầu từ RAM."""
@@ -125,7 +138,7 @@ def reconstruct(ram, disk, window=3600, hint=None, since=0):
     if rec:
         S = rec[0][1]
     elif hint:
-        page0 = _page0_from_ram(ram, hint, since)
+        page0 = _page0_from_ram(ram, hint, since, cache)
         if page0 is None:
             return None, 0, 0
         L, S, disk = sarfile.Layout(page0), hint[2], page0
@@ -217,6 +230,7 @@ class SarRam:
     def __init__(self, sadf_bin, chip, tmp, since=0):
         """since: giờ (epoch) sớm nhất file sar của lượt này có thể được tạo (để không nhận nhầm trang file cũ)."""
         self.sadf, self.chip, self.tmp, self.since = sadf_bin, chip, tmp, since
+        self.cache = {}
         self.emitted = 0          # số bản ghi đã phát
         self.ok = bool(sadf_bin) and os.path.isfile(sadf_bin) and have_numpy()
 
@@ -224,7 +238,7 @@ class SarRam:
         """Trả về (danh sách bản ghi sar mới chưa phát, số bản ghi dựng được). Mỗi bản ghi = dict sadf đã làm phẳng."""
         if not self.ok:
             return [], 0
-        recon, good, S = reconstruct(ram, disk, hint=LAYOUT.get(self.chip), since=self.since)
+        recon, good, S = reconstruct(ram, disk, hint=LAYOUT.get(self.chip), since=self.since, cache=self.cache)
         if not recon or good <= self.emitted:
             return [], good
         with open(self.tmp, "wb") as f:
