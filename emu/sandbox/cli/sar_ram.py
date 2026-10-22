@@ -19,7 +19,9 @@ giá trị với sadf chạy trong máy IoT: trùng khít — experiments/realti
 """
 import collections
 import json
+import math
 import os
+import struct
 import subprocess
 
 import sarfile
@@ -40,13 +42,44 @@ def have_numpy():
     return np is not None
 
 
-def _detect_headers(ram, L, lo, hi):
-    """Mọi vị trí header R_STATS hợp lý trong RAM → {ust: [offset tuyệt đối...]}. Lọc nhanh bằng bộ tứ (rtype,h,m,s)."""
+def _ust_hits(ram, L, lo, hi):
+    """Offset header có thể có, tìm theo 6 byte cao cố định của ust (8 byte, sysstat 12.x) bằng bytes.find (chạy ở C):
+    nhanh hơn nhiều so với xét từng vị trí bằng numpy trên 256–512 MB. None nếu không dùng được (11.x: ust 4 byte)."""
+    if L.fmt != 0x2175:
+        return None
+    out = []
+    for v in sorted({lo >> 16, hi >> 16}):
+        full = struct.pack(L.e + "Q", v << 16)
+        pat, shift = (full[2:], 8 + 2) if L.e == "<" else (full[:6], 8)
+        i = ram.find(pat)
+        while i >= 0:
+            out.append(i - shift)
+            i = ram.find(pat, i + 1)
+    return out
+
+
+def _detect_headers(ram, L, lo, hi, residues=None):
+    """Mọi vị trí header R_STATS hợp lý trong RAM → {ust: [offset tuyệt đối...]}. Lọc nhanh bằng bộ tứ (rtype,h,m,s).
+    residues: các offset-trong-trang có thể có header (ds + i·S mod 4096): chỉ xét các vị trí đó (x86 512 MB RAM: 0,1 s
+    thay vì ~10 s khi xét mọi byte). Header vắt qua 2 trang thì bỏ (byte kế tiếp trong RAM không phải của file)."""
     a = np.frombuffer(ram, dtype=np.uint8)
     n = len(a)
     ro = 20 if L.fmt == 0x2175 else 40    # offset của record_type trong record_header
-    rt, hh, mm, ss = a[ro:n - 3], a[ro + 1:n - 2], a[ro + 2:n - 1], a[ro + 3:n]
-    cand = np.nonzero((rt == sarfile.R_STATS) & (hh < 24) & (mm < 60) & (ss <= 61))[0]
+    hits = _ust_hits(ram, L, lo, hi) if residues is not None else None
+    if hits is not None:
+        ok = {r for r in residues if r + L.rec_size <= PAGE}
+        cand = [o for o in hits if o >= 0 and o % PAGE in ok]
+    elif residues is not None:
+        res = np.array(sorted(r for r in residues if r + L.rec_size <= PAGE), dtype=np.int64)
+        npg = n // PAGE
+        A = a[:npg * PAGE].reshape(npg, PAGE)
+        ok = ((A[:, res + ro] == sarfile.R_STATS) & (A[:, res + ro + 1] < 24) & (A[:, res + ro + 2] < 60)
+              & (A[:, res + ro + 3] <= 61))
+        pg, k = np.nonzero(ok)
+        cand = pg * PAGE + res[k]
+    else:
+        rt, hh, mm, ss = a[ro:n - 3], a[ro + 1:n - 2], a[ro + 2:n - 1], a[ro + 3:n]
+        cand = np.nonzero((rt == sarfile.R_STATS) & (hh < 24) & (mm < 60) & (ss <= 61))[0]
     out = collections.defaultdict(list)
     for i in cand:
         off = int(i)
@@ -101,26 +134,36 @@ def reconstruct(ram, disk, window=3600, hint=None, since=0):
     ds = L.data_start
     if S <= 0:
         return disk, len(rec), S
-    det = _detect_headers(ram, L, L.file_ust - 10, L.file_ust + window)
+    det = _detect_headers(ram, L, L.file_ust - 10, L.file_ust + window,
+                          residues={(ds + i * S) % PAGE for i in range(PAGE // math.gcd(S, PAGE))} if S > 0 else None)
     anchors = sorted(u for u in det if any(o % PAGE == ds % PAGE for o in det[u]))
     if not anchors:                                   # không ghim được từ RAM → chỉ phần đã có trên đĩa
         return (disk[:ds + len(rec) * S], len(rec), S) if rec else (None, 0, 0)
     first = anchors[0]
-    maxi = max((u - first for u in det if u >= first), default=len(rec) - 1)
+    # Chỉ số bản ghi KHÔNG suy từ giờ (u − first): máy bận thì sar lấy mẫu trôi và nhảy giây (vd :41 → :43), từ đó mọi
+    # bản ghi bị gán sai chỗ và kẹt tới khi đĩa ghi xong. Suy từ offset trong trang: (ds + i·S) mod 4096 lặp lại theo
+    # chu kỳ P = 4096 / gcd(S, 4096) bản ghi (mips 1024, x86 64); i ≤ u − first (mỗi bản ghi cách nhau ≥ 1 s) → lấy i
+    # lớn nhất cùng phần dư mà không vượt u − first (đúng khi tổng số giây nhảy trong lượt < P).
+    period = PAGE // math.gcd(S, PAGE)
+    slot = {(ds + i * S) % PAGE: i for i in range(period)}
+    placed = []                                        # (i, offset RAM của header)
+    for u, offs in det.items():
+        d = u - first
+        if d < 0:
+            continue
+        for off in offs:
+            i0 = slot.get(off % PAGE)
+            if i0 is not None and i0 <= d:
+                placed.append((i0 + (d - i0) // period * period, off))
+    maxi = max((i for i, _ in placed), default=len(rec) - 1)
     nrec = max(len(rec), maxi + 1)
     npg = (ds + nrec * S + PAGE - 1) // PAGE
     pm = [None] * npg
-    for u, offs in det.items():
-        i = u - first
-        if i < 0:
-            continue
+    for i, off in sorted(placed):
         foff = ds + i * S
-        for off in offs:
-            if foff % PAGE == off % PAGE:
-                fp, rp = foff // PAGE, off - (foff % PAGE)
-                if 0 <= fp < npg and 0 <= rp and rp + PAGE <= len(ram) and pm[fp] is None:
-                    pm[fp] = ram[rp:rp + PAGE]
-                break
+        fp, rp = foff // PAGE, off - (foff % PAGE)
+        if 0 <= fp < npg and 0 <= rp and rp + PAGE <= len(ram) and pm[fp] is None:
+            pm[fp] = ram[rp:rp + PAGE]
     # Trang RAM trước (page cache là bản mới nhất), đĩa chỉ bù trang RAM không có: file trên đĩa có thể đã đủ cỡ mà
     # dữ liệu chưa ghi (ext4 cấp phát trễ → debugfs đọc ra số 0), lấy đĩa trước thì sadf hỏng và kẹt tới khi đĩa xong.
     diskpg = len(disk) // PAGE                         # trang header + mọi trang đã có trên đĩa
