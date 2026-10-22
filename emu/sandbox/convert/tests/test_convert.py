@@ -253,7 +253,7 @@ class TestSarAgent(unittest.TestCase):
                          "network.net-dev[1].iface": "eth0", "network.net-dev[1].txpck": float(n["tx"] + other),
                          "network.net-dev[1].rxpck": float(n["rx"]),
                          "network.net-ip.orq": float(n["tx"] + other), "network.net-tcp.iseg": float(n["rx"]),
-                         "network.softnet[0].total": float(n["rx"]), "network.softnet[1].total": float(n["rx"]),
+                         "network.softnet[0].total": 2.0 * n["rx"], "network.softnet[1].total": 2.0 * n["rx"],
                          "network.net-sock.tcpsck": 1 + open_, "network.net-sock.totsck": 10 + open_})
         return pk, recs
 

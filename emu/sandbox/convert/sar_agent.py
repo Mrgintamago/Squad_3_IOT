@@ -7,7 +7,8 @@ pgtbl +50–170 kB. Cái gì trừ được thì trừ đúng theo gói thật t
     (br-lan đếm byte nhận không có 14 byte header Ethernet: trừ bớt 14 B/gói; đo trên lượt mips/x86 thật);
   - net-ip: irec, idel −gói nhận; orq −gói gửi;
   - net-tcp: iseg −gói nhận; oseg −gói gửi; active −SYN máy IoT gửi;
-  - softnet[*].total −gói nhận (máy IoT 1 CPU: dòng "all" và cpu0 như nhau);
+  - softnet[*].total −2 × gói nhận khi giao diện là cổng của bridge (gói vào lõi nhận gói ở eth0 rồi lại ở br-lan;
+    hồi quy trên 8 lượt mips/x86: 2,15 × gói nhận); máy IoT 1 CPU: dòng "all" và cpu0 như nhau;
   - net-sock: totsck, tcpsck −số kết nối forwarder đang mở trong giây đó (SYN → FIN/RST/gói cuối).
 
 Không trừ được (ghi rõ trong kết quả): CPU, ldavg, pgtbl, bộ nhớ, ifutil-percent, retrseg (gói gửi lại không tách được),
@@ -211,6 +212,8 @@ def correct(recs, pcap, ports, vm_ip, worker_ip, ifaces, sar_path=None):
             x = 0.0
         r[col] = round(x, 2) if isinstance(r[col], float) else x
 
+    # gói nhận qua cổng bridge vào lõi nhận gói 2 lần (eth0, rồi br-lan đưa lên lại): softnet đếm mỗi lần
+    hops = 2 if any(x.startswith("br-") for x in ifaces) else 1
     for idx, r in enumerate(recs):
         if spans:
             a, t = spans[idx][0] + shift, spans[idx][1] + shift
@@ -244,7 +247,7 @@ def correct(recs, pcap, ports, vm_ip, worker_ip, ifaces, sar_path=None):
         sub(r, "network.net-tcp.active", n["syn_tx"] / iv)
         i = 0
         while f"network.softnet[{i}].total" in r:
-            sub(r, f"network.softnet[{i}].total", n["rx"] / iv)
+            sub(r, f"network.softnet[{i}].total", hops * n["rx"] / iv)
             i += 1
         k = sum(1 for c0, c1 in span.values() if c0 <= t and c1 > a)      # kết nối mở trong (a, t]
         sub(r, "network.net-sock.totsck", k)
