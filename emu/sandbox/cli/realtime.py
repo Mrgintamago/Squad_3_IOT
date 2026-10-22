@@ -333,7 +333,11 @@ class HecSink:
 
 
 def remote_sinks(conf):
+    """Máy nhận realtime: Wazuh (RT_SYSLOG) HOẶC Splunk (RT_HEC_URL), không gửi cả hai."""
     out = []
+    if conf.get("RT_SYSLOG") and conf.get("RT_HEC_URL"):
+        raise SystemExit("sandbox.conf đặt cả RT_SYSLOG (Wazuh) lẫn RT_HEC_URL (Splunk): chỉ chọn 1 "
+                         "(lab realtime-setup, hoặc xoá 1 dòng trong " + sbx.CONF_PATH + ")")
     if conf.get("RT_SYSLOG"):
         out.append(SyslogSink(conf["RT_SYSLOG"]))
     if conf.get("RT_HEC_URL"):

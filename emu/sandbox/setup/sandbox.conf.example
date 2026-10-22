@@ -39,8 +39,9 @@ SAMPLE_ZIP_PASSWORD="infected"
 # IoT (chuỗi lệnh đúng như CIC), trễ < 1 s. Cần quyền root đọc /proc/<pid>/mem (setup cài luật sudoers hẹp; không có
 # thì tự lùi về đọc đĩa, trễ 10–40 s). Không còn lựa chọn nào phải sửa ở đây; xem docs/handoff_2026-10-21_realtime.md.
 
-# Gửi sự kiện realtime sang Wazuh / Splunk chạy trên 1 VM riêng (headless, cùng mạng Host-only). Để trống = chỉ ghi
-# file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên Ubuntu cũng đọc được file này).
+# Gửi sự kiện realtime sang 1 máy nhận: Wazuh HOẶC Splunk (không đặt cả hai), chạy trên 1 VM riêng (headless,
+# cùng mạng Host-only). Để trống = chỉ ghi file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên
+# Ubuntu cũng đọc được file này).
 #   Wazuh: RT_SYSLOG="192.168.56.20:514/tcp" (1 dòng JSON / sự kiện qua cổng syslog; cấu hình phía Wazuh: menu in ra,
 #          luật: emu/sandbox/realtime/wazuh_local_rules.xml)
 #   Splunk: RT_HEC_URL="http://192.168.56.20:8088/services/collector/event"  RT_HEC_TOKEN="<token>" (https: RT_HEC_CA)

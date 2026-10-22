@@ -1314,6 +1314,15 @@ def cmd_conf(args):
             print(f"giá trị không hợp lệ: {it}", file=sys.stderr)
             return 2
         pairs.append((k, v))
+    # Máy nhận realtime: chỉ 1 trong 2 (Wazuh HOẶC Splunk). Đặt bên này thì xoá bên kia.
+    new = dict(pairs)
+    if new.get("RT_SYSLOG") and new.get("RT_HEC_URL"):
+        print("chỉ chọn 1 máy nhận: RT_SYSLOG (Wazuh) hoặc RT_HEC_URL (Splunk), không đặt cả hai", file=sys.stderr)
+        return 2
+    if new.get("RT_SYSLOG"):
+        pairs += [(k, "") for k in ("RT_HEC_URL", "RT_HEC_TOKEN") if k not in new]
+    elif new.get("RT_HEC_URL"):
+        pairs += [("RT_SYSLOG", "")] if "RT_SYSLOG" not in new else []
     conf_set(pairs)
     for k, v in pairs:
         log(f"sandbox.conf: {k}=\"{'***' if k == 'RT_HEC_TOKEN' and v else v}\"")
