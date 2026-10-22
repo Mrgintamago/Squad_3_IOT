@@ -4,7 +4,7 @@
 pgtbl +50–170 kB. Cái gì trừ được thì trừ đúng theo gói thật trong network.pcap (bắt ở tap0 phía Ubuntu):
 
   - net-dev (giao diện forwarder đi qua, runs.AGENT_IFACES): rxpck/txpck −số gói, rxkB/txkB −byte khung/1024
-    (byte khung Ethernet; /proc/net/dev của br-lan có thể không tính 14 byte đầu → sai tối đa 14 B/gói);
+    (br-lan đếm byte nhận không có 14 byte header Ethernet: trừ bớt 14 B/gói; đo trên lượt mips/x86 thật);
   - net-ip: irec, idel −gói nhận; orq −gói gửi;
   - net-tcp: iseg −gói nhận; oseg −gói gửi; active −SYN máy IoT gửi;
   - softnet[*].total −gói nhận (máy IoT 1 CPU: dòng "all" và cpu0 như nhau);
@@ -13,13 +13,20 @@ pgtbl +50–170 kB. Cái gì trừ được thì trừ đúng theo gói thật t
 Không trừ được (ghi rõ trong kết quả): CPU, ldavg, pgtbl, bộ nhớ, ifutil-percent, retrseg (gói gửi lại không tách được),
 tcp-tw (kết nối forwarder đóng xong vào TIME_WAIT). Tập agent vẫn tách riêng (features/_agent...), không trộn tập sạch.
 
-Canh đồng hồ: giờ sar là giờ máy IoT, giờ pcap là giờ Ubuntu. Lệch tìm bằng cách dò độ lệch nguyên giây (±MAX_SHIFT)
-để chuỗi "gói forwarder gửi mỗi giây" khớp nhiều nhất với txpck của giao diện forwarder (phần chồng lên nhau lớn nhất);
-hoà thì lấy |lệch| nhỏ nhất. Bản ghi sar giờ T phủ khoảng (T − interval, T].
+Canh đồng hồ: giờ sar là giờ máy IoT, giờ pcap là giờ Ubuntu. sar lấy mẫu không đúng đầu giây và lệch dần (ngủ 1 s +
+thời gian xử lý: có giây bị nhảy, vd 11:00:41 → 11:00:43), nên ranh giới giây nguyên trượt 1 s giữa chừng. Vì vậy:
+  - sysstat 12.x (MIPS/MIPSEL/x86): thời điểm lấy mẫu chính xác 10 ms từ header bản ghi trong sar.out (`uptime_cs`;
+    giờ boot = giao các khoảng [ust − uptime, ust − uptime + 1)). Bản ghi k phủ (mẫu k−1, mẫu k]. Dò lệch máy IoT →
+    Ubuntu theo bước SHIFT_STEP trong ±MAX_SHIFT;
+  - sysstat 11.6.0 (ARM) hoặc không đọc được header: giây nguyên, bản ghi giờ T phủ (T − interval, T], dò lệch nguyên giây.
+Lệch chọn theo phần chồng lớn nhất giữa "gói forwarder gửi trong khoảng" và txpck của giao diện forwarder; hoà thì lấy
+|lệch| nhỏ nhất.
 """
+import bisect
 import calendar
 import math
 import os
+import re
 import socket
 import sys
 import time
@@ -29,8 +36,12 @@ import dpkt
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "cli"))
 import pcapread  # noqa: E402
+import sarfile  # noqa: E402
 
 MAX_SHIFT = 30
+SHIFT_STEP = 0.05
+ROUND_TOL = 0.011
+ETH_HDR = 14
 NOT_CORRECTED = ["cpu-load", "queue (ldavg)", "paging (pgtbl, ...)", "memory", "net-dev ifutil-percent",
                  "net-etcp.retrseg", "net-sock.tcp-tw"]
 
@@ -86,6 +97,34 @@ def open_conns(pkts):
     return span
 
 
+def sample_times(sar_path, recs):
+    """[(đầu, cuối)] giờ máy IoT (epoch, giây thực) của từng bản ghi sadf trong recs, từ header bản ghi sar.out.
+    None nếu không dùng được (sysstat 11.x, không khớp số bản ghi)."""
+    try:
+        buf = open(sar_path, "rb").read()
+        lay, raw, _ = sarfile.records(buf)
+    except (OSError, ValueError):
+        return None
+    if lay.fmt != 0x2175:
+        return None
+    st = [(h[1], h[0] / 100.0) for _, _, h in raw if h[2] == sarfile.R_STATS]     # (ust, uptime giây)
+    if len(st) < 2:
+        return None
+    boot = max(u - t for u, t in st)                    # giờ boot (epoch) ∈ [max(ust − up), min(ust − up) + 1)
+    if boot >= min(u - t for u, t in st) + 1:
+        return None
+    out, i = [], 1                                      # sadf bỏ bản ghi đầu (mốc), bản ghi k so với k−1
+    for r in recs:
+        u = sec_of(r["timestamp"])
+        while i < len(st) and st[i][0] < u:
+            i += 1
+        if i >= len(st) or st[i][0] != u:
+            return None
+        out.append((boot + st[i - 1][1], boot + st[i][1]))
+        i += 1
+    return out
+
+
 def iface_cols(rec, ifaces):
     """Tiền tố cột net-dev của các giao diện forwarder đi qua (theo giá trị cột iface của bản ghi)."""
     out = []
@@ -119,41 +158,84 @@ def find_shift(recs, sec, ifaces):
     return best
 
 
-def correct(recs, pcap, ports, vm_ip, worker_ip, ifaces):
-    """Trừ tại chỗ (sửa recs). Trả dict tóm tắt ghi vào run.json["convert"]["sar"]["agent_correction"]."""
+def find_shift_precise(recs, spans, pkts, ifaces):
+    """Như find_shift nhưng theo khoảng lấy mẫu thật (spans), lệch theo bước SHIFT_STEP. Trả (lệch, phần chồng)."""
+    tx = sorted(p[0] for p in pkts if p[1] == "tx")
+    sar_tx = []
+    for r, (a, b) in zip(recs, spans):
+        cols = iface_cols(r, ifaces)
+        if cols:
+            sar_tx.append((a, b, (r.get(cols[0] + ".txpck") or 0) * (b - a)))
+    n = int(round(MAX_SHIFT / SHIFT_STEP))
+    best = (0.0, -1.0)
+    for k in sorted(range(-n, n + 1), key=abs):
+        d = k * SHIFT_STEP
+        ov = sum(min(bisect.bisect_right(tx, b + d) - bisect.bisect_right(tx, a + d), m) for a, b, m in sar_tx)
+        if ov > best[1] + 1e-9:
+            best = (round(d, 2), ov)
+    return best
+
+
+def correct(recs, pcap, ports, vm_ip, worker_ip, ifaces, sar_path=None):
+    """Trừ tại chỗ (sửa recs). Trả dict tóm tắt ghi vào run.json["convert"]["sar"]["agent_correction"].
+    sar_path: sar.out của lượt (để lấy thời điểm lấy mẫu chính xác); None → theo giây nguyên."""
     if not os.path.isfile(pcap) or os.path.getsize(pcap) == 0:
         return {"applied": False, "note": "không có network.pcap: không đếm được gói forwarder"}
     pkts = agent_packets(pcap, tuple(ports), vm_ip, worker_ip)
     if not pkts:
         return {"applied": False, "note": "pcap không có gói forwarder (cổng %s)" % list(ports)}
-    sec = per_second(pkts)
     span = open_conns(pkts)
-    shift, ov = find_shift(recs, sec, ifaces)
-    clamped = 0
+    spans = sample_times(sar_path, recs) if sar_path else None
+    if spans:
+        shift, ov = find_shift_precise(recs, spans, pkts, ifaces)
+        mode = "uptime_cs"
+        ts_sorted = sorted(pkts, key=lambda p: p[0])
+        keys = [p[0] for p in ts_sorted]
+    else:
+        sec = per_second(pkts)
+        shift, ov = find_shift(recs, sec, ifaces)
+        mode = "giây nguyên"
+    clamped = {}                                  # nhóm cột → [số ô âm quá sai số làm tròn, âm nhiều nhất]
     tot = {"tx": 0, "rx": 0}
 
     def sub(r, col, v):
-        nonlocal clamped
         if col not in r or r[col] is None or not v:
             return
         x = r[col] - v
         if x < 0:
-            clamped += 1
+            # sadf làm tròn 2 chữ số: âm tới ROUND_TOL coi như 0 đúng; quá thì ghi lại (trừ nhiều hơn sar đếm)
+            if x < -ROUND_TOL:
+                g = clamped.setdefault(re.sub(r"\[\d+\]", "[]", col), [0, 0.0])
+                g[0] += 1
+                g[1] = round(min(g[1], x), 3)
             x = 0.0
         r[col] = round(x, 2) if isinstance(r[col], float) else x
 
-    for r in recs:
-        t = sec_of(r["timestamp"]) + shift
-        iv = r.get("interval") or 1
-        win = [sec.get(t - k, {}) for k in range(int(iv))]
-        n = {k: sum(w.get(k, 0) for w in win) for k in ("tx", "rx", "txB", "rxB", "syn_tx")}
+    for idx, r in enumerate(recs):
+        if spans:
+            a, t = spans[idx][0] + shift, spans[idx][1] + shift
+            iv = t - a
+            n = dict.fromkeys(("tx", "rx", "txB", "rxB", "syn_tx"), 0)
+            for _, d, ln, flags, _c in ts_sorted[bisect.bisect_right(keys, a):bisect.bisect_right(keys, t)]:
+                n[d] += 1
+                n[d + "B"] += ln
+                if d == "tx" and flags & dpkt.tcp.TH_SYN and not flags & dpkt.tcp.TH_ACK:
+                    n["syn_tx"] += 1
+        else:
+            t = sec_of(r["timestamp"]) + shift
+            iv = r.get("interval") or 1
+            a = t - iv
+            win = [sec.get(t - k, {}) for k in range(int(iv))]
+            n = {k: sum(w.get(k, 0) for w in win) for k in ("tx", "rx", "txB", "rxB", "syn_tx")}
         tot["tx"] += n["tx"]
         tot["rx"] += n["rx"]
         for p in iface_cols(r, ifaces):
+            # bridge đếm byte nhận sau khi đã bỏ header Ethernet (14 B), byte gửi thì tính cả header
+            hdr = ETH_HDR if r[p + ".iface"].startswith("br-") else 0
             sub(r, p + ".txpck", n["tx"] / iv)
             sub(r, p + ".rxpck", n["rx"] / iv)
             sub(r, p + ".txkB", n["txB"] / 1024 / iv)
-            sub(r, p + ".rxkB", n["rxB"] / 1024 / iv)
+            sub(r, p + ".rxkB", (n["rxB"] - hdr * n["rx"]) / 1024 / iv)
         sub(r, "network.net-ip.irec", n["rx"] / iv)
         sub(r, "network.net-ip.idel", n["rx"] / iv)
         sub(r, "network.net-ip.orq", n["tx"] / iv)
@@ -164,9 +246,9 @@ def correct(recs, pcap, ports, vm_ip, worker_ip, ifaces):
         while f"network.softnet[{i}].total" in r:
             sub(r, f"network.softnet[{i}].total", n["rx"] / iv)
             i += 1
-        k = sum(1 for a, b in span.values() if a <= t and b > t - iv)     # kết nối mở trong (t − iv, t]
+        k = sum(1 for c0, c1 in span.values() if c0 <= t and c1 > a)      # kết nối mở trong (a, t]
         sub(r, "network.net-sock.totsck", k)
         sub(r, "network.net-sock.tcpsck", k)
-    return {"applied": True, "clock_shift_s": shift, "shift_overlap_pkts": ov, "agent_pkts": len(pkts),
-            "agent_pkts_in_sar_rows": tot, "conns": len(span), "clamped_cells": clamped,
+    return {"applied": True, "align": mode, "clock_shift_s": shift, "shift_overlap_pkts": ov, "agent_pkts": len(pkts),
+            "agent_pkts_in_sar_rows": tot, "conns": len(span), "clamped_cells": sum(g[0] for g in clamped.values()), "clamped": clamped,
             "ifaces": list(ifaces), "not_corrected": NOT_CORRECTED}
