@@ -18,6 +18,23 @@
 
 ---
 
+## 2026-10-22 — convert/, lành tính, forwarder trong máy; lỗi x86 khi boot song song (Quang)
+
+**Bối cảnh:** Làm bộ chuyển log → bảng giống dataset (`emu/sandbox/convert/`), lành tính tự build (`benign/`), realtime bằng forwarder trong máy, rồi chạy lành tính 4 chip.
+**Vấn đề / quyết định:**
+- sar giải mã bằng `sadf` 12.7.9 build trên Ubuntu (không dùng sysstat trong máy IoT): 11.6.0/12.7.5 thiếu `memory.shared`, gọi `retrseg` là `retrans`; 12.7.8/12.7.9/12.8.0 ra đúng cột dataset, 12.8.0 ra sau bài báo → chọn 12.7.9. File ARM nâng định dạng `sadf -c` trước.
+- pcap theo `pcap2csv` CICIoT2023 (bài báo tr. 9): cửa sổ 10 gói, mô phỏng cắt 10 MB của `tcpdump -C 10`; giữ cả lỗi của bản gốc (LLC = IPv). Mode hoà lấy số nhỏ.
+- Lành tính build động bằng toolchain OpenWrt từng chip (12 syscall đầu của mọi mẫu Benign cho thấy nạp `libgcc_s.so.1`).
+- `sandbox run --benign` không cần `SAMPLE_RUN_APPROVED` (chỉ chạy ELF tự build, đúng sha256 trong manifest), vẫn kiểm cô lập.
+- Forwarder trong máy (`--realtime agent`) và mô hình khác bài báo đi vào tập riêng (`features/_agent`, `_model-<mô hình>`), không trộn tập sạch. `convert/sar_agent.py` trừ phần forwarder khỏi cột mạng sar theo gói thật trong pcap, dò lệch đồng hồ máy IoT ↔ Ubuntu bằng độ khớp số gói gửi mỗi giây; CPU, ldavg, pgtbl, bộ nhớ không trừ được.
+- x86 hỏng 3/4 lượt (thiếu `strace.log`, có lượt thiếu cả `sar.out`): CIC chỉ chờ prompt mạng 20 s ở x86 (prompt này không bao giờ in ra). 3 máy x86 boot song song không KVM thì sau 20 s máy còn `root@(none)`, chưa có `br-lan` → gán IP hỏng → không tải được mẫu (pha 1) / không tải log lên (pha 2). Sửa worker: hết 20 s thì chờ trong máy tới khi cổng bridge ở trạng thái forwarding (tối đa 120 s), trước mọi lệnh của CIC (`worker/CHANGES.md`). Thêm: `sandbox` gửi mẫu ngay khi tiến trình worker có mặt nhưng uvicorn chưa nghe cổng → chờ `/healthcheck`.
+- Cùng gốc: selftest 4 chip cùng lúc làm MIPS/MIPSEL bỏ lượt sau 44 s (prompt mạng bắt buộc, `qemu_timeout=30`). Sửa: hết giờ thì chờ thêm tối đa 120 s cùng prompt, không gửi thêm lệnh vào máy.
+- `sandbox_net.sh verify` thỉnh thoảng báo hỏng "route mặc định" khi nhiều worker cùng bật: `grep -q` thoát ở dòng khớp đầu, `ip` ghi dòng sau bị SIGPIPE, `pipefail` biến thành lỗi. Bỏ `-q` trong các pipeline của script này.
+- Trừ forwarder khỏi sar: canh theo giây nguyên thì lệch 1 s giữa chừng (sar lấy mẫu trôi dần trong giây, có giây bị nhảy) → hơn 100 ô âm mỗi lượt. Dùng `uptime_cs` trong header bản ghi sar.out (10 ms) để có thời điểm lấy mẫu thật; thêm 2 điều chỉnh đo được: `br-lan` không tính 14 B header khi nhận, softnet đếm 2 lần mỗi gói nhận qua bridge. Còn 0–50 ô âm mỗi lượt, ở vài giây sát lúc lấy mẫu.
+**Đã thử:** Selftest x86 (1 máy) không lộ lỗi vì boot < 20 s; chỉ lộ khi chạy theo đợt nhiều máy x86.
+**Kết luận / bài học:** Thời gian chờ cố định của CIC giả định 1 máy mỗi container; chạy nhiều máy QEMU cùng lúc phải kiểm lại mọi chỗ chờ cố định. Lượt hỏng vẫn bị luật bài báo loại, nhưng phải tìm nguyên nhân thay vì chấp nhận tỉ lệ hỏng. `grep -q` sau `|` trong script có `pipefail` là lỗi chập chờn.
+**Câu hỏi mở:** CIC có gặp cùng lỗi x86 không (tỉ lệ x86 trong dataset thấp hơn chip khác?). Prompt lành tính nguyên văn của bài báo (chưa có PDF).
+
 ## 2026-10-21 — Chọn trong script thay cho cờ; Wazuh cần JSON trần (Quang)
 
 **Bối cảnh:** Nhóm không muốn nhớ cờ (`--inetsim`, `--realtime`, `-Inetsim`...) và không muốn chữ "SIEM": chỉ có Wazuh hoặc Splunk.
