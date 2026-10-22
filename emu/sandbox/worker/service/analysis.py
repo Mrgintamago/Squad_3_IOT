@@ -258,6 +258,7 @@ class Analysis:
 
         # Start syscall trace and execute the malware
         proc.sendline("strace -f -tt -T -y -yy -s 2048 -o /strace.log ./exec & echo $! > strace_pid")
+        _mark(self.task_dir, "strace_started")
         proc.expect([pexpect.TIMEOUT, 'root@OpenWrt:/# ', pexpect.EOF])
         logger.info(f"Started strace (PID: {proc.before.strip()})")
 
@@ -327,6 +328,7 @@ class Analysis:
         self._run_analysis(proc, arch)
         logger.info("Shutting down QEMU...")
         proc.kill(signal.SIGINT)
+        _wait_exit(proc)
         logger.info("QEMU shutdown complete")
 
         # Phase 2: Reboot VM to exfiltrate captured log files.
@@ -337,6 +339,7 @@ class Analysis:
         self._exfiltrate(proc, arch)
         logger.info("Shutting down QEMU...")
         proc.kill(signal.SIGINT)
+        _wait_exit(proc)              # lượt kế tiếp trên máy này bật QEMU mới ngay sau khi nhả khoá
         logger.info("QEMU shutdown complete")
 
 
@@ -379,6 +382,28 @@ def clear_stop():
 def _check_stop():
     if os.path.exists(_STOP_FILE):
         raise AnalysisCancelled("Stop requested by user")
+
+
+def _wait_exit(proc: pexpect.spawn, timeout: float = 30):
+    """[iot-sandbox, worker/CHANGES.md] Chờ QEMU pha 1 thoát hẳn (nhả tap0) trước khi bật pha 2. CIC bật pha 2 ngay sau
+    SIGINT; khi nhiều QEMU chạy cùng lúc, QEMU cũ thoát chậm → QEMU mới báo "could not configure /dev/net/tun (tap0):
+    Device or resource busy", pha 2 không có máy, mất strace.log + sar.out. Quá timeout thì giết hẳn."""
+    deadline = time.time() + timeout
+    while proc.isalive() and time.time() < deadline:
+        time.sleep(0.2)
+    if proc.isalive():
+        proc.terminate(force=True)
+
+
+def _mark(task_dir, name):
+    """[iot-sandbox, worker/CHANGES.md] Ghi giờ Ubuntu (epoch) vào <task_dir>/<name>: mốc 0 của thời gian phát hiện
+    (cli/edge_ndjson.py, run_start) theo đồng hồ Ubuntu, vì đồng hồ máy IoT trôi khi nhiều QEMU chạy cùng lúc. Chỉ ghi
+    file phía Ubuntu, không gửi gì vào máy."""
+    try:
+        with open(os.path.join(task_dir, name), "w") as f:
+            f.write(f"{time.time():.6f}\n")
+    except OSError:
+        pass
 
 
 def _rt_agent_ports():
