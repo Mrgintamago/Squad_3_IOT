@@ -166,7 +166,7 @@ def sar_agent_correction(recs, run, info, chip):
     """Trừ lưu lượng forwarder khỏi cột mạng sar (tại chỗ), đếm theo gói thật trong network.pcap (convert/sar_agent.py)."""
     n = sar_ip(chip, info)
     return sar_agent.correct(recs, os.path.join(run, "network.pcap"), info["rt_agent"]["ports"], n["vm"], n["worker"],
-                             AGENT_IFACES[chip])
+                             AGENT_IFACES[chip], os.path.join(run, "sar.out"))
 
 
 def latest_runs(var):
