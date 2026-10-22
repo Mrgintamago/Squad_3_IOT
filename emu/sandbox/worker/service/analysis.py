@@ -220,8 +220,18 @@ class Analysis:
         )
         logger.info("Started network capture")
 
-        # [iot-sandbox] Đọc realtime KHÔNG đổi gì ở đây: strace/sar đọc từ RAM máy IoT (page cache) qua tiến trình QEMU
-        # (emu/sandbox/cli/ram_read.py, sar_ram.py), nên chuỗi lệnh giữ nguyên đúng như CIC.
+        # [iot-sandbox, worker/CHANGES.md] Realtime đọc RAM máy IoT (cli/ram_read.py) không đổi gì ở đây. Riêng lượt
+        # chạy bật "forwarder có sẵn trong máy" (sandbox ghi file worker/<máy>/rt_agent = "cổng_strace cổng_sar"):
+        # thêm 2 lệnh busybox có sẵn trong image, gửi strace.log / sar.out ra bộ thu trên IP worker (cli/rt_collect.py).
+        # Bật TRƯỚC sar để sar không ghi lúc 4 tiến trình này khởi động. Không có file = chuỗi lệnh đúng CIC.
+        agent = _rt_agent_ports()
+        if agent:
+            wip = self.worker['worker_ip']
+            proc.sendline(f"tail -n +1 -F /strace.log 2>/dev/null | nc {wip} {agent[0]} >/dev/null 2>&1 &")
+            proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+            proc.sendline(f"tail -c +1 -F /sar.out 2>/dev/null | nc {wip} {agent[1]} >/dev/null 2>&1 &")
+            proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+            logger.info(f"Started built-in forwarder (tail | nc) → {wip}:{agent[0]},{agent[1]}")
 
         # Start system resource monitor inside the VM
         proc.sendline("sar -o sar.out 1 >/dev/null 2>&1 & echo $! > sar_pid")
@@ -337,6 +347,17 @@ def clear_stop():
 def _check_stop():
     if os.path.exists(_STOP_FILE):
         raise AnalysisCancelled("Stop requested by user")
+
+
+def _rt_agent_ports():
+    """[iot-sandbox] (cổng strace, cổng sar) nếu lượt này bật forwarder có sẵn trong máy, không thì None.
+    File $SBX_VAR/worker/$SBX_SLOT/rt_agent do lệnh sandbox ghi trước khi gửi mẫu, xoá khi lấy xong log."""
+    path = os.path.join(os.environ.get("SBX_VAR", ""), "worker", os.environ.get("SBX_SLOT", ""), "rt_agent")
+    try:
+        ports = [int(x) for x in open(path).read().split()]
+    except (OSError, ValueError):
+        return None
+    return ports if len(ports) == 2 and all(1024 < p < 65536 for p in ports) else None
 
 
 def dynamic_analysis(task_id, task_dir="", worker={}):

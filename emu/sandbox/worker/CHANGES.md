@@ -15,6 +15,7 @@ máy — xem `cli/ram_read.py`, `cli/sar_ram.py`, `docs/handoff_2026-10-21_realt
 | File | Sửa gì | Lý do | Ảnh hưởng số đo? |
 |---|---|---|---|
 | _(đã gỡ)_ `service/analysis.py` móc `SBX_RT_DIRTY_CS` | Trước đây tuỳ chọn hạ `dirty_expire/dirty_writeback` để file sớm xuống đĩa. Đã bỏ vì đọc realtime nay lấy từ RAM, không cần đụng đĩa | **Không**: chuỗi lệnh trở lại đúng CIC |
+| `service/analysis.py`, `_run_analysis` ngay trước dòng bật `sar`; hàm `_rt_agent_ports()` | Chỉ khi có file `$SBX_VAR/worker/<máy>/rt_agent` (lệnh `sandbox run/selftest --realtime agent` ghi trước khi gửi mẫu, xoá khi lấy xong log): gửi thêm 2 lệnh busybox có sẵn trong image, `tail -n +1 -F /strace.log \| nc <IP worker> 8012 &` và `tail -c +1 -F /sar.out \| nc <IP worker> 8013 &` | Forwarder realtime có sẵn trong máy (đem sang thiết bị thật được), nhận ở `cli/rt_collect.py` | **Mặc định không** (không có file = đúng CIC). Bật: **có**, thêm 4 tiến trình và 2 kết nối TCP trong máy IoT → lệch cột mạng sar (~30 cột), `proc`/`cswch` lúc bật, `sock.tcpsck`; gói của forwarder có trong `network.pcap` (convert/realtime lọc theo cổng). `run.json` ghi `rt_agent`; lượt có/không bật **không trộn** |
 
 ## Chạy khác CIC ở đâu (không sửa code)
 

@@ -27,6 +27,8 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox realtime --discover   dò mạng Host-only tìm máy Wazuh / Splunk đã cài sẵn (lab: Cài đặt realtime → Tự tìm)
   (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
+  sandbox convert <sha256|--all>   log runs/<chip>/<sha>/ → bảng cửa sổ giống dataset ở features/<chip>/ (tập
+                             mạng giả / forwarder trong máy / selftest để riêng features/_<tập>/<chip>/)
   sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
   sandbox splunk-setup --host IP --fingerprint             in vân tay chứng chỉ cổng 8089 của Splunk (xác nhận trước)
   sandbox splunk-setup --host IP --pin VÂN_TAY [--https]   (mật khẩu admin qua stdin) tạo index iot_sandbox, bật HEC,
@@ -744,12 +746,64 @@ def submit(slot, sha, path):
     return "TASK_RECEIVED" in (r.stdout or ""), (r.stdout or "").strip()
 
 
-def start_reader(slot, sha):
+AGENT_PORTS = (8012, 8013)     # = AGENT_PORTS trong net/sandbox_net.sh (strace, sar)
+COLLECT_PY = os.path.join(CLI_DIR, "rt_collect.py")
+AGENT_INFO = {"tool": "busybox tail -F | nc (có sẵn trong image)", "ports": list(AGENT_PORTS), "guest_processes": 4,
+              "note": "máy IoT chạy thêm 2 lệnh trước sar: lượt này KHÔNG trộn với lượt không có forwarder"}
+
+
+def agent_up(slot, sha):
+    """Bật forwarder có sẵn trong máy IoT cho 1 lượt: mở 2 cổng (sandbox_net.sh agent-up), chạy bộ thu trong netns trên
+    IP worker, ghi worker/<máy>/rt_agent để analysis.py thêm 2 lệnh tail | nc. Trả về tiến trình bộ thu hoặc None."""
+    okk, out = net_sh_quiet(["agent-up", slot])
+    for line in out:
+        log(line)
+    if not okk:
+        return None
+    out_dir = P("live", slot, sha, "agent")
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(P("logs"), exist_ok=True)
+    lf = open(P("logs", f"rt_collect_{slot}.log"), "a")
+    wip = f"192.168.{subnet(slot)}.2"
+    pr = subprocess.Popen(sudo(["ip", "netns", "exec", f"sbx-{slot}", "setpriv", f"--reuid={os.getuid()}",
+                                f"--regid={os.getgid()}", "--init-groups", sys.executable, COLLECT_PY, "--host", wip,
+                                "--out", out_dir, "--strace-port", str(AGENT_PORTS[0]), "--sar-port", str(AGENT_PORTS[1])]),
+                          stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    with open(P("worker", slot, "rt_agent"), "w") as f:
+        f.write(" ".join(map(str, AGENT_PORTS)) + "\n")
+    return pr
+
+
+def agent_down(job):
+    """Tắt forwarder của lượt: báo worker (xoá rt_agent), dừng bộ thu, đóng 2 cổng."""
+    slot = job["slot"]
+    try:
+        os.remove(P("worker", slot, "rt_agent"))
+    except OSError:
+        pass
+    pr = job.get("agent_proc")
+    if pr and pr.poll() is None:
+        pr.terminate()
+        try:
+            pr.wait(10)
+        except subprocess.TimeoutExpired:
+            pr.kill()
+    okk, out = net_sh_quiet(["agent-down", slot])
+    for line in out:
+        log(line)
+    if not okk:
+        log(f"LỖI: {slot}: không đóng được cổng forwarder. Chạy: sudo bash {NET_SH} agent-down {slot} && sandbox check")
+    return okk
+
+
+def start_reader(slot, sha, mode="ram"):
     """Chạy realtime.py follow cho 1 mẫu (tiến trình riêng, nhật ký logs/realtime_<máy>.log). realtime.py tự xin quyền
     root bằng sudo không mật khẩu (luật sudoers hẹp do setup cài) để đọc RAM máy IoT; không có thì lùi về đọc đĩa."""
     os.makedirs(P("logs"), exist_ok=True)
     lf = open(P("logs", f"realtime_{slot}.log"), "a")
-    return subprocess.Popen([sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30"], stdout=lf,
+    extra = ["--interval", "0.5"] if mode == "agent" else []     # đọc file cục bộ: rẻ, quét dày cho trễ thấp
+    return subprocess.Popen([sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30", "--source", mode]
+                            + extra, stdout=lf,
                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
 
 
@@ -791,6 +845,8 @@ def collect(job, status, conf):
             fake_logs = sorted(os.listdir(os.path.join(dst, "inetsim")))
         except OSError:
             fake_logs = []
+    if job.get("rt_agent"):
+        agent_down(job)           # dừng bộ thu, đóng cổng trước khi chuyển live/ (có agent/) vào kết quả
     rt = None
     if job.get("rt_proc"):
         rt = stop_reader(job, dst)
@@ -813,6 +869,8 @@ def collect(job, status, conf):
             "fake_net": job.get("fake_net"), "fake_net_logs": fake_logs,
             # máy IoT chạy đúng chuỗi lệnh CIC (đọc realtime từ RAM máy IoT, không đổi gì bên trong); "realtime": tóm tắt forwarder
             "realtime": rt,
+            # null = máy IoT chạy đúng chuỗi lệnh CIC; khác null = có forwarder trong máy (tail | nc), tách tập riêng
+            "rt_agent": job.get("rt_agent"),
             "concurrent_at_start": job.get("concurrent", []), "dispatch": job.get("dispatch", {}),
             "provenance": job.get("provenance", {})}
     if missing and os.path.isfile(os.path.join(d, "qemu.log")):
@@ -944,15 +1002,31 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
                 sim_down(s)
                 return fail_job(j, "mạng giả không bật được")
             j["fake_net"] = fake
+        if realtime != "agent":
+            # cờ forwarder còn sót (lượt trước bị ngắt) thì worker sẽ thêm lệnh tail | nc vào lượt sạch: xoá trước khi gửi
+            try:
+                os.remove(P("worker", s, "rt_agent"))
+            except OSError:
+                pass
+        if realtime == "agent":
+            j["agent_proc"] = agent_up(s, j["sha"])
+            if j["agent_proc"] is None:
+                agent_down(j)
+                if inetsim:
+                    sim_down(s)
+                return fail_job(j, "không bật được forwarder có sẵn trong máy (cổng / bộ thu)")
+            j["rt_agent"] = AGENT_INFO
         okk, resp = submit(s, j["sha"], j["path"])
         if not okk:
+            if realtime == "agent":
+                agent_down(j)
             if inetsim:
                 sim_down(s)
             return fail_job(j, f"worker không nhận mẫu: {resp or 'không trả lời'} (worker có chạy không? sandbox start {s})")
         json.dump({"sha": j["sha"], "kind": j["kind"], "started": j["started"], "status": "running",
                    "fake_net": bool(inetsim)}, open(P("run", s + ".json"), "w"))
         if realtime:
-            j["rt_proc"] = start_reader(s, j["sha"])
+            j["rt_proc"] = start_reader(s, j["sha"], realtime)
         active[s] = j
         last_start[0] = time.time()
         log(f"{s}: bắt đầu {j['sha'][:12]} ({j['kind']}{', mạng giả' if inetsim else ''}), "
@@ -1068,14 +1142,17 @@ def gate_and_dispatch(jobs, args, conf, waves=True):
         + f"; ANALYSIS_DURATION={conf['ANALYSIS_DURATION']} s"
         + (f"; cách nhau tối thiểu {gap} s" if gap else "")
         + ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)")
-        + (f"; đọc realtime ({rt_desc(conf)})" if realtime else ""))
+        + (f"; đọc realtime ({rt_desc(conf, realtime)})" if realtime else ""))
     return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim, realtime=realtime)
 
 
-def rt_desc(conf):
+def rt_desc(conf, mode="ram"):
     sinks = [x for x in (conf["RT_SYSLOG"] and "Wazuh syslog " + conf["RT_SYSLOG"],
                          conf["RT_HEC_URL"] and "Splunk HEC " + conf["RT_HEC_URL"]) if x]
-    return "đọc từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy), gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
+    how = ("forwarder có sẵn trong máy IoT (busybox tail | nc → bộ thu trên IP worker, cổng "
+           + "/".join(map(str, AGENT_PORTS)) + "): thêm 4 tiến trình + lưu lượng TCP trong máy, lượt này KHÔNG trộn với"
+           " lượt sạch" if mode == "agent" else "đọc từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy)")
+    return how + ", gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
 
 
 def cmd_run(args):
@@ -1296,6 +1373,39 @@ def conf_set(pairs):
             lines.append(new)
     with open(CONF_PATH, "w") as f:
         f.write("\n".join(lines) + "\n")
+
+
+def cmd_convert(args):
+    """Log 1 lượt → bảng cửa sổ giống dataset (convert/runs.py), rồi gộp features/<tập>/<chip>/*.parquet."""
+    sys.path.insert(0, os.path.join(SBX_DIR, "convert"))
+    import runs as conv
+    if args.all:
+        targets = conv.latest_runs(VAR)
+    else:
+        targets = [r for r in conv.latest_runs(VAR) if os.path.basename(r).startswith(args.sha)]
+        if not targets:
+            log(f"Không thấy lượt nào của {args.sha} trong {P('runs')}")
+            return 1
+    bad = 0
+    for run in sorted(targets):
+        try:
+            res = conv.convert_run(run, VAR, P("tools"))
+        except Exception as e:  # noqa: BLE001  (1 lượt lỗi không dừng cả lô; ghi lại để xem)
+            bad += 1
+            log(f"  LỖI {os.path.relpath(run, VAR)}: {type(e).__name__}: {e}")
+            continue
+        if res.get("skipped"):
+            log(f"  bỏ {os.path.relpath(run, VAR)}: {res['skipped']}")
+        else:
+            log(f"  {os.path.relpath(run, VAR)}: {res['label']}, strace {res['strace']['windows']} cửa sổ"
+                f" (syscall lạ {sum(res['strace']['unknown'].values())}), sar {res['sar']['rows']} dòng"
+                f" (thiếu {len(res['sar']['missing_cols'])} cột, thừa {len(res['sar']['extra_cols'])}),"
+                f" pcap {res['pcap']['windows']} cửa sổ" + (f" (bỏ {res['pcap']['agent_packets_removed']} gói forwarder)"
+                                                           if res['pcap']['agent_packets_removed'] else "")
+                + (f" [tập {res['subset']}]" if res["subset"] else ""))
+    for d, n in conv.rebuild(VAR):
+        log(f"→ {os.path.relpath(d, VAR)}: {n} lượt")
+    return 1 if bad else 0
 
 
 def cmd_conf(args):
@@ -1639,12 +1749,15 @@ def main():
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả (INetSim + DNS giả) lúc chạy mẫu")
     p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu")
     p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
-    p.add_argument("--realtime", action="store_true", help="đọc realtime + gửi Wazuh/Splunk cho mỗi mẫu")
+    p.add_argument("--realtime", nargs="?", const="ram", choices=["ram", "agent"],
+                   help="đọc realtime mỗi mẫu: ram (mặc định, đọc RAM máy IoT từ ngoài, không đổi gì trong máy) | agent"
+                        " (forwarder có sẵn trong máy: busybox tail | nc, thêm 4 tiến trình + lưu lượng TCP)")
     p = sub.add_parser("selftest")
     p.add_argument("machines", nargs="*", default=[], help="máy: arm, arm-2, ... (mặc định máy 1 của 4 chip)")
     p.add_argument("--max-parallel", type=int, default=0)
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả lúc chạy")
-    p.add_argument("--realtime", action="store_true", help="đọc realtime + gửi Wazuh/Splunk")
+    p.add_argument("--realtime", nargs="?", const="ram", choices=["ram", "agent"],
+                   help="đọc realtime: ram (mặc định) | agent (forwarder có sẵn trong máy, tail | nc)")
     p = sub.add_parser("realtime")
     p.add_argument("machine", nargs="?", default="", help="chip hoặc máy (bỏ trống: mọi máy)")
     p.add_argument("--follow", action="store_true", help="đọc tiếp các mẫu sau")
@@ -1660,6 +1773,9 @@ def main():
     p.add_argument("--user", default="admin")
     p.add_argument("--https", action="store_true", help="HEC dùng https (mặc định http trong mạng Host-only)")
     p.add_argument("--hec-port", type=int, default=8088)
+    p = sub.add_parser("convert", help="log → bảng cửa sổ giống dataset (features/)")
+    p.add_argument("sha", nargs="?", default="", help="SHA-256 (hoặc phần đầu) của mẫu")
+    p.add_argument("--all", action="store_true", help="mọi lượt trong runs/")
     p = sub.add_parser("conf")
     p.add_argument("action", choices=["get", "set"])
     p.add_argument("items", nargs="+")
@@ -1691,7 +1807,7 @@ def main():
         ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
           "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
-          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "splunk-setup": cmd_splunk_setup, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
+          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "convert": cmd_convert, "splunk-setup": cmd_splunk_setup, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 
 
