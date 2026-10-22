@@ -35,6 +35,7 @@ Chạy (cần đã chạy offline/exp_stream.py để có mô hình):
   python src/realtime/replay.py --task malfam --runs 400 --speed 0                # nhanh nhất có thể, đo sức xử lý
   python src/realtime/replay.py --task malfam --runs 12 --heavy --speed 1 --max-strace-rows 0   # 12 lần chạy nặng nhất
   python src/realtime/replay.py --task malfam --runs 400 --speed 0 --live         # trễ forwarder + luật sống
+  python src/realtime/replay.py --task malfam --runs 100000 --speed 0 --part test # chỉ sau exp_stream --final
 """
 from __future__ import annotations
 
@@ -145,6 +146,10 @@ def build_runs(a) -> tuple:
         sub = sub.assign(rate=sub["n_strace"] / sub["D"]).nlargest(a.runs, "rate")
     elif a.runs < len(sub):
         sub = sub.sample(a.runs, random_state=a.seed)
+    if a.shard:
+        # chia theo thứ tự Hash (cố định), để phát lại cả một phần lớn mà không hết RAM (1.540 lần chạy test cần > 14 GB)
+        i, k = (int(x) for x in a.shard.split("/"))
+        sub = sub.sort_values("Hash").iloc[i::k]
     sub = sub.reset_index(drop=True)
     rng = np.random.default_rng(a.seed + 1)
     cap = a.max_strace_rows or None
@@ -388,7 +393,8 @@ def dist(x) -> dict:
 
 def _compare(res: pd.DataFrame, a) -> tuple:
     """So với exp_stream (cùng mô hình, π của cả validation, α, lịch chấm, giả định giờ)."""
-    ref = pd.read_parquet(os.path.join(RES_DIR, f"per_run_{a.part}_deployed.parquet"))
+    # test luôn dùng π của cả validation (như bundle), nên per_run_test chính là báo động "triển khai" của test
+    ref = pd.read_parquet(os.path.join(RES_DIR, "per_run_val_deployed.parquet" if a.part == "val" else "per_run_test.parquet"))
     ref = ref[(ref["task"] == a.task) & (ref["variant"] == "main") & (ref["alpha_mode"] == "pooled")
               & ((ref["time_model"] == a.time_model) | (ref["rule"].isin(P.OWN_CLOCK) & (ref["time_model"] == "U")))]
     m = res.merge(ref[["Hash", "rule", "t_alarm", "pred_at_alarm", "source_at_alarm", "h_at_alarm"]],
@@ -434,7 +440,8 @@ async def main_async(a):
     os.makedirs(OUT, exist_ok=True)
     tag = (f"{a.task}_{a.part}_{a.time_model}_x{a.speed:g}_{len(runs)}runs" + ("_heavy" if a.heavy else "")
            + ("_nocap" if not a.max_strace_rows else "") + ("_text" if a.strace_text else "")
-           + ("_live" if a.live else "") + (f"_st{a.stagger:g}" if a.stagger else ""))
+           + ("_live" if a.live else "") + (f"_st{a.stagger:g}" if a.stagger else "")
+           + (f"_shard{a.shard.replace('/', 'of')}" if a.shard else ""))
     log_path = os.path.join(OUT, f"replay_{tag}.jsonl")
     rng = np.random.default_rng(a.seed + 2)
     offs = rng.uniform(0, a.stagger, n_dev) if a.stagger else np.zeros(n_dev)
@@ -500,7 +507,7 @@ async def main_async(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default="malfam", choices=("malfam", "mirai"))
-    ap.add_argument("--part", default="val", choices=("val",), help="test chỉ mở trong exp_stream --final")
+    ap.add_argument("--part", default="val", choices=("val", "test"), help="test chỉ sau khi exp_stream --final đã chạy xong")
     ap.add_argument("--runs", type=int, default=24)
     ap.add_argument("--devices", type=int, default=12, help="số máy IoT chạy cùng lúc (3 khe × 4 chip)")
     ap.add_argument("--speed", type=float, default=1.0, help="1 = đúng nhịp, 10, 100; 0 = nhanh nhất có thể")
@@ -512,7 +519,13 @@ def main():
     ap.add_argument("--stagger", type=float, default=0.0, help="lệch giờ bắt đầu của mỗi máy, đều trong [0, S] giây")
     ap.add_argument("--strace-text", action="store_true", help="strace đi dạng dòng log, tách + dựng cửa sổ khi chạy")
     ap.add_argument("--live", action="store_true", help="mô phỏng trễ forwarder và luật chấm sar khi chạy sống")
-    asyncio.run(main_async(ap.parse_args()))
+    ap.add_argument("--shard", default="", help="i/k: chỉ phát phần thứ i (từ 0) trong k phần, chia theo thứ tự Hash")
+    a = ap.parse_args()
+    if a.part == "test":
+        mark = os.path.join(RES_DIR, "test_opened.json")
+        if not os.path.exists(mark) or json.load(open(mark, encoding="utf-8")).get("status") != "done":
+            raise SystemExit(f"test chưa mở xong ({mark}): chỉ exp_stream --final được mở test")
+    asyncio.run(main_async(a))
 
 
 if __name__ == "__main__":

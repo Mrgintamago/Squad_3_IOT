@@ -1,0 +1,133 @@
+{
+ "task": "mirai",
+ "part": "test",
+ "speed": 0.0,
+ "n_runs": 1113,
+ "devices": 12,
+ "time_model": "F50",
+ "live": false,
+ "strace_text": false,
+ "heavy": false,
+ "stagger_s": 0.0,
+ "max_strace_rows": 20000,
+ "lgbm_num_threads": 1,
+ "rules": [
+  "strace",
+  "sar",
+  "pcap",
+  "any",
+  "2of3"
+ ],
+ "wall_s": 18.12,
+ "process_cpu_s": 17.9,
+ "process_cpu_share_of_wall": 0.988,
+ "pipeline_cpu_s": 17.422,
+ "pipeline_cpu_share_of_wall": 0.9617,
+ "pipeline_busy_s": 17.633,
+ "pipeline_busy_share_of_wall": 0.9734,
+ "rows_uncapped_total": 6620025,
+ "rows_emitted": 3769118,
+ "rows_received": 3769118,
+ "rows_pushed": 852101,
+ "rows_received_per_s": 208056.3,
+ "rows_pushed_per_pipeline_cpu_s": 48910.9,
+ "strace_text_runs": 0,
+ "strace_text_fallback": 0,
+ "n_checks": 25109,
+ "n_checks_by_timer": 466,
+ "n_sar_checks_short": 0,
+ "latency_per_check_s": {
+  "wait_s": {
+   "n": 25109,
+   "p50": 0.0001486340001974895,
+   "p90": 0.00024015299959501135,
+   "p95": 0.0002727989999584679,
+   "p99": 0.0003502389999994193,
+   "max": 0.0008895199998733005
+  },
+  "proc_s": {
+   "n": 25109,
+   "p50": 0.015114262000224699,
+   "p90": 0.025322046999917802,
+   "p95": 0.031101934999696823,
+   "p99": 0.04153952199976629,
+   "max": 0.24171368900033485
+  },
+  "total_s": {
+   "n": 25109,
+   "p50": 0.015249713000230258,
+   "p90": 0.025644342999839864,
+   "p95": 0.03127947199982373,
+   "p99": 0.04183846399973845,
+   "max": 0.24194136400001298
+  }
+ },
+ "pipeline_cpu_peak_share": null,
+ "per_iteration": {
+  "n_iter": 1608,
+  "qlen_chunks": {
+   "n": 1608,
+   "p50": 0.0,
+   "p90": 0.0,
+   "p95": 0.0,
+   "p99": 0.0,
+   "max": 0
+  },
+  "backlog_events_at_dequeue": {
+   "n": 1608,
+   "p50": 2896.0,
+   "p90": 3072.0,
+   "p95": 3072.0,
+   "p99": 3072.0,
+   "max": 3072
+  },
+  "n_events": {
+   "n": 1608,
+   "p50": 2896.0,
+   "p90": 3072.0,
+   "p95": 3072.0,
+   "p99": 3072.0,
+   "max": 3072
+  },
+  "n_checks": {
+   "n": 1608,
+   "p50": 12.0,
+   "p90": 34.0,
+   "p95": 42.649999999999864,
+   "p99": 54.930000000000064,
+   "max": 211
+  },
+  "proc_s": {
+   "n": 1608,
+   "p50": 0.010674208999944312,
+   "p90": 0.019067607200031488,
+   "p95": 0.023111910699867597,
+   "p99": 0.031171636639714968,
+   "max": 0.24171368900033485
+  },
+  "max_total_s": {
+   "n": 1487,
+   "p50": 0.011458208000021841,
+   "p90": 0.019639339800050955,
+   "p95": 0.024119150900060053,
+   "p99": 0.031709861280032794,
+   "max": 0.24194136400001298
+  }
+ },
+ "checks_per_model_call": {
+  "mean": 1.417946690761238,
+  "max": 12,
+  "n_calls": 17708
+ },
+ "match_exp_stream": {
+  "n": 5565,
+  "n_runs": 1113,
+  "same_alarm_time": 5565,
+  "same_pred": 5565,
+  "same_source": 5565,
+  "same_h": 5565,
+  "all_match": true
+ },
+ "log": "outputs/results/realtime/replay_mirai_test_F50_x0_1113runs_shard1of3.jsonl",
+ "note": "giờ sự kiện: sar giờ thật, pcap đồng hồ Number×IAT, strace giả định F50. Trễ = từ lúc forwarder giả gửi dòng (hoặc lúc dòng đến hạn) tới lúc có điểm; giờ báo động là giờ tới tay (giờ sự kiện nếu không --live), không gồm trễ xử lý. Tốc độ 0: trễ chỉ là thời gian xả hàng đợi, không dùng làm trễ."
+}

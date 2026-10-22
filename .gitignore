@@ -40,3 +40,4 @@ outputs/cache/
 
 # Log từng lần chấm của bộ phát lại trên cả validation (10-20 MB mỗi file, sinh lại được); giữ file .json tóm tắt
 outputs/results/realtime/replay_*[0-9][0-9][0-9][0-9]runs*.jsonl
+outputs/results/realtime/replay_*_shard*.jsonl
