@@ -28,7 +28,7 @@ set -euo pipefail
 # build-essential + git: build `sadf` ghim bản (setup/build_sadf.sh) để giải mã sar.out đọc từ RAM máy IoT.
 APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip p7zip-full
           tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates
-          inetsim dnsmasq-base build-essential git)
+          inetsim dnsmasq-base build-essential git zstd)
 PY_EXTRA=("rich==13.9.4" "numpy==2.1.3")    # rich: bảng trạng thái; numpy: quét RAM đọc realtime (cli/sar_ram.py)
 UNIT_NET=iot-sandbox-net.service
 UNIT_WORKER=iot-sandbox-worker@.service
@@ -295,20 +295,19 @@ chk_images() {
   return 1
 }
 
-# sadf ghim bản: giải mã sar.out đọc realtime từ RAM máy IoT (cli/sar_ram.py). ARM 11.6.0, chip khác 12.7.5.
+# sadf 12.7.9 ghim bản: bản CIC dùng ra dataset (setup/build_sadf.sh), giải mã sar.out cho convert/ và realtime.
 SADF_DIR="$SBX_VAR/tools"
+SADF_VER="12.7.9"
 chk_sadf() {
-  local v f=""
-  for v in 11.6.0 12.7.5; do
-    [ -x "$SADF_DIR/sadf-$v/sadf" ] && [ -f "$SADF_DIR/sadf-$v/sysstat.ioconf" ] \
-      && "$SADF_DIR/sadf-$v/sadf" -V 2>&1 | grep -q "$v" || f="$f $v"
-  done
-  [ -z "$f" ] && { REASON="sadf 11.6.0 + 12.7.5 ($SADF_DIR)"; return 0; }
-  REASON="chưa build sadf:$f (đọc realtime sar sẽ bỏ qua)"; return 1
+  local d="$SADF_DIR/sadf-$SADF_VER"
+  if [ -x "$d/sadf" ] && [ -f "$d/sysstat.ioconf" ] && "$d/sadf" -V 2>&1 | grep -q "$SADF_VER"; then
+    REASON="sadf $SADF_VER ($SADF_DIR)"; return 0
+  fi
+  REASON="chưa build sadf $SADF_VER (convert/ và realtime sar không chạy được)"; return 1
 }
 fix_sadf() {
   local asu=""; [ "$(id -u)" -eq 0 ] && asu="sudo -u $SBX_USER "
-  fix "build sadf ghim bản (sysstat 11.6.0 + 12.7.5, cần Internet: dùng card NAT tạm như lúc cài gói)" \
+  fix "build sadf ghim bản (sysstat 12.7.9 như dataset, cần Internet: dùng card NAT tạm như lúc cài gói)" \
     "${asu}bash '$SBX_SETUP_DIR/build_sadf.sh' '$SADF_DIR'"
 }
 
