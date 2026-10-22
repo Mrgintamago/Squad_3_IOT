@@ -105,10 +105,23 @@ def reconstruct(ram, disk, window=3600):
 
 def sadf_json(sadf_bin, path):
     """`sadf -j <file> -- -A` (đủ mọi nhóm, như dataset) → danh sách bản ghi (dict) của sadf, hoặc None nếu lỗi.
-    Chạy trong thư mục của sadf để nó đọc ./sysstat.ioconf (tên thiết bị đĩa khớp sadf trong máy IoT)."""
+    sadf 12.7.9 (bản ra dataset) đọc thẳng file 12.7.5 (cùng format 0x2175); file 11.6.0 của ARM (0x2173) phải nâng
+    định dạng bằng `sadf -c` trước. Chạy trong thư mục của sadf để nó đọc ./sysstat.ioconf (tên thiết bị đĩa)."""
     env = dict(os.environ, S_COLORS="never")
-    r = subprocess.run([sadf_bin, "-j", path, "--", "-A"], cwd=os.path.dirname(sadf_bin) or ".",
-                       capture_output=True, env=env)
+    cwd = os.path.dirname(sadf_bin) or "."
+    try:
+        with open(path, "rb") as f:
+            old = sarfile.Layout(f.read(8192)).fmt == 0x2173
+    except (OSError, ValueError):
+        return None
+    if old:
+        conv = path + ".c2175"
+        with open(conv, "wb") as out:
+            if subprocess.run([sadf_bin, "-c", path], cwd=cwd, stdout=out, stderr=subprocess.DEVNULL,
+                              env=env).returncode != 0:
+                return None
+        path = conv
+    r = subprocess.run([sadf_bin, "-j", path, "--", "-A"], cwd=cwd, capture_output=True, env=env)
     if r.returncode != 0:
         return None
     try:
@@ -140,3 +153,23 @@ class SarRam:
         new = stats[self.emitted:good]
         self.emitted = min(good, len(stats))
         return new, good
+
+    def poll_file(self, data):
+        """Như poll() nhưng nguồn là bản sao sar.out liền mạch đang lớn dần (forwarder trong máy gửi nguyên byte):
+        chỉ giải mã các bản ghi đã nhận đủ byte, phát các bản ghi mới."""
+        if not (bool(self.sadf) and os.path.isfile(self.sadf)) or not data:
+            return [], 0
+        try:
+            _, rec, end = sarfile.records(data)
+        except ValueError:
+            return [], 0
+        if not rec or len(rec) - 1 <= self.emitted:      # sadf ra (số bản ghi − 1) dòng: bản ghi đầu không có hiệu
+            return [], len(rec)
+        with open(self.tmp, "wb") as f:
+            f.write(data[:end])
+        stats = sadf_json(self.sadf, self.tmp)
+        if stats is None:
+            return [], len(rec)
+        new = stats[self.emitted:]
+        self.emitted = len(stats)
+        return new, len(rec)
