@@ -7,10 +7,10 @@ là khác biệt so với bài báo.
 
   generate.py prompts --model gpt-4.1-mini --n 20          # chỉ dựng prompt: src/<model>/<id>.prompt.txt
   generate.py fill    --model gpt-4.1-mini --cmd '<lệnh>'  # gọi lệnh cho mọi prompt chưa có .c
-  generate.py add     --model claude-handwritten a.c b.c   # nhập nguồn viết tay / sinh ở nơi khác (không có prompt)
+  generate.py add     --model llm-handwritten a.c b.c      # nhập nguồn viết tay / sinh ở nơi khác (không có prompt)
   generate.py list                                         # đếm theo mô hình
 
-Ví dụ lệnh: `llm -m gpt-4.1-mini` (gói llm), `claude -p` ... — lệnh nào cũng được, miễn đọc stdin in stdout.
+Ví dụ lệnh: `llm -m gpt-4.1-mini` (gói llm), CLI khác ... — lệnh nào cũng được, miễn đọc stdin in stdout.
 Đầu ra:  benign/src/<model>/<id>.c, <id>.prompt.txt, <id>.raw.txt (câu trả lời nguyên văn), meta.json.
 Build:   bash benign/build.sh benign/src/<model>     (ra ELF động cho 4 chip + manifest.tsv)
 """
@@ -184,7 +184,7 @@ def main(argv=None):
     p.add_argument("--timeout", type=int, default=300)
     p.set_defaults(fn=cmd_fill)
     p = sp.add_parser("add", help="nhập nguồn có sẵn")
-    p.add_argument("--model", required=True, help="ai/cái gì viết (vd claude-handwritten)")
+    p.add_argument("--model", required=True, help="ai/cái gì viết (vd llm-handwritten)")
     p.add_argument("--note", default="")
     p.add_argument("files", nargs="+")
     p.set_defaults(fn=cmd_add)

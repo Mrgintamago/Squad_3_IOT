@@ -245,7 +245,7 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
   Internet thật (cô lập, hoặc mạng giả INetSim). Hai khác biệt này không tái hiện được.
 - Chưa chốt: `SLOTS_PER_CHIP` chung 3 hay ARM 2; có dùng `--gap` (24–27 s, ARM 60 s) không; tập dữ liệu chính chạy cô
-  lập hay mạng giả (`docs/handoff_2026-10-21_realtime.md` mục 6).
+  lập hay mạng giả.
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
 ## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)
@@ -481,5 +481,5 @@ chúng (`features/`), giống cách `run.json` đang làm.
 | Từ máy trắng (theo 10.1–10.8) | Gỡ hết gói/cấu hình, user mới `team` (sudo có mật khẩu), clone repo, 1 lệnh `sandbox_env.sh` → `sandbox selftest` 4 chip ĐẠT. Laptop mới (chưa có khoá SSH, host key cũ đã đổi): `lab doctor` xoá key cũ, tạo khoá, chép lên, chạy `sandbox check`; rồi `status`, `console`, `push` zip AES, `run` (từ chối đúng), `pull` | Như các dòng trên: VMware, systemd, Windows |
 | `lab.sh` | `status`, `console`, `push`, `pull`, `doctor` (chế độ `VIRT=ssh`) qua SSH vào Ubuntu thử | `vmrun`, `VBoxManage`, `vmware-networks` |
 | `lab.ps1` | Parse + PSScriptAnalyzer; `status`, `push`, `pull -NoPcap` bằng PowerShell 7 trên Linux | Toàn bộ phần chỉ có trên Windows: `doctor` (Hyper-V/VBS, OpenSSH, VMnet1/`vnetlib`), `vmrun`, Windows PowerShell 5.1 |
-| Realtime + `lab` gộp (nhánh `feature/realtime`) | Container: đo 4 chip × keep/dirty × direct/replay (`experiments/realtime_read/ket_qua_2026-10-21.md`); `realtime.py follow` đầu-cuối trên ARM + MIPS thật, máy nhận giả syslog + HEC: đủ dòng, khớp từng byte; `lab.sh help/menu/--here`; `lab.ps1` parse + help/menu trên PowerShell 7 | Wazuh/Splunk thật; `run --realtime` qua worker thật; `lab.ps1` trên Windows PowerShell 5.1; bật máy Wazuh/Splunk bằng `vmrun` |
+| Realtime + `lab` gộp (nhánh `feature/realtime`) | Container: đo 4 chip × keep/dirty × direct/replay; `realtime.py follow` đầu-cuối trên ARM + MIPS thật, máy nhận giả syslog + HEC: đủ dòng, khớp từng byte; `lab.sh help/menu/--here`; `lab.ps1` parse + help/menu trên PowerShell 7 | Wazuh/Splunk thật; `run --realtime` qua worker thật; `lab.ps1` trên Windows PowerShell 5.1; bật máy Wazuh/Splunk bằng `vmrun` |
 | Nhiều máy mỗi chip + mạng giả (nhánh `feature/realtime`) | Container Ubuntu 24.04 (root): `sandbox_net.sh up/verify/probe` cho `arm`, `arm-2`, `mips` đạt; `sim-up`/`sim-down --save`, `sim-info`; `sandbox status` mỗi dòng 1 máy; logic `dispatch` (đợt từng chip, ≤ `min(SLOTS_PER_CHIP, MAX_PARALLEL)`, `--gap`, `--inetsim`, máy ghim, bật/tắt worker máy 2..) bằng bài thử giả lập worker | `sandbox run/selftest` với worker + QEMU thật qua đường mạng mới; VMware Ubuntu; systemd `iot-sandbox-worker@<chip>-k`; menu chọn mạng giả trên `lab.sh` / `lab.ps1` |

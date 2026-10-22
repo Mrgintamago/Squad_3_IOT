@@ -18,7 +18,7 @@ Ký hiệu như `iot_emulation_kiem_chung.md`: **[đọc từ file]**, **[đọc
 - **Giống 100% về kỹ thuật được** (cùng image, cùng lệnh, cùng phiên bản phần mềm máy chủ, cùng quy trình, cùng
   tham số). **Giống 100% về hiệu năng thì không bảo đảm được**: QEMU giả lập CPU bằng phần mềm (TCG), tốc độ phụ
   thuộc CPU máy chủ, mà CIC không công bố máy chủ. Cách làm đúng là **hiệu chỉnh** cho tới khi các chỉ số đo được
-  ở mục 3 khớp với dataset, rồi kiểm phân bố (PSI/KS) như handoff đề xuất.
+  ở mục 3 khớp với dataset, rồi kiểm phân bố (PSI/KS, `emu/sandbox/convert/compare.py`).
 - Hai điều làm khác dataset mà không tránh được nếu giữ yêu cầu của lab: **mạng cô lập** (CIC mặc định có Internet)
   và **strace/sar theo thời gian thực** (CIC chỉ lấy log sau khi chạy xong). Chi tiết ở mục 5.
 

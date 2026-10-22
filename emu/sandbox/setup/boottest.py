@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bật thử máy IoT để kiểm cô lập từ BÊN TRONG máy IoT và đo RAM thật (handoff 2026-10-21 mục 4.1, 4.4).
+"""Bật thử máy IoT để kiểm cô lập từ BÊN TRONG máy IoT và đo RAM thật.
 
 Hai chế độ:
   boottest.py vm <chip> [--idle 120]
