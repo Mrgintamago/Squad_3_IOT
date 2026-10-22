@@ -117,7 +117,7 @@ def P(*parts):
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
-            "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": "", "RT_EDGE": ""}
+            "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": "", "RT_EDGE": "", "SKIP_UNKNOWN": "yes"}
     try:
         for line in open(CONF_PATH):
             m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
@@ -607,7 +607,23 @@ def reject(path, reason):
     log(f"  loại: {os.path.basename(path)}: {reason}")
 
 
-def enqueue_file(path):
+_FAMILY = None
+
+
+def family_of(h):
+    """(họ, chip) của hash trong outputs/results/hash_list.csv (dataset CIC), hoặc (None, None) nếu không có."""
+    global _FAMILY
+    if _FAMILY is None:
+        _FAMILY = {}
+        try:
+            for r in csv.DictReader(open(os.path.join(REPO, "outputs", "results", "hash_list.csv"))):
+                _FAMILY[r["Hash"]] = (r["MalwareFamily"], r["Arch"].lower())
+        except OSError:
+            pass
+    return _FAMILY.get(h, (None, None))
+
+
+def enqueue_file(path, skip_unknown=True):
     if not os.path.isfile(path) or os.path.islink(path):
         return reject(path, "không phải file thường")
     if open(path, "rb").read(4) != b"\x7fELF":
@@ -619,6 +635,11 @@ def enqueue_file(path):
         return reject(path, "ELF 64-bit, image CIC là 32-bit: " + out.strip())
     h = sha256(path)
     chip = CHIP_OF_ARCH[arch]
+    fam, ds_chip = family_of(h)
+    if skip_unknown and fam == "Unknown":
+        return reject(path, "họ Unknown trong hash_list.csv (src/ bỏ Unknown; đặt SKIP_UNKNOWN=no để vẫn chạy)")
+    if ds_chip and ds_chip != chip:
+        log(f"  LƯU Ý {h[:12]}: lệnh file nhận {chip}, dataset ghi {ds_chip}")
     dst = P("samples", "queue", chip, h)
     if os.path.exists(dst) or os.path.isdir(P("runs", chip, h)):
         os.remove(path)
@@ -664,6 +685,7 @@ def cmd_queue(args):
         log(f"Không có gì trong {inbox}")
         return 0
     pws = [args.password] if getattr(args, "password", None) else conf["SAMPLE_ZIP_PASSWORD"].split("|")
+    skip = conf.get("SKIP_UNKNOWN", "yes") != "no"
     for n in names:
         p = os.path.join(inbox, n)
         if n.lower().endswith((".zip", ".7z")):
@@ -676,11 +698,11 @@ def cmd_queue(args):
                 continue
             for root, _, files in os.walk(tmp):
                 for f in files:
-                    enqueue_file(os.path.join(root, f))
+                    enqueue_file(os.path.join(root, f), skip)
             shutil.rmtree(tmp, ignore_errors=True)
             os.remove(p)
         else:
-            enqueue_file(p)
+            enqueue_file(p, skip)
     return 0
 
 

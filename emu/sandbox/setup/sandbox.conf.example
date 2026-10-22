@@ -54,3 +54,6 @@ RT_HEC_TOKEN=""
 # live/<máy>/<sha>/edge.ndjson; đặt thêm đích thì gửi sống: "127.0.0.1:9100" (TCP) hoặc "unix:/run/iot-edge.sock".
 # Gửi song song với Wazuh/Splunk (nếu có), không thay.
 RT_EDGE=""
+
+# Mẫu có họ Unknown trong outputs/results/hash_list.csv: sandbox queue loại (src/ bỏ Unknown). "no" để vẫn chạy.
+SKIP_UNKNOWN="yes"
