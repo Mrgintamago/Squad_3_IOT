@@ -7,7 +7,7 @@
   Mỗi sự kiện là 1 dòng JSON trần qua cổng syslog. Decoder json có sẵn của Wazuh tách trường
   (sandbox.slot, sandbox.sha256, type, syscall, dst_ip, dport, ...). Level 3 trở lên thì có trong alerts / dashboard;
   strace rất dày (vài nghìn sự kiện mỗi mẫu): muốn chỉ lưu archives thì hạ rule 100201 xuống level 0.
-  Đã thử bằng wazuh-logtest (Wazuh 4.14.9): handoff mục 9.
+  Đã thử bằng wazuh-logtest (Wazuh 4.14.9).
 -->
 <group name="iot-sandbox,">
   <rule id="100200" level="3">

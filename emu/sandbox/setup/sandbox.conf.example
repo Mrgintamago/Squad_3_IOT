@@ -37,7 +37,7 @@ SAMPLE_ZIP_PASSWORD="infected"
 # ---- Realtime ----  Không cần sửa tay: menu "Cài đặt realtime" (lab realtime-setup) hỏi và ghi các dòng dưới.
 # Cách đọc: forwarder (cli/realtime.py) đọc strace/sar từ RAM máy IoT (bộ nhớ tiến trình QEMU), KHÔNG đổi gì trong máy
 # IoT (chuỗi lệnh đúng như CIC), trễ < 1 s. Cần quyền root đọc /proc/<pid>/mem (setup cài luật sudoers hẹp; không có
-# thì tự lùi về đọc đĩa, trễ 10–40 s). Không còn lựa chọn nào phải sửa ở đây; xem docs/handoff_2026-10-21_realtime.md.
+# thì tự lùi về đọc đĩa, trễ 10–40 s). Không còn lựa chọn nào phải sửa ở đây; xem README mục 7.1.
 
 # Gửi sự kiện realtime sang 1 máy nhận: Wazuh HOẶC Splunk (không đặt cả hai), chạy trên 1 VM riêng (headless,
 # cùng mạng Host-only). Để trống = chỉ ghi file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên

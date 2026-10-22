@@ -2,7 +2,7 @@
 """Thí nghiệm: đọc strace realtime từ RAM của máy IoT (bộ nhớ tiến trình QEMU, /proc/<pid>/mem) thay vì từ đĩa ảo.
 
 Không đổi gì trong máy IoT: không thêm lệnh, tiến trình, thiết bị; lệnh QEMU giữ nguyên (chỉ thay -netdev tap bằng
-user,restrict=on như rt_measure.py vì thí nghiệm không cần mạng). strace ghi /strace.log vào page cache của kernel máy
+user,restrict=on vì thí nghiệm không cần mạng). strace ghi /strace.log vào page cache của kernel máy
 IoT ngay; page cache là RAM máy IoT = vùng nhớ ẩn danh lớn nhất của tiến trình QEMU. Quét vùng đó tìm các dòng dạng
 "PID  HH:MM:SS.uuuuuu ..." (đúng định dạng strace -f -tt -T).
 

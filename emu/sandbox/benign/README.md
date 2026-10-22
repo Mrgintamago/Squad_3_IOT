@@ -10,13 +10,14 @@ bash emu/sandbox/benign/toolchains.sh                      # 1 lần: SDK OpenWr
 python3 emu/sandbox/benign/generate.py prompts --model gpt-4.1-mini --n 20
 python3 emu/sandbox/benign/generate.py fill --model gpt-4.1-mini --cmd 'llm -m gpt-4.1-mini'
 bash emu/sandbox/benign/build.sh emu/sandbox/benign/src/gpt-4.1-mini
-cp ~/sandbox_var/benign/build/*/* ~/sandbox_var/samples/inbox/   # bỏ manifest.tsv
-sandbox queue && sandbox run            # cô lập;  sandbox run --inetsim  → mạng giả
+sandbox run --benign --chips-parallel   # cô lập; thêm --inetsim → mạng giả
 sandbox convert --all                   # nhãn Benign lấy từ ~/sandbox_var/benign/build/manifest.tsv
 ```
 
-`--cmd` là lệnh bất kỳ đọc prompt ở stdin, in câu trả lời ra stdout (gói `llm`, `claude -p`, script riêng...).
+`--cmd` là lệnh bất kỳ đọc prompt ở stdin, in câu trả lời ra stdout (gói `llm`, CLI của nhà cung cấp mô hình, script riêng...).
 generate.py không gắn với nhà cung cấp nào và không giữ khoá API.
+`sandbox run --benign` chỉ chạy file có trong `manifest.tsv` đúng sha256 (nguồn nằm trong git) nên không cần
+`SAMPLE_RUN_APPROVED`; vẫn qua kiểm cô lập như mọi lượt.
 
 ## Lưu gì
 
@@ -27,7 +28,7 @@ generate.py không gắn với nhà cung cấp nào và không giữ khoá API.
   `generate.py prompts --prompt-file <file>`; meta.json ghi `prompt_is_verbatim: true`.
 - **Mô hình**: bài báo dùng GPT-4.1-mini. Mô hình khác → `--model` ghi đúng tên, `generate.py list` đánh dấu
   "KHÁC bài báo".
-- `src/claude-handwritten/`: 4 chương trình Claude viết tay trong phiên làm việc theo đúng yêu cầu của prompt, không
+- `src/llm-handwritten/`: 4 chương trình viết tay bằng LLM ngoài generate.py, theo đúng yêu cầu của prompt, không
   qua GPT-4.1-mini. **Khác bài báo**, chỉ để chạy thử luồng build → sandbox → convert. build.sh ghi cột `model`
   (= tên thư mục nguồn) vào manifest.tsv; convert để mọi mô hình khác `gpt-4.1-mini` ở tập riêng
   `features/_model-<mô hình>/<chip>/`, không trộn vào `features/<chip>/`.

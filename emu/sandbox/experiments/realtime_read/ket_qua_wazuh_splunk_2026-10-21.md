@@ -15,6 +15,6 @@ manager 4.14.9 (chỉ manager, không có indexer / dashboard như OVA), Splunk 
 | Wazuh, dồn 2000 sự kiện: tới khi thấy đủ | 0,33 s (2000/2000) | 0,62 s (2000/2000) |
 | Splunk, dồn 2000 sự kiện: tới khi thấy đủ | 1,21 s (2000/2000) | 1,15 s (2000/2000) |
 
-Cả hai dưới 1,5 s, nhỏ so với độ trễ đọc strace/sar từ máy IoT (chuẩn 10–40 s, nhanh 1–6 s: `ket_qua_2026-10-21.md`).
+Cả hai dưới 1,5 s, nhỏ so với độ trễ đọc strace/sar từ máy IoT (đọc đĩa: 10–40 s).
 Không mất sự kiện nào ở cả hai. (Lần đo đầu tiên "thiếu 7 sự kiện Wazuh" là lỗi script đo đọc dòng `alerts.json` đang
 ghi dở; `alerts.json` có đủ 2000. Đã sửa.)

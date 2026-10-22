@@ -10,7 +10,7 @@ Mọi chỗ sửa phải ghi vào bảng này (file, dòng, lý do, ảnh hưở
 
 **Hiện không sửa dòng lệnh nào của `analysis.py`**: chuỗi lệnh chạy trong máy IoT đúng y như CIC. Đọc realtime
 (strace/sar < 1 s) làm hoàn toàn từ phía Ubuntu bằng cách đọc RAM máy IoT (bộ nhớ tiến trình QEMU), không đổi gì trong
-máy — xem `cli/ram_read.py`, `cli/sar_ram.py`, `docs/handoff_2026-10-21_realtime.md` mục 12.
+máy — xem `cli/ram_read.py`, `cli/sar_ram.py`, `experiments/realtime_read/ket_qua_ram_2026-10-21.md`.
 
 | File | Sửa gì | Lý do | Ảnh hưởng số đo? |
 |---|---|---|---|

@@ -1193,7 +1193,7 @@ def cmd_run(args):
         return 1 if bad else 0
     if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
         log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
-            "Chỉ đổi sau khi lab/GVHD cho phép (handoff mục 7). Muốn thử môi trường: sandbox selftest")
+            "Chỉ đổi sau khi lab/GVHD cho phép. Muốn thử môi trường: sandbox selftest")
         return 2
     cmd_queue(args)
     jobs = []
