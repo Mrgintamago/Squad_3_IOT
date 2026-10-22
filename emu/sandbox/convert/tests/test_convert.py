@@ -8,7 +8,9 @@ import math
 import os
 import struct
 import sys
+import socket
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,6 +23,7 @@ import dpkt  # noqa: E402
 import pcap_windows as pw  # noqa: E402
 import pcapread  # noqa: E402
 import runs  # noqa: E402
+import sar_agent  # noqa: E402
 import sar_table  # noqa: E402
 import strace_windows as sw  # noqa: E402
 
@@ -211,6 +214,70 @@ class TestPcap(unittest.TestCase):
         skip = pw.agent_skip((8012, 8013), ("192.168.61.3", "192.168.61.2"))
         self.assertTrue(skip(f))
         self.assertFalse(skip(other))                       # cổng trùng nhưng không phải tới IP worker
+
+
+class TestSarAgent(unittest.TestCase):
+    """Trừ forwarder khỏi sar: pcap dựng tay, giờ máy IoT chậm hơn giờ pcap 3 s."""
+    VM, WK, LAG = "192.168.61.3", "192.168.61.2", 3
+
+    def build(self):
+        t0, pk, fw = 1_700_000_000, [], {}
+        def tcp(sport, dport, flags, src, dst, data=b""):
+            return eth(ipv4(6, dpkt.tcp.TCP(sport=sport, dport=dport, flags=flags, data=data), src=src, dst=dst))
+        # 2 kết nối forwarder mở ở giây 1, đóng (FIN) ở giây 9; giữa đó số gói gửi đổi theo giây để dò được lệch
+        for i, (sp, dp) in enumerate(((40010, 8012), (40011, 8013))):
+            pk.append((t0 + 0.2 + 0.1 * i, tcp(sp, dp, 0x02, self.VM, self.WK)))
+            pk.append((t0 + 0.25 + 0.1 * i, tcp(dp, sp, 0x12, self.WK, self.VM)))
+        for sec in range(2, 9):
+            for k in range(sec % 4 + 1):
+                ts = t0 + sec - 1 + 0.1 + 0.2 * k
+                pk.append((ts, tcp(40010, 8012, 0x18, self.VM, self.WK, b"x" * 100)))
+                pk.append((ts + 0.05, tcp(8012, 40010, 0x10, self.WK, self.VM)))
+        for i, (sp, dp) in enumerate(((40010, 8012), (40011, 8013))):
+            pk.append((t0 + 8.5 + 0.1 * i, tcp(sp, dp, 0x11, self.VM, self.WK)))
+        pk.append((t0 + 4.5, eth(ipv4(17, dpkt.udp.UDP(sport=5000, dport=53, data=b"q"), dst="192.168.61.1"))))
+        pk.sort()
+        for ts, b in pk:
+            e = dpkt.ethernet.Ethernet(b)
+            if e.data.dst == socket.inet_aton(self.WK) or e.data.src == socket.inet_aton(self.WK):
+                d = fw.setdefault(math.ceil(ts), {"tx": 0, "rx": 0})
+                d["tx" if e.data.src == socket.inet_aton(self.VM) else "rx"] += 1
+        recs = []
+        for sec in range(t0 - 2, t0 + 12):
+            n = fw.get(sec, {"tx": 0, "rx": 0})
+            other = 1 if sec == t0 + 5 else 0
+            open_ = 2 if t0 + 1 <= sec <= t0 + 9 else 0
+            ts = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(sec - self.LAG))
+            recs.append({"timestamp": ts, "interval": 1,
+                         "network.net-dev[0].iface": "lo", "network.net-dev[0].txpck": 5.0,
+                         "network.net-dev[1].iface": "eth0", "network.net-dev[1].txpck": float(n["tx"] + other),
+                         "network.net-dev[1].rxpck": float(n["rx"]),
+                         "network.net-ip.orq": float(n["tx"] + other), "network.net-tcp.iseg": float(n["rx"]),
+                         "network.softnet[0].total": float(n["rx"]), "network.softnet[1].total": float(n["rx"]),
+                         "network.net-sock.tcpsck": 1 + open_, "network.net-sock.totsck": 10 + open_})
+        return pk, recs
+
+    def test_correct(self):
+        pk, recs = self.build()
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "network.pcap")
+            write_pcap(p, pk)
+            res = sar_agent.correct(recs, p, (8012, 8013), self.VM, self.WK, ("eth0", "br-lan"))
+        self.assertTrue(res["applied"])
+        self.assertEqual(res["clock_shift_s"], self.LAG)
+        self.assertEqual(res["conns"], 2)
+        self.assertEqual(res["agent_pkts_in_sar_rows"]["tx"] + res["agent_pkts_in_sar_rows"]["rx"], res["agent_pkts"])
+        self.assertEqual(res["clamped_cells"], 0)
+        self.assertEqual([r["network.net-dev[1].txpck"] for r in recs], [1.0 if i == 7 else 0.0 for i in range(14)])
+        self.assertTrue(all(r["network.net-dev[0].txpck"] == 5.0 for r in recs))         # lo không đụng
+        for col in ("network.net-dev[1].rxpck", "network.net-tcp.iseg", "network.softnet[0].total",
+                    "network.softnet[1].total"):
+            self.assertEqual({r[col] for r in recs}, {0.0}, col)
+        self.assertEqual({r["network.net-sock.tcpsck"] for r in recs}, {1})
+        self.assertEqual({r["network.net-sock.totsck"] for r in recs}, {10})
+
+    def test_no_pcap(self):
+        self.assertFalse(sar_agent.correct([], "/không/có", (8012,), self.VM, self.WK, ("eth0",))["applied"])
 
 
 class TestRules(unittest.TestCase):

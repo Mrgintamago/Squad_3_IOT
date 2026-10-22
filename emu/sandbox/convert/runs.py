@@ -28,6 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, "src"))
 import config as cfg  # noqa: E402  (tên cột nhãn của src/)
 import pcap_windows  # noqa: E402
+import sar_agent  # noqa: E402
 import sar_table  # noqa: E402
 import strace_windows  # noqa: E402
 
@@ -162,8 +163,10 @@ def sar_ip(chip, info):
 
 
 def sar_agent_correction(recs, run, info, chip):
-    """Placeholder: trừ lưu lượng forwarder khỏi cột mạng sar (làm sau khi đo xác nhận đủ cột). Hiện chỉ báo."""
-    return {"applied": False, "note": "chưa trừ: tập agent tách riêng, không trộn với tập sạch"}
+    """Trừ lưu lượng forwarder khỏi cột mạng sar (tại chỗ), đếm theo gói thật trong network.pcap (convert/sar_agent.py)."""
+    n = sar_ip(chip, info)
+    return sar_agent.correct(recs, os.path.join(run, "network.pcap"), info["rt_agent"]["ports"], n["vm"], n["worker"],
+                             AGENT_IFACES[chip])
 
 
 def latest_runs(var):
