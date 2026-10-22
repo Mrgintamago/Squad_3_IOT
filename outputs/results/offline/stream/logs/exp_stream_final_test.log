@@ -1,0 +1,147 @@
+[stream] đồng hồ pcap: 17023 Hash, 0 Hash lệch số dòng
+[stream] main  strace tầm     1: malfam macro_f1 0.004 | mirai auc 0.500
+[stream] main  strace tầm     2: malfam macro_f1 0.335 | mirai auc 0.997
+[stream] main  strace tầm     5: malfam macro_f1 0.421 | mirai auc 1.000
+[stream] main  strace tầm    10: malfam macro_f1 0.431 | mirai auc 1.000
+[stream] main  strace tầm    20: malfam macro_f1 0.466 | mirai auc 1.000
+[stream] main  strace tầm    50: malfam macro_f1 0.569 | mirai auc 1.000
+[stream] main  strace tầm   100: malfam macro_f1 0.603 | mirai auc 1.000
+[stream] main  strace tầm   200: malfam macro_f1 0.626 | mirai auc 1.000
+[stream] main  strace tầm   500: malfam macro_f1 0.622 | mirai auc 1.000
+[stream] main  strace tầm  1000: malfam macro_f1 0.683 | mirai auc 1.000
+[stream] main  sar    tầm     1: malfam macro_f1 0.509 | mirai auc 1.000
+[stream] main  sar    tầm     2: malfam macro_f1 0.547 | mirai auc 1.000
+[stream] main  sar    tầm     5: malfam macro_f1 0.588 | mirai auc 1.000
+[stream] main  sar    tầm    10: malfam macro_f1 0.591 | mirai auc 1.000
+[stream] main  sar    tầm    20: malfam macro_f1 0.663 | mirai auc 1.000
+[stream] main  sar    tầm    30: malfam macro_f1 0.590 | mirai auc 1.000
+[stream] main  sar    tầm    60: malfam macro_f1 0.570 | mirai auc 1.000
+[stream] main  sar    tầm   120: malfam macro_f1 0.671 | mirai auc 1.000
+[stream] main  pcap   tầm     1: malfam macro_f1 0.235 | mirai auc 0.959
+[stream] main  pcap   tầm     2: malfam macro_f1 0.244 | mirai auc 0.980
+[stream] main  pcap   tầm     5: malfam macro_f1 0.257 | mirai auc 0.986
+[stream] main  pcap   tầm    10: malfam macro_f1 0.257 | mirai auc 0.990
+[stream] main  pcap   tầm    20: malfam macro_f1 0.257 | mirai auc 0.993
+[stream] main  pcap   tầm    50: malfam macro_f1 0.244 | mirai auc 0.994
+[stream] bo100 strace ARM: 1450 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 3790 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 3708 Hash có > 119 dòng
+[stream] bo100 strace x86: 3825 Hash có > 119 dòng
+[stream] bo100 strace tầm     1: malfam macro_f1 0.481 | mirai auc 0.999
+[stream] bo100 strace tầm     2: malfam macro_f1 0.491 | mirai auc 0.999
+[stream] bo100 strace tầm     5: malfam macro_f1 0.501 | mirai auc 0.999
+[stream] bo100 strace tầm    10: malfam macro_f1 0.470 | mirai auc 0.999
+[stream] bo100 strace tầm    20: malfam macro_f1 0.492 | mirai auc 0.999
+[stream] bo100 strace tầm    50: malfam macro_f1 0.429 | mirai auc 1.000
+[stream] bo100 strace tầm   100: malfam macro_f1 0.457 | mirai auc 1.000
+[stream] bo100 strace tầm   200: malfam macro_f1 0.464 | mirai auc 1.000
+[stream] bo100 strace tầm   500: malfam macro_f1 0.515 | mirai auc 1.000
+[stream] bo100 strace tầm  1000: malfam macro_f1 0.718 | mirai auc 1.000
+[stream] nonet sar    tầm     1: malfam macro_f1 0.476 | mirai auc 1.000
+[stream] nonet sar    tầm     2: malfam macro_f1 0.513 | mirai auc 1.000
+[stream] nonet sar    tầm     5: malfam macro_f1 0.517 | mirai auc 1.000
+[stream] nonet sar    tầm    10: malfam macro_f1 0.578 | mirai auc 1.000
+[stream] nonet sar    tầm    20: malfam macro_f1 0.639 | mirai auc 1.000
+[stream] nonet sar    tầm    30: malfam macro_f1 0.559 | mirai auc 1.000
+[stream] nonet sar    tầm    60: malfam macro_f1 0.571 | mirai auc 1.000
+[stream] nonet sar    tầm   120: malfam macro_f1 0.668 | mirai auc 1.000
+[stream] probe strace tầm     1: malfam macro_f1 0.012 | mirai auc 0.582
+[stream] probe strace tầm     2: malfam macro_f1 0.012 | mirai auc 0.582
+[stream] probe strace tầm     5: malfam macro_f1 0.050 | mirai auc 0.590
+[stream] probe strace tầm    10: malfam macro_f1 0.062 | mirai auc 0.602
+[stream] probe strace tầm    20: malfam macro_f1 0.080 | mirai auc 0.770
+[stream] probe strace tầm    50: malfam macro_f1 0.175 | mirai auc 0.772
+[stream] probe strace tầm   100: malfam macro_f1 0.180 | mirai auc 0.775
+[stream] probe strace tầm   200: malfam macro_f1 0.185 | mirai auc 0.788
+[stream] probe strace tầm   500: malfam macro_f1 0.271 | mirai auc 0.826
+[stream] probe strace tầm  1000: malfam macro_f1 0.271 | mirai auc 0.893
+[stream] probe sar    tầm     1: malfam macro_f1 0.012 | mirai auc 0.582
+[stream] probe sar    tầm     2: malfam macro_f1 0.012 | mirai auc 0.636
+[stream] probe sar    tầm     5: malfam macro_f1 0.016 | mirai auc 0.662
+[stream] probe sar    tầm    10: malfam macro_f1 0.025 | mirai auc 0.675
+[stream] probe sar    tầm    20: malfam macro_f1 0.026 | mirai auc 0.676
+[stream] probe sar    tầm    30: malfam macro_f1 0.041 | mirai auc 0.670
+[stream] probe sar    tầm    60: malfam macro_f1 0.025 | mirai auc 0.646
+[stream] probe sar    tầm   120: malfam macro_f1 0.128 | mirai auc 0.873
+[stream] probe pcap   tầm     1: malfam macro_f1 0.221 | mirai auc 0.783
+[stream] probe pcap   tầm     2: malfam macro_f1 0.242 | mirai auc 0.744
+[stream] probe pcap   tầm     5: malfam macro_f1 0.243 | mirai auc 0.743
+[stream] probe pcap   tầm    10: malfam macro_f1 0.229 | mirai auc 0.858
+[stream] probe pcap   tầm    20: malfam macro_f1 0.233 | mirai auc 0.935
+[stream] probe pcap   tầm    50: malfam macro_f1 0.224 | mirai auc 0.972
+[stream] malfam main  strace U   pooled   α=0.003244: bắt ≤10s 0.680, tổng 0.865, TTD trung vị 0.80s, báo sai họ 0.0097 (trong mẫu 0.0081)
+[stream] malfam main  strace U   balanced α=0 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, báo sai họ 0.0000
+[stream] malfam main  sar    U   pooled   α=0.002433: bắt ≤10s 0.808, tổng 0.887, TTD trung vị 2.00s, báo sai họ 0.0073 (trong mẫu 0.0049)
+[stream] malfam main  sar    U   balanced α=0 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, báo sai họ 0.0000
+[stream] malfam main  pcap   U   pooled   α=0.001622: bắt ≤10s 0.216, tổng 0.327, TTD trung vị infs, báo sai họ 0.0065 (trong mẫu 0.0041)
+[stream] malfam main  pcap   U   balanced α=0 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, báo sai họ 0.0000
+[stream] malfam main  any    U   pooled   α=0.000811: bắt ≤10s 0.834, tổng 0.909, TTD trung vị 2.54s, báo sai họ 0.0057 (trong mẫu 0.0000)
+[stream] malfam main  any    U   balanced α=0 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, báo sai họ 0.0000
+[stream] malfam main  strace F50 pooled   α=0.003244: bắt ≤10s 0.774, tổng 0.865, TTD trung vị 0.13s, báo sai họ 0.0097 (trong mẫu 0.0081)
+[stream] malfam main  strace F50 balanced α=0 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, báo sai họ 0.0000
+[stream] malfam main  any    F50 pooled   α=0.000811: bắt ≤10s 0.863, tổng 0.909, TTD trung vị 0.52s, báo sai họ 0.0057 (trong mẫu 0.0000)
+[stream] malfam main  any    F50 balanced α=0 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, báo sai họ 0.0000
+[stream] malfam bo100 strace U   pooled   α=0.003421: bắt ≤10s 0.518, tổng 0.587, TTD trung vị 7.76s, báo sai họ 0.0065
+[stream] malfam bo100 any    U   pooled   α=0.001622: bắt ≤10s 0.856, tổng 0.897, TTD trung vị 2.00s, báo sai họ 0.0097
+[stream] malfam bo100 strace F50 pooled   α=0.003421: bắt ≤10s 0.563, tổng 0.587, TTD trung vị 1.31s, báo sai họ 0.0065
+[stream] malfam bo100 any    F50 pooled   α=0.001622: bắt ≤10s 0.860, tổng 0.897, TTD trung vị 1.00s, báo sai họ 0.0097
+[stream] malfam nonet sar    U   pooled   α=0.002433: bắt ≤10s 0.839, tổng 0.885, TTD trung vị 2.00s, báo sai họ 0.0073
+[stream] malfam nonet any    U   pooled   α=0.000811: bắt ≤10s 0.812, tổng 0.907, TTD trung vị 2.00s, báo sai họ 0.0065
+[stream] malfam nonet any    F50 pooled   α=0.001622: bắt ≤10s 0.918, tổng 0.959, TTD trung vị 0.26s, báo sai họ 0.0097
+[stream] malfam probe strace U   pooled   α=0.006488: bắt ≤10s 0.002, tổng 0.291, TTD trung vị infs, báo sai họ 0.0097
+[stream] malfam probe sar    U   pooled   α=0.005677: bắt ≤10s 0.023, tổng 0.075, TTD trung vị infs, báo sai họ 0.0097
+[stream] malfam probe pcap   U   pooled   α=0.002433: bắt ≤10s 0.149, tổng 0.256, TTD trung vị infs, báo sai họ 0.0097
+[stream] malfam probe any    U   pooled   α=0.000811: bắt ≤10s 0.096, tổng 0.408, TTD trung vị infs, báo sai họ 0.0057
+[stream] malfam probe strace F50 pooled   α=0.006488: bắt ≤10s 0.002, tổng 0.291, TTD trung vị infs, báo sai họ 0.0097
+[stream] malfam probe any    F50 pooled   α=0.000811: bắt ≤10s 0.096, tổng 0.408, TTD trung vị infs, báo sai họ 0.0057
+[stream] mirai  main  strace U   pooled   α=0.003351: bắt ≤10s 0.761, tổng 1.000, TTD trung vị 0.07s, FPR lần chạy 0.0094 (trong mẫu 0.0067)
+[stream] mirai  main  strace U   balanced α=0.002011: bắt ≤10s 0.761, tổng 1.000, TTD trung vị 0.07s, FPR lần chạy 0.0027
+[stream] mirai  main  sar    U   pooled   α=0.002011: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0087 (trong mẫu 0.0047)
+[stream] mirai  main  sar    U   balanced α=0.0006702 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, FPR lần chạy 0.0000
+[stream] mirai  main  pcap   U   pooled   α=0.002681: bắt ≤10s 0.779, tổng 0.919, TTD trung vị 2.04s, FPR lần chạy 0.0094 (trong mẫu 0.0074)
+[stream] mirai  main  pcap   U   balanced α=0.0006702 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, FPR lần chạy 0.0000
+[stream] mirai  main  any    U   pooled   α=0.00134: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 0.07s, FPR lần chạy 0.0094 (trong mẫu 0.0000)
+[stream] mirai  main  any    U   balanced α=0.0006702 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, FPR lần chạy 0.0000
+[stream] mirai  main  2of3   U   pooled   α=0.008713: bắt ≤10s 0.874, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0094 (trong mẫu 0.0087)
+[stream] mirai  main  2of3   U   balanced α=0.003351: bắt ≤10s 0.866, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0007
+[stream] mirai  main  strace F50 pooled   α=0.003351: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 0.01s, FPR lần chạy 0.0094 (trong mẫu 0.0067)
+[stream] mirai  main  strace F50 balanced α=0.002011: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 0.01s, FPR lần chạy 0.0027
+[stream] mirai  main  any    F50 pooled   α=0.00134: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 0.01s, FPR lần chạy 0.0094 (trong mẫu 0.0000)
+[stream] mirai  main  any    F50 balanced α=0.0006702 (KHÔNG khả thi): bắt ≤10s 0.000, tổng 0.000, TTD trung vị infs, FPR lần chạy 0.0000
+[stream] mirai  main  2of3   F50 pooled   α=0.01206: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0094 (trong mẫu 0.0087)
+[stream] mirai  main  2of3   F50 balanced α=0.004692: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0013
+[stream] mirai  bo100 strace U   pooled   α=0.004281: bắt ≤10s 0.648, tổng 0.704, TTD trung vị 4.65s, FPR lần chạy 0.0067
+[stream] mirai  bo100 any    U   pooled   α=0.0008562: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0080
+[stream] mirai  bo100 2of3   U   pooled   α=0.01877: bắt ≤10s 0.861, tổng 0.963, TTD trung vị 1.66s, FPR lần chạy 0.0094
+[stream] mirai  bo100 strace F50 pooled   α=0.004281: bắt ≤10s 0.690, tổng 0.704, TTD trung vị 0.77s, FPR lần chạy 0.0067
+[stream] mirai  bo100 any    F50 pooled   α=0.0008562: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0080
+[stream] mirai  bo100 2of3   F50 pooled   α=0.02078: bắt ≤10s 0.863, tổng 0.966, TTD trung vị 1.00s, FPR lần chạy 0.0094
+[stream] mirai  nonet sar    U   pooled   α=0.002011: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0087
+[stream] mirai  nonet any    U   pooled   α=0.00134: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 0.07s, FPR lần chạy 0.0094
+[stream] mirai  nonet 2of3   U   pooled   α=0.01072: bắt ≤10s 0.878, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0087
+[stream] mirai  nonet any    F50 pooled   α=0.00134: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 0.01s, FPR lần chạy 0.0094
+[stream] mirai  nonet 2of3   F50 pooled   α=0.01475: bắt ≤10s 1.000, tổng 1.000, TTD trung vị 1.00s, FPR lần chạy 0.0094
+[stream] mirai  probe strace U   pooled   α=0.01475: bắt ≤10s 0.000, tổng 0.288, TTD trung vị infs, FPR lần chạy 0.0054
+[stream] mirai  probe sar    U   pooled   α=0.005362: bắt ≤10s 0.005, tổng 0.148, TTD trung vị infs, FPR lần chạy 0.0080
+[stream] mirai  probe pcap   U   pooled   α=0.002011: bắt ≤10s 0.264, tổng 0.416, TTD trung vị infs, FPR lần chạy 0.0074
+[stream] mirai  probe any    U   pooled   α=0.00134: bắt ≤10s 0.247, tổng 0.636, TTD trung vị 119.00s, FPR lần chạy 0.0060
+[stream] mirai  probe 2of3   U   pooled   α=0.03083: bắt ≤10s 0.125, tổng 0.624, TTD trung vị 120.00s, FPR lần chạy 0.0094
+[stream] mirai  probe strace F50 pooled   α=0.01475: bắt ≤10s 0.000, tổng 0.288, TTD trung vị infs, FPR lần chạy 0.0054
+[stream] mirai  probe any    F50 pooled   α=0.00134: bắt ≤10s 0.247, tổng 0.636, TTD trung vị 119.00s, FPR lần chạy 0.0060
+[stream] mirai  probe 2of3   F50 pooled   α=0.01944: bắt ≤10s 0.113, tổng 0.584, TTD trung vị 120.00s, FPR lần chạy 0.0087
+[stream] chia đôi malfam: 20 lần xong
+[stream] chia đôi mirai: 20 lần xong
+{
+ "split_id": "12c71c5d",
+ "final": true,
+ "minutes": 12.0,
+ "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
+ "target_rate": 0.01,
+ "calibration": "π bỏ-một-ra trên validation để chọn α và báo cáo val; test/bộ phát lại dùng π cả val",
+ "clocks": "sar thật; pcap = cộng dồn Number*IAT (cận dưới); strace = giả định U / F50",
+ "lat_shift_s": [
+  0.6,
+  1.1
+ ],
+ "n_splithalf": 20
+}

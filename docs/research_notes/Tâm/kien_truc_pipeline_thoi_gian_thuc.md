@@ -728,8 +728,8 @@ tắt, không báo gì) thì đếm riêng, không tính vào trung bình:
 
 #### 10.5.8 Bộ phát lại
 
-**[đo]** `src/realtime/replay.py` → `outputs/results/realtime/replay_*.json` (log từng lần chấm `.jsonl`; log của các lần
-phát cả validation không đưa lên git vì 10–20 MB mỗi file, chạy lại là có). Một tiến trình, một vòng lặp `asyncio`,
+**[đo]** `src/realtime/replay.py` → `outputs/results/realtime/replay_*.json` (log từng lần chấm `.jsonl`, 1–20 MB mỗi file;
+log màn hình của các đợt chạy ở `outputs/results/realtime/logs/`). Một tiến trình, một vòng lặp `asyncio`,
 12 máy giả (forwarder giả gửi theo khối), LightGBM 1 luồng. Máy trạm x86_64 4 nhân, không phải máy chủ của Quang.
 
 1. **Khớp từng báo động (RT5).** Ở chế độ giờ sự kiện, bộ phát lại đi qua đường sống (dựng đặc trưng cộng dồn, lịch

@@ -29,8 +29,9 @@ emu/setup_env.log
 emu/setup_summary.md
 emu/run/
 
-# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
-outputs/models/
+# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git); giữ mô hình E9 (outputs/models/stream, ~40 MB)
+outputs/models/*
+!outputs/models/stream/
 
 # Ghi chú cục bộ, không đưa lên git
 *.local.md
@@ -38,6 +39,3 @@ outputs/models/
 # Bảng đặc trưng trung gian của pipeline offline (vài trăm MB)
 outputs/cache/
 
-# Log từng lần chấm của bộ phát lại trên cả validation (10-20 MB mỗi file, sinh lại được); giữ file .json tóm tắt
-outputs/results/realtime/replay_*[0-9][0-9][0-9][0-9]runs*.jsonl
-outputs/results/realtime/replay_*_shard*.jsonl

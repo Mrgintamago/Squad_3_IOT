@@ -1,0 +1,21 @@
+=== 20:30:30 --task malfam --runs 100000 --speed 0 --max-strace-rows 1000
+  "all_match": true
+rc=0
+=== 20:31:23 --task mirai --runs 100000 --speed 0 --max-strace-rows 1000
+  "all_match": true
+rc=0
+=== 20:32:51 --task mirai --runs 100000 --speed 0 --max-strace-rows 1000 --live
+rc=0
+=== 20:34:20 --task malfam --runs 36 --speed 1 --stagger 120
+  "all_match": true
+rc=0
+=== 20:42:34 --task malfam --runs 12 --speed 1 --heavy --max-strace-rows 0
+  "all_match": true
+rc=0
+=== 20:45:16 --task malfam --runs 12 --speed 1 --heavy --max-strace-rows 0 --time-model F50
+  "all_match": true
+rc=0
+=== 20:47:57 --task malfam --runs 12 --speed 1 --heavy --max-strace-rows 0 --time-model F50 --strace-text
+  "all_match": true
+rc=0
+ALLDONE 20:50:49
