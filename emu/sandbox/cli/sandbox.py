@@ -801,7 +801,8 @@ def start_reader(slot, sha, mode="ram"):
     root bằng sudo không mật khẩu (luật sudoers hẹp do setup cài) để đọc RAM máy IoT; không có thì lùi về đọc đĩa."""
     os.makedirs(P("logs"), exist_ok=True)
     lf = open(P("logs", f"realtime_{slot}.log"), "a")
-    extra = ["--interval", "0.5"] if mode == "agent" else []     # đọc file cục bộ: rẻ, quét dày cho trễ thấp
+    # agent: đọc file cục bộ, rẻ → quét dày 0,5 s; ram: mỗi lần quét đọc 128–512 MB RAM máy IoT (~0,1–0,4 s) → 1 s
+    extra = ["--interval", "0.5" if mode == "agent" else "1"]
     return subprocess.Popen([sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30", "--source", mode]
                             + extra, stdout=lf,
                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)

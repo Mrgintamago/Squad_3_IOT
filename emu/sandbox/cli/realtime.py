@@ -499,7 +499,14 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
         t = time.time()
         batch = []
         uploaded = os.path.join(task, "strace.log")
+        if source == "ram" and pid is None:
+            # worker bật QEMU sau khi nhận mẫu 10–20 s (giải nén image, boot): tìm lại mỗi vòng tới khi thấy
+            pid, region = open_ram(image)
+            if pid:
+                read = base["sandbox"]["rt_read"] = "ram"
         rambuf = ram_read.read_region(pid, region) if pid else None
+        if pid and rambuf is None:
+            pid = None                               # QEMU pha 1 đã tắt: thôi đọc RAM, phần còn lại lấy từ đĩa / upload
         if os.path.isfile(uploaded):
             # pha 2: strace.log thật đã lên worker. Đọc nốt mọi dòng chưa phát, đối chiếu rồi dừng.
             full = open(uploaded, "rb").read()
