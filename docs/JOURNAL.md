@@ -18,6 +18,16 @@
 
 ---
 
+## 2026-10-22 — Nối sandbox với khung realtime của Tâm; lỗi đọc RAM khi nhiều máy chạy (Quang)
+
+**Bối cảnh:** Tâm xong khung `src/realtime/` (nhánh `dev`): đặc trưng cộng dồn, mô hình theo tầm E9, giao diện NDJSON mục 9. Cần biết sandbox gửi đủ cho khung đó chưa.
+**Vấn đề / quyết định:**
+- Thêm luồng NDJSON v1 (`cli/edge_ndjson.py`, `RT_EDGE`). sar gửi bản ghi đã giải mã (tên cột dataset) thay vì byte b64; pcap gửi cửa sổ 10 gói tính bằng `convert/pcap_windows.py`. Mốc 0 lấy giờ Ubuntu lúc worker gửi lệnh strace (`data/<sha>/strace_started`): đồng hồ máy IoT trôi −3…+14 s khi 4 QEMU chạy cùng lúc.
+- Chạy thử 4 chip cùng lúc làm lộ nhiều lỗi mà lần đo trước (2 máy) không thấy: regex dòng strace trong RAM đòi đúng 2 dấu cách sau PID → ARM (PID 3 chữ số) 0 dòng từ RAM; dòng vắt 2 trang bị bỏ rồi tới muộn từ đĩa → sai thứ tự, lệch ~20 cửa sổ mỗi dòng; sar từ RAM chờ header trên đĩa (~30 s), lấy trang đĩa đủ cỡ nhưng chưa ghi (toàn 0), suy vị trí bản ghi theo giờ (sai khi sar nhảy giây), và dò header trên mọi byte (x86 512 MB: 10 s mỗi vòng). Worker CIC bật QEMU pha 2 khi QEMU pha 1 chưa nhả `tap0` → mất cả 2 log.
+**Đã thử:** Chụp RAM QEMU giữa pha 1 rồi dựng lại offline để tách lỗi dựng với lỗi vòng đọc; trộn trang `sar.out`/`strace.log` thật vào "RAM" giả để thử (đủ, trùng từng byte).
+**Kết luận / bài học:** Số đo realtime phải đo ở đúng mức tải sẽ chạy thật (nhiều máy cùng lúc), không chỉ 1–2 máy. File pha 2 của CIC mất đuôi khi máy bận (có lượt còn 57/214 dòng strace): dữ liệu sống đầy đủ hơn file mà dataset dùng. Mô hình E9 Mirai/lành tính báo động gần hết lượt lành tính của sandbox (lối tắt theo môi trường, như D5/C4 của Tâm).
+**Câu hỏi mở:** Dùng dòng strace sống (đầy đủ hơn) hay file pha 2 (giống dataset) cho tập train của sandbox; chọn lại ngưỡng E9 trên lành tính sandbox hay bỏ cột sar phụ thuộc môi trường (Tâm quyết).
+
 ## 2026-10-22 — convert/, lành tính, forwarder trong máy; lỗi x86 khi boot song song (Quang)
 
 **Bối cảnh:** Làm bộ chuyển log → bảng giống dataset (`emu/sandbox/convert/`), lành tính tự build (`benign/`), realtime bằng forwarder trong máy, rồi chạy lành tính 4 chip.
