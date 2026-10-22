@@ -117,7 +117,7 @@ def P(*parts):
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
-            "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": ""}
+            "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": "", "RT_EDGE": ""}
     try:
         for line in open(CONF_PATH):
             m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
@@ -1394,6 +1394,7 @@ CONF_SETTABLE = {
     "RT_HEC_URL": r"(https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9/_.-]*)?",
     "RT_HEC_TOKEN": r"[A-Za-z0-9-]*",
     "RT_HEC_CA": r"(/[A-Za-z0-9._/-]+)?",
+    "RT_EDGE": r"((unix:/[A-Za-z0-9._/-]+)|([A-Za-z0-9.-]+:[0-9]{1,5}))?",
 }
 CONF_READABLE = set(CONF_SETTABLE) | {"HOSTONLY_IP", "HOSTONLY_IFACE", "MAX_PARALLEL", "SLOTS_PER_CHIP",
                                       "ANALYSIS_DURATION", "SAMPLE_RUN_APPROVED"}

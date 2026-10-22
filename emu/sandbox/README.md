@@ -187,6 +187,17 @@ cổng này chỉ bật trong lượt đó, `run.json` ghi `rt_agent`. Đo (mips
 net-dev, pgtbl +50–170 kB). Lượt agent đi vào tập riêng `features/_agent.../`; `convert/sar_agent.py` trừ phần forwarder
 khỏi cột mạng sar theo gói thật trong pcap (CPU, ldavg, pgtbl, bộ nhớ không trừ được, ghi trong `run.json`).
 
+**Luồng cho máy biên (pipeline sống của Tâm, `src/realtime/`)**: mỗi lượt có realtime ghi thêm
+`live/<máy>/<sha>/edge.ndjson` theo định dạng NDJSON v1 (`cli/edge_ndjson.py`, mục 9 tài liệu kiến trúc của Tâm) và
+gửi sống tới `RT_EDGE` (TCP `host:port` hoặc `unix:/đường/dẫn`) nếu đặt trong `sandbox.conf`. Sự kiện: `run_start`
+(`t_exec_host` = giờ Ubuntu lúc worker gửi lệnh `strace ./exec`, mốc 0 của thời gian phát hiện), `strace` (dòng
+nguyên văn), `sar` (1 bản ghi đã giải mã bằng sadf 12.7.9, tên cột như dataset), `pcap_window` (39 đặc trưng của 1
+cửa sổ 10 gói, cùng code với `convert/`), `heartbeat`, `run_end`. Mọi sự kiện có `run_id`, `seq`, `t_host`. Đã kiểm:
+bên nhận TCP nhận đủ; strace (qua bộ tách của Tâm), sar, pcap trong luồng khớp `convert/` chạy trên file pha 2. Khác
+biệt đã biết: luồng sống có thêm dòng strace mà file pha 2 không có (worker CIC tắt QEMU khi chưa ghi hết xuống đĩa),
+thiếu dòng cuối bị cắt khi `kill -9`. Đồng hồ máy IoT trôi vài giây khi nhiều QEMU chạy cùng lúc: tính thời gian bằng
+`t_host`, không bằng giờ trên dòng strace.
+
 Đĩa dùng làm NỀN và BÙ: `data/<sha>/image/root.ext4` máy IoT đang dùng, chép thưa ra RAM (`/dev/shm`) + `e2fsck -E
 journal_only` trên bản chép, không mount, không ghi vào image. Không đổi gì trong máy IoT (chuỗi lệnh đúng CIC); cuối
 lượt đối chiếu với `strace.log` thật worker nhận ở pha 2 (`summary.verified` / `extra_strace`). Thí nghiệm đo:

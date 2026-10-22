@@ -40,6 +40,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sandbox as sbx  # noqa: E402  (đường dẫn, cấu hình, máy: dùng chung với lệnh sandbox)
 import pcapread  # noqa: E402     (đọc dần pcap/pcapng, giờ quy về micro giây)
+import edge_ndjson  # noqa: E402  (luồng NDJSON v1 cho pipeline sống của Tâm)
 import ram_read  # noqa: E402     (đọc strace từ RAM tiến trình QEMU)
 import sar_ram  # noqa: E402      (dựng lại sar.out từ RAM, giải mã bằng sadf ghim)
 
@@ -179,7 +180,8 @@ class PcapTail:
         self.s = pcapread.PcapStream(path)
 
     def feed(self):
-        return [(sec + usec / 1e6, pkt) for sec, usec, pkt, _lt in self.s.feed()]
+        """[(ts, gói, sec, usec)]: sec/usec nguyên để tính cửa sổ pcap đúng như convert/ (pcap2csv)."""
+        return [(sec + usec / 1e6, pkt, sec, usec) for sec, usec, pkt, _lt in self.s.feed()]
 
 
 def parse_packet(ts, pkt):
@@ -440,7 +442,8 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
     view = ImageView(image, "replay", slot)         # đĩa: bù dòng strace vắt trang + nền dựng lại sar + bản cuối
     agent_dir = os.path.join(live, "agent")
     pid, region = (None, None) if source == "agent" else open_ram(image)
-    sar = sar_ram.SarRam(sadf_bin(chip), chip, os.path.join(live, "sar_recon.sar"))
+    # since: file sar của lượt này tạo sau lúc bộ đọc bắt đầu (trừ 120 s cho đồng hồ máy IoT trôi)
+    sar = sar_ram.SarRam(sadf_bin(chip), chip, os.path.join(live, "sar_recon.sar"), since=time.time() - 120)
     # "agent": forwarder trong máy; "ram": đọc từ RAM (trễ < 1 s); "disk": chỉ đọc đĩa (thiếu quyền root để đọc RAM)
     read = "agent" if source == "agent" else ("ram" if pid else "disk")
     at = LineTail()
@@ -450,6 +453,12 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
     fwd = Forwarder([JsonlSink(os.path.join(live, "events.jsonl")), JsonlSink(sbx.P("live", "events.jsonl"))],
                     remote_sinks(conf))
     own_fix(os.path.join(live, "events.jsonl")); own_fix(sbx.P("live", "events.jsonl"))
+    n = sbx.subnet(slot)
+    edge = edge_ndjson.EdgeStream(
+        os.path.join(live, "edge.ndjson"), conf.get("RT_EDGE", ""), slot, chip, sha, cur.get("kind"),
+        cur.get("fake_net"), read, {k: conf.get(k) for k in ("ANALYSIS_DURATION", "POST_ANALYSIS_WAIT", "MAX_PARALLEL")},
+        agent=(AGENT_PORTS, f"192.168.{n}.3", f"192.168.{n}.2") if source == "agent" else None,
+        marker=os.path.join(task, "strace_started"))
     st, ptail = LineTail(), PcapTail(os.path.join(task, "network.pcap"))
     seen = {"strace_lines": 0, "pcap_packets": 0, "sar_records": 0, "ram_strace": 0, "backfill_strace": 0}
     seen_lines = set()           # văn bản từng dòng strace đã phát (khử trùng RAM ↔ đĩa)
@@ -467,7 +476,9 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             if ln and ln not in seen_lines:
                 seen_lines.add(ln)
                 fresh.append(ln)
-        fresh.sort(key=lambda s: (s[:30]))           # "PID  HH:MM:SS.uuuuuu": gần đúng theo thời gian trong 1 lượt
+        # theo giờ máy IoT trên dòng ("PID  HH:MM:SS.uuuuuu ..."), không theo PID trước: gần thứ tự trong strace.log
+        # (cửa sổ 20 syscall phụ thuộc thứ tự); dòng không có giờ giữ thứ tự cũ, xếp cuối
+        fresh.sort(key=lambda s: (m.group(2) if (m := STRACE_RE.match(s)) else "~"))
         out = []
         for ln in fresh:
             seen["strace_lines"] += 1
@@ -485,6 +496,7 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
                     line_lags.append(e["lag_s"])
             e["line_no"], e["from"] = seen["strace_lines"], source
             out.append(ev("strace", **e))
+            edge.strace(ln, now, e.get("guest_time"))
         return out
 
     fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval, read=read,
@@ -504,6 +516,8 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             pid, region = open_ram(image)
             if pid:
                 read = base["sandbox"]["rt_read"] = "ram"
+        if not edge.started and edge.marker_time() is not None:
+            edge.start()
         rambuf = ram_read.read_region(pid, region) if pid else None
         if pid and rambuf is None:
             pid = None                               # QEMU pha 1 đã tắt: thôi đọc RAM, phần còn lại lấy từ đĩa / upload
@@ -528,6 +542,7 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             for rec in recs:
                 seen["sar_records"] += 1
                 batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
+                edge.sar(rec, t)
         elif os.path.isdir(task):
             if rambuf is not None:                   # strace từ RAM (chính)
                 lines = [x.decode("utf-8", "replace").rstrip("\n") for x in ram_read.scan_buf(rambuf)]
@@ -548,7 +563,9 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             for rec in recs:
                 seen["sar_records"] += 1
                 batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
-        for pts, pkt in ptail.feed():
+                edge.sar(rec, t)
+        for pts, pkt, psec, pusec in ptail.feed():
+            edge.packet(psec, pusec, pkt, t)        # tự bỏ gói của forwarder trong máy (lượt agent)
             pk = parse_packet(pts, pkt)
             if source == "agent" and pk.get("transport") == "tcp" and (pk.get("sport") in AGENT_PORTS
                                                                       or pk.get("dport") in AGENT_PORTS):
@@ -559,6 +576,7 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             seen["pcap_packets"] = seen.get("pcap_packets", 0) + 1
             batch.append(ev("pcap", n=seen["pcap_packets"], **pk))
         fwd.emit(batch)
+        edge.tick(time.time())
         if not quiet and batch:
             print(f"  +{time.time() - t0:5.0f} s  strace {seen['strace_lines']} dòng"
                   f"{f' (trễ dòng mới nhất {line_lags[-1]} s)' if line_lags else ''}  sar {seen['sar_records']} giây"
@@ -586,10 +604,11 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
                "lag_s": {"median": q(0.5), "p99": q(0.99), "max": lag_sorted[-1], "n": len(lag_sorted)}
                if lag_sorted else None,
                "sent": fwd.sent, "failed": fwd.failed, "dropped_forward": fwd.dropped, "errors": fwd.last_error}
+    summary["edge"] = edge.end(time.time(), "complete" if final else "stopped", verified)
     fwd.emit([ev("status", status="end", summary=summary)])
     fwd.close()
     json.dump(summary, open(os.path.join(live, "summary.json"), "w"), ensure_ascii=False, indent=1)
-    for f in ("summary.json", "events.jsonl", "sar.out", "sar_recon.sar"):
+    for f in ("summary.json", "events.jsonl", "edge.ndjson", "sar.out", "sar_recon.sar"):
         own_fix(os.path.join(live, f))
     if not quiet:
         lg = summary["lag_s"]
