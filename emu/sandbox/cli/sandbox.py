@@ -266,6 +266,14 @@ def worker_up(slot, procs=None):
     return any("worker/server.py" in c for _, _, c in procs)
 
 
+def worker_ready(slot):
+    """server.py đã nghe cổng (trả lời /healthcheck). Tiến trình có rồi nhưng uvicorn chưa bind thì gửi mẫu sẽ hỏng."""
+    r = subprocess.run(sudo(["ip", "netns", "exec", f"sbx-{slot}", "curl", "-s", "-m", "2", "-o", "/dev/null",
+                             "-w", "%{http_code}", f"http://192.168.{subnet(slot)}.2:{PORT}/healthcheck"]),
+                       capture_output=True, text=True)
+    return r.stdout.strip() == "200"
+
+
 def qemu_up(procs):
     return any(comm.startswith("qemu-system") for _, comm, _ in procs)
 
@@ -516,9 +524,9 @@ def start_workers(slots):
                                stdin=subprocess.DEVNULL)
             log(f"  (không có systemd) đã chạy nền sandbox_worker.sh {s}, nhật ký {P('logs', f'worker_{s}.log')}")
     deadline = time.time() + 20
-    while time.time() < deadline and not all(worker_up(s) for s in slots):
+    while time.time() < deadline and not all(worker_up(s) and worker_ready(s) for s in slots):
         time.sleep(1)
-    bad = [s for s in slots if not worker_up(s)]
+    bad = [s for s in slots if not (worker_up(s) and worker_ready(s))]
     for s in slots:
         log(f"{s}: worker {'chạy' if s not in bad else 'KHÔNG chạy (xem ' + P('logs', f'worker_{s}.log') + ')'}")
     return bad

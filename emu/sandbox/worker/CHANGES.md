@@ -8,13 +8,15 @@ thư mục `sandbox-worker/` (Apache-2.0, xem `LICENSE`). Không chép `Dockerfi
 
 Mọi chỗ sửa phải ghi vào bảng này (file, dòng, lý do, ảnh hưởng tới số đo hay không).
 
-**Hiện không sửa dòng lệnh nào của `analysis.py`**: chuỗi lệnh chạy trong máy IoT đúng y như CIC. Đọc realtime
+**Chuỗi lệnh đo (sar, strace, mẫu, tải log) đúng y như CIC.** Chỉ thêm 1 lệnh chờ mạng ở x86 khi máy boot chậm (bảng
+dưới), chạy trước mọi lệnh của CIC. Đọc realtime
 (strace/sar < 1 s) làm hoàn toàn từ phía Ubuntu bằng cách đọc RAM máy IoT (bộ nhớ tiến trình QEMU), không đổi gì trong
 máy — xem `cli/ram_read.py`, `cli/sar_ram.py`, `experiments/realtime_read/ket_qua_ram_2026-10-21.md`.
 
 | File | Sửa gì | Lý do | Ảnh hưởng số đo? |
 |---|---|---|---|
 | _(đã gỡ)_ `service/analysis.py` móc `SBX_RT_DIRTY_CS` | Trước đây tuỳ chọn hạ `dirty_expire/dirty_writeback` để file sớm xuống đĩa. Đã bỏ vì đọc realtime nay lấy từ RAM, không cần đụng đĩa | **Không**: chuỗi lệnh trở lại đúng CIC |
+| `service/analysis.py`, `_configure_network` + hàm `_wait_iface()` | Chỉ khi hết `qemu_timeout` mà chưa thấy prompt mạng sẵn sàng (chỉ x86 cho phép, `network_ready_prompt_optional`): gửi `until grep -qx 3 /sys/class/net/br-lan/brif/*/state ...; do sleep 1; done` (tối đa 120 s) rồi mới gán IP. Cả pha 1 và pha 2 | x86 không in prompt đó; CIC chờ 20 s rồi gán IP. 3–4 máy x86 boot song song (không KVM) thì sau 20 s máy còn `root@(none)`, chưa có `br-lan` → `ip addr` hỏng, curl không tải được mẫu → không có `strace.log` (pha 1), không tải được log lên (pha 2: thiếu cả `sar.out`). Lượt lành tính 2026-10-22: 3/4 x86 hỏng vì vậy | **Không**: chạy trước khi bật sar/strace, chỉ đọc sysfs; mẫu bắt đầu muộn hơn vài giây sau boot (máy đã boot xong, như máy chạy 1 mình) |
 | `service/analysis.py`, `_run_analysis` ngay trước dòng bật `sar`; hàm `_rt_agent_ports()` | Chỉ khi có file `$SBX_VAR/worker/<máy>/rt_agent` (lệnh `sandbox run/selftest --realtime agent` ghi trước khi gửi mẫu, xoá khi lấy xong log): gửi thêm 2 lệnh busybox có sẵn trong image, `tail -n +1 -F /strace.log \| nc <IP worker> 8012 &` và `tail -c +1 -F /sar.out \| nc <IP worker> 8013 &` | Forwarder realtime có sẵn trong máy (đem sang thiết bị thật được), nhận ở `cli/rt_collect.py` | **Mặc định không** (không có file = đúng CIC). Bật: **có**, thêm 4 tiến trình và 2 kết nối TCP trong máy IoT → lệch cột mạng sar (~30 cột), `proc`/`cswch` lúc bật, `sock.tcpsck`; gói của forwarder có trong `network.pcap` (convert/realtime lọc theo cổng). `run.json` ghi `rt_agent`; lượt có/không bật **không trộn** |
 
 ## Chạy khác CIC ở đâu (không sửa code)
