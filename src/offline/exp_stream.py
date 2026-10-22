@@ -55,7 +55,7 @@ Chạy (từ src/):  python -m offline.exp_stream            # train + validatio
   splithalf_val.csv, splithalf_val_summary.csv  kiểm tra chia đôi validation
 Điểm từng (cách, bài toán, nguồn, tầm, Hash) của validation: outputs/models/stream/scores_val.parquet (để kiểm lại).
   ttd_test.csv, confusion_test.csv, per_run_test.parquet   (chỉ khi --final)
-Mô hình + hiệu chỉnh cho bộ phát lại: outputs/models/stream/bundle_<bài toán>.pkl (không đưa lên git).
+Mô hình + hiệu chỉnh cho bộ phát lại: outputs/models/stream/bundle_<bài toán>.pkl (có trong git, ~40 MB cả thư mục).
 """
 
 import argparse
