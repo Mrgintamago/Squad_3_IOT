@@ -12,11 +12,13 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox queue [--password P]  xếp mẫu trong inbox (mặc định ~/sandbox_var/samples/inbox/) vào hàng đợi theo chip;
                              zip/7z giải nén bằng 7z với SAMPLE_ZIP_PASSWORD trong sandbox.conf
   sandbox path var|inbox|conf   in đường dẫn (lab.sh / lab.ps1 dùng)
-  sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [chip...]
+  sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [--benign] [chip...]
                              chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt). Mặc định theo đợt
                              từng chip như CIC: hết chip này mới sang chip khác, mỗi lúc tối đa
                              min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. --gap: tối thiểu S giây giữa hai lần bắt đầu mẫu.
                              --inetsim: bật mạng giả (INetSim + DNS giả) cho máy đang chạy mẫu; mặc định tắt (cô lập)
+                             --benign: thay hàng đợi bằng chương trình lành tính tự build (benign/build/manifest.tsv,
+                             đúng sha256); không cần SAMPLE_RUN_APPROVED vì nguồn nằm trong git, vẫn kiểm cô lập
   sandbox selftest [--inetsim] [máy...]   chạy 1 chương trình lành tính (busybox lấy từ chính image) qua analysis.py,
                              kiểm đủ 4 log. Mặc định máy 1 của 4 chip, chạy song song
   sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
@@ -39,6 +41,7 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
 Người dùng gọi qua lab.sh / lab.ps1 (emu/sandbox/): trên laptop qua SSH, trong Ubuntu tại chỗ. Thiết kế: emu/sandbox/README.md.
 """
 import argparse
+import csv
 import datetime
 import json
 import os
@@ -1156,8 +1159,38 @@ def rt_desc(conf, mode="ram"):
     return how + ", gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
 
 
+def benign_jobs(chips):
+    """Chương trình lành tính tự build (benign/build.sh): chỉ file có trong manifest.tsv và đúng sha256 ghi ở đó.
+    Nguồn nằm trong git (benign/src/), nên không phải mẫu thật → không cần SAMPLE_RUN_APPROVED; vẫn qua kiểm cô lập."""
+    mf = P("benign", "build", "manifest.tsv")
+    jobs = []
+    if not os.path.isfile(mf):
+        log(f"Chưa có {mf}: chạy benign/build.sh trước")
+        return jobs
+    for r in csv.DictReader(open(mf), delimiter="\t"):
+        if r["chip"] not in chips:
+            continue
+        path = P("benign", "build", r["chip"], r["name"])
+        if not os.path.isfile(path) or sha256(path) != r["sha256"]:
+            log(f"bỏ {r['chip']}/{r['name']}: thiếu file hoặc sha256 khác manifest")
+            continue
+        jobs.append({"chip": r["chip"], "sha": r["sha256"], "path": path, "kind": "benign",
+                     "note": f"benign {r.get('model', '')}/{r['name']}"})
+    return jobs
+
+
 def cmd_run(args):
     conf = load_conf()
+    if args.benign:
+        jobs = benign_jobs(args.chips or CHIPS)
+        if not jobs:
+            return 0
+        res = gate_and_dispatch(jobs, args, conf, waves=not args.chips_parallel)
+        if res is None:
+            return 1
+        bad = [r for r in res if r[0] != "done"]
+        log(f"Xong: {len(res) - len(bad)} đạt, {len(bad)} lỗi/huỷ. Kết quả: {P('runs')}")
+        return 1 if bad else 0
     if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
         log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
             "Chỉ đổi sau khi lab/GVHD cho phép (handoff mục 7). Muốn thử môi trường: sandbox selftest")
@@ -1750,6 +1783,7 @@ def main():
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả (INetSim + DNS giả) lúc chạy mẫu")
     p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu")
     p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
+    p.add_argument("--benign", action="store_true", help="chạy chương trình lành tính tự build (benign/build.sh)")
     p.add_argument("--realtime", nargs="?", const="ram", choices=["ram", "agent"],
                    help="đọc realtime mỗi mẫu: ram (mặc định, đọc RAM máy IoT từ ngoài, không đổi gì trong máy) | agent"
                         " (forwarder có sẵn trong máy: busybox tail | nc, thêm 4 tiến trình + lưu lượng TCP)")
