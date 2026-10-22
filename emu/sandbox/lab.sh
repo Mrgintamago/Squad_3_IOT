@@ -591,10 +591,12 @@ wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
     "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)"
   if [ "$CHOICE" = 2 ]; then args+=(--inetsim); net_txt="mạng giả INetSim"; else net_txt="cô lập"; fi
   rt_load
-  choose "Bước 4/4 · Theo dõi realtime?" 1 "Không" "Có: gửi tới $(rt_to), tốc độ $(rt_speed)" "Có, nhưng đổi cài đặt realtime trước"
+  choose "Bước 4/4 · Theo dõi realtime?" 1 "Không" "Có: gửi tới $(rt_to), tốc độ $(rt_speed)" "Có, nhưng đổi cài đặt realtime trước" \
+    "Có, bằng forwarder trong máy IoT (busybox tail | nc): trễ thấp hơn nhưng chậm chương trình, lệch sar; kết quả để riêng"
   case "$CHOICE" in
     1) rt_txt="không" ;;
     3) wiz_realtime; rt_load; args+=(--realtime); rt_txt="có → $(rt_to)" ;;
+    4) args+=(--realtime agent); rt_txt="forwarder trong máy → $(rt_to)" ;;
     *) args+=(--realtime); rt_txt="có → $(rt_to)" ;;
   esac
   printf '\n  %sSẽ chạy:%s %s · %s · %s · realtime %s\n' "$C_B" "$C_0" \
