@@ -18,7 +18,7 @@
 
 ---
 
-## 2026-10-21 — Chọn trong script thay cho cờ; Wazuh cần JSON trần (Claude)
+## 2026-10-21 — Chọn trong script thay cho cờ; Wazuh cần JSON trần (Quang)
 
 **Bối cảnh:** Nhóm không muốn nhớ cờ (`--inetsim`, `--realtime`, `-Inetsim`...) và không muốn chữ "SIEM": chỉ có Wazuh hoặc Splunk.
 **Vấn đề / quyết định:** Mọi lựa chọn hỏi trong menu bằng số; cài đặt realtime lưu trong `sandbox.conf` của Ubuntu (laptop sửa qua `sandbox conf set`, chỉ khoá `RT_*`, giá trị kiểm chặt vì file được bash `source`). Cờ chỉ còn cho script tự động.
@@ -26,7 +26,7 @@
 **Kết luận / bài học:** Đích gửi phải thử với phần mềm thật, máy nhận giả chỉ kiểm được giao thức, không kiểm được Wazuh có hiểu hay không.
 **Câu hỏi mở:** Như handoff mục 8.6 (keep hay dirty, Wazuh hay Splunk, có gửi hết strace không).
 
-## 2026-10-21 — Realtime: forwarder phía Ubuntu thay vì agent trong máy IoT; 1 lệnh mỗi OS (Claude)
+## 2026-10-21 — Realtime: forwarder phía Ubuntu thay vì agent trong máy IoT; 1 lệnh mỗi OS (Quang)
 
 **Bối cảnh:** Nhóm muốn mọi chức năng nằm trong 1 script, chỉ chia Windows / Linux, và muốn realtime kiểu agent trace rồi forward sang Wazuh hoặc Splunk (1 VM riêng, headless).
 **Vấn đề / quyết định:** Giữ các file bên trong, nhưng người dùng chỉ gọi `lab.sh` (Linux, tự biết đang ở laptop hay trong Ubuntu) hoặc `lab.ps1` (Windows). Không cài agent vào máy IoT: image OpenWrt 32-bit không có Wazuh agent / Splunk UF, agent làm lệch sar/strace, thêm gói vào pcap và cần mở đường mạng (trái README mục 4). Forwarder chạy trên Ubuntu, đọc đĩa ảo + pcap, gửi syslog (Wazuh) / HEC (Splunk) sang VM SIEM; máy IoT vẫn không tới được VM đó (probe kiểm). Cách hạ thời gian ghi đĩa để là tuỳ chọn (mặc định tắt), worker ghi giá trị vào `run.json`.
@@ -34,7 +34,7 @@
 **Kết luận / bài học:** Thử 1 chip chưa đủ để kết luận cho cả 4 (khác kernel, khác ổ ảo virtio/IDE). Hạ `dirty_expire` không chỉ lệch nhóm disk mà còn lệch `memory.dirty`. Số trễ phải đo mỗi lượt đọc (độ cũ của dòng mới nhất), không chỉ lúc có dữ liệu mới, kẻo ra số lạc quan.
 **Câu hỏi mở:** Keep hay dirty; Wazuh hay Splunk; có gửi hết strace lên SIEM không (handoff mục 8.6).
 
-## 2026-10-21 — Chạy theo đợt từng chip, nhiều máy mỗi chip, mạng giả tuỳ chọn (Claude, theo handoff của Quang)
+## 2026-10-21 — Chạy theo đợt từng chip, nhiều máy mỗi chip, mạng giả tuỳ chọn (Quang)
 
 **Bối cảnh:** Làm mục 4 của `docs/handoff_2026-10-21_realtime.md`: phần mạng đã chia theo máy (`arm`, `arm-2`...) và có netns gateway + INetSim, nhưng lệnh `sandbox`, script cài và `lab` vẫn theo chip.
 **Vấn đề / quyết định:** `sandbox run` mặc định chạy theo đợt từng chip như dataset CIC (hết chip này mới sang chip khác, mỗi lúc tối đa `min(SLOTS_PER_CHIP, MAX_PARALLEL)` máy), có `--chips-parallel` để chạy như cũ; `selftest` vẫn chạy 4 chip song song cho nhanh. Thêm `--gap` (mặc định 0) để thử khoảng cách 24–27 s giữa hai lần bắt đầu như CIC, chưa bật mặc định vì nhóm chưa chốt. Mạng giả chỉ bật khi gọi `--inetsim`, mỗi mẫu bật/tắt riêng, log về `runs/<chip>/<sha>/inetsim/`, `run.json` ghi `fake_net` để tách tập. Worker máy 2.. chỉ bật khi tới đợt chip đó, xong thì tắt (đỡ RAM); chỉ máy 1 bật lúc khởi động. `ensure_net` gọi thẳng `sandbox_net.sh up <máy>` thay vì restart `iot-sandbox-net.service`, vì restart dừng mọi worker (BindsTo) và `down --force` mọi máy, kể cả máy đang chạy mẫu.

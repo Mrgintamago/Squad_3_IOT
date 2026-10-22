@@ -7,11 +7,21 @@ Ghi chú phục vụ đồ án tốt nghiệp. Chỉ dùng nguồn hợp pháp h
 ## Q1. CIC-YNU-IoTMal 2026: trang chính thức, cách thu thập, họ mã độc, đặc trưng, kết quả cơ sở
 
 ### Ý chính
-Trang chính thức của UNB mô tả một bộ dữ liệu đa kiến trúc (ARM, MIPS, MIPSEL, x86). Mã độc lấy từ honeypot IoTPOT của YNU, còn mẫu lành tính được sinh bằng LLM. Mỗi mẫu được chạy trong sandbox QEMU/OpenWrt với ba bộ ghi: tshark (PCAP), strace (STRACE) và sar (SAR). Trang công bố số dòng và số đặc trưng theo từng kiến trúc nhưng **không có số liệu kết quả cơ sở (baseline)**. Bảng 8 của bài báo không mở công khai, tôi không truy cập được.
+Trang chính thức của UNB mô tả một bộ dữ liệu đa kiến trúc (ARM, MIPS, MIPSEL, x86). Mã độc lấy từ honeypot IoTPOT của YNU, còn mẫu lành tính được sinh bằng LLM. Mỗi mẫu được chạy trong sandbox QEMU/OpenWrt với ba bộ ghi: tshark (PCAP), strace (STRACE) và sar (SAR). Trang công bố số dòng và số đặc trưng theo từng kiến trúc nhưng **không có số liệu kết quả cơ sở (baseline)**. Bài báo đã đọc toàn văn ngày 2026-10-22 (bản PDF nhóm có); các điểm dùng được ghi ở mục "Bài báo" bên dưới.
 
 ### Dẫn chứng
 - Trang chính thức: "CIC-YNU-IoTMal Dataset 2026" — [UNB CIC](https://unb.ca/cic/datasets/ynu-iot-2026.html) (đã đọc). Lưu ý: đường dẫn là `ynu-iot-2026`, còn `iotmal-2026.html` trả về 404.
-- Trích dẫn theo đúng trang: S. Dadkhah, O. D. Okey, S. A. Maret, Y.-W. Lo, A. Firouzi, R. Kuki, T. Sasaki, K. Yoshioka, T. Ban, S. Ozawa, A. A. Ghorbani, "CIC-YNU-IoTMal: A comprehensive multilayer dataset for static and dynamic analysis of IoT malware behavior," *Information Systems* (2026): 102722 — [UNB CIC](https://unb.ca/cic/datasets/ynu-iot-2026.html). Trang không ghi DOI. DOI bạn đưa (10.1016/j.is.2026.102722) khớp mẫu DOI của Elsevier cho bài số 102722 nhưng **tôi chưa xác minh**. Bài thuộc Elsevier, nhiều khả năng phải trả phí, nên hãy trích DOI và dùng trang UNB làm mô tả mở.
+- Trích dẫn theo đúng trang: S. Dadkhah, O. D. Okey, S. A. Maret, Y.-W. Lo, A. Firouzi, R. Kuki, T. Sasaki, K. Yoshioka, T. Ban, S. Ozawa, A. A. Ghorbani, "CIC-YNU-IoTMal: A comprehensive multilayer dataset for static and dynamic analysis of IoT malware behavior," *Information Systems* (2026): 102722 — [UNB CIC](https://unb.ca/cic/datasets/ynu-iot-2026.html). Trang không ghi DOI. DOI [10.1016/j.is.2026.102722](https://doi.org/10.1016/j.is.2026.102722) **đã xác minh** (2026-10-22): doi.org chuyển tới Elsevier PII `S0306437926000360` ([ScienceDirect](https://www.sciencedirect.com/science/article/pii/S0306437926000360)). Bài trả phí, nên trích DOI và dùng trang UNB làm mô tả mở.
+- **Bài báo** (Information Systems 140 (2026) 102722; nhận 08/03/2026, đăng trực tuyến 06/04/2026). Đã đọc toàn văn; PDF **không** đưa lên git vì bản quyền Elsevier. Số trang theo PDF:
+  - **Lý do chọn 4 chip (tr. 5):** mẫu lấy từ IoTPOT, thu trong 2023–2024 (Datasets E và F), gồm nhiều kiến trúc "such as ARM, PowerPC, and MIPS". Tác giả chỉ giữ "four of the most prevalent architectures in IoT ecosystems: MIPS, MIPSEL, ARM, and x86-32". Bài không đưa số liệu nào làm căn cứ cho chữ "most prevalent".
+  - **Lọc mẫu theo chip (tr. 5; Algorithm 1 tr. 10):** lệnh `file` và script Python dùng `elftools` đọc header ELF. Mẫu không thuộc 4 chip bị bỏ.
+  - **Lý do dùng QEMU + OpenWrt (tr. 7):** QEMU giả lập toàn hệ thống cho nhiều loại CPU; OpenWrt "provides transparency, filesystem write access, and broad architectural support" nên "closely approximate real-world IoT deployments". Bài **không** chạy thử trên thiết bị thật và không đo độ lệch giữa giả lập và phần cứng thật.
+  - **Mẫu lành tính (tr. 8):** GPT-4.1-mini sinh chương trình C thuần chạy trên OpenWrt, biên dịch bằng toolchain OpenWrt của từng chip, hơn 3.000 chương trình mỗi chip. Prompt bắt chương trình gửi lưu lượng tới IP nội bộ (ví dụ 172.50.0.1, 172.50.0.2, 192.168.1.1) và tên miền ngoài (www.google.com, www.bing.com, example.com), có hoạt động đĩa, và chỉ dùng gói có sẵn trong firmware. Mục đích: lành tính cũng tốn tài nguyên và có mạng, để mô hình không phân biệt chỉ bằng độ lớn lưu lượng hay CPU.
+  - **Bỏ mẫu chạy hỏng (tr. 8, mục 3.4.1):** thiếu 1 trong 3 file thì bỏ. Xem 5 dòng đầu của strace, có errno 38 (ENOSYS), `-1 EFAULT` hoặc `-1 EINTR` thì bỏ.
+  - **Cửa sổ (tr. 9, mục 3.4.2):** strace dùng cửa sổ trượt 20 syscall, mỗi dòng là số lần gọi từng syscall trong 20 lần gọi gần nhất; **bỏ** thời điểm, tham số, mã trả về và thời gian thực thi. Pcap dùng công cụ `pcap2csv` của CICIoT2023 (Neto và cộng sự, *Sensors* 23(13):5941, 2023, tài liệu [9] của bài), cửa sổ 10 gói, thêm 36 đặc trưng (cờ điều khiển, độ dài gói lớn nhất...).
+  - **Nhãn (tr. 9):** họ mã độc tra trên MalwareBazaar; lành tính gán `Benign`.
+  - **Bài không ghi:** thời lượng chạy mỗi mẫu (dataset cho thấy ~120 s), cấu hình máy chủ, số máy ảo chạy song song, lý do image ARM là OpenWrt 18.06 còn 3 chip kia là snapshot 2025.
+  - **Hướng phát triển (tr. 18):** đánh giá chéo kiến trúc, giảm ràng buộc tài nguyên, thêm mẫu và thêm kiến trúc. Nghĩa là bài chưa làm đánh giá chéo kiến trúc.
 - Nguồn mã độc: honeypot IoTPOT. Khoảng 10.000 mẫu mã độc được thu thập và chạy thử. Mẫu lành tính sinh bằng mô hình ngôn ngữ lớn. Đơn vị phối hợp: CIC (UNB), Đại học Quốc gia Yokohama, NICT Nhật Bản, Đại học Kobe — [UNB CIC](https://unb.ca/cic/datasets/ynu-iot-2026.html).
 - Sandbox: "CIC-YNU-IoTMal-Sandbox", một framework mã nguồn mở chạy mã độc trong máy ảo QEMU cài OpenWrt. Kiến trúc được nhận tự động từ header ELF, nhiều worker chạy song song, mỗi worker xử lý một mẫu. Mã nguồn: https://github.com/UNBCIC/CIC-YNU-IoTMal-Sandbox. Dữ liệu: https://cicresearch.ca/CICDataset/Yokohama/ — [UNB CIC](https://unb.ca/cic/datasets/ynu-iot-2026.html).
 - Bộ ghi cho mỗi mẫu: tshark trên card mạng ảo tap (PCAP), strace trong máy ảo có ghi thời điểm và thời lượng (STRACE), sar ghi CPU, bộ nhớ và I/O mỗi 1 giây (SAR) — [UNB CIC](https://unb.ca/cic/datasets/ynu-iot-2026.html).
@@ -35,8 +45,8 @@ Trang chính thức của UNB mô tả một bộ dữ liệu đa kiến trúc (
 - 10.000 mã độc so với 20.273 file nhiều khả năng nghĩa là khoảng 10 nghìn mã độc cộng khoảng 10 nghìn file lành tính sinh bằng LLM. Chưa được xác nhận.
 
 ### Còn thiếu
-- Bảng 8 của bài (kết quả cơ sở), cách tiền xử lý chính xác, kích thước cửa sổ trượt strace và số mẫu theo họ không có trên trang mở nào. Không truy cập hợp pháp được bài đầy đủ (Elsevier). Hãy thử Unpaywall hoặc bản của tác giả, hoặc hỏi giảng viên hướng dẫn hay thư viện.
-- Chưa xác minh DOI trên doi.org.
+- Đã có bài đầy đủ, nhưng chưa chép Bảng 5 (số mẫu theo họ) và Bảng 8 (kết quả cơ sở) vào ghi chú này.
+- Bài mô tả cách tiền xử lý bằng lời, không công bố code chuyển log → parquet.
 
 ---
 

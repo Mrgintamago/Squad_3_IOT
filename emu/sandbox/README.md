@@ -121,7 +121,7 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 |---|---|---|
 | strace | Mỗi dòng = cửa sổ trượt 20 syscall, bước 1 (19 dòng đầu tổng 1→19). số cột `Call_*`: ARM 131, MIPS 127, MIPSEL 129, x86 132; tên syscall khác nhau theo chip (hợp cả 4 chip: 181 cột) | Cùng cách chia, cùng tên cột; syscall không có trong danh sách của chip thì ghi riêng để xem |
 | sar | 1 dòng/giây, tên cột kiểu `sadf -j` làm phẳng (`cpu-load[0].usr`, `network.net-dev[1].rxpck`...). ARM 463 cột, MIPS/MIPSEL 394, x86 411. Gồm cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io, queue, kernel, hugepages, power-management, swap-pages | `sadf` **trong máy ảo** (ARM sysstat 11.6.0, 3 chip kia 12.7.5), cần chọn đủ nhóm (thử `sadf -j sar.out -- -A`), so tập cột với dataset từng chip |
-| pcap | Cửa sổ 10 gói (cửa sổ cuối thiếu vẫn giữ), 39 đặc trưng kiểu CICIoT2023, cùng 42 cột ở cả 4 chip | Từng công thức phải đối chiếu với số trong dataset, không chép code CICIoT2023 |
+| pcap | Cửa sổ 10 gói (cửa sổ cuối thiếu vẫn giữ), 39 đặc trưng kiểu CICIoT2023, cùng 42 cột ở cả 4 chip | Bài báo CIC ghi dùng `pcap2csv` của CICIoT2023 (tr. 9): bắt đầu từ code đó, vẫn đối chiếu từng cột với dataset |
 | Nhãn | `Hash`, `MalwareFamily`, `Arch` | `Hash` = SHA-256 file mẫu; họ lấy từ `outputs/results/hash_list.csv`; lành tính ghi `Benign` |
 
 Kiểm tự động sau mỗi lần chạy (lệnh `sandbox check <sha256>`): đủ 4 file log, sar trải ~120 s, tên card mạng
