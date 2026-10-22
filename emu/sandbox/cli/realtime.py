@@ -7,7 +7,7 @@ mở đường mạng ra ngoài). Nguồn:
     cache của kernel máy IoT NGAY nên dòng xuất hiện trong RAM trễ < 1 s; ghi xuống đĩa mới trễ ~10–40 s. Cần quyền
     root để đọc /proc/<pid>/mem (forwarder được sandbox_worker chạy bằng sudo). Không có RAM (vd chạy không root) thì tự
     chuyển sang đọc đĩa như cũ. ~4–5% dòng vắt qua 2 trang 4 KB không đọc được từ RAM ngay → bù từ file đĩa.
-  - sar.out: dựng lại từ RAM (cli/sar_ram.py) rồi giải mã bằng `sadf` ghim bản (ARM 11.6.0, chip khác 12.7.5, build ở
+  - sar.out: dựng lại từ RAM (cli/sar_ram.py) rồi giải mã bằng `sadf` 12.7.9 như dataset (ARM nâng định dạng `-c`, build ở
     setup/sandbox_env.sh). mips/mipsel/x86 realtime đầy đủ; ARM (bản ghi > 4 KB) phần đuôi chưa ghi đĩa theo trễ đĩa.
   - Đĩa (nền + bù): data/<sha>/image/root.ext4, chép thưa ra /dev/shm + `e2fsck -E journal_only` (replay journal) rồi
     debugfs, không mount, không ghi vào image máy IoT đang dùng.
@@ -39,6 +39,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sandbox as sbx  # noqa: E402  (đường dẫn, cấu hình, máy: dùng chung với lệnh sandbox)
+import pcapread  # noqa: E402     (đọc dần pcap/pcapng, giờ quy về micro giây)
 import ram_read  # noqa: E402     (đọc strace từ RAM tiến trình QEMU)
 import sar_ram  # noqa: E402      (dựng lại sar.out từ RAM, giải mã bằng sadf ghim)
 
@@ -48,7 +49,7 @@ GUEST_SAR = "/sar.out"             # analysis.py: sar -o sar.out, shell đứng 
 MAX_FORWARD_PER_TICK = 5000        # strace của mẫu có thể rất dày: JSONL ghi đủ, gửi đi tối đa từng này mỗi lượt đọc
 ARGS_MAX = 1024                    # cắt chuỗi tham số syscall khi gửi đi
 PAGE = 4096
-SADF_VERSION = {"arm": "11.6.0", "mips": "12.7.5", "mipsel": "12.7.5", "x86": "12.7.5"}  # sysstat trong từng image
+SADF_VERSION = "12.7.9"           # bản sadf CIC dùng ra dataset (setup/build_sadf.sh), cho cả 4 chip
 
 
 def now_iso():
@@ -171,48 +172,14 @@ def guest_lag(guest_hms, now):
 
 # ---------------------------------------------------------------- pcap / pcapng của tshark (đọc dần)
 class PcapTail:
+    """Gói mới của network.pcap (pcapng hoặc pcap): list (ts giây kiểu float, bytes). Giờ quy về micro giây như
+    pipeline CIC (cli/pcapread.py), không phụ thuộc tshark ghi micro hay nano giây."""
+
     def __init__(self, path):
-        self.path, self.off, self.endian, self.kind = path, 0, "<", None
+        self.s = pcapread.PcapStream(path)
 
     def feed(self):
-        try:
-            with open(self.path, "rb") as f:
-                f.seek(self.off)
-                data = f.read()
-        except OSError:
-            return []
-        out, pos = [], 0
-        if self.kind is None:
-            if len(data) < 12:
-                return []
-            if data[:4] in (b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4"):
-                self.kind, self.endian = "pcap", "<" if data[:4] == b"\xd4\xc3\xb2\xa1" else ">"
-                pos = 24
-            else:
-                self.kind = "pcapng"
-                self.endian = "<" if data[8:12] == b"\x4d\x3c\x2b\x1a" else ">"
-        e = self.endian
-        while True:
-            if self.kind == "pcap":
-                if pos + 16 > len(data):
-                    break
-                sec, usec, incl = struct.unpack(e + "III", data[pos:pos + 12])
-                if pos + 16 + incl > len(data):
-                    break
-                out.append((sec + usec / 1e6, data[pos + 16:pos + 16 + incl]))
-                pos += 16 + incl
-            else:
-                if pos + 12 > len(data):
-                    break
-                btype, blen = struct.unpack(e + "II", data[pos:pos + 8])
-                if blen < 12 or pos + blen > len(data):
-                    break
-                if btype == 6:      # Enhanced Packet Block (dumpcap: độ phân giải mặc định micro giây)
-                    hi, lo, cap = struct.unpack(e + "III", data[pos + 12:pos + 24])
-                    out.append((((hi << 32) | lo) / 1e6, data[pos + 28:pos + 28 + cap]))
-                pos += blen
-        self.off += pos
-        return out
+        return [(sec + usec / 1e6, pkt) for sec, usec, pkt, _lt in self.s.feed()]
 
 
 def parse_packet(ts, pkt):
@@ -434,9 +401,9 @@ def own_fix(path):
 
 
 def sadf_bin(chip):
-    """Đường dẫn sadf ghim bản cho chip (setup/sandbox_env.sh build từ commit ghim vào ~/sandbox_var/tools/sadf-<ver>/;
-    kèm sysstat.ioconf cùng thư mục để tên thiết bị đĩa khớp sadf chạy trong máy IoT)."""
-    return sbx.P("tools", f"sadf-{SADF_VERSION[chip]}", "sadf")
+    """sadf 12.7.9 (setup/build_sadf.sh → ~/sandbox_var/tools/sadf-12.7.9/, kèm sysstat.ioconf): cùng bản CIC đã
+    dùng ra dataset, đọc được file của cả 4 chip (ARM qua `sadf -c`)."""
+    return sbx.P("tools", f"sadf-{SADF_VERSION}", "sadf")
 
 
 def open_ram(image):
@@ -452,7 +419,13 @@ def open_ram(image):
     return pid, region
 
 
-def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
+AGENT_PORTS = (8012, 8013)        # forwarder có sẵn trong máy (cli/sandbox.py AGENT_PORTS, net/sandbox_net.sh)
+
+
+def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
+    """source="ram": đọc RAM máy IoT từ ngoài (không đổi gì trong máy). source="agent": đọc bản sao strace.log /
+    sar.out do forwarder có sẵn trong máy (busybox tail | nc) gửi tới bộ thu cli/rt_collect.py (live/<máy>/<sha>/agent/);
+    gói của chính forwarder bị bỏ khỏi luồng pcap và đếm riêng (agent_traffic)."""
     conf = sbx.load_conf()
     cur = wait_job(slot, sha, wait)
     if not cur:
@@ -465,9 +438,13 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
     os.makedirs(live, exist_ok=True)
     own_fix(live); own_fix(os.path.dirname(live))
     view = ImageView(image, "replay", slot)         # đĩa: bù dòng strace vắt trang + nền dựng lại sar + bản cuối
-    pid, region = open_ram(image)
+    agent_dir = os.path.join(live, "agent")
+    pid, region = (None, None) if source == "agent" else open_ram(image)
     sar = sar_ram.SarRam(sadf_bin(chip), chip, os.path.join(live, "sar_recon.sar"))
-    read = "ram" if pid else "disk"                 # "ram": đọc từ RAM (trễ < 1 s); "disk": chỉ đọc đĩa (cần root cho RAM)
+    # "agent": forwarder trong máy; "ram": đọc từ RAM (trễ < 1 s); "disk": chỉ đọc đĩa (thiếu quyền root để đọc RAM)
+    read = "agent" if source == "agent" else ("ram" if pid else "disk")
+    at = LineTail()
+    agent_traffic = {}            # giây (Ubuntu) → [số gói, số byte] của forwarder trên tap0: để trừ khỏi cột mạng sar
     base = {"sandbox": {"slot": slot, "chip": chip, "arch": sbx.ARCH[chip], "sha256": sha, "run_kind": cur.get("kind"),
                         "fake_net": bool(cur.get("fake_net")), "rt_read": read}}
     fwd = Forwarder([JsonlSink(os.path.join(live, "events.jsonl")), JsonlSink(sbx.P("live", "events.jsonl"))],
@@ -476,7 +453,8 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
     st, ptail = LineTail(), PcapTail(os.path.join(task, "network.pcap"))
     seen = {"strace_lines": 0, "pcap_packets": 0, "sar_records": 0, "ram_strace": 0, "backfill_strace": 0}
     seen_lines = set()           # văn bản từng dòng strace đã phát (khử trùng RAM ↔ đĩa)
-    lags, t0, last_sar = [], time.time(), 0
+    t0, last_sar = time.time(), 0
+    line_lags = []               # trễ từng dòng strace lúc bộ đọc thấy nó (giờ Ubuntu − giờ trên dòng, gồm lệch đồng hồ)
     last_guest = [None]
 
     def ev(typ, **kw):
@@ -495,12 +473,16 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
             seen["strace_lines"] += 1
             if source == "ram":
                 seen["ram_strace"] += 1
+            elif source == "agent":
+                seen["agent_strace"] = seen.get("agent_strace", 0) + 1
             elif source == "backfill":
                 seen["backfill_strace"] += 1
             e = parse_strace(ln)
             if "guest_time" in e:
                 e["lag_s"] = guest_lag(e["guest_time"], now)
                 last_guest[0] = e["guest_time"]
+                if source != "upload":
+                    line_lags.append(e["lag_s"])
             e["line_no"], e["from"] = seen["strace_lines"], source
             out.append(ev("strace", **e))
         return out
@@ -508,7 +490,8 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
     fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval, read=read,
                  sinks=[s.name for s in fwd.remote])])
     if not quiet:
-        note = {"ram": "đọc từ RAM máy IoT (trễ < 1 s)", "disk": "chỉ đọc từ đĩa (cần root để đọc RAM; trễ 10–40 s)"}[read]
+        note = {"ram": "đọc từ RAM máy IoT (trễ < 1 s)", "disk": "chỉ đọc từ đĩa (cần root để đọc RAM; trễ 10–40 s)",
+                "agent": "forwarder có sẵn trong máy (tail | nc)"}[read]
         print(f"{slot}: realtime mẫu {sha[:12]} ({chip}) mỗi {interval} s, {note} → {live}/events.jsonl"
               + (f" + {', '.join(s.name for s in fwd.remote)}" if fwd.remote else ""), flush=True)
     final, verified = False, None
@@ -525,6 +508,19 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
             verified = all(ln in seen_lines for ln in truth)
             seen["extra_strace"] = sum(1 for ln in seen_lines if ln not in set(truth))
             final = True
+        elif source == "agent":
+            try:
+                batch += strace_emit(at.feed(open(os.path.join(agent_dir, "strace.log"), "rb").read()), t, "agent")
+            except OSError:
+                pass
+            try:
+                data = open(os.path.join(agent_dir, "sar.out"), "rb").read()
+            except OSError:
+                data = b""
+            recs, _ = sar.poll_file(data)
+            for rec in recs:
+                seen["sar_records"] += 1
+                batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
         elif os.path.isdir(task):
             if rambuf is not None:                   # strace từ RAM (chính)
                 lines = [x.decode("utf-8", "replace").rstrip("\n") for x in ram_read.scan_buf(rambuf)]
@@ -534,8 +530,6 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
             if sz and sz > st.off:
                 disk_lines = st.feed(guest_read(snap, GUEST_STRACE))
                 batch += strace_emit(disk_lines, t, "backfill" if rambuf is not None else "disk")
-            if last_guest[0]:
-                lags.append(guest_lag(last_guest[0], t))
             # sar: dựng lại từ RAM đè lên file đĩa, giải mã bằng sadf ghim; ARM phần đuôi theo trễ đĩa
             disk_sar = guest_read(snap, GUEST_SAR)
             ss = len(disk_sar)
@@ -548,24 +542,42 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60):
                 seen["sar_records"] += 1
                 batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
         for pts, pkt in ptail.feed():
+            pk = parse_packet(pts, pkt)
+            if source == "agent" and pk.get("transport") == "tcp" and (pk.get("sport") in AGENT_PORTS
+                                                                      or pk.get("dport") in AGENT_PORTS):
+                a = agent_traffic.setdefault(int(pts), [0, 0])
+                a[0] += 1
+                a[1] += len(pkt)
+                continue                             # gói của chính forwarder: không phải hành vi của mẫu
             seen["pcap_packets"] = seen.get("pcap_packets", 0) + 1
-            batch.append(ev("pcap", n=seen["pcap_packets"], **parse_packet(pts, pkt)))
+            batch.append(ev("pcap", n=seen["pcap_packets"], **pk))
         fwd.emit(batch)
         if not quiet and batch:
             print(f"  +{time.time() - t0:5.0f} s  strace {seen['strace_lines']} dòng"
-                  f"{f' (trễ {lags[-1]} s)' if lags else ''}  sar {seen['sar_records']} giây"
+                  f"{f' (trễ dòng mới nhất {line_lags[-1]} s)' if line_lags else ''}  sar {seen['sar_records']} giây"
                   f"  pcap {seen.get('pcap_packets', 0)} gói", flush=True)
         if final or not os.path.isdir(task) or (not sbx.busy(slot) and time.time() - t0 > 20):
             break
         time.sleep(max(0.2, interval - (time.time() - t)))
     view.close()
-    lag_sorted = sorted(lags)
+    lag_sorted = sorted(line_lags)
+
+    def q(p):
+        return lag_sorted[min(len(lag_sorted) - 1, int(p * len(lag_sorted)))]
+    if agent_traffic:
+        with open(os.path.join(live, "agent_traffic.tsv"), "w") as f:    # giây \t gói \t byte (để trừ khỏi cột mạng sar)
+            f.writelines(f"{k}\t{v[0]}\t{v[1]}\n" for k, v in sorted(agent_traffic.items()))
     summary = {"lines": seen["strace_lines"], "ram_strace": seen["ram_strace"], "backfill_strace": seen["backfill_strace"],
+               "agent_strace": seen.get("agent_strace", 0),
+               "agent_traffic": {"packets": sum(v[0] for v in agent_traffic.values()),
+                                 "bytes": sum(v[1] for v in agent_traffic.values())} if source == "agent" else None,
                "sar_records": seen["sar_records"], "pcap_packets": seen.get("pcap_packets", 0),
                "seconds": round(time.time() - t0), "complete": final, "read": read,
                # verified: mọi dòng trong strace.log thật đều đã được phát; extra_strace: dòng đã phát mà file thật không có
                "verified": verified, "extra_strace": seen.get("extra_strace"),
-               "lag_s": {"median": lag_sorted[len(lag_sorted) // 2], "max": lag_sorted[-1], "n": len(lags)} if lags else None,
+               # trễ từng dòng lúc tới bộ đọc (không tính dòng chỉ có ở bản cuối); gồm lệch đồng hồ máy IoT (vài trăm ms)
+               "lag_s": {"median": q(0.5), "p99": q(0.99), "max": lag_sorted[-1], "n": len(lag_sorted)}
+               if lag_sorted else None,
                "sent": fwd.sent, "failed": fwd.failed, "dropped_forward": fwd.dropped, "errors": fwd.last_error}
     fwd.emit([ev("status", status="end", summary=summary)])
     fwd.close()
@@ -611,14 +623,17 @@ def main():
     p.add_argument("--interval", type=float, default=2.0)
     p.add_argument("--wait", type=int, default=60, help="chờ mẫu bắt đầu tối đa bao nhiêu giây")
     p.add_argument("--quiet", action="store_true")
+    p.add_argument("--source", choices=["ram", "agent"], default="ram",
+                   help="ram: đọc RAM máy IoT từ ngoài; agent: nhận từ forwarder có sẵn trong máy (tail | nc)")
     sub.add_parser("test")
     a = ap.parse_args()
     if a.cmd == "test":
         return test()
     if not sbx.is_slot(a.slot):
         ap.error(f"không có máy '{a.slot}'")
-    reexec_root()                        # cần root để đọc RAM máy IoT; không có sudo thì chạy tiếp (lùi về đọc đĩa)
-    return follow(a.slot, a.sha, a.interval, a.quiet, a.wait)
+    if a.source == "ram":
+        reexec_root()                    # cần root để đọc RAM máy IoT; không có sudo thì chạy tiếp (lùi về đọc đĩa)
+    return follow(a.slot, a.sha, a.interval, a.quiet, a.wait, a.source)
 
 
 if __name__ == "__main__":

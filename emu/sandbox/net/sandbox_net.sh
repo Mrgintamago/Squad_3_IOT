@@ -12,6 +12,8 @@
 #   sandbox_net.sh sim-down [slot...] [--save THƯ_MỤC]
 #                                      tắt mạng giả, trở lại cô lập; --save chép log INetSim/DNS vào THƯ_MỤC
 #   sandbox_net.sh sim-info            in 1 dòng JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT
+#   sandbox_net.sh agent-up | agent-down [slot...]   mở / đóng cổng forwarder có sẵn trong máy IoT (tail | nc)
+#                                      tới bộ thu trên IP worker, chỉ trong lượt chạy bật forwarder
 #   sandbox_net.sh status
 #
 # slot: chip (arm = máy 1) hoặc chip-k (arm-2 = máy 2). Không có slot: mọi slot theo SLOTS_PER_CHIP.
@@ -48,6 +50,9 @@ GWO_CHAIN="SBX-GWO"    # trong sbxg-<slot>: gateway không tự mở kết nối
 INETSIM_TCP_PORTS="21,25,80,110,443,6667"
 INETSIM_UDP_PORTS="69,123"
 INETSIM_DUMMY_PORT=1
+# Forwarder có sẵn trong máy IoT: `tail -F /strace.log | nc <IP worker> 8012`, `tail -c +1 -F /sar.out | nc ... 8013`.
+# Bộ thu (cli/rt_collect.py) nghe trong netns sbx-<slot> trên IP worker. Lượt thường: 2 cổng này DROP như mọi cổng khác.
+AGENT_PORTS="8012:8013"
 
 # Bản cũ đặt gateway .1 trên Ubuntu và chặn bằng chuỗi SBX-ISO ở host. Giờ host không có card nào trong các subnet
 # này nên chuỗi đó thừa: gỡ đi khi up/down để iptables của Ubuntu sạch.
@@ -333,6 +338,26 @@ vchk() {
 }
 has_line() { local pat="$1"; shift; "$@" 2>/dev/null | grep -qE -- "$pat"; }
 
+# Luật mở cổng forwarder: đúng IP máy IoT → đúng IP worker, TCP 8012–8013, chèn trước luật DROP của $NS_CHAIN.
+agent_rule() { echo "-s $(sbx_vmip "$1")/32 -d $(sbx_wip "$1")/32 -p tcp -m tcp --dport $AGENT_PORTS -j ACCEPT"; }
+agent_on() { [ -e "$(sim_run "$1")/agent" ]; }
+agent_up_chip() {
+  local c="$1" ns; ns="$(sbx_ns "$c")"
+  ip netns list | grep -qw "^$ns" || die "$c: chưa có netns $ns. Chạy: sandbox_net.sh up $c"
+  # shellcheck disable=SC2046
+  while ip netns exec "$ns" iptables -D "$NS_CHAIN" $(agent_rule "$c") 2>/dev/null; do :; done
+  # shellcheck disable=SC2046
+  ip netns exec "$ns" iptables -I "$NS_CHAIN" 2 $(agent_rule "$c")
+  install -d -m 700 "$(sim_run "$c")"; : > "$(sim_run "$c")/agent"
+  info "  $c: mở cổng forwarder $(sbx_vmip "$c") → $(sbx_wip "$c"):${AGENT_PORTS/:/–}"
+}
+agent_down_chip() {
+  local c="$1" ns; ns="$(sbx_ns "$c")"
+  # shellcheck disable=SC2046
+  while ip netns exec "$ns" iptables -D "$NS_CHAIN" $(agent_rule "$c") 2>/dev/null; do :; done
+  rm -f "$(sim_run "$c")/agent"
+}
+
 # shellcheck disable=SC2086
 verify_chip() {
   local c="$1" ns gns gw wip uid
@@ -355,7 +380,10 @@ verify_chip() {
   vchk "$c: tap0 thuộc user $SBX_USER" has_line "^$uid\$" $nxs cat /sys/class/net/tap0/owner
   vchk "$c: IPv6 tắt trong netns" $nxs sh -c '[ ! -d /proc/sys/net/ipv6 ] || grep -qx 1 /proc/sys/net/ipv6/conf/all/disable_ipv6'
   vchk "$c: INPUT -i br0 → $NS_CHAIN ở đầu chuỗi" bash -c "$nxs iptables -S INPUT | sed -n 2p | grep -qx -- '-A INPUT -i br0 -j $NS_CHAIN'"
-  vchk "$c: $NS_CHAIN chỉ mở cổng $SBX_WORKER_PORT" bash -c "[ \"\$($nxs iptables -S $NS_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $NS_CHAIN -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT|-A $NS_CHAIN -p tcp -m tcp --dport $SBX_WORKER_PORT -j ACCEPT|-A $NS_CHAIN -j DROP|' ]"
+  local want_vm="-A $NS_CHAIN -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT|" ports="$SBX_WORKER_PORT"
+  if agent_on "$c"; then want_vm="$want_vm-A $NS_CHAIN $(agent_rule "$c")|"; ports="$ports + forwarder ${AGENT_PORTS/:/–} (đang bật)"; fi
+  want_vm="$want_vm-A $NS_CHAIN -p tcp -m tcp --dport $SBX_WORKER_PORT -j ACCEPT|-A $NS_CHAIN -j DROP|"
+  vchk "$c: $NS_CHAIN chỉ mở cổng $ports" bash -c "[ \"\$($nxs iptables -S $NS_CHAIN | tail -n +2 | tr '\n' '|')\" = '$want_vm' ]"
   vchk "$c: không chuyển tiếp gói trong netns" has_line '^0$' $nxs sysctl -n net.ipv4.ip_forward
   vchk "$c: FORWARD → $BR_CHAIN ở đầu chuỗi" bash -c "$nxs iptables -S FORWARD | sed -n 2p | grep -qx -- '-A FORWARD -j $BR_CHAIN'"
   vchk "$c: $BR_CHAIN chỉ cho qua bridge tới gateway (eth0) + gói trả lời" bash -c "[ \"\$($nxs iptables -S $BR_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $BR_CHAIN -m physdev --physdev-out eth0 --physdev-is-bridged -j ACCEPT|-A $BR_CHAIN -m physdev --physdev-in eth0 --physdev-is-bridged -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT|-A $BR_CHAIN -j DROP|' ]"
@@ -460,7 +488,7 @@ probe_chip() {
 }
 
 # ---------------------------------------------------------------- main
-usage() { sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '3,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 cmd="${1:-status}"; shift || true
 FORCE=0
@@ -517,6 +545,12 @@ case "$cmd" in
   sim-down)
     [ -z "$SAVE" ] || [ ${#slots[@]} -eq 1 ] || die "--save chỉ dùng với 1 máy"
     for c in "${slots[@]}"; do sim_down_chip "$c" "$SAVE"; done
+    ;;
+  agent-up)
+    for c in "${slots[@]}"; do agent_up_chip "$c"; done
+    ;;
+  agent-down)
+    for c in "${slots[@]}"; do agent_down_chip "$c"; done
     ;;
   sim-info)   # 1 dòng JSON mô tả mạng giả, sandbox.py ghi vào run.json (fake_net)
     svc="$(inetsim_conf x x | sed -n 's/^start_service //p' | sed 's/.*/"&"/' | paste -sd, - | sed 's/,/, /g')"
