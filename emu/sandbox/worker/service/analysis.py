@@ -172,6 +172,8 @@ class Analysis:
         idx = proc.expect([pexpect.TIMEOUT, arch.boot_ready_prompt, pexpect.EOF])
         if idx == 0 and not arch.network_ready_prompt_optional:
             raise RuntimeError("QEMU timed out waiting for network-ready prompt")
+        if idx == 0:
+            self._wait_iface(proc, arch)
         proc.sendline(f'ip addr add {self.qemu_ip}/24 brd + dev {arch.net_iface}')
         idx = proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
         if idx == 0:
@@ -188,6 +190,19 @@ class Analysis:
         if arch.extra_prompt_after_dns:
             proc.sendline("")
             proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+
+    def _wait_iface(self, proc: pexpect.spawn, arch: ArchConfig, limit: int = 120):
+        """[iot-sandbox, worker/CHANGES.md] x86 không in prompt mạng sẵn sàng, CIC chỉ chờ qemu_timeout (20 s) rồi gán IP.
+        Nhiều máy x86 boot song song (QEMU không KVM) thì sau 20 s máy còn đang boot, chưa có br-lan: gán IP hỏng, curl
+        không tải được mẫu, strace không tạo strace.log. Chờ trong máy tới khi cổng của bridge ở trạng thái forwarding
+        (tối đa `limit` giây), trước mọi lệnh của CIC; không ảnh hưởng strace/sar (chưa bật)."""
+        dev = arch.net_iface
+        proc.sendline(f"i=0; until grep -qx 3 /sys/class/net/{dev}/brif/*/state 2>/dev/null"
+                      f" || [ $i -ge {limit} ]; do sleep 1; i=$((i+1)); done; echo iface_wait=$i")
+        idx = proc.expect([pexpect.TIMEOUT, r'iface_wait=(\d+)\r', pexpect.EOF], timeout=limit + 30)
+        waited = proc.match.group(1) if idx == 1 else "?"
+        proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+        logger.info(f"Waited {waited} s for {dev} in QEMU")
 
     def _run_analysis(self, proc: pexpect.spawn, arch: ArchConfig):
         if arch.cd_before_analysis:
