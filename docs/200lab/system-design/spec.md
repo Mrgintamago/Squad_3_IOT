@@ -3,6 +3,10 @@
 Intent: `intent.md` (approved 2026-10-20)
 
 2026-10-20 · Trạng thái: **đã duyệt 2026-10-20**, chưa build, chưa kiểm chứng.
+
+> **Cập nhật 2026-10-23:** máy biên chính là **Ubuntu** (cùng VM chạy sandbox), nhận cả 3 nguồn sống: xem
+> `emu/sandbox/README.md` (mục 2, 7.1) và `docs/research_notes/Tâm/kien_truc_pipeline_thoi_gian_thuc.md` (nhánh `dev`).
+> Phần dưới đây về `detector.py` trên OpenWrt ARM, chỉ pcap (R7–R9, R11, R16–R17) là thiết kế cũ của ngày 20/10.
 Yêu cầu chuẩn: `docs/req.png`. Định hướng: `docs/research_notes/Tâm/tom_tat_nghien_cuu_trien_khai.md`.
 Đề tài không dùng C/C++/C# theo yêu cầu GVHD.
 
