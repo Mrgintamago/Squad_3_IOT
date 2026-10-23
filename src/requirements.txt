@@ -17,3 +17,4 @@ duckdb==1.5.6        # duckdb 2.x bỏ Relation.fetchone(), offline/features.py 
 dpkt==1.9.8
 scapy==2.8.0
 pexpect==4.9.0       # src/realtime/exp_*_qemu.py
+pyzipper>=0.3.6     # src/download_samples.py (zip AES)
