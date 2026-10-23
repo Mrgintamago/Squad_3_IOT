@@ -61,7 +61,7 @@ load_conf() {
   VIRT="$(conf_get VIRT)"; VMX_PATH="$(conf_get VMX_PATH)"; VBOX_NAME="$(conf_get VBOX_NAME)"
   MAX_PARALLEL="$(conf_get MAX_PARALLEL)"; PULL_DIR="$(conf_get PULL_DIR)"; SAMPLES_DIR="$(conf_get SAMPLES_DIR)"
   SAMPLES_DIR="${SAMPLES_DIR:-$HOME/sandbox_samples}"; case "$SAMPLES_DIR" in "~"*) SAMPLES_DIR="$HOME${SAMPLES_DIR#\~}" ;; esac
-  SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"; VIRT="${VIRT:-auto}"; MAX_PARALLEL="${MAX_PARALLEL:-4}"
+  SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"; VIRT="${VIRT:-auto}"; MAX_PARALLEL="${MAX_PARALLEL:-3}"
   PULL_DIR="${PULL_DIR:-sandbox_pull}"; case "$PULL_DIR" in /*) ;; *) PULL_DIR="$HOST_DIR/$PULL_DIR" ;; esac
   LOGVM_VMX="$(conf_get WAZUH_SPLUNK_VMX_PATH)"; LOGVM_VBOX="$(conf_get WAZUH_SPLUNK_VBOX_NAME)"
 }
@@ -136,9 +136,13 @@ doctor() {
   lbl="QEMU: $( [ "$(prof QEMU_RSS_SRC)" = measured ] && echo "đo thật $(prof QEMU_RSS_AT)" || echo "ƯỚC LƯỢNG")"
   lbl="$lbl; Ubuntu + worker: $( [ "$(prof UBUNTU_BASE_SRC)" = measured ] && echo "đo thật" || echo "ƯỚC LƯỢNG")"
   say "  RAM Ubuntu cần khoảng: 1 máy IoT $need1 MB, 2 máy $need2 MB, 4 máy $need4 MB ($lbl; lúc chạy mẫu có thể cao hơn)."
-  say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1."
+  say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1; và không quá số vCPU − $(prof CPU_RESERVE) (chừa cho Ubuntu + realtime)."
+  if [ "${vcpus:-0}" -gt 0 ]; then
+    local by_cpu=$((vcpus - $(prof CPU_RESERVE))); [ "$by_cpu" -ge 1 ] || by_cpu=1
+    [ "$by_cpu" -lt "$allowed" ] && allowed=$by_cpu
+  fi
   if [ "$allowed" -lt 4 ]; then warn "Đề nghị chạy tối đa $allowed máy IoT cùng lúc."
-  else ok "đủ RAM cho 4 máy IoT cùng lúc"; fi
+  else ok "đủ RAM và CPU cho 4 máy IoT cùng lúc"; fi
   [ "${vcpus:-0}" -gt 0 ] && [ "$vcpus" -lt "$(prof VCPU_MIN)" ] && warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(prof VCPU_MIN)): máy IoT chạy chậm, số đo lệch dataset. Tăng ở VM Settings → Processors."
   if [ "${vmmem:-0}" -gt 0 ] && [ $((vmmem + $(prof WINDOWS_RESERVE))) -gt "$mem" ]; then
     warn "Máy ảo $vmmem MB + laptop cần ~$(prof WINDOWS_RESERVE) MB > RAM laptop $mem MB: sẽ dùng swap."
@@ -573,13 +577,17 @@ wiz_realtime() {
 
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
 wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
-  local what="${1:-}" args=() chips_txt net_txt rt_txt names=(ARM MIPS MIPSEL x86)
+  local what="${1:-}" args=() chips_txt net_txt rt_txt kind_txt names=(ARM MIPS MIPSEL x86)
   load_conf; ssh_opts; detect_where
   title "Chạy"
   if [ -z "$what" ]; then
-    choose "Bước 1/4 · Chạy gì?" 1 "Mẫu trong hàng đợi (đã gửi vào Ubuntu)" "Chạy thử lành tính (busybox của image, để kiểm môi trường)"
-    what=run; [ "$CHOICE" = 2 ] && what=selftest
+    choose "Bước 1/4 · Chạy gì?" 1 "Mẫu trong hàng đợi (đã gửi vào Ubuntu)" \
+      "Chương trình lành tính tự build (benign/build.sh, đúng sha256 trong manifest)" \
+      "Chạy thử lành tính (busybox của image, để kiểm môi trường)"
+    what=run; [ "$CHOICE" = 2 ] && args+=(--benign); [ "$CHOICE" = 3 ] && what=selftest
   fi
+  kind_txt="mẫu trong hàng đợi"; [ "${args[0]:-}" = --benign ] && kind_txt="lành tính tự build"
+  [ "$what" = selftest ] && kind_txt="chạy thử lành tính (busybox)"
   if [ "$what" = run ]; then
     choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (lần lượt từng chip, như CIC)" "${names[@]}"
   else
@@ -600,7 +608,7 @@ wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
     *) args+=(--realtime); rt_txt="có → $(rt_to)" ;;
   esac
   printf '\n  %sSẽ chạy:%s %s · %s · %s · realtime %s\n' "$C_B" "$C_0" \
-    "$([ "$what" = run ] && echo "mẫu trong hàng đợi" || echo "chạy thử lành tính")" "$chips_txt" "$net_txt" "$rt_txt"
+    "$kind_txt" "$chips_txt" "$net_txt" "$rt_txt"
   ask_yn "  Bắt đầu?" y || return 0
   if [ "$what" = run ] && [ "$WHERE" = laptop ]; then sb run --max-parallel "$MAX_PARALLEL" "${args[@]}"
   else sb "$what" "${args[@]}"; fi
@@ -638,7 +646,7 @@ MENU=(
   "1|prepare|Chuẩn bị|Kiểm & sửa môi trường;Cài đặt realtime (Wazuh / Splunk, tốc độ)|"
   "2|start|Bật sandbox||"
   "3|push|Gửi mẫu vào Ubuntu||laptop"
-  "4|run-any|Chạy|Mẫu trong hàng đợi / chạy thử lành tính;rồi hỏi: chip → mạng → realtime|"
+  "4|run-any|Chạy|Mẫu trong hàng đợi / lành tính tự build / chạy thử;rồi hỏi: chip → mạng → realtime|"
   "5|watch-any|Theo dõi|Bảng trạng thái;Console 1 máy IoT;Realtime|"
   "6|pull|Lấy kết quả về laptop||laptop"
   "7|stop|Tắt sandbox||"
@@ -688,7 +696,7 @@ show_help() {
   printf '\n  Gõ %slab%s (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7:\n\n' "$C_B" "$C_0"
   show_tree
   printf '\n  %sLệnh tắt (không kèm gì là hỏi như menu):%s lab doctor · lab realtime-setup · lab start · lab push\n' "$C_B" "$C_0"
-  printf '  · lab run · lab selftest · lab watch · lab console · lab realtime · lab pull · lab stop\n'
+  printf '  · lab run · lab selftest · lab watch · lab console · lab realtime · lab convert · lab pull · lab stop\n'
   printf '  %sCài lần đầu (trong Ubuntu): bash emu/sandbox/lab.sh install. Windows: lab.ps1, cùng menu.%s\n' "$C_DIM" "$C_0"
 }
 
@@ -716,7 +724,7 @@ main() {
     realtime) if [ $# -eq 0 ]; then sb realtime --follow; else sb realtime "$@"; fi ;;
     realtime-setup) wiz_realtime ;;
     realtime-test) sb realtime --test ;;
-    status|watch|queue|tmux|path|net|conf) sb "$c" "$@" ;;
+    status|watch|queue|tmux|path|net|conf|convert) sb "$c" "$@" ;;
     push) laptop_only push "chép mẫu thẳng vào $(sbq path inbox), rồi: lab run"; cmd_push "$@" ;;
     pull) laptop_only pull "kết quả nằm ở $(sbq path var)/runs"; cmd_pull "$@" ;;
     menu) menu ;;
