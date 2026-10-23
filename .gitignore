@@ -39,6 +39,7 @@ outputs/models/*
 # Key MalwareBazaar và cache tra hash (src/mb_check_hashes.py)
 .env
 outputs/results/mb_lookup.jsonl
+outputs/results/sample_download_log.jsonl
 
 # emu/sandbox: cấu hình riêng từng laptop, nhật ký và kết quả kéo về (mẫu và log chạy nằm ở ~/sandbox_var/ trong Ubuntu)
 emu/sandbox/host/lab.conf
