@@ -1,0 +1,7 @@
+a,b,jaccard_top20
+shap,gain,0.2903
+shap,permutation,0.2903
+shap,shap_val,0.7391
+gain,permutation,0.2121
+gain,shap_val,0.3793
+permutation,shap_val,0.3333

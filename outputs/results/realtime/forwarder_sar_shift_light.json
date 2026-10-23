@@ -1,0 +1,502 @@
+{
+ "workload": "light",
+ "runs": [
+  {
+   "variant": "base",
+   "workload": "light",
+   "rep": "1",
+   "n_sec": 60
+  },
+  {
+   "variant": "base",
+   "workload": "light",
+   "rep": "2",
+   "n_sec": 59
+  },
+  {
+   "variant": "dirty1s",
+   "workload": "light",
+   "rep": "2",
+   "n_sec": 59
+  },
+  {
+   "variant": "dirty1s",
+   "workload": "light",
+   "rep": "3",
+   "n_sec": 60
+  },
+  {
+   "variant": "pipe_nc",
+   "workload": "light",
+   "rep": "1",
+   "n_sec": 59
+  },
+  {
+   "variant": "tail_nc",
+   "workload": "light",
+   "rep": "1",
+   "n_sec": 60
+  },
+  {
+   "variant": "tail_nc",
+   "workload": "light",
+   "rep": "2",
+   "n_sec": 60
+  },
+  {
+   "variant": "tail_serial",
+   "workload": "light",
+   "rep": "1",
+   "n_sec": 60
+  },
+  {
+   "variant": "tail_serial",
+   "workload": "light",
+   "rep": "2",
+   "n_sec": 59
+  }
+ ],
+ "n_columns": 359,
+ "note": "effect = |trung bình cách đó − trung bình gốc| / SD giữa các Hash lành tính MIPS của dataset. Hàng 'base' = nhiễu giữa 2 lần chạy gốc. effect > 0,2 coi là lệch đáng kể.",
+ "base": {
+  "n_effect_gt_0.2": 22,
+  "n_effect_gt_0.5": 15,
+  "by_group_gt_0.2": {
+   "cpu-load": 6,
+   "queue": 5,
+   "network": 3,
+   "memory": 3,
+   "interrupts": 2,
+   "disk": 2,
+   "io": 1
+  },
+  "top": [
+   {
+    "column": "network.net-udp.noport",
+    "base_mean": 0.3115,
+    "variant_mean": 0.3115,
+    "effect": 4.508
+   },
+   {
+    "column": "queue.ldavg-1",
+    "base_mean": 1.294,
+    "variant_mean": 1.294,
+    "effect": 1.3837
+   },
+   {
+    "column": "queue.ldavg-15",
+    "base_mean": 0.1526,
+    "variant_mean": 0.1526,
+    "effect": 1.3078
+   },
+   {
+    "column": "queue.ldavg-5",
+    "base_mean": 0.4291,
+    "variant_mean": 0.4291,
+    "effect": 1.2738
+   },
+   {
+    "column": "memory.kstack",
+    "base_mean": 589.722,
+    "variant_mean": 589.722,
+    "effect": 1.1348
+   },
+   {
+    "column": "queue.plist-sz",
+    "base_mean": 73.7151,
+    "variant_mean": 73.7151,
+    "effect": 0.963
+   },
+   {
+    "column": "queue.runq-sz",
+    "base_mean": 1.0599,
+    "variant_mean": 1.0599,
+    "effect": 0.8427
+   },
+   {
+    "column": "network.net-eicmp.oparmpb",
+    "base_mean": 0.3115,
+    "variant_mean": 0.3115,
+    "effect": 0.7981
+   },
+   {
+    "column": "interrupts[12].all",
+    "base_mean": 0.0674,
+    "variant_mean": 0.0674,
+    "effect": 0.7377
+   },
+   {
+    "column": "interrupts[12].CPU0",
+    "base_mean": 0.0674,
+    "variant_mean": 0.0674,
+    "effect": 0.7377
+   },
+   {
+    "column": "io.io-writes.wtps",
+    "base_mean": 0.5278,
+    "variant_mean": 0.5278,
+    "effect": 0.612
+   },
+   {
+    "column": "cpu-load[0].sys",
+    "base_mean": 13.8471,
+    "variant_mean": 13.8471,
+    "effect": 0.5792
+   }
+  ]
+ },
+ "dirty1s": {
+  "n_effect_gt_0.2": 39,
+  "n_effect_gt_0.5": 17,
+  "by_group_gt_0.2": {
+   "interrupts": 10,
+   "network": 8,
+   "disk": 7,
+   "cpu-load": 4,
+   "io": 3,
+   "memory": 3,
+   "queue": 3,
+   "paging": 1
+  },
+  "top": [
+   {
+    "column": "io.io-writes.wtps",
+    "base_mean": 0.5278,
+    "variant_mean": 1.6856,
+    "effect": 26.8923
+   },
+   {
+    "column": "network.net-udp.noport",
+    "base_mean": 0.3115,
+    "variant_mean": 0.2888,
+    "effect": 4.8743
+   },
+   {
+    "column": "disk[0].areq-sz",
+    "base_mean": 4.211,
+    "variant_mean": 13.5361,
+    "effect": 2.9235
+   },
+   {
+    "column": "disk[0].avgrq-sz",
+    "base_mean": 8.4218,
+    "variant_mean": 27.072,
+    "effect": 2.9235
+   },
+   {
+    "column": "interrupts[7].CPU0",
+    "base_mean": 0.9809,
+    "variant_mean": 2.1917,
+    "effect": 2.7167
+   },
+   {
+    "column": "interrupts[7].all",
+    "base_mean": 0.9809,
+    "variant_mean": 2.1917,
+    "effect": 2.7167
+   },
+   {
+    "column": "io.tps",
+    "base_mean": 0.6115,
+    "variant_mean": 1.7991,
+    "effect": 2.6559
+   },
+   {
+    "column": "disk[0].tps",
+    "base_mean": 0.6115,
+    "variant_mean": 1.7683,
+    "effect": 2.5803
+   },
+   {
+    "column": "memory.slab",
+    "base_mean": 7545.7028,
+    "variant_mean": 7721.6028,
+    "effect": 2.2266
+   },
+   {
+    "column": "memory.dirty",
+    "base_mean": 182.0395,
+    "variant_mean": 19.6638,
+    "effect": 0.8856
+   },
+   {
+    "column": "network.net-eicmp.oparmpb",
+    "base_mean": 0.3115,
+    "variant_mean": 0.2888,
+    "effect": 0.8629
+   },
+   {
+    "column": "io.io-writes.bwrtn",
+    "base_mean": 22.1204,
+    "variant_mean": 44.6533,
+    "effect": 0.6592
+   }
+  ]
+ },
+ "pipe_nc": {
+  "n_effect_gt_0.2": 57,
+  "n_effect_gt_0.5": 42,
+  "by_group_gt_0.2": {
+   "network": 31,
+   "cpu-load": 8,
+   "interrupts": 6,
+   "memory": 5,
+   "kernel": 3,
+   "queue": 3,
+   "process-and-context-switch": 1
+  },
+  "top": [
+   {
+    "column": "network.net-tcp.oseg",
+    "base_mean": 0.0,
+    "variant_mean": 85.3669,
+    "effect": 520.0112
+   },
+   {
+    "column": "network.net-tcp.iseg",
+    "base_mean": 0.0,
+    "variant_mean": 85.3669,
+    "effect": 351.5213
+   },
+   {
+    "column": "network.net-dev[3].rxpck",
+    "base_mean": 0.808,
+    "variant_mean": 86.2792,
+    "effect": 235.5642
+   },
+   {
+    "column": "network.net-dev[1].rxpck",
+    "base_mean": 0.808,
+    "variant_mean": 86.2792,
+    "effect": 235.555
+   },
+   {
+    "column": "network.net-ip.idel",
+    "base_mean": 1.9108,
+    "variant_mean": 87.259,
+    "effect": 224.7872
+   },
+   {
+    "column": "network.net-ip.irec",
+    "base_mean": 1.9108,
+    "variant_mean": 87.259,
+    "effect": 208.8475
+   },
+   {
+    "column": "network.softnet[0].total",
+    "base_mean": 3.5438,
+    "variant_mean": 173.8256,
+    "effect": 202.3722
+   },
+   {
+    "column": "network.softnet[1].total",
+    "base_mean": 3.5438,
+    "variant_mean": 173.8256,
+    "effect": 202.3722
+   },
+   {
+    "column": "network.net-dev[3].txpck",
+    "base_mean": 0.8416,
+    "variant_mean": 86.3131,
+    "effect": 174.2152
+   },
+   {
+    "column": "network.net-dev[1].txpck",
+    "base_mean": 0.8416,
+    "variant_mean": 86.3131,
+    "effect": 174.2119
+   },
+   {
+    "column": "network.net-ip.orq",
+    "base_mean": 1.9108,
+    "variant_mean": 87.259,
+    "effect": 170.5469
+   },
+   {
+    "column": "interrupts[6].all",
+    "base_mean": 1.5062,
+    "variant_mean": 87.1405,
+    "effect": 135.5714
+   }
+  ]
+ },
+ "tail_nc": {
+  "n_effect_gt_0.2": 68,
+  "n_effect_gt_0.5": 43,
+  "by_group_gt_0.2": {
+   "network": 32,
+   "interrupts": 10,
+   "memory": 5,
+   "queue": 5,
+   "disk": 5,
+   "io": 4,
+   "kernel": 3,
+   "paging": 2,
+   "cpu-load": 2
+  },
+  "top": [
+   {
+    "column": "network.net-tcp.oseg",
+    "base_mean": 0.0,
+    "variant_mean": 14.3078,
+    "effect": 87.1554
+   },
+   {
+    "column": "network.net-tcp.iseg",
+    "base_mean": 0.0,
+    "variant_mean": 14.3078,
+    "effect": 58.916
+   },
+   {
+    "column": "network.net-dev[3].txkB",
+    "base_mean": 0.0765,
+    "variant_mean": 13.5952,
+    "effect": 49.5584
+   },
+   {
+    "column": "network.net-dev[1].txkB",
+    "base_mean": 0.0765,
+    "variant_mean": 13.5952,
+    "effect": 49.5582
+   },
+   {
+    "column": "network.net-dev[3].rxpck",
+    "base_mean": 0.808,
+    "variant_mean": 14.9848,
+    "effect": 39.0721
+   },
+   {
+    "column": "network.net-dev[1].rxpck",
+    "base_mean": 0.808,
+    "variant_mean": 14.9848,
+    "effect": 39.0706
+   },
+   {
+    "column": "network.net-ip.idel",
+    "base_mean": 1.9108,
+    "variant_mean": 15.9795,
+    "effect": 37.0537
+   },
+   {
+    "column": "network.net-ip.irec",
+    "base_mean": 1.9108,
+    "variant_mean": 15.9795,
+    "effect": 34.4262
+   },
+   {
+    "column": "network.softnet[0].total",
+    "base_mean": 3.5438,
+    "variant_mean": 31.7919,
+    "effect": 33.5716
+   },
+   {
+    "column": "network.softnet[1].total",
+    "base_mean": 3.5438,
+    "variant_mean": 31.7919,
+    "effect": 33.5716
+   },
+   {
+    "column": "network.net-dev[1].ifutil-percent",
+    "base_mean": 0.0124,
+    "variant_mean": 1.1873,
+    "effect": 33.1063
+   },
+   {
+    "column": "network.net-dev[3].txpck",
+    "base_mean": 0.8416,
+    "variant_mean": 15.0264,
+    "effect": 28.9127
+   }
+  ]
+ },
+ "tail_serial": {
+  "n_effect_gt_0.2": 31,
+  "n_effect_gt_0.5": 14,
+  "by_group_gt_0.2": {
+   "interrupts": 8,
+   "cpu-load": 6,
+   "network": 4,
+   "queue": 4,
+   "memory": 3,
+   "disk": 2,
+   "serial": 1,
+   "paging": 1,
+   "io": 1,
+   "kernel": 1
+  },
+  "top": [
+   {
+    "column": "interrupts[12].CPU0",
+    "base_mean": 0.0674,
+    "variant_mean": 2.7706,
+    "effect": 29.241
+   },
+   {
+    "column": "interrupts[12].all",
+    "base_mean": 0.0674,
+    "variant_mean": 2.7706,
+    "effect": 29.241
+   },
+   {
+    "column": "interrupts[0].all",
+    "base_mean": 53.1583,
+    "variant_mean": 364.3416,
+    "effect": 14.2411
+   },
+   {
+    "column": "interrupts[0].CPU0",
+    "base_mean": 53.1583,
+    "variant_mean": 364.3416,
+    "effect": 14.2411
+   },
+   {
+    "column": "serial[0].rcvin",
+    "base_mean": 0.0,
+    "variant_mean": 0.2167,
+    "effect": 8.9784
+   },
+   {
+    "column": "network.net-icmp6.imsg6",
+    "base_mean": 0.0,
+    "variant_mean": 0.0082,
+    "effect": 2.5066
+   },
+   {
+    "column": "network.net-udp.noport",
+    "base_mean": 0.3115,
+    "variant_mean": 0.3,
+    "effect": 2.465
+   },
+   {
+    "column": "memory.slab",
+    "base_mean": 7545.7028,
+    "variant_mean": 7704.7864,
+    "effect": 2.0138
+   },
+   {
+    "column": "cpu-load[1].sys",
+    "base_mean": 13.8471,
+    "variant_mean": 24.2546,
+    "effect": 1.4147
+   },
+   {
+    "column": "cpu-load[0].sys",
+    "base_mean": 13.8471,
+    "variant_mean": 24.2546,
+    "effect": 1.4147
+   },
+   {
+    "column": "cpu-load[1].idle",
+    "base_mean": 72.4487,
+    "variant_mean": 58.7439,
+    "effect": 1.0023
+   },
+   {
+    "column": "cpu-load[0].idle",
+    "base_mean": 72.4487,
+    "variant_mean": 58.7439,
+    "effect": 1.0023
+   }
+  ]
+ }
+}

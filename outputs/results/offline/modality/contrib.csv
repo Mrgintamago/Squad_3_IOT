@@ -1,0 +1,21 @@
+task,fset_a,fset_b,meaning,short,macro_f1_a,macro_f1_b,diff,diff_lo,diff_hi,significant
+family,all,pcap,Gateway thụ động mất bao nhiêu (all - pcap),gateway thụ động mất,0.7951,0.4385,0.3566,0.2615,0.4347,True
+family,pcap+sar,pcap,Thêm tác tử nhẹ /proc vào gateway (pcap+sar - pcap),thêm tác tử /proc,0.6536,0.4385,0.2151,0.1540,0.2829,True
+family,all,pcap+sar,Đóng góp biên STRACE / thêm ptrace (all - pcap+sar),biên STRACE (ptrace),0.7951,0.6536,0.1415,0.0224,0.2532,True
+family,all,pcap+strace,Đóng góp biên SAR (all - pcap+strace),biên SAR,0.7951,0.7657,0.0294,-0.0315,0.0994,False
+family,all,sar+strace,Đóng góp biên PCAP (all - sar+strace),biên PCAP,0.7951,0.7968,-0.0017,-0.0098,0.0056,False
+binary,all,pcap,Gateway thụ động mất bao nhiêu (all - pcap),gateway thụ động mất,0.9997,0.9556,0.0441,0.0374,0.0509,True
+binary,pcap+sar,pcap,Thêm tác tử nhẹ /proc vào gateway (pcap+sar - pcap),thêm tác tử /proc,0.9979,0.9556,0.0423,0.0356,0.0492,True
+binary,all,pcap+sar,Đóng góp biên STRACE / thêm ptrace (all - pcap+sar),biên STRACE (ptrace),0.9997,0.9979,0.0018,0.0003,0.0036,True
+binary,all,pcap+strace,Đóng góp biên SAR (all - pcap+strace),biên SAR,0.9997,0.9997,0.0000,0.0000,0.0000,False
+binary,all,sar+strace,Đóng góp biên PCAP (all - sar+strace),biên PCAP,0.9997,1.0000,-0.0003,-0.0009,0.0000,False
+mirai,all,pcap,Gateway thụ động mất bao nhiêu (all - pcap),gateway thụ động mất,0.9997,0.9594,0.0403,0.0338,0.0470,True
+mirai,pcap+sar,pcap,Thêm tác tử nhẹ /proc vào gateway (pcap+sar - pcap),thêm tác tử /proc,0.9988,0.9594,0.0394,0.0324,0.0462,True
+mirai,all,pcap+sar,Đóng góp biên STRACE / thêm ptrace (all - pcap+sar),biên STRACE (ptrace),0.9997,0.9988,0.0009,-0.0003,0.0024,False
+mirai,all,pcap+strace,Đóng góp biên SAR (all - pcap+strace),biên SAR,0.9997,0.9997,0.0000,0.0000,0.0000,False
+mirai,all,sar+strace,Đóng góp biên PCAP (all - sar+strace),biên PCAP,0.9997,1.0000,-0.0003,-0.0009,0.0000,False
+malfam,all,pcap,Gateway thụ động mất bao nhiêu (all - pcap),gateway thụ động mất,0.7460,0.3278,0.4182,0.3028,0.5168,True
+malfam,pcap+sar,pcap,Thêm tác tử nhẹ /proc vào gateway (pcap+sar - pcap),thêm tác tử /proc,0.6036,0.3278,0.2759,0.1827,0.3592,True
+malfam,all,pcap+sar,Đóng góp biên STRACE / thêm ptrace (all - pcap+sar),biên STRACE (ptrace),0.7460,0.6036,0.1423,-0.0150,0.2854,False
+malfam,all,pcap+strace,Đóng góp biên SAR (all - pcap+strace),biên SAR,0.7460,0.7129,0.0331,-0.0113,0.1003,False
+malfam,all,sar+strace,Đóng góp biên PCAP (all - sar+strace),biên PCAP,0.7460,0.7452,0.0008,-0.0805,0.0857,False

@@ -1,0 +1,5 @@
+Arch,n_sar_cols,n_common_4_arch,n_union,n_missing_vs_union,n_only_this_arch
+ARM,442,312,499,57,93
+MIPS,372,312,499,127,0
+MIPSEL,372,312,499,127,0
+x86,373,312,499,126,16

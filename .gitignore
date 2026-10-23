@@ -29,8 +29,9 @@ emu/edge_openwrt/setup_env.log
 emu/edge_openwrt/setup_summary.md
 emu/edge_openwrt/run/
 
-# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git)
-outputs/models/
+# Model sinh ra khi chay (dataset/ va outputs/{results,figures} da dua len git); giữ mô hình E9 (outputs/models/stream, ~40 MB)
+outputs/models/*
+!outputs/models/stream/
 
 # Ghi chú cục bộ, không đưa lên git
 *.local.md
@@ -46,3 +47,7 @@ emu/sandbox/host/sandbox_pull/
 emu/sandbox/lab.conf
 emu/sandbox/lab.log
 emu/sandbox/sandbox_pull/
+
+# Bảng đặc trưng trung gian của pipeline offline (vài trăm MB)
+outputs/cache/
+

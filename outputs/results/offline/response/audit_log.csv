@@ -1,0 +1,95 @@
+Hash,Arch,label,N,level,level_name,p,tau,ly_do,lenh_gia_lap_KHONG_CHAY,lenh_go
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,20.0000,1,log,2.711e-07,2.217e-07,p=2.711e-07 > τ=2.217e-07,,
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,50.0000,1,log,7.891e-07,3.168e-07,p=7.891e-07 > τ=3.168e-07,,
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,100.0000,2,cảnh báo,9.311e-05,2.163e-06,p=9.311e-05 > τ=2.163e-06,,
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,200.0000,2,cảnh báo,2.320e-06,2.183e-06,p=2.320e-06 > τ=2.183e-06,,
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,200.0000,3,chặn,2.320e-06,2.183e-06,p=2.320e-06 > τ=2.183e-06,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,500.0000,2,cảnh báo,4.512e-06,2.153e-06,p=4.512e-06 > τ=2.153e-06,,
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,1000.0000,2,cảnh báo,4.441e-06,1.400e-06,p=4.441e-06 > τ=1.400e-06,,
+0dd7536cd2014359d7ff2819e12d89d97c7e72e97944284678f107bc1db87c00,ARM,Benign,1000.0000,4,cô lập,4.441e-06,1.400e-06,p=4.441e-06 > τ=1.400e-06,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+1941c408aa1a19cd978d49a5911752725ac150432c64a0693def8a966430d56a,ARM,Benign,20.0000,1,log,3.777e-07,2.217e-07,p=3.777e-07 > τ=2.217e-07,,
+1941c408aa1a19cd978d49a5911752725ac150432c64a0693def8a966430d56a,ARM,Benign,50.0000,2,cảnh báo,1.610e-06,8.495e-07,p=1.610e-06 > τ=8.495e-07,,
+1941c408aa1a19cd978d49a5911752725ac150432c64a0693def8a966430d56a,ARM,Benign,100.0000,2,cảnh báo,3.747e-05,2.163e-06,p=3.747e-05 > τ=2.163e-06,,
+1941c408aa1a19cd978d49a5911752725ac150432c64a0693def8a966430d56a,ARM,Benign,100.0000,3,chặn,3.747e-05,2.163e-06,p=3.747e-05 > τ=2.163e-06,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+342188602a5a752c3b301f3680bf2a7d76b7db70ff3ce11452e6e7985e5d724d,ARM,Benign,20.0000,2,cảnh báo,6.806e-07,5.079e-07,p=6.806e-07 > τ=5.079e-07,,
+342188602a5a752c3b301f3680bf2a7d76b7db70ff3ce11452e6e7985e5d724d,ARM,Benign,50.0000,1,log,8.495e-07,3.168e-07,p=8.495e-07 > τ=3.168e-07,,
+342188602a5a752c3b301f3680bf2a7d76b7db70ff3ce11452e6e7985e5d724d,ARM,Benign,100.0000,2,cảnh báo,7.112e-06,2.163e-06,p=7.112e-06 > τ=2.163e-06,,
+342188602a5a752c3b301f3680bf2a7d76b7db70ff3ce11452e6e7985e5d724d,ARM,Benign,100.0000,3,chặn,7.112e-06,2.163e-06,p=7.112e-06 > τ=2.163e-06,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+342188602a5a752c3b301f3680bf2a7d76b7db70ff3ce11452e6e7985e5d724d,ARM,Benign,200.0000,1,log,1.401e-06,4.581e-07,p=1.401e-06 > τ=4.581e-07,,
+348101f0cf9dfe06d40ddd7ff5b0e629db9c7762f2b5414780692b53bc66532f,ARM,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+348101f0cf9dfe06d40ddd7ff5b0e629db9c7762f2b5414780692b53bc66532f,ARM,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+348101f0cf9dfe06d40ddd7ff5b0e629db9c7762f2b5414780692b53bc66532f,ARM,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+36ea6567b6b6ac93f6b84220dfb294059d61845293fc173909cb4bfce10bc874,ARM,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+36ea6567b6b6ac93f6b84220dfb294059d61845293fc173909cb4bfce10bc874,ARM,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+36ea6567b6b6ac93f6b84220dfb294059d61845293fc173909cb4bfce10bc874,ARM,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+36ea6567b6b6ac93f6b84220dfb294059d61845293fc173909cb4bfce10bc874,ARM,Mirai,10.0000,2,cảnh báo,1.000e+00,4.635e-07,p=1.000e+00 > τ=4.635e-07,,
+472dceb945cca21e719cc8b3eee261ee77248516bea2f1e3f85de0a49055efdc,ARM,Benign,20.0000,1,log,4.753e-07,2.217e-07,p=4.753e-07 > τ=2.217e-07,,
+472dceb945cca21e719cc8b3eee261ee77248516bea2f1e3f85de0a49055efdc,ARM,Benign,100.0000,2,cảnh báo,4.213e-06,2.163e-06,p=4.213e-06 > τ=2.163e-06,,
+472dceb945cca21e719cc8b3eee261ee77248516bea2f1e3f85de0a49055efdc,ARM,Benign,200.0000,2,cảnh báo,6.249e-06,2.183e-06,p=6.249e-06 > τ=2.183e-06,,
+472dceb945cca21e719cc8b3eee261ee77248516bea2f1e3f85de0a49055efdc,ARM,Benign,200.0000,3,chặn,6.249e-06,2.183e-06,p=6.249e-06 > τ=2.183e-06,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,20.0000,2,cảnh báo,6.859e-07,5.079e-07,p=6.859e-07 > τ=5.079e-07,,
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,50.0000,2,cảnh báo,1.152e-06,8.495e-07,p=1.152e-06 > τ=8.495e-07,,
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,50.0000,3,chặn,1.152e-06,8.495e-07,p=1.152e-06 > τ=8.495e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,100.0000,2,cảnh báo,6.207e-05,2.163e-06,p=6.207e-05 > τ=2.163e-06,,
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,200.0000,2,cảnh báo,1.603e-05,2.183e-06,p=1.603e-05 > τ=2.183e-06,,
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,200.0000,4,cô lập,1.603e-05,2.183e-06,p=1.603e-05 > τ=2.183e-06,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,500.0000,2,cảnh báo,3.448e-05,2.153e-06,p=3.448e-05 > τ=2.153e-06,,
+874214a2a7c65471ada1a68c630ebbfce369b72747b34ebe11b09309cadc8247,ARM,Benign,1000.0000,2,cảnh báo,1.111e-04,1.400e-06,p=1.111e-04 > τ=1.400e-06,,
+abaddc0115dc7ac6c9fe77093280e80b2ae815940cf59b688588f2cc9bc70dbc,ARM,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,10.0000,2,cảnh báo,1.000e+00,4.635e-07,p=1.000e+00 > τ=4.635e-07,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,20.0000,2,cảnh báo,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,20.0000,4,cô lập,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,50.0000,2,cảnh báo,1.000e+00,8.495e-07,p=1.000e+00 > τ=8.495e-07,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,100.0000,2,cảnh báo,1.000e+00,2.163e-06,p=1.000e+00 > τ=2.163e-06,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,200.0000,2,cảnh báo,1.000e+00,2.183e-06,p=1.000e+00 > τ=2.183e-06,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,500.0000,2,cảnh báo,1.000e+00,2.153e-06,p=1.000e+00 > τ=2.153e-06,,
+5747c7aced5d2152e9ea2cc4a3682161f4b018292feb32bb6f1029d660da0ddb,MIPS,Mirai,1000.0000,2,cảnh báo,1.000e+00,1.400e-06,p=1.000e+00 > τ=1.400e-06,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,10.0000,2,cảnh báo,1.000e+00,4.635e-07,p=1.000e+00 > τ=4.635e-07,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,20.0000,2,cảnh báo,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,20.0000,4,cô lập,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,50.0000,2,cảnh báo,1.000e+00,8.495e-07,p=1.000e+00 > τ=8.495e-07,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,100.0000,2,cảnh báo,1.000e+00,2.163e-06,p=1.000e+00 > τ=2.163e-06,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,200.0000,2,cảnh báo,1.000e+00,2.183e-06,p=1.000e+00 > τ=2.183e-06,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,500.0000,2,cảnh báo,1.000e+00,2.153e-06,p=1.000e+00 > τ=2.153e-06,,
+5d8e3abc2311a4f1abb39a9b052f3f4baa864b65fbeb914dc0259ef567d1b10b,MIPS,Mirai,1000.0000,2,cảnh báo,1.000e+00,1.400e-06,p=1.000e+00 > τ=1.400e-06,,
+ee15723152560987ffa8f284dadb58f181007c1df0b2280dffbef471b6618611,MIPS,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+1aebd9db65efba90a67aa6638079102f51c083a2e8430e3dccd5bf99fc6d6266,MIPSEL,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+29ba04d00d451bd10fe862944eb4514ca6f607d97a1feedac1c3b1c19c163927,MIPSEL,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,10.0000,2,cảnh báo,1.000e+00,4.635e-07,p=1.000e+00 > τ=4.635e-07,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,20.0000,2,cảnh báo,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,20.0000,4,cô lập,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,50.0000,2,cảnh báo,1.000e+00,8.495e-07,p=1.000e+00 > τ=8.495e-07,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,100.0000,2,cảnh báo,1.000e+00,2.163e-06,p=1.000e+00 > τ=2.163e-06,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,200.0000,2,cảnh báo,1.000e+00,2.183e-06,p=1.000e+00 > τ=2.183e-06,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,500.0000,2,cảnh báo,1.000e+00,2.153e-06,p=1.000e+00 > τ=2.153e-06,,
+5c5265934c7202934b07586da85518920bf506ce85c422d11404ac18aebdb365,MIPSEL,Mirai,1000.0000,2,cảnh báo,1.000e+00,1.400e-06,p=1.000e+00 > τ=1.400e-06,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,10.0000,2,cảnh báo,1.000e+00,4.635e-07,p=1.000e+00 > τ=4.635e-07,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,20.0000,2,cảnh báo,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,20.0000,4,cô lập,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,50.0000,2,cảnh báo,1.000e+00,8.495e-07,p=1.000e+00 > τ=8.495e-07,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,100.0000,2,cảnh báo,1.000e+00,2.163e-06,p=1.000e+00 > τ=2.163e-06,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,200.0000,2,cảnh báo,1.000e+00,2.183e-06,p=1.000e+00 > τ=2.183e-06,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,500.0000,2,cảnh báo,1.000e+00,2.153e-06,p=1.000e+00 > τ=2.153e-06,,
+f41dab0214d4fff7952e4043eed5c9e9e8dfa148977c4deca0b0b9608775629a,MIPSEL,Mirai,1000.0000,2,cảnh báo,1.000e+00,1.400e-06,p=1.000e+00 > τ=1.400e-06,,
+f72042154840e4ab11043b6971d975fac4203b1e0b8eebd5d5dbb6f1552836dd,MIPSEL,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+19f6d5b3aa262a0c8d256aa281131aec84936230bfd1bd881198ca2488052aec,x86,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+32d5a7ab73553841fa6c2a1c4acf1f89afd839162059c7e8fd866aff7ced41da,x86,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
+5f234c385e0e6ff4b084fe65904324dfda127d4f7fd87dbc0cb480892036fd3a,x86,Mirai,2.0000,2,cảnh báo,1.000e+00,6.537e-03,p=1.000e+00 > τ=6.537e-03,,
+5f234c385e0e6ff4b084fe65904324dfda127d4f7fd87dbc0cb480892036fd3a,x86,Mirai,5.0000,2,cảnh báo,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,,
+5f234c385e0e6ff4b084fe65904324dfda127d4f7fd87dbc0cb480892036fd3a,x86,Mirai,5.0000,3,chặn,1.000e+00,7.199e-07,p=1.000e+00 > τ=7.199e-07,iptables -I FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -p tcp --dport 23 -j DROP
+5f234c385e0e6ff4b084fe65904324dfda127d4f7fd87dbc0cb480892036fd3a,x86,Mirai,10.0000,2,cảnh báo,1.000e+00,4.635e-07,p=1.000e+00 > τ=4.635e-07,,
+5f234c385e0e6ff4b084fe65904324dfda127d4f7fd87dbc0cb480892036fd3a,x86,Mirai,20.0000,2,cảnh báo,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,,
+5f234c385e0e6ff4b084fe65904324dfda127d4f7fd87dbc0cb480892036fd3a,x86,Mirai,20.0000,4,cô lập,1.000e+00,5.079e-07,p=1.000e+00 > τ=5.079e-07,iptables -I FORWARD -s <ip_thiết_bị> -j DROP && iptables -I FORWARD -d <ip_thiết_bị> -j DROP,iptables -D FORWARD -s <ip_thiết_bị> -j DROP && iptables -D FORWARD -d <ip_thiết_bị> -j DROP
+62f2bf6980e73de73060416e4daf9ef7bf0029719b08f17bf8d803e98d417249,x86,Benign,,0,không,nan,nan,không vượt ngưỡng ở mốc nào,,
