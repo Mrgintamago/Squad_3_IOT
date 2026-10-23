@@ -28,7 +28,7 @@ Laptop (Windows hoặc Linux)
     │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), chọn "Mạng giả" khi chạy thì INetSim + DNS giả trả lời
     ├── lệnh `sandbox`: hàng đợi mẫu theo chip, chạy theo đợt từng chip, bảng trạng thái mỗi dòng 1 máy, menu
     ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ RAM máy IoT + pcap, ghi live/events.jsonl, gửi Wazuh HOẶC Splunk
-    └── máy biên: pcap theo thời gian thực, strace/sar sau pha 2 → đặc trưng → mô hình
+    └── máy biên (trong chính Ubuntu này): nhận luồng NDJSON sống strace + sar + pcap → đặc trưng cộng dồn → mô hình theo tầm (src/realtime/ của Tâm)
 ```
 
 Mỗi netns (network namespace) là một mạng riêng trong Ubuntu, thay cho một container worker của CIC. Không phải
@@ -55,7 +55,7 @@ gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" 
 | `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
 | `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL / Wazuh / Splunk), `ram_read.py` (đọc strace từ RAM máy IoT), `sar_ram.py` + `sarfile.py` (dựng lại sar.out từ RAM, giải mã bằng `sadf` ghim bản), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
 | `convert/` | Ubuntu VM | `sandbox convert <sha\|--all>`: `strace.log` (cửa sổ 20, bước 1), `sar.out` (giải mã bằng `sadf` 12.7.9 build trên Ubuntu, `setup/build_sadf.sh`), `network.pcap` (theo `pcap2csv` CICIoT2023, cửa sổ 10 gói) → `features/<tập>/<chip>/*.parquet` giống dataset; luật bỏ lượt hỏng + nhãn; `sar_agent.py` trừ lưu lượng forwarder khỏi cột mạng sar (lượt `--realtime agent`); `compare.py` PSI/KS từng cột so với Benign dataset; test: `python -m unittest discover -s emu/sandbox/convert/tests` | CIC không công bố |
-| `edge/` | Ubuntu VM | Máy biên: đọc pcap live, nhận strace/sar sau pha 2, chấm điểm theo cửa sổ, kết luận theo hash | Không có |
+| `edge/` | Ubuntu VM | Máy biên (chạy trong chính VM Ubuntu này): nhận luồng NDJSON sống cả 3 nguồn (`cli/edge_ndjson.py`, `RT_EDGE`), chấm bằng pipeline của Tâm (`src/realtime/`, nhánh `dev`), kết luận theo lần chạy. Thư mục này để chỗ cho phần chạy máy biên khi gộp code của Tâm | Không có |
 | `benign/` | Ubuntu VM (build) | `toolchains.sh` (SDK/toolchain OpenWrt 4 chip, ghim SHA-256), `build.sh` (build động như lành tính CIC → `manifest.tsv` có cột `model`), `generate.py` (sinh mã nguồn bằng mô hình qua lệnh ngoài, lưu prompt + câu trả lời), `src/`; chạy bằng `sandbox run --benign [--inetsim]` (chỉ ELF đúng sha256 trong manifest). Chi tiết: `benign/README.md` | CIC sinh bằng GPT-4.1-mini, chưa công bố mã |
 
 Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contract.json`) thì import từ `src/`, không chép.
