@@ -95,7 +95,11 @@ gw_rules_base() {   # luật luôn có, kể cả lúc mạng giả bật
 up_gw() {
   local c="$1" ns gns gw
   ns="$(sbx_ns "$c")"; gns="$(sbx_gns "$c")"; gw="$(sbx_gw "$c")"
-  ip netns list | grep -w "^$gns" >/dev/null || ip netns add "$gns"
+  # như netns máy: file còn mà namespace đã mất → xoá rồi tạo lại
+  if ip netns list 2>/dev/null | grep -E "^$gns( |$)" >/dev/null && ! ip netns exec "$gns" true 2>/dev/null; then
+    ip netns del "$gns" 2>/dev/null || rm -f "/run/netns/$gns"
+  fi
+  ip netns list 2>/dev/null | grep -E "^$gns( |$)" >/dev/null || ip netns add "$gns"
   local gx=(ip netns exec "$gns")
   ns_ipv6_off "$gns"
   ip -n "$gns" link set lo up
@@ -134,10 +138,10 @@ up_chip() {
   say "  $c: netns $ns (br0 $wip/24, máy IoT $(sbx_vmip "$c")) + gateway $(sbx_gns "$c") ($gw), tap0 user $SBX_USER"
 
   # File /run/netns/<ns> còn nhưng namespace đã mất (khởi động lại mà /run không bị xoá): xoá rồi tạo lại
-  if ip netns list | grep -w "^$ns" >/dev/null && ! ip netns exec "$ns" true 2>/dev/null; then
+  if ip netns list 2>/dev/null | grep -E "^$ns( |$)" >/dev/null && ! ip netns exec "$ns" true 2>/dev/null; then
     ip netns del "$ns" 2>/dev/null || rm -f "/run/netns/$ns"
   fi
-  ip netns list | grep -w "^$ns" >/dev/null || ip netns add "$ns"
+  ip netns list | grep -E "^$ns( |$)" >/dev/null || ip netns add "$ns"
   local nx=(ip netns exec "$ns")
   ns_ipv6_off "$ns"
   ip -n "$ns" link set lo up
@@ -254,7 +258,7 @@ sim_running() {   # có tiến trình inetsim của slot này không
 sim_up_chip() {
   local c="$1" gns gw d r
   gns="$(sbx_gns "$c")"; gw="$(sbx_gw "$c")"
-  ip netns list | grep -w "^$gns" >/dev/null || die "$c: chưa có gateway netns $gns. Chạy: sandbox_net.sh up $c"
+  ip netns list | grep -E "^$gns( |$)" >/dev/null || die "$c: chưa có gateway netns $gns. Chạy: sandbox_net.sh up $c"
   if ! command -v inetsim >/dev/null || ! id inetsim >/dev/null 2>&1; then die "Chưa cài inetsim (sandbox check cài gói)."; fi
   sim_running "$c" && sim_down_chip "$c"      # lần trước chưa tắt: tắt hẳn để log mỗi mẫu riêng
   d="$(sim_log "$c")"; r="$(sim_run "$c")"
@@ -306,7 +310,7 @@ sim_up_chip() {
 sim_down_chip() {   # sim_down_chip <slot> [thư mục lưu log]
   local c="$1" save="${2:-}" gns d r gxs
   gns="$(sbx_gns "$c")"; d="$(sim_log "$c")"; r="$(sim_run "$c")"
-  if ip netns list | grep -w "^$gns" >/dev/null; then
+  if ip netns list | grep -E "^$gns( |$)" >/dev/null; then
     gxs=(ip netns exec "$gns")
     gw_rules_isolated gxs       # đóng cổng trước (DROP + xoá nat), rồi mới dừng dịch vụ
   fi
@@ -345,7 +349,7 @@ agent_rule() { echo "-s $(sbx_vmip "$1")/32 -d $(sbx_wip "$1")/32 -p tcp -m tcp 
 agent_on() { [ -e "$(sim_run "$1")/agent" ]; }
 agent_up_chip() {
   local c="$1" ns; ns="$(sbx_ns "$c")"
-  ip netns list | grep -w "^$ns" >/dev/null || die "$c: chưa có netns $ns. Chạy: sandbox_net.sh up $c"
+  ip netns list | grep -E "^$ns( |$)" >/dev/null || die "$c: chưa có netns $ns. Chạy: sandbox_net.sh up $c"
   # shellcheck disable=SC2046
   while ip netns exec "$ns" iptables -D "$NS_CHAIN" $(agent_rule "$c") 2>/dev/null; do :; done
   # shellcheck disable=SC2046
@@ -365,10 +369,10 @@ verify_chip() {
   local c="$1" ns gns gw wip uid
   ns="$(sbx_ns "$c")"; gns="$(sbx_gns "$c")"; gw="$(sbx_gw "$c")"; wip="$(sbx_wip "$c")"
   uid="$(id -u "$SBX_USER")"
-  if ! ip netns list | grep -w "^$ns" >/dev/null || ! ip netns exec "$ns" true 2>/dev/null; then
+  if ! ip netns list | grep -E "^$ns( |$)" >/dev/null || ! ip netns exec "$ns" true 2>/dev/null; then
     VERIFY_FAIL=1; [ "$QUIET" = 1 ] || bad "$c: chưa có netns $ns (hoặc netns hỏng)"; return
   fi
-  if ! ip netns list | grep -w "^$gns" >/dev/null || ! ip netns exec "$gns" true 2>/dev/null; then
+  if ! ip netns list | grep -E "^$gns( |$)" >/dev/null || ! ip netns exec "$gns" true 2>/dev/null; then
     VERIFY_FAIL=1; [ "$QUIET" = 1 ] || bad "$c: chưa có gateway netns $gns"; return
   fi
   local nxs="ip netns exec $ns" gxv="ip netns exec $gns"
@@ -423,7 +427,7 @@ probe_ping() {
 probe_chip() {
   local c="$1" ns pns="sbxp-$1" pv="sbxq-$1" gw wip pip n
   ns="$(sbx_ns "$c")"; gw="$(sbx_gw "$c")"; wip="$(sbx_wip "$c")"; n="$(sbx_subnet "$c")"; pip="192.168.$n.250"
-  if ! ip netns list | grep -w "^$ns" >/dev/null; then bad "$c: chưa có netns $ns, không kiểm được"; PROBE_FAIL=1; return; fi
+  if ! ip netns list | grep -E "^$ns( |$)" >/dev/null; then bad "$c: chưa có netns $ns, không kiểm được"; PROBE_FAIL=1; return; fi
   if chip_busy "$c"; then warn "$c: đang chạy mẫu, bỏ qua kiểm thật lần này"; PROBE_FAIL=1; return; fi
   if sim_running "$c"; then warn "$c: mạng giả đang bật, bỏ qua (probe chỉ kiểm lúc cô lập). Tắt: sandbox_net.sh sim-down $c"; PROBE_FAIL=1; return; fi
 
@@ -563,7 +567,7 @@ case "$cmd" in
   status)
     for c in $(sbx_slots); do
       ns="$(sbx_ns "$c")"
-      if ip netns list | grep -w "^$ns" >/dev/null; then
+      if ip netns list | grep -E "^$ns( |$)" >/dev/null; then
         s="có"; chip_busy "$c" && s="có, đang chạy"; sim_running "$c" && s="$s, mạng giả BẬT"
       else s="chưa có"; fi
       printf '  %-9s %-13s %-15s → máy IoT %-15s %s\n' "$c" "$ns" "$(sbx_wip "$c")" "$(sbx_vmip "$c")" "$s"

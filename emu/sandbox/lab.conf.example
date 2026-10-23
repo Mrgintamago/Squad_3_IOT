@@ -14,8 +14,9 @@ VIRT=auto
 VMX_PATH=
 VBOX_NAME=
 
-# Số máy IoT chạy cùng lúc (lab doctor đặt theo RAM). `lab run` không vượt quá số này lẫn MAX_PARALLEL trong Ubuntu.
-MAX_PARALLEL=4
+# Số máy IoT chạy cùng lúc (lab doctor đặt theo RAM và số vCPU − 1). `lab run` không vượt quá số này lẫn MAX_PARALLEL
+# trong Ubuntu. VM chuẩn (4 vCPU, 8 GB): 3 (DECISIONS D13).
+MAX_PARALLEL=3
 
 # Thư mục trên laptop chứa mẫu (.zip có mật khẩu) chờ gửi. `lab push` không kèm file thì gửi mọi file trong đây rồi
 # chuyển chúng vào <SAMPLES_DIR>/sent/. Để trống = ~/sandbox_samples (Windows: %USERPROFILE%\sandbox_samples).

@@ -19,6 +19,9 @@ param(
     [switch]$Force,
     [switch]$Inetsim,
     [switch]$Realtime,
+    [switch]$Agent,
+    [switch]$Benign,
+    [switch]$ChipsParallel,
     [switch]$Follow,
     [switch]$Test
 )
@@ -105,13 +108,13 @@ function LoadConf {
     $c = ReadKV $ConfPath
     $script:VmIp = $c["VM_IP"]; $script:VmUser = $c["VM_USER"]; $script:SshKey = $c["SSH_KEY"]
     $script:Virt = $c["VIRT"]; $script:VmxPath = $c["VMX_PATH"]; $script:VboxName = $c["VBOX_NAME"]
-    $script:MaxParallel = 4; if ($c["MAX_PARALLEL"]) { $script:MaxParallel = [int]$c["MAX_PARALLEL"] }
-    if (-not $script:SshKey) { $script:SshKey = Join-Path $env:USERPROFILE ".ssh\id_ed25519" }
+    $script:MaxParallel = 3; if ($c["MAX_PARALLEL"]) { $script:MaxParallel = [int]$c["MAX_PARALLEL"] }
+    $home2 = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
+    if (-not $script:SshKey) { $script:SshKey = Join-Path $home2 ".ssh\id_ed25519" }
     if (-not $script:Virt) { $script:Virt = "auto" }
     $pd = $c["PULL_DIR"]; if (-not $pd) { $pd = "sandbox_pull" }
     if (-not [IO.Path]::IsPathRooted($pd)) { $pd = Join-Path $HostDir $pd }
     $script:PullDir = $pd
-    $home2 = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
     $sd = $c["SAMPLES_DIR"]; if (-not $sd) { $sd = Join-Path $home2 "sandbox_samples" }
     if ($sd.StartsWith("~")) { $sd = $home2 + $sd.Substring(1) }
     $script:SamplesDir = $sd
@@ -209,8 +212,9 @@ function Doctor {
     $lq = if ($Prof["QEMU_RSS_SRC"] -eq "measured") { "đo thật $($Prof['QEMU_RSS_AT'])" } else { "ƯỚC LƯỢNG" }
     $lb = if ($Prof["UBUNTU_BASE_SRC"] -eq "measured") { "đo thật" } else { "ƯỚC LƯỢNG" }
     Say "  RAM Ubuntu cần khoảng: 1 máy IoT $need1 MB, 2 máy $need2 MB, 4 máy $need4 MB (QEMU: $lq; Ubuntu + worker: $lb; lúc chạy mẫu có thể cao hơn)."
-    Say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1."
-    if ($allowed -lt 4) { Warn "Đề nghị chạy tối đa $allowed máy IoT cùng lúc." } else { Ok "đủ RAM cho 4 máy IoT cùng lúc" }
+    Say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1; và không quá số vCPU − $(PI 'CPU_RESERVE') (chừa cho Ubuntu + realtime)."
+    if ($vcpus -gt 0) { $allowed = [Math]::Min($allowed, [Math]::Max(1, $vcpus - (PI "CPU_RESERVE"))) }
+    if ($allowed -lt 4) { Warn "Đề nghị chạy tối đa $allowed máy IoT cùng lúc." } else { Ok "đủ RAM và CPU cho 4 máy IoT cùng lúc" }
     if ($vcpus -gt 0 -and $vcpus -lt (PI "VCPU_MIN")) { Warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(PI 'VCPU_MIN')): máy IoT chạy chậm, số đo lệch dataset. Tăng ở VM Settings → Processors." }
     if ($vmmem -gt 0 -and ($vmmem + (PI "WINDOWS_RESERVE")) -gt $mem) { Warn "Máy ảo $vmmem MB + Windows ~$(PI 'WINDOWS_RESERVE') MB > RAM laptop $mem MB: sẽ dùng swap." }
     if ($script:MaxParallel -gt $allowed) {
@@ -694,8 +698,11 @@ function WizRun([string]$what) {
     $names = @("ARM", "MIPS", "MIPSEL", "x86"); $args2 = @()
     Title "Chạy"
     if (-not $what) {
-        $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Mẫu trong hàng đợi (đã gửi vào Ubuntu)", "Chạy thử lành tính (busybox của image, để kiểm môi trường)")
-        $what = if ($w -eq 2) { "selftest" } else { "run" }
+        $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Mẫu trong hàng đợi (đã gửi vào Ubuntu)",
+            "Chương trình lành tính tự build (benign/build.sh, đúng sha256 trong manifest)",
+            "Chạy thử lành tính (busybox của image, để kiểm môi trường)")
+        $what = if ($w -eq 3) { "selftest" } else { "run" }
+        if ($w -eq 2) { $args2 += "--benign" }
     }
     $first = if ($what -eq "run") { "Cả 4 chip (lần lượt từng chip, như CIC)" } else { "Cả 4 chip (cùng lúc)" }
     $c = Choose "Bước 2/4 · Chip nào?" 1 (@($first) + $names)
@@ -710,7 +717,7 @@ function WizRun([string]$what) {
     if ($rt -eq 3) { WizRealtime; RtLoad }
     if ($rt -eq 4) { $args2 += @("--realtime", "agent"); $rtTxt = "forwarder trong máy → $(RtTo)" }
     elseif ($rt -ge 2) { $args2 += "--realtime"; $rtTxt = "có → $(RtTo)" }
-    $kindTxt = if ($what -eq "run") { "mẫu trong hàng đợi" } else { "chạy thử lành tính" }
+    $kindTxt = if ($what -eq "selftest") { "chạy thử lành tính (busybox)" } elseif ($args2 -contains "--benign") { "lành tính tự build" } else { "mẫu trong hàng đợi" }
     Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host "$kindTxt · $chipsTxt · $netTxt · realtime $rtTxt"
     if (-not (AskYN "  Bắt đầu?" "y")) { return }
     if ($what -eq "run") { Sb ("run --max-parallel $($script:MaxParallel) " + (SafeArgs $args2)) | Out-Null }
@@ -743,7 +750,7 @@ $MenuTree = @(
     @("1", "prepare", "Chuẩn bị", @("Kiểm & sửa môi trường", "Cài đặt realtime (Wazuh / Splunk, tốc độ)")),
     @("2", "start", "Bật sandbox", @()),
     @("3", "push", "Gửi mẫu vào Ubuntu", @()),
-    @("4", "run-any", "Chạy", @("Mẫu trong hàng đợi / chạy thử lành tính", "rồi hỏi: chip → mạng → realtime")),
+    @("4", "run-any", "Chạy", @("Mẫu trong hàng đợi / lành tính tự build / chạy thử", "rồi hỏi: chip → mạng → realtime")),
     @("5", "watch-any", "Theo dõi", @("Bảng trạng thái", "Console 1 máy IoT", "Realtime")),
     @("6", "pull", "Lấy kết quả về laptop", @()),
     @("7", "stop", "Tắt sandbox", @())
@@ -781,15 +788,18 @@ function ShowHelp {
     ShowTree
     Write-Host ""
     Write-Host "  Lệnh tắt (không kèm gì là hỏi như menu): " -ForegroundColor White -NoNewline
-    Write-Host "doctor · realtime-setup · start · push · run · selftest · watch · console · realtime · pull · stop"
+    Write-Host "doctor · realtime-setup · start · push · run · selftest · watch · console · realtime · convert · pull · stop"
     Write-Host "  Cài lần đầu: trong Ubuntu chạy bash emu/sandbox/lab.sh install." -ForegroundColor DarkGray
 }
 
 function Main([string]$c, [string]$a, [string[]]$rest) {
-    # cờ -Inetsim / -Realtime chỉ dành cho script tự động; người dùng chọn trong câu hỏi
+    # cờ -Inetsim / -Realtime / -Agent / -Benign / -ChipsParallel chỉ dành cho script tự động; người dùng chọn trong câu hỏi
     $flags = @()
     if ($Inetsim) { $flags += "--inetsim" }
-    if ($Realtime) { $flags += "--realtime" }
+    if ($Realtime -or $Agent) { $flags += "--realtime" }
+    if ($Agent) { $flags += "agent" }              # -Agent: forwarder trong máy IoT (như lab.sh run --realtime agent)
+    if ($Benign) { $flags += "--benign" }
+    if ($ChipsParallel) { $flags += "--chips-parallel" }
     $all = @(@($a) + @($rest) | Where-Object { $_ })
     switch ($c) {
         "doctor" { Doctor }
@@ -816,6 +826,8 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
         "realtime-test" { Sb "realtime --test" | Out-Null }
         "check" { Sb ("check " + (SafeArgs $all)) | Out-Null }
         "net" { Sb ("net " + (SafeArgs $all)) | Out-Null }
+        "conf" { Sb ("conf " + (SafeArgs $all)) | Out-Null }
+        "convert" { Sb ("convert " + (SafeArgs $all)) | Out-Null }
         "path" { Sb ("path " + (SafeArgs $all)) | Out-Null }
         "install" { Say "install chạy TRONG Ubuntu sandbox: mở cửa sổ VMware (hoặc ssh vào), clone repo rồi chạy: bash emu/sandbox/lab.sh install (README mục 10.4)" }
         "push" { CmdPush $a }
