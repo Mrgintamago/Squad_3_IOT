@@ -1,0 +1,373 @@
+{
+ "split_id": "12c71c5d",
+ "counts": {
+  "n_full": 20274,
+  "n_aligned": 17023,
+  "n_dropped": 3251,
+  "unknown_equals_no_strace": true,
+  "dropped_by_missing": {
+   "pcap+strace": 1,
+   "sar": 604,
+   "sar+strace": 84,
+   "strace": 2562
+  },
+  "dropped_labeled": 604
+ },
+ "dates": {
+  "overlap_by_arch": {
+   "Tất cả": false,
+   "ARM": false,
+   "MIPS": false,
+   "MIPSEL": false,
+   "x86": false
+  },
+  "gap_days_by_arch": {
+   "Tất cả": 102.7,
+   "ARM": 191.9,
+   "MIPS": 190.4,
+   "MIPSEL": 106.8,
+   "x86": 201.2
+  },
+  "rule_2026_acc": 1.0
+ },
+ "duplicates": {
+  "pct_dup_by_arch": {
+   "ARM": 0.6941,
+   "MIPS": 0.0316,
+   "MIPSEL": 0.0255,
+   "x86": 0.0821,
+   "Tất cả": 0.2293
+  },
+  "n_multilabel_groups": 4,
+  "n_hash_multilabel": 1289,
+  "sig_spans_multiple_arch": 0,
+  "test_pct_sig_in_train_by_arch": {
+   "ARM": 0.7119,
+   "MIPS": 0.0247,
+   "MIPSEL": 0.0255,
+   "x86": 0.0692,
+   "Tất cả": 0.2294
+  },
+  "test_same_label_in_train": 778
+ },
+ "lengths": {
+  "med_n_strace": {
+   "ARM|Benign": 16.0,
+   "ARM|Mirai": 34.0,
+   "MIPS|Benign": 827.0,
+   "MIPS|Mirai": 4615.0,
+   "MIPSEL|Benign": 798.0,
+   "MIPSEL|Mirai": 4323.0,
+   "x86|Benign": 693.0,
+   "x86|Mirai": 2774.0
+  }
+ },
+ "length_baseline": {
+  "family|majority": {
+   "macro_f1": 0.1416,
+   "ci": [
+    0.1389,
+    0.1444
+   ],
+   "mcc": 0.0
+  },
+  "family|tree": {
+   "macro_f1": 0.4067,
+   "ci": [
+    0.3842,
+    0.4304
+   ],
+   "mcc": 0.6803
+  },
+  "family|lgbm": {
+   "macro_f1": 0.5318,
+   "ci": [
+    0.4763,
+    0.5869
+   ],
+   "mcc": 0.9206
+  },
+  "binary|majority": {
+   "macro_f1": 0.3539,
+   "ci": [
+    0.3472,
+    0.361
+   ],
+   "mcc": 0.0
+  },
+  "binary|tree": {
+   "macro_f1": 0.9688,
+   "ci": [
+    0.9629,
+    0.9743
+   ],
+   "mcc": 0.938
+  },
+  "binary|lgbm": {
+   "macro_f1": 0.9786,
+   "ci": [
+    0.9737,
+    0.9834
+   ],
+   "mcc": 0.9573
+  },
+  "mirai|majority": {
+   "macro_f1": 0.3584,
+   "ci": [
+    0.3514,
+    0.3656
+   ],
+   "mcc": 0.0
+  },
+  "mirai|tree": {
+   "macro_f1": 0.9735,
+   "ci": [
+    0.9681,
+    0.979
+   ],
+   "mcc": 0.9474
+  },
+  "mirai|lgbm": {
+   "macro_f1": 0.9806,
+   "ci": [
+    0.9756,
+    0.9853
+   ],
+   "mcc": 0.9611
+  },
+  "malfam|majority": {
+   "macro_f1": 0.2445,
+   "ci": [
+    0.2432,
+    0.2458
+   ],
+   "mcc": 0.0
+  },
+  "malfam|tree": {
+   "macro_f1": 0.277,
+   "ci": [
+    0.2528,
+    0.3009
+   ],
+   "mcc": 0.1917
+  },
+  "malfam|lgbm": {
+   "macro_f1": 0.4651,
+   "ci": [
+    0.3758,
+    0.5536
+   ],
+   "mcc": 0.4391
+  }
+ },
+ "month_probe": {
+  "Cả 4 kiến trúc|majority": {
+   "macro_f1": 0.4197,
+   "ci": [
+    0.4115,
+    0.4264
+   ],
+   "accuracy": 0.7232
+  },
+  "Cả 4 kiến trúc|arch": {
+   "macro_f1": 0.8938,
+   "ci": [
+    0.8779,
+    0.9094
+   ],
+   "accuracy": 0.9071
+  },
+  "Cả 4 kiến trúc|family": {
+   "macro_f1": 0.457,
+   "ci": [
+    0.4375,
+    0.4759
+   ],
+   "accuracy": 0.7141
+  },
+  "Cả 4 kiến trúc|length": {
+   "macro_f1": 0.8577,
+   "ci": [
+    0.8369,
+    0.8766
+   ],
+   "accuracy": 0.8791
+  },
+  "Cả 4 kiến trúc|sar": {
+   "macro_f1": 0.8764,
+   "ci": [
+    0.8586,
+    0.8937
+   ],
+   "accuracy": 0.8947
+  },
+  "Cả 4 kiến trúc|pcap": {
+   "macro_f1": 0.8655,
+   "ci": [
+    0.8453,
+    0.8837
+   ],
+   "accuracy": 0.8869
+  },
+  "Cả 4 kiến trúc|strace": {
+   "macro_f1": 0.8793,
+   "ci": [
+    0.8615,
+    0.8954
+   ],
+   "accuracy": 0.898
+  },
+  "Chỉ ARM|majority": {
+   "macro_f1": 0.4281,
+   "ci": [
+    0.4176,
+    0.4394
+   ],
+   "accuracy": 0.7487
+  },
+  "Chỉ ARM|family": {
+   "macro_f1": 0.2355,
+   "ci": [
+    0.2083,
+    0.2651
+   ],
+   "accuracy": 0.2724
+  },
+  "Chỉ ARM|length": {
+   "macro_f1": 0.5234,
+   "ci": [
+    0.4781,
+    0.5672
+   ],
+   "accuracy": 0.5852
+  },
+  "Chỉ ARM|sar": {
+   "macro_f1": 0.5325,
+   "ci": [
+    0.4904,
+    0.57
+   ],
+   "accuracy": 0.6907
+  },
+  "Chỉ ARM|pcap": {
+   "macro_f1": 0.5022,
+   "ci": [
+    0.4598,
+    0.5419
+   ],
+   "accuracy": 0.6415
+  },
+  "Chỉ ARM|strace": {
+   "macro_f1": 0.5072,
+   "ci": [
+    0.4681,
+    0.5459
+   ],
+   "accuracy": 0.6573
+  }
+ },
+ "arch_probe_acc": {
+  "majority": 0.2814,
+  "sar": 1.0,
+  "pcap": 0.7316,
+  "strace": 0.7051,
+  "strace_raw": 0.7081,
+  "sar:common": 1.0,
+  "sar_isna": 0.7695
+ },
+ "length_rho": {
+  "rho_set_tid_address": 0.3914,
+  "rho_set_tid_address_when_present": 0.6054,
+  "n_features_abs_rho_gt_0.8": 1,
+  "n_features": 133,
+  "top_rho": {
+   "strace_sem_execve_mean": 0.857,
+   "strace_sem_getdents_mean": -0.6356,
+   "strace_sem_times_mean": -0.5619,
+   "strace_sem_setsid_mean": -0.5599,
+   "strace_sem_select_mean": -0.559,
+   "strace_sem_send_mean": -0.5399,
+   "strace_sem_getppid_mean": -0.514,
+   "strace_sem_read_mean": -0.4899,
+   "strace_sem_time_mean": -0.4624,
+   "strace_sem_set_thread_area_mean": 0.4266
+  }
+ },
+ "truncated": {
+  "n_hash_any_truncated": 27,
+  "n_benign_any_truncated": 2,
+  "n_calls_never_used": 1,
+  "any_truncated_by_arch_label": {
+   "ARM|Benign": 1,
+   "ARM|Mirai": 13,
+   "MIPS|Benign": 1,
+   "MIPS|DarkNexus": 1,
+   "MIPS|Mirai": 1,
+   "x86|DarkNexus": 1,
+   "x86|Mirai": 9
+  }
+ },
+ "startup_tls": {
+  "frac_tls_syscall_2": {
+   "Agent": 0.0,
+   "Benign": 1.0,
+   "DarkNexus": 0.0,
+   "Gafgyt": 0.0,
+   "Generic": 0.0,
+   "Mirai": 0.0067,
+   "Rudedevil": 0.0,
+   "Tsunami": 0.0
+  }
+ },
+ "skip_startup_tpr_fpr": {
+  "S21|N10|bo_khoi_dong": [
+   1.0,
+   0.0133
+  ],
+  "S21|N10|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0127
+  ],
+  "S21|N50|bo_khoi_dong": [
+   1.0,
+   0.008
+  ],
+  "S21|N50|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.008
+  ],
+  "S21|N200|bo_khoi_dong": [
+   1.0,
+   0.0107
+  ],
+  "S21|N200|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0107
+  ],
+  "S100|N10|bo_khoi_dong": [
+   0.9961,
+   0.0081
+  ],
+  "S100|N10|bo_khoi_dong_khong_tls": [
+   0.9961,
+   0.0081
+  ],
+  "S100|N50|bo_khoi_dong": [
+   1.0,
+   0.0122
+  ],
+  "S100|N50|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0122
+  ],
+  "S100|N200|bo_khoi_dong": [
+   1.0,
+   0.0075
+  ],
+  "S100|N200|bo_khoi_dong_khong_tls": [
+   1.0,
+   0.0081
+  ]
+ },
+ "seconds": 259.8
+}

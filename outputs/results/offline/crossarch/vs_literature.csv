@@ -1,0 +1,12 @@
+source,setting,frac,ref_macro_f1,ref_std,ref_mirai_precision,ours_fset,ours_macro_f1,ours_lo,ours_hi,ours_mirai_precision,ours_std,ours_uniq_macro_f1
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại ARM,0.0000,0.2767,,0.5837,repo,0.2325,0.2145,0.2522,0.5717,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại ARM,0.0000,0.2767,,0.5837,all:common,0.2926,0.2801,0.3072,0.5757,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại MIPS,0.0000,0.7624,,0.9942,repo,0.7421,0.7081,0.7683,0.9923,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại MIPS,0.0000,0.7624,,0.9942,all:common,0.7486,0.7152,0.7738,0.9916,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại MIPSEL,0.0000,0.7614,,0.9946,repo,0.7564,0.7272,0.7775,0.9939,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại MIPSEL,0.0000,0.7614,,0.9946,all:common,0.7483,0.7130,0.7737,0.9933,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại x86,0.0000,0.5403,,0.9689,repo,0.5321,0.5028,0.5551,0.9729,,
+"Pipeline cũ (LightGBM_CW, cross_architecture_overall.csv)",giữ lại x86,0.0000,0.5403,,0.9689,all:common,0.5686,0.5500,0.5833,0.9829,,
+Zhang et al. (preprint 2026),giữ ARM,0.0000,0.5760,0.1490,,all:common,0.2926,,,,,0.2914
+Zhang et al. (preprint 2026),"giữ ARM, thêm 0.5% mẫu ARM vào train",0.0050,0.9950,,,all:common,0.4814,,,,0.0782,0.4528
+CAMRA (GitHub),"17.023 Hash, không giữ kiến trúc",,0.7520,,,"all:common (split chính, lgbm nhanh)",0.7900,0.6841,0.8741,,,

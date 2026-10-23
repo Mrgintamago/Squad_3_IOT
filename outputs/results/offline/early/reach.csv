@@ -1,0 +1,145 @@
+source,horizon,label,n,frac_reached,frac_rows_full
+strace,1,Benign,1865,1.0000,1.0000
+strace,1,Mirai,1474,1.0000,1.0000
+strace,1,DarkNexus,44,1.0000,1.0000
+strace,1,Gafgyt,12,1.0000,1.0000
+strace,1,Generic,10,1.0000,1.0000
+strace,1,Tất cả,3405,1.0000,1.0000
+strace,2,Benign,1865,1.0000,1.0000
+strace,2,Mirai,1474,1.0000,1.0000
+strace,2,DarkNexus,44,1.0000,1.0000
+strace,2,Gafgyt,12,1.0000,1.0000
+strace,2,Generic,10,1.0000,1.0000
+strace,2,Tất cả,3405,1.0000,1.0000
+strace,5,Benign,1865,1.0000,1.0000
+strace,5,Mirai,1474,0.9206,0.9206
+strace,5,DarkNexus,44,1.0000,1.0000
+strace,5,Gafgyt,12,1.0000,1.0000
+strace,5,Generic,10,1.0000,1.0000
+strace,5,Tất cả,3405,0.9656,0.9656
+strace,10,Benign,1865,1.0000,1.0000
+strace,10,Mirai,1474,0.8989,0.8989
+strace,10,DarkNexus,44,1.0000,1.0000
+strace,10,Gafgyt,12,1.0000,1.0000
+strace,10,Generic,10,1.0000,1.0000
+strace,10,Tất cả,3405,0.9562,0.9562
+strace,20,Benign,1865,0.8059,0.8059
+strace,20,Mirai,1474,0.8385,0.8385
+strace,20,DarkNexus,44,1.0000,1.0000
+strace,20,Gafgyt,12,1.0000,1.0000
+strace,20,Generic,10,1.0000,1.0000
+strace,20,Tất cả,3405,0.8238,0.8238
+strace,50,Benign,1865,0.8000,0.8000
+strace,50,Mirai,1474,0.7198,0.7198
+strace,50,DarkNexus,44,0.7955,0.7955
+strace,50,Gafgyt,12,0.9167,0.9167
+strace,50,Generic,10,1.0000,1.0000
+strace,50,Tất cả,3405,0.7662,0.7662
+strace,100,Benign,1865,0.7903,0.7903
+strace,100,Mirai,1474,0.7035,0.7035
+strace,100,DarkNexus,44,0.7955,0.7955
+strace,100,Gafgyt,12,0.9167,0.9167
+strace,100,Generic,10,1.0000,1.0000
+strace,100,Tất cả,3405,0.7539,0.7539
+strace,200,Benign,1865,0.7480,0.7480
+strace,200,Mirai,1474,0.6906,0.6906
+strace,200,DarkNexus,44,0.7955,0.7955
+strace,200,Gafgyt,12,0.9167,0.9167
+strace,200,Generic,10,1.0000,1.0000
+strace,200,Tất cả,3405,0.7251,0.7251
+strace,500,Benign,1865,0.5689,0.5689
+strace,500,Mirai,1474,0.6845,0.6845
+strace,500,DarkNexus,44,0.4545,0.4545
+strace,500,Gafgyt,12,0.8333,0.8333
+strace,500,Generic,10,0.8000,0.8000
+strace,500,Tất cả,3405,0.6191,0.6191
+strace,1000,Benign,1865,0.3249,0.3249
+strace,1000,Mirai,1474,0.6784,0.6784
+strace,1000,DarkNexus,44,0.4545,0.4545
+strace,1000,Gafgyt,12,0.6667,0.6667
+strace,1000,Generic,10,0.8000,0.8000
+strace,1000,Tất cả,3405,0.4822,0.4822
+sar,1,Benign,1865,1.0000,1.0000
+sar,1,Mirai,1474,1.0000,1.0000
+sar,1,DarkNexus,44,1.0000,1.0000
+sar,1,Gafgyt,12,1.0000,1.0000
+sar,1,Generic,10,1.0000,1.0000
+sar,1,Tất cả,3405,1.0000,1.0000
+sar,2,Benign,1865,1.0000,0.8488
+sar,2,Mirai,1474,0.9993,0.9959
+sar,2,DarkNexus,44,1.0000,1.0000
+sar,2,Gafgyt,12,1.0000,1.0000
+sar,2,Generic,10,1.0000,1.0000
+sar,2,Tất cả,3405,0.9997,0.9154
+sar,5,Benign,1865,1.0000,0.7142
+sar,5,Mirai,1474,0.9966,0.9837
+sar,5,DarkNexus,44,1.0000,1.0000
+sar,5,Gafgyt,12,1.0000,1.0000
+sar,5,Generic,10,1.0000,1.0000
+sar,5,Tất cả,3405,0.9985,0.8364
+sar,10,Benign,1865,1.0000,0.6520
+sar,10,Mirai,1474,0.9932,0.9573
+sar,10,DarkNexus,44,1.0000,1.0000
+sar,10,Gafgyt,12,0.9167,0.8333
+sar,10,Generic,10,1.0000,1.0000
+sar,10,Tất cả,3405,0.9968,0.7903
+sar,20,Benign,1865,1.0000,0.6295
+sar,20,Mirai,1474,0.9925,0.9213
+sar,20,DarkNexus,44,1.0000,1.0000
+sar,20,Gafgyt,12,0.8333,0.6667
+sar,20,Generic,10,1.0000,1.0000
+sar,20,Tất cả,3405,0.9962,0.7618
+sar,30,Benign,1865,0.9995,0.6107
+sar,30,Mirai,1474,0.9925,0.8853
+sar,30,DarkNexus,44,1.0000,0.9773
+sar,30,Gafgyt,12,0.8333,0.5833
+sar,30,Generic,10,1.0000,1.0000
+sar,30,Tất cả,3405,0.9959,0.7354
+sar,60,Benign,1865,0.9989,0.5952
+sar,60,Mirai,1474,0.9919,0.8012
+sar,60,DarkNexus,44,1.0000,0.9091
+sar,60,Gafgyt,12,0.8333,0.3333
+sar,60,Generic,10,1.0000,0.9000
+sar,60,Tất cả,3405,0.9953,0.6884
+sar,120,Benign,1865,0.8853,0.2863
+sar,120,Mirai,1474,0.7463,0.2720
+sar,120,DarkNexus,44,0.7500,0.3409
+sar,120,Gafgyt,12,0.7500,0.1667
+sar,120,Generic,10,0.4000,0.3000
+sar,120,Tất cả,3405,0.8214,0.2805
+pcap,1,Benign,1865,1.0000,1.0000
+pcap,1,Mirai,1474,1.0000,1.0000
+pcap,1,DarkNexus,44,1.0000,1.0000
+pcap,1,Gafgyt,12,1.0000,1.0000
+pcap,1,Generic,10,1.0000,1.0000
+pcap,1,Tất cả,3405,1.0000,1.0000
+pcap,2,Benign,1865,1.0000,1.0000
+pcap,2,Mirai,1474,1.0000,1.0000
+pcap,2,DarkNexus,44,1.0000,1.0000
+pcap,2,Gafgyt,12,1.0000,1.0000
+pcap,2,Generic,10,1.0000,1.0000
+pcap,2,Tất cả,3405,1.0000,1.0000
+pcap,5,Benign,1865,1.0000,1.0000
+pcap,5,Mirai,1474,0.9993,0.9993
+pcap,5,DarkNexus,44,1.0000,1.0000
+pcap,5,Gafgyt,12,1.0000,1.0000
+pcap,5,Generic,10,1.0000,1.0000
+pcap,5,Tất cả,3405,0.9997,0.9997
+pcap,10,Benign,1865,1.0000,1.0000
+pcap,10,Mirai,1474,0.9993,0.9993
+pcap,10,DarkNexus,44,1.0000,1.0000
+pcap,10,Gafgyt,12,1.0000,1.0000
+pcap,10,Generic,10,1.0000,1.0000
+pcap,10,Tất cả,3405,0.9997,0.9997
+pcap,20,Benign,1865,0.9995,0.9995
+pcap,20,Mirai,1474,0.9986,0.9986
+pcap,20,DarkNexus,44,1.0000,1.0000
+pcap,20,Gafgyt,12,1.0000,1.0000
+pcap,20,Generic,10,1.0000,1.0000
+pcap,20,Tất cả,3405,0.9991,0.9991
+pcap,50,Benign,1865,0.0118,0.0118
+pcap,50,Mirai,1474,0.7320,0.7320
+pcap,50,DarkNexus,44,0.6136,0.6136
+pcap,50,Gafgyt,12,0.8333,0.8333
+pcap,50,Generic,10,0.8000,0.8000
+pcap,50,Tất cả,3405,0.3366,0.3366

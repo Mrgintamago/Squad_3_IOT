@@ -1,0 +1,13 @@
+
+======================================================================
+[run_offline] Bước: select
+======================================================================
+[select] bước 1: 1081/1081 cột còn lại sau khi bỏ cột hằng/NaN trên train
+[select] fold 1/5 xếp hạng xong (22s)
+[select] fold 2/5 xếp hạng xong (20s)
+[select] fold 3/5 xếp hạng xong (20s)
+[select] fold 4/5 xếp hạng xong (19s)
+[select] fold 5/5 xếp hạng xong (22s)
+[run_offline] select: ok (280.5s)
+
+[run_offline] Tóm tắt: /home/user/Squad_3_IOT/outputs/results/offline/summary.json

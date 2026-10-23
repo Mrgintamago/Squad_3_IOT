@@ -1,0 +1,154 @@
+{
+ "split_id": "12c71c5d",
+ "grid_N": [
+  1,
+  2,
+  5,
+  10,
+  20,
+  50,
+  100,
+  200,
+  500,
+  1000
+ ],
+ "policies": [
+  "1/1",
+  "2/3",
+  "3/5"
+ ],
+ "model": {
+  "name": "lgbm",
+  "n_estimators": 150,
+  "learning_rate": 0.2,
+  "fset": "strace (tiền tố)"
+ },
+ "mirai": {
+  "chan_ma_doc": {
+   "1/1": 1.0,
+   "2/3": 1.0,
+   "3/5": 0.9206
+  },
+  "chan_nham_lanh_tinh": {
+   "1/1": 0.0273,
+   "2/3": 0.0075,
+   "3/5": 0.0016
+  },
+  "co_lap_nham_lanh_tinh": {
+   "1/1": 0.0016,
+   "2/3": 0.0016,
+   "3/5": 0.0011
+  },
+  "moc_chan_p50": {
+   "1/1": 2.0,
+   "2/3": 5.0,
+   "3/5": 10.0
+  },
+  "moc_chan_p90": {
+   "1/1": 2.0,
+   "2/3": 5.0,
+   "3/5": 10.0
+  },
+  "arm_chan_ma_doc": {
+   "1/1": 1.0,
+   "2/3": 1.0,
+   "3/5": 0.7868
+  },
+  "arm_chan_nham": {
+   "1/1": 0.0463,
+   "2/3": 0.018,
+   "3/5": 0.0077
+  }
+ },
+ "binary": {
+  "chan_ma_doc": {
+   "1/1": 1.0,
+   "2/3": 1.0,
+   "3/5": 0.924
+  },
+  "chan_nham_lanh_tinh": {
+   "1/1": 0.029,
+   "2/3": 0.0091,
+   "3/5": 0.0027
+  }
+ },
+ "mirai_nguong_nghiem": {
+  "chan_ma_doc": {
+   "1/1": 1.0,
+   "2/3": 1.0,
+   "3/5": 0.9206
+  },
+  "chan_nham_lanh_tinh": {
+   "1/1": 0.0016,
+   "2/3": 0.0,
+   "3/5": 0.0
+  }
+ },
+ "precision_ti_le_co_so_1pct": {
+  "binary:1pct:1/1": [
+   0.2586,
+   0.2118
+  ],
+  "binary:1pct:2/3": [
+   0.5256,
+   0.4098
+  ],
+  "binary:1pct:3/5": [
+   0.7769,
+   0.5985
+  ],
+  "binary:nghiem:1/1": [
+   0.9496,
+   0.7692
+  ],
+  "binary:nghiem:2/3": [
+   1.0,
+   0.8309
+  ],
+  "binary:nghiem:3/5": [
+   1.0,
+   0.8195
+  ],
+  "mirai:1pct:1/1": [
+   0.2697,
+   0.2202
+  ],
+  "mirai:1pct:2/3": [
+   0.5737,
+   0.4457
+  ],
+  "mirai:1pct:3/5": [
+   0.8525,
+   0.6634
+  ],
+  "mirai:nghiem:1/1": [
+   0.8626,
+   0.6816
+  ],
+  "mirai:nghiem:2/3": [
+   1.0,
+   0.8309
+  ],
+  "mirai:nghiem:3/5": [
+   1.0,
+   0.819
+  ]
+ },
+ "caveats": [
+  "lgbm nhanh {'n_estimators': 150, 'learning_rate': 0.2} cho mọi mốc; đặc trưng chỉ STRACE tiền tố (không dùng n_avail_strace).",
+  "Mô phỏng trên bản ghi offline, không chạy lệnh thật; các mốc liên tiếp không độc lập.",
+  "exp_early cho thấy 2 syscall đầu (execve + set_thread_area / set_tls) đã tách gần như hoàn toàn lành tính khỏi Mirai - đó là dấu vân tay mã khởi động của tập dữ liệu, không phải hành vi độc hại. Mốc chặn rất sớm ở đây kế thừa lối tắt đó; không suy ra được thiết bị thật sẽ chặn sớm như vậy.",
+  "Phản biện độc lập 2026-10-21: bỏ hẳn 100 syscall đầu vẫn tách Mirai/Benign (TPR 0,996), nên % chặn ~100% và mốc chặn sớm là lối tắt của dataset, không phải năng lực phát hiện hành vi. Mốc chặn chỉ phản ánh k của chính sách. Kiểu ngưỡng 'nghiem' (FPR val = 0) cho thấy phần lớn chặn nhầm của '1pct' là do quy tắc ngưỡng; 'bỏ lọt' của 3/5 là Mirai ARM 3-4 syscall (không đủ 3 lần chấm)."
+ ],
+ "runtime_s": 28.8,
+ "notes": {
+  "mo_phong": "Không lệnh nào được thực thi; lệnh iptables chỉ in trong audit_log.csv kèm lệnh gỡ. Chặn ở mức 3 chỉ chặn Telnet (cổng 23, kênh lây lan chính của Mirai); cô lập chặn mọi lưu lượng vào/ra thiết bị.",
+  "nguong": "τ_log (FPR lành tính 0.05) và τ_alert (0.01) chọn trên validation cho TỪNG mốc; FPR tích lũy qua nhiều mốc có thể cao hơn - chính sách k trong m dùng để kìm lại.",
+  "khong_doc_lap": "Các mốc liên tiếp là tiền tố lồng nhau của cùng 1 bản ghi nên điểm số tương quan mạnh; 'k trong m' giảm báo nhầm ít hơn so với giả định độc lập.",
+  "khoi_dong": "exp_early cho thấy 2 syscall đầu (execve + set_thread_area / set_tls) đã tách gần như hoàn toàn lành tính khỏi Mirai - đó là dấu vân tay mã khởi động của tập dữ liệu, không phải hành vi độc hại. Mốc chặn rất sớm ở đây kế thừa lối tắt đó; không suy ra được thiết bị thật sẽ chặn sớm như vậy.",
+  "dot_thu_thap": "Benign thu 01/2026, mã độc thu 2025 -> mirai/binary có nguy cơ học đợt thu thập (xem exp_audit).",
+  "nguong_nho": "Từ mốc N=5, τ chỉ cỡ 1e-7..1e-5: mô hình đẩy gần như mọi lành tính về p ~ 0, nên ngưỡng nằm ở đuôi điểm số lành tính và quyết định chặn nhạy với sai khác rất nhỏ (xem thresholds.csv).",
+  "phan_bien": "Phản biện độc lập 2026-10-21: bỏ hẳn 100 syscall đầu vẫn tách Mirai/Benign (TPR 0,996), nên % chặn ~100% và mốc chặn sớm là lối tắt của dataset, không phải năng lực phát hiện hành vi. Mốc chặn chỉ phản ánh k của chính sách. Kiểu ngưỡng 'nghiem' (FPR val = 0) cho thấy phần lớn chặn nhầm của '1pct' là do quy tắc ngưỡng; 'bỏ lọt' của 3/5 là Mirai ARM 3-4 syscall (không đủ 3 lần chấm).",
+  "ti_le_co_so": "Trên test, mã độc chiếm gần nửa số Hash; ngoài thực tế tỉ lệ thấp hơn nhiều nên precision của chặn giảm mạnh dù FPR nhỏ (base_rate.csv)."
+ }
+}

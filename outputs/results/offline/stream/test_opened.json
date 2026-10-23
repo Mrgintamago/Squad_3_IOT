@@ -1,0 +1,19 @@
+{
+ "status": "done",
+ "opened_utc": "2026-10-22T02:23:09.357577+00:00",
+ "force_reopen": false,
+ "history": [],
+ "done_utc": "2026-10-22T02:35:10.474637+00:00",
+ "split_id": "12c71c5d",
+ "final": true,
+ "minutes": 12.0,
+ "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
+ "target_rate": 0.01,
+ "calibration": "π bỏ-một-ra trên validation để chọn α và báo cáo val; test/bộ phát lại dùng π cả val",
+ "clocks": "sar thật; pcap = cộng dồn Number*IAT (cận dưới); strace = giả định U / F50",
+ "lat_shift_s": [
+  0.6,
+  1.1
+ ],
+ "n_splithalf": 20
+}
