@@ -25,6 +25,7 @@
 **Kết luận / bài học:** CIC chạy theo đợt từng chip (2/23 ngày có >1 chip), ~3 máy cùng chip ghi sar cùng lúc (5–6 worker), ~100 mẫu/giờ; mã độc 2025, lành tính 01/2026. 1 Ubuntu 3 máy: ~43 mẫu/giờ, tải máy nhẹ hơn CIC → đặc trưng hiệu năng (syscall/120 s, `IAT`, `Rate`) có thể lệch dataset.
 **Câu hỏi mở:**
 - Đợt A cho pipeline của Tâm (đề xuất, chưa chốt): toàn bộ 347 mẫu ngoài Mirai + ~1.000 Mirai chia theo chip + ~1.000 lành tính, trộn mã độc/lành tính trong cùng đợt từng chip (C4), ~2,2 ngày. Toàn bộ (17.627 lượt bỏ Unknown) ~16 ngày.
+- File mẫu (bỏ Unknown, `mb_lookup.csv` theo `main` 4f52be0, tức tìm được link tải): Mirai 4.035/7.602, ngoài Mirai 176/347 (DarkNexus 117/225, Gafgyt 34/69, Generic 21/47), tổng 4.211/7.949. 10k file trên Drive chưa đối chiếu.
 - `ANALYSIS_DURATION=121` (dataset ARM/x86 120 dòng sar mỗi mẫu; ở 30 s ra 29 dòng): chưa chốt.
 - Chờ `SAMPLE_RUN_APPROVED` (lab/GVHD) và khoá API GPT-4.1-mini cho lành tính.
 
