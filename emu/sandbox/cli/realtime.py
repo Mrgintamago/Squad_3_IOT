@@ -15,13 +15,10 @@ mở đường mạng ra ngoài). Nguồn:
   - network.pcap: tshark của worker ghi ở phía Ubuntu → thấy gói gần như ngay.
 Đích:
   - luôn ghi: ~/sandbox_var/live/events.jsonl (mọi máy, 1 dòng JSON / sự kiện) và live/<máy>/<sha>/events.jsonl
-  - RT_SYSLOG="host:port[/tcp|/udp]"  → Wazuh manager (remote syslog), mỗi sự kiện 1 dòng JSON trần
-  - RT_HEC_URL + RT_HEC_TOKEN        → Splunk HTTP Event Collector
-  Máy nhận nên là 1 VM riêng (headless) cùng mạng Host-only; máy IoT không tới được nó (sandbox check kiểm thật).
+  - RT_EDGE: luồng NDJSON v1 cho pipeline realtime (cli/edge_ndjson.py), luôn ghi live/<máy>/<sha>/edge.ndjson
 
   realtime.py follow <máy> [--sha SHA] [--interval 2] [--quiet]   theo 1 lượt chạy mẫu tới khi worker lấy xong log
-  realtime.py test                                                 gửi 1 sự kiện thử tới mọi đích đã cấu hình
-Người dùng gọi qua menu của lab.sh / lab.ps1 (Chạy mẫu → Theo dõi realtime: Có; Cài đặt realtime; Gửi thử).
+Người dùng gọi qua menu của lab.sh / lab.ps1 (Chạy mẫu → Theo dõi realtime: Có).
 """
 import argparse
 import datetime
@@ -35,7 +32,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sandbox as sbx  # noqa: E402  (đường dẫn, cấu hình, máy: dùng chung với lệnh sandbox)
@@ -47,7 +43,6 @@ import sar_ram  # noqa: E402      (dựng lại sar.out từ RAM, giải mã b�
 ROOTFS = "/image/root.ext4"        # image_rootfs_path của cả 4 chip trong ARCH_CONFIGS (worker/service/analysis.py)
 GUEST_STRACE = "/strace.log"       # analysis.py: strace -o /strace.log
 GUEST_SAR = "/sar.out"             # analysis.py: sar -o sar.out, shell đứng ở / (cả ARM)
-MAX_FORWARD_PER_TICK = 5000        # strace của mẫu có thể rất dày: JSONL ghi đủ, gửi đi tối đa từng này mỗi lượt đọc
 ARGS_MAX = 1024                    # cắt chuỗi tham số syscall khi gửi đi
 PAGE = 4096
 SADF_VERSION = "12.7.9"           # bản sadf CIC dùng ra dataset (setup/build_sadf.sh), cho cả 4 chip
@@ -234,119 +229,21 @@ class JsonlSink:
         self.f.flush()
 
 
-class SyslogSink:
-    """Wazuh manager nhận syslog từ xa (ossec.conf <remote><connection>syslog</connection>). Mỗi sự kiện 1 dòng JSON
-    trần (không header syslog): decoder `json` có sẵn của Wazuh chỉ bắt dòng bắt đầu bằng '{' — có header
-    "<pri>Mmm dd hh:mm:ss máy iot-sandbox:" thì không khớp decoder nào (đã thử bằng wazuh-logtest 4.14.9). remoted tự
-    ghi IP nguồn. Luật: realtime/wazuh_local_rules.xml. TCP: mỗi sự kiện kết thúc bằng '\\n'."""
-
-    def __init__(self, spec):
-        hp, _, proto = spec.partition("/")
-        host, _, port = hp.rpartition(":")
-        self.host, self.port, self.proto = host or hp, int(port or 514), (proto or "tcp").lower()
-        self.name = f"syslog {self.host}:{self.port}/{self.proto}"
-        self.sock, self.me = None, socket.gethostname()
-
-    def _msg(self, e):
-        return json.dumps(dict(e, sandbox=dict(e.get("sandbox", {}), host=self.me)), ensure_ascii=False)
-
-    def send(self, events):
-        if self.proto == "udp":
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            for e in events:
-                s.sendto(self._msg(e).encode()[:60000], (self.host, self.port))
-            s.close()
-            return
-        if self.sock is None:
-            self.sock = socket.create_connection((self.host, self.port), timeout=5)
-        try:
-            self.sock.sendall("".join(self._msg(e) + "\n" for e in events).encode())
-        except OSError:
-            self.close()
-            raise
-
-    def close(self):
-        if self.sock is not None:
-            self.sock.close()
-            self.sock = None
-
-
-class HecSink:
-    """Splunk HTTP Event Collector: POST nhiều sự kiện 1 lần, sourcetype iot:sandbox:<loại>. http:// dùng được trong mạng
-    Host-only riêng của lab; https:// thì kiểm chứng chỉ bình thường (RT_HEC_CA: file CA của Splunk nếu tự ký)."""
-
-    def __init__(self, url, token, ca=""):
-        self.url, self.token, self.name = url, token, f"HEC {url}"
-        self.ctx = None
-        if url.startswith("https://"):
-            import ssl
-            self.ctx = ssl.create_default_context(cafile=ca or None)
-            if ca:
-                # CA riêng chỉ để tin đúng máy Splunk này: chứng chỉ mặc định của Splunk có CN=SplunkServerDefaultCert
-                # (không khớp IP) và thiếu phần mở rộng mà Python 3.13 đòi khi kiểm chặt → vẫn kiểm chuỗi theo CA đó
-                self.ctx.check_hostname = False
-                self.ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
-
-    def send(self, events):
-        body = "".join(json.dumps({"time": e["_t"], "host": socket.gethostname(), "source": "iot-sandbox",
-                                   "sourcetype": f"iot:sandbox:{e.get('type', 'event')}",
-                                   "event": {k: v for k, v in e.items() if k != "_t"}}, ensure_ascii=False)
-                       for e in events).encode()
-        req = urllib.request.Request(self.url, data=body, method="POST",
-                                     headers={"Authorization": f"Splunk {self.token}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=10, context=self.ctx) as r:
-            r.read()
-
-    def close(self):
-        pass
-
-
-def remote_sinks(conf):
-    """Máy nhận realtime: Wazuh (RT_SYSLOG) HOẶC Splunk (RT_HEC_URL), không gửi cả hai."""
-    out = []
-    if conf.get("RT_SYSLOG") and conf.get("RT_HEC_URL"):
-        raise SystemExit("sandbox.conf đặt cả RT_SYSLOG (Wazuh) lẫn RT_HEC_URL (Splunk): chỉ chọn 1 "
-                         "(lab realtime-setup, hoặc xoá 1 dòng trong " + sbx.CONF_PATH + ")")
-    if conf.get("RT_SYSLOG"):
-        out.append(SyslogSink(conf["RT_SYSLOG"]))
-    if conf.get("RT_HEC_URL"):
-        if not conf.get("RT_HEC_TOKEN"):
-            raise SystemExit("RT_HEC_URL có nhưng thiếu RT_HEC_TOKEN trong sandbox.conf")
-        out.append(HecSink(conf["RT_HEC_URL"], conf["RT_HEC_TOKEN"], conf.get("RT_HEC_CA", "")))
-    return out
-
-
 class Forwarder:
-    """Ghi JSONL (đủ hết) + gửi đi (tối đa MAX_FORWARD_PER_TICK sự kiện mỗi lượt; đích lỗi thì đếm, không dừng đọc)."""
+    """Ghi mọi sự kiện ra các file JSONL (bỏ trường nội bộ _t)."""
 
-    def __init__(self, local, remote):
-        self.local, self.remote = local, remote
-        self.sent = {s.name: 0 for s in remote}
-        self.failed = {s.name: 0 for s in remote}
-        self.dropped = 0
-        self.last_error = {}
+    def __init__(self, local):
+        self.local = local
 
     def emit(self, events):
         if not events:
             return
-        for e in events:
-            e.setdefault("_t", time.time())
         clean = [{k: v for k, v in e.items() if k != "_t"} for e in events]
         for s in self.local:
             s.send(clean)
-        fwd = events[:MAX_FORWARD_PER_TICK]
-        self.dropped += len(events) - len(fwd)
-        for s in self.remote:
-            try:
-                s.send(fwd if isinstance(s, HecSink) else [{k: v for k, v in e.items() if k != "_t"} for e in fwd])
-                self.sent[s.name] += len(fwd)
-            except (OSError, ValueError) as ex:
-                self.failed[s.name] += len(fwd)
-                self.last_error[s.name] = f"{type(ex).__name__}: {ex}"[:200]
 
     def close(self):
-        for s in self.remote:
-            s.close()
+        pass
 
 
 # ---------------------------------------------------------------- theo 1 lượt chạy mẫu
@@ -450,8 +347,7 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
     agent_traffic = {}            # giây (Ubuntu) → [số gói, số byte] của forwarder trên tap0: để trừ khỏi cột mạng sar
     base = {"sandbox": {"slot": slot, "chip": chip, "arch": sbx.ARCH[chip], "sha256": sha, "run_kind": cur.get("kind"),
                         "fake_net": bool(cur.get("fake_net")), "rt_read": read}}
-    fwd = Forwarder([JsonlSink(os.path.join(live, "events.jsonl")), JsonlSink(sbx.P("live", "events.jsonl"))],
-                    remote_sinks(conf))
+    fwd = Forwarder([JsonlSink(os.path.join(live, "events.jsonl")), JsonlSink(sbx.P("live", "events.jsonl"))])
     own_fix(os.path.join(live, "events.jsonl")); own_fix(sbx.P("live", "events.jsonl"))
     n = sbx.subnet(slot)
     edge = edge_ndjson.EdgeStream(
@@ -499,13 +395,11 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
             edge.strace(ln, now, e.get("guest_time"))
         return out
 
-    fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval, read=read,
-                 sinks=[s.name for s in fwd.remote])])
+    fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval, read=read)])
     if not quiet:
         note = {"ram": "đọc từ RAM máy IoT (trễ < 1 s)", "disk": "chỉ đọc từ đĩa (cần root để đọc RAM; trễ 10–40 s)",
                 "agent": "forwarder có sẵn trong máy (tail | nc)"}[read]
-        print(f"{slot}: realtime mẫu {sha[:12]} ({chip}) mỗi {interval} s, {note} → {live}/events.jsonl"
-              + (f" + {', '.join(s.name for s in fwd.remote)}" if fwd.remote else ""), flush=True)
+        print(f"{slot}: realtime mẫu {sha[:12]} ({chip}) mỗi {interval} s, {note} → {live}/events.jsonl", flush=True)
     final, verified = False, None
     while True:
         t = time.time()
@@ -602,8 +496,7 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
                "verified": verified, "extra_strace": seen.get("extra_strace"),
                # trễ từng dòng lúc tới bộ đọc (không tính dòng chỉ có ở bản cuối); gồm lệch đồng hồ máy IoT (vài trăm ms)
                "lag_s": {"median": q(0.5), "p99": q(0.99), "max": lag_sorted[-1], "n": len(lag_sorted)}
-               if lag_sorted else None,
-               "sent": fwd.sent, "failed": fwd.failed, "dropped_forward": fwd.dropped, "errors": fwd.last_error}
+               if lag_sorted else None}
     summary["edge"] = edge.end(time.time(), "complete" if final else "stopped", verified)
     fwd.emit([ev("status", status="end", summary=summary)])
     fwd.close()
@@ -615,29 +508,8 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
         print(f"{slot}: xong {sha[:12]}: strace {summary['lines']} dòng ({seen['ram_strace']} từ RAM), "
               f"sar {summary['sar_records']} giây, pcap {summary['pcap_packets']} gói"
               + (f", trễ strace trung vị {lg['median']} s / tối đa {lg['max']} s" if lg else "")
-              + {True: ", khớp strace.log thật", False: ", KHÔNG khớp strace.log thật", None: ""}[verified]
-              + "".join(f", {k}: gửi {fwd.sent[k]}, lỗi {fwd.failed[k]}" for k in fwd.sent), flush=True)
+              + {True: ", khớp strace.log thật", False: ", KHÔNG khớp strace.log thật", None: ""}[verified], flush=True)
     return 0
-
-
-def test(conf=None):
-    conf = conf or sbx.load_conf()
-    sinks = remote_sinks(conf)
-    if not sinks:
-        print("Chưa cấu hình máy nhận: đặt RT_SYSLOG (Wazuh) hoặc RT_HEC_URL + RT_HEC_TOKEN (Splunk) trong " + sbx.CONF_PATH)
-        return 1
-    rc = 0
-    for s in sinks:
-        e = {"@timestamp": now_iso(), "type": "status", "status": "test", "note": "iot-sandbox: sự kiện thử",
-             "sandbox": {"slot": "test", "chip": "-", "sha256": "test"}, "_t": time.time()}
-        try:
-            s.send([e] if isinstance(s, HecSink) else [{k: v for k, v in e.items() if k != "_t"}])
-            print(f"  ĐẠT: {s.name} nhận sự kiện thử (tìm type=status status=test bên Wazuh/Splunk)")
-        except (OSError, ValueError) as ex:
-            rc = 1
-            print(f"  HỎNG: {s.name}: {type(ex).__name__}: {ex}")
-        s.close()
-    return rc
 
 
 def main():
@@ -651,10 +523,7 @@ def main():
     p.add_argument("--quiet", action="store_true")
     p.add_argument("--source", choices=["ram", "agent"], default="ram",
                    help="ram: đọc RAM máy IoT từ ngoài; agent: nhận từ forwarder có sẵn trong máy (tail | nc)")
-    sub.add_parser("test")
     a = ap.parse_args()
-    if a.cmd == "test":
-        return test()
     if not sbx.is_slot(a.slot):
         ap.error(f"không có máy '{a.slot}'")
     if a.source == "ram":

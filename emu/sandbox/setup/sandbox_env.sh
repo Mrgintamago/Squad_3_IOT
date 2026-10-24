@@ -551,6 +551,27 @@ fix_sshd() {
   else fix "chạy SSH server (máy không có systemd: phải chạy lại sau mỗi lần khởi động)" "sudo mkdir -p /run/sshd" "sudo /usr/sbin/sshd"; fi
 }
 
+# guestinfo của VMware: laptop đọc user / IP / repo bằng `vmrun readVariable` mà không cần mật khẩu (lab tự điền
+# lab.conf). Chỉ khi chạy trong VMware; setup/guestinfo.sh ghi lại mỗi lần khởi động (guestinfo mất khi tắt máy).
+GUESTINFO_UNIT=/etc/systemd/system/iot-sandbox-guestinfo.service
+chk_guestinfo() {
+  [ "$(systemd-detect-virt 2>/dev/null)" = vmware ] || { REASON="không chạy trong VMware: bỏ qua"; return 0; }
+  [ $HAS_SYSTEMD = 1 ] || { REASON="không có systemd: bỏ qua (lab trên laptop hỏi user khi chép khoá SSH)"; return 0; }
+  command -v vmware-rpctool >/dev/null || { REASON="chưa có open-vm-tools (vmware-rpctool)"; return 1; }
+  systemctl is-enabled -q iot-sandbox-guestinfo 2>/dev/null || { REASON="chưa có dịch vụ ghi guestinfo lúc khởi động"; return 1; }
+  [ "$(vmware-rpctool 'info-get guestinfo.sbx.user' 2>/dev/null)" = "$SBX_USER" ] \
+    || { REASON="guestinfo.sbx.user chưa đặt (dịch vụ chưa chạy?)"; return 1; }
+  REASON="laptop đọc được user / IP qua vmrun, không cần mật khẩu"; return 0
+}
+fix_guestinfo() {
+  fix "cài open-vm-tools và dịch vụ ghi guestinfo (user, IP Host-only, repo) mỗi lần khởi động" \
+    "sudo apt-get install -y open-vm-tools" \
+    "printf '%s\n' '[Unit]' 'Description=iot-sandbox: ghi user/IP vao guestinfo cho lab tren laptop' 'After=vmtoolsd.service network-online.target' 'Wants=vmtoolsd.service' '' '[Service]' 'Type=oneshot' 'ExecStart=/bin/bash $SBX_SETUP_DIR/guestinfo.sh' '' '[Install]' 'WantedBy=multi-user.target' | sudo tee $GUESTINFO_UNIT >/dev/null" \
+    "sudo systemctl daemon-reload" \
+    "sudo systemctl enable --now iot-sandbox-guestinfo.service" \
+    "sudo systemctl restart iot-sandbox-guestinfo.service"
+}
+
 check_internet_note() {
   local d; d="$(default_iface)"
   if [ -n "$d" ] && timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443' 2>/dev/null; then
@@ -695,6 +716,7 @@ section_access() {
   step "Truy cập từ laptop và màn hình VMware"
   item "IP cố định Host-only" chk_hostonly fix_hostonly || true
   item "SSH server" chk_sshd fix_sshd || true
+  item "guestinfo cho lab trên laptop (user / IP, không cần mật khẩu)" chk_guestinfo fix_guestinfo || true
   item "quyền đọc RAM máy IoT (realtime < 1 s)" chk_rtsudo fix_rtsudo || true
   check_internet_note
   item "tmux khi đăng nhập" chk_login fix_login || true
@@ -712,10 +734,8 @@ summary() {
     say "  ${C_BAD}$FAILS mục còn hỏng${C_0}, ${WARNS} lưu ý. Sửa rồi chạy lại: bash $SBX_SETUP_DIR/sandbox_env.sh check"
     say "  Nhật ký: $SBX_LOG"
   fi
-  say "  Laptop: điền vào emu/sandbox/lab.conf  VM_IP=${HOSTONLY_IP%/*}  VM_USER=$SBX_USER  MAX_PARALLEL=$MAX_PARALLEL"
+  say "  Laptop: chạy lab (hoặc .\lab.ps1), mục 1 rồi mục 8; lab tự tìm máy này (IP ${HOSTONLY_IP%/*}, user $SBX_USER)"
   say "  Tiếp (ở đây hoặc từ laptop): lab status | lab start | lab selftest | lab help"
-  local siem; siem="$(sbx_siem_host)"
-  [ -n "$siem" ] && say "  Realtime gửi tới $siem: thử bằng  lab realtime --test"
 }
 
 # ---------------------------------------------------------------- main

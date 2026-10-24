@@ -155,16 +155,6 @@ sbx_conf_defaults() {
   SAMPLE_RUN_APPROVED="${SAMPLE_RUN_APPROVED:-no}"
   SAMPLE_ZIP_PASSWORD="${SAMPLE_ZIP_PASSWORD:-infected}"
   SAMPLE_INBOX="${SAMPLE_INBOX:-}"
-  RT_SYSLOG="${RT_SYSLOG:-}"
-  RT_HEC_URL="${RT_HEC_URL:-}"
-  RT_HEC_TOKEN="${RT_HEC_TOKEN:-}"
-}
-# Máy nhận realtime (Wazuh/Splunk, VM riêng): host trong RT_SYSLOG (host:port[/tcp]) hoặc RT_HEC_URL. Rỗng nếu không có.
-sbx_siem_host() {
-  local h=""
-  if [ -n "${RT_SYSLOG:-}" ]; then h="${RT_SYSLOG%%:*}"
-  elif [ -n "${RT_HEC_URL:-}" ]; then h="${RT_HEC_URL#*://}"; h="${h%%[:/]*}"; fi
-  echo "$h"
 }
 sbx_conf_load() {
   # shellcheck disable=SC1090

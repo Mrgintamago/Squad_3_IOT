@@ -47,6 +47,7 @@ emu/sandbox/host/lab.log
 emu/sandbox/host/sandbox_pull/
 emu/sandbox/lab.conf
 emu/sandbox/lab.log
+emu/sandbox/hyperv_backup.json*
 emu/sandbox/sandbox_pull/
 
 # Bảng đặc trưng trung gian của pipeline offline (vài trăm MB)

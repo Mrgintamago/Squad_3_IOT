@@ -63,7 +63,6 @@ load_conf() {
   SAMPLES_DIR="${SAMPLES_DIR:-$HOME/sandbox_samples}"; case "$SAMPLES_DIR" in "~"*) SAMPLES_DIR="$HOME${SAMPLES_DIR#\~}" ;; esac
   SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"; VIRT="${VIRT:-auto}"; MAX_PARALLEL="${MAX_PARALLEL:-3}"
   PULL_DIR="${PULL_DIR:-sandbox_pull}"; case "$PULL_DIR" in /*) ;; *) PULL_DIR="$HOST_DIR/$PULL_DIR" ;; esac
-  LOGVM_VMX="$(conf_get WAZUH_SPLUNK_VMX_PATH)"; LOGVM_VBOX="$(conf_get WAZUH_SPLUNK_VBOX_NAME)"
 }
 prof() { sed -n "s/^$1=\([^#]*\).*/\1/p" "$PROFILE" | tr -d ' \r'; }
 
@@ -114,9 +113,21 @@ doctor() {
   else warn "CPU chỉ $cores nhân (cần ≥ $(prof VCPU_MIN)): mỗi máy IoT QEMU chiếm gần trọn 1 nhân. Đề nghị chạy ít máy IoT cùng lúc."; allowed=2; fi
   if [ "$mem" -ge "$(prof LAPTOP_RAM_MIN)" ]; then ok "RAM laptop $mem MB"
   else warn "RAM laptop $mem MB (< 16 GB): hệ điều hành laptop tự chiếm khoảng $(prof WINDOWS_RESERVE) MB, cấp 8 GB cho máy ảo sẽ làm laptop chậm hoặc dùng swap."; fi
-  if [ -n "$VMX_PATH" ] && [ -f "$VMX_PATH" ]; then
-    vmmem="$(vmx_get memsize)"; vcpus="$(vmx_get numvcpus)"; vcpus="${vcpus:-1}"
-    say "  Máy ảo Ubuntu ($VMX_PATH): ${vmmem:-?} MB RAM, ${vcpus} vCPU"
+  auto_vm || true
+  read -r vcpus vmmem <<< "$(vm_shape)"
+  if [ "${vmmem:-0}" -gt 0 ]; then
+    say "  Máy ảo Ubuntu ($VMX_PATH$VBOX_NAME): $vmmem MB RAM, $vcpus vCPU"
+    # Đề xuất cấu hình (DECISIONS D13: 4 vCPU, 8 GB) trong sức laptop: chừa ≥ nửa số luồng và WINDOWS_RESERVE + 2 GB
+    # RAM cho hệ điều hành laptop; không bao giờ đề xuất thấp hơn mức đang có
+    local tc tm
+    tc=$((threads / 2)); [ $tc -ge 1 ] || tc=1; [ $tc -le 4 ] || tc=4; [ $tc -ge "$vcpus" ] || tc=$vcpus
+    tm=$((mem - $(prof WINDOWS_RESERVE) - 2048)); [ $tm -le 8192 ] || tm=8192; [ $tm -ge "$vmmem" ] || tm=$vmmem
+    tm=$((tm / 4 * 4))
+    if [ $tc -gt "$vcpus" ] || [ $tm -gt "$vmmem" ]; then
+      warn "Máy ảo Ubuntu đang $vcpus vCPU / $vmmem MB; đề xuất $tc vCPU / $tm MB (laptop $threads luồng / $mem MB)"
+      ask_yn "  Nâng máy ảo lên $tc vCPU / $tm MB? (đang chạy thì tắt mềm, sửa xong bật lại)" y \
+        && upgrade_vm "$tc" "$tm" && { vcpus=$tc; vmmem=$tm; }
+    fi
   fi
   local vmtotal=""
   ssh_ok && vmtotal="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "awk '/^MemTotal:/{print int(\$2/1024)}' /proc/meminfo; nproc" 2>/dev/null | tr '\n' ' ')"
@@ -174,15 +185,11 @@ doctor() {
     none) bad "Không có VMware/VirtualBox. Tải VMware Workstation Pro (miễn phí cho cá nhân từ 11/2024, cần tài khoản Broadcom): https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion" ;;
   esac
   if [ "$MODE" = vmware ]; then
-    if [ -z "$VMX_PATH" ] || [ ! -f "$VMX_PATH" ]; then
-      bad "lab.conf chưa có VMX_PATH đúng (file .vmx của máy Ubuntu)"
-      local found; found="$(find "$HOME/vmware" "$HOME" -maxdepth 3 -name '*.vmx' 2>/dev/null | head -5 || true)"
-      [ -n "$found" ] && say "    Tìm thấy: $(echo "$found" | tr '\n' ' ')"
-    else ok "VMX_PATH: $VMX_PATH"; fi
+    if [ -f "$VMX_PATH" ]; then ok "VMX_PATH: $VMX_PATH"; else auto_vm || true; fi
   fi
   if [ "$MODE" = virtualbox ]; then
     if [ -n "$VBOX_NAME" ] && "$VBOXM" list vms | grep -qF "\"$VBOX_NAME\""; then ok "VirtualBox VM: $VBOX_NAME"
-    else bad "lab.conf VBOX_NAME chưa đúng. Có: $("$VBOXM" list vms | cut -d'"' -f2 | tr '\n' ' ')"; fi
+    else auto_vm || true; fi
   fi
 
   step "Mạng Host-only"
@@ -205,13 +212,15 @@ doctor() {
   esac
   if [ -n "$VM_IP" ]; then
     local pre="${VM_IP%.*}."
+    # VM_IP cũ / mặc định không cùng mạng: dò lại IP thật của Ubuntu trước khi báo
+    ip -o -4 addr | awk '{print $4}' | grep -q "^${pre//./\\.}" || ssh_ok || { find_ip || true; pre="${VM_IP%.*}."; }
     ip -o -4 addr | awk '{print $4}' | grep -q "^${pre//./\\.}" && ok "laptop có IP cùng mạng với Ubuntu ($VM_IP)" \
-      || warn "laptop không có IP nào cùng mạng ${pre}0/24 với VM_IP=$VM_IP: kiểm lại card Host-only và VM_IP trong lab.conf"
-  else bad "lab.conf chưa có VM_IP (IP cố định của Ubuntu, sandbox_env.sh in ra ở cuối)"; fi
+      || warn "laptop không có IP nào cùng mạng ${pre}0/24 với VM_IP=$VM_IP, và không dò được Ubuntu: máy Ubuntu đã bật? card mạng của nó là Host-only?"
+  else info "lab.conf chưa có VM_IP: lab tự dò khi Ubuntu bật"; fi
 
   step "SSH"
   command -v ssh >/dev/null && command -v scp >/dev/null && ok "có ssh/scp" || bad "thiếu ssh/scp: sudo apt install openssh-client"
-  if ssh_ok; then ok "SSH vào $(target) được (khoá $SSH_KEY)"
+  if ssh_ok || find_ip; then ok "SSH vào $(target) được (khoá $SSH_KEY)"
   else
     if [ "$MODE" != ssh ] && ! vm_running; then
       bad "Máy Ubuntu chưa bật / chưa tới được"
@@ -227,6 +236,8 @@ doctor() {
       if ssh_ok; then ok "SSH được"
       elif timeout 5 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null; then
         bad "Ubuntu mở cổng 22 nhưng SSH bằng khoá không được"
+        ask_user
+        [ "$ANSWER" = "$VM_USER" ] || { conf_set VM_USER "$ANSWER"; VM_USER="$ANSWER"; }
         local cmds=()
         [ -f "$SSH_KEY" ] || cmds+=("mkdir -p '$(dirname "$SSH_KEY")'" "chmod 700 '$(dirname "$SSH_KEY")'" "ssh-keygen -t ed25519 -N '' -f '$SSH_KEY'")
         cmds+=("ssh-copy-id -o StrictHostKeyChecking=accept-new -i '$SSH_KEY.pub' $(target)")
@@ -249,20 +260,29 @@ doctor() {
 # ---------------------------------------------------------------- lệnh
 cmd_start() {
   load_conf; ssh_opts; detect_virt
-  if [ -n "$LOGVM_VMX" ] || [ -n "$LOGVM_VBOX" ]; then logvm_start; fi
-  if ssh_ok; then say "Ubuntu đang chạy."
+  if ssh_ok || find_ip; then say "Ubuntu đang chạy ($VM_IP)."
   else
+    auto_vm || die "Chạy: lab.sh doctor"
     case "$MODE" in
-      vmware) [ -f "$VMX_PATH" ] || die "lab.conf: VMX_PATH chưa đúng. Chạy: lab.sh doctor"
-              say "\$ vmrun -T ws start $VMX_PATH nogui"; "$VMRUN" -T ws start "$VMX_PATH" nogui ;;
-      virtualbox) say "\$ VBoxManage startvm $VBOX_NAME --type headless"; "$VBOXM" startvm "$VBOX_NAME" --type headless ;;
+      vmware) vm_running || { say "\$ vmrun -T ws start $VMX_PATH nogui"; "$VMRUN" -T ws start "$VMX_PATH" nogui; } ;;
+      virtualbox) vm_running || { say "\$ VBoxManage startvm $VBOX_NAME --type headless"; "$VBOXM" startvm "$VBOX_NAME" --type headless; } ;;
       ssh) say "Chế độ chỉ SSH: hãy bật máy Ubuntu trong VMware Player."; [ -t 0 ] && read -r -p "Bật xong thì Enter... " _ ;;
       none) die "Không có VMware/VirtualBox. Chạy: lab.sh doctor" ;;
     esac
-    say "Chờ SSH $(target) (tối đa 3 phút)..."
-    local end=$((SECONDS + 180))
-    until ssh_ok; do [ $SECONDS -lt $end ] || die "Không SSH được sau 3 phút. Chạy: lab.sh doctor"; sleep 3; done
+    say "Chờ SSH vào Ubuntu (tối đa 3 phút; IP tự dò nếu khác $VM_IP)..."
+    local end=$((SECONDS + 180)) next=$((SECONDS + 20))
+    until ssh_ok; do
+      [ $SECONDS -lt $end ] || die "Không SSH được sau 3 phút. Chạy: lab.sh doctor"
+      if [ $SECONDS -ge $next ]; then
+        find_ip && break
+        timeout 1 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null \
+          && die "Ubuntu đã bật ở $VM_IP nhưng laptop chưa có khoá SSH vào đó: chạy mục 1 (Kiểm & sửa môi trường) 1 lần, nhập mật khẩu Ubuntu"
+        next=$((SECONDS + 15))
+      fi
+      sleep 3
+    done
   fi
+  sync_code
   rsh "sandbox start"
 }
 cmd_stop() {
@@ -273,10 +293,221 @@ cmd_stop() {
     virtualbox) say "\$ VBoxManage controlvm $VBOX_NAME acpipowerbutton"; "$VBOXM" controlvm "$VBOX_NAME" acpipowerbutton ;;
     *) ask_yn "Tắt máy Ubuntu (sudo poweroff)?" n && rsh "sudo poweroff" || true ;;
   esac
-  if logvm_running && ask_yn "Tắt luôn máy Wazuh/Splunk?" n; then logvm_stop; fi
 }
-need_ssh() { load_conf; ssh_opts; ssh_ok || die "Không SSH được vào $(target). Chạy: lab.sh start hoặc lab.sh doctor"; }
+need_ssh() {
+  load_conf; ssh_opts
+  ssh_ok || { detect_virt; find_ip; } || die "Không SSH được vào Ubuntu. Chạy: lab.sh start hoặc lab.sh doctor"
+  sync_code
+}
 REPO_DIR="$(cd "$HOST_DIR/../.." && pwd)"
+
+# ---------------------------------------------------------------- tự tìm máy Ubuntu, IP, đồng bộ code (không điền tay)
+# auto_vm: VMX_PATH / VBOX_NAME trống hoặc sai → tìm máy ảo Ubuntu; 1 máy thì ghi luôn vào
+# lab.conf, nhiều máy thì hỏi chọn
+auto_vm() {
+  local c=() f
+  case "$MODE" in
+    vmware)
+      [ -f "$VMX_PATH" ] && return 0
+      while IFS= read -r f; do
+        [ -f "$f" ] && grep -qi '^guestOS *= *"ubuntu' "$f" && c+=("$f")
+      # inventory.vmls: mọi máy từng mở trong VMware Workstation (vmlistN.config = "đường dẫn .vmx")
+      done < <({ "$VMRUN" list 2>/dev/null | grep -i '\.vmx$'
+                 sed -n 's/^vmlist[0-9]*\.config *= *"\(.*\.vmx\)"/\1/p' "$HOME/.vmware/inventory.vmls" 2>/dev/null
+                 find "$HOME/vmware" "$HOME" -maxdepth 4 -name '*.vmx' 2>/dev/null; } | tr -d '\r' | sort -u)
+      [ ${#c[@]} -gt 0 ] || { bad "Không tìm thấy máy ảo Ubuntu nào (.vmx, guestOS ubuntu) trong ~/vmware, ~. Tạo máy theo README mục 10."; return 1; }
+      if [ ${#c[@]} -gt 1 ]; then choose "Máy ảo Ubuntu sandbox là máy nào?" 1 "${c[@]}"; f="${c[$((CHOICE - 1))]}"; else f="${c[0]}"; fi
+      conf_set VMX_PATH "$f"; VMX_PATH="$f"; ok "Máy Ubuntu: $f (đã ghi vào lab.conf)" ;;
+    virtualbox)
+      [ -n "$VBOX_NAME" ] && "$VBOXM" list vms | grep -qF "\"$VBOX_NAME\"" && return 0
+      while IFS= read -r f; do
+        "$VBOXM" showvminfo "$f" --machinereadable 2>/dev/null | grep -qi '^ostype="ubuntu' && c+=("$f")
+      done < <("$VBOXM" list vms | cut -d'"' -f2)
+      [ ${#c[@]} -gt 0 ] || { bad "VirtualBox không có máy Ubuntu nào. Tạo máy theo README mục 10."; return 1; }
+      if [ ${#c[@]} -gt 1 ]; then choose "Máy ảo Ubuntu sandbox là máy nào?" 1 "${c[@]}"; f="${c[$((CHOICE - 1))]}"; else f="${c[0]}"; fi
+      conf_set VBOX_NAME "$f"; VBOX_NAME="$f"; ok "Máy Ubuntu: $f (đã ghi vào lab.conf)" ;;
+  esac
+}
+# vmx_set khoá=giá_trị...: sửa / thêm dòng trong .vmx (chỉ khi máy tắt; VMware ghi đè .vmx lúc máy chạy). Bản cũ: .vmx.bak
+vmx_set() {
+  grep -q '^config\.version *=' "$VMX_PATH" 2>/dev/null \
+    || { bad "$VMX_PATH không đọc được / không giống file .vmx (thiếu config.version): không sửa"; return 1; }
+  cp -f "$VMX_PATH" "$VMX_PATH.bak" || return 1
+  local kv k v cr=""
+  grep -q $'\r$' "$VMX_PATH" && cr=$'\r'          # giữ CRLF nếu file đang CRLF (.vmx chép từ Windows)
+  for kv in "$@"; do
+    k="${kv%%=*}"; v="${kv#*=}"
+    # sed -b: không tự đổi CRLF (Git Bash), trên Linux không đổi gì
+    if grep -q "^${k//./\\.} *=" "$VMX_PATH"; then sed -b -i "s|^${k//./\\.} *=.*|$k = \"$v\"$cr|" "$VMX_PATH"
+    else printf '%s = "%s"%s\n' "$k" "$v" "$cr" >> "$VMX_PATH"; fi
+  done
+}
+# vm_shape → "vCPU RAM_MB" đang cấp cho máy Ubuntu ("0 0" nếu không biết)
+vm_shape() {
+  case "$MODE" in
+    vmware) [ -f "$VMX_PATH" ] && { local c m; c="$(vmx_get numvcpus)"; m="$(vmx_get memsize)"; echo "${c:-1} ${m:-0}"; return; } ;;
+    virtualbox) [ -n "$VBOX_NAME" ] && { "$VBOXM" showvminfo "$VBOX_NAME" --machinereadable 2>/dev/null \
+                  | awk -F= '$1=="cpus"{c=$2} $1=="memory"{m=$2} END{print c+0, m+0}'; return; } ;;
+  esac
+  echo "0 0"
+}
+# vm_poweroff: tắt mềm máy Ubuntu, chờ tối đa 2 phút; chưa tắt thì hỏi tắt cứng
+vm_poweroff() {
+  vm_running || return 0
+  say "  Tắt mềm máy Ubuntu..."
+  case "$MODE" in
+    vmware) "$VMRUN" -T ws stop "$VMX_PATH" soft >/dev/null 2>&1 || true ;;
+    virtualbox) "$VBOXM" controlvm "$VBOX_NAME" acpipowerbutton >/dev/null 2>&1 || true ;;
+  esac
+  local end=$((SECONDS + 120))
+  while vm_running && [ $SECONDS -lt $end ]; do sleep 2; done
+  if ! vm_running; then
+    # vmrun list hết tên máy nhưng vmware-vmx còn vài giây mới thoát, lúc thoát có thể ghi đè .vmx: chờ đúng máy này
+    if [ "$MODE" = vmware ]; then
+      end=$((SECONDS + 30))
+      while [ $SECONDS -lt $end ] && pgrep -f "vmware-vmx.*$(basename "$VMX_PATH")" >/dev/null 2>&1; do sleep 1; done
+    fi
+    return 0
+  fi
+  ask_yn "  Máy ảo chưa tắt sau 2 phút (thiếu VMware Tools / đang bận). Tắt cứng (như rút điện)?" n || return 1
+  case "$MODE" in
+    vmware) "$VMRUN" -T ws stop "$VMX_PATH" hard >/dev/null 2>&1 || true ;;
+    virtualbox) "$VBOXM" controlvm "$VBOX_NAME" poweroff >/dev/null 2>&1 || true ;;
+  esac
+  sleep 3; ! vm_running
+}
+# upgrade_vm <vCPU> <RAM MB>: tắt máy nếu đang chạy, đặt cấu hình, rồi bật lại nếu trước đó đang chạy
+upgrade_vm() {
+  local c="$1" m="$2" was=0
+  vm_running && was=1
+  if [ $was = 1 ] && ! vm_poweroff; then bad "Chưa tắt được máy Ubuntu: không sửa cấu hình. Tắt tay rồi chạy lại doctor."; return 1; fi
+  case "$MODE" in
+    vmware) vmx_set "numvcpus=$c" "cpuid.coresPerSocket=$c" "memsize=$m" || { bad "sửa $VMX_PATH lỗi"; return 1; }
+            ok "Đã đặt $c vCPU / $m MB trong $VMX_PATH (bản cũ: .vmx.bak)" ;;
+    virtualbox) "$VBOXM" modifyvm "$VBOX_NAME" --cpus "$c" --memory "$m" || { bad "VBoxManage modifyvm lỗi"; return 1; }
+                ok "Đã đặt $c vCPU / $m MB cho máy VirtualBox $VBOX_NAME" ;;
+    *) return 1 ;;
+  esac
+  if [ $was = 1 ]; then
+    say "  Bật lại máy Ubuntu..."
+    case "$MODE" in
+      vmware) "$VMRUN" -T ws start "$VMX_PATH" nogui ;;
+      virtualbox) "$VBOXM" startvm "$VBOX_NAME" --type headless ;;
+    esac
+  fi
+}
+# guest_var <tên>: guestinfo.sbx.<tên> mà Ubuntu ghi lúc khởi động (setup/guestinfo.sh); đọc không cần mật khẩu, chỉ
+# khi VMware Tools (open-vm-tools) đang chạy trong máy
+guest_var() {
+  [ "$MODE" = vmware ] && [ -f "$VMX_PATH" ] || return 0
+  local v; v="$("$VMRUN" -T ws readVariable "$VMX_PATH" guestVar "sbx.$1" 2>/dev/null | tr -d '\r')" || return 0
+  case "$v" in Error*) ;; *) echo "$v" ;; esac
+}
+# user_candidates: user Ubuntu có thể dùng (mỗi dòng 1 tên): guestinfo (user chủ sandbox trước, rồi mọi user đăng nhập
+# được), mục trong ~/.ssh/config của laptop có HostName = VM_IP, rồi VM_USER đang ghi
+user_candidates() {
+  {
+    guest_var user
+    guest_var users | tr ',' '\n'
+    [ -n "$VM_IP" ] && awk -v ip="$VM_IP" '
+      tolower($1) == "host" { if (hn == ip && us != "") print us; hn = ""; us = "" }
+      tolower($1) == "hostname" { hn = $2 } tolower($1) == "user" { us = $2 }
+      END { if (hn == ip && us != "") print us }' "$HOME/.ssh/config" 2>/dev/null
+    echo "$VM_USER"
+  } | tr -d '\r' | grep -E '^[a-z_][a-z0-9_-]*$' | awk '!seen[$0]++'
+}
+# ask_user → ANSWER: nhiều user → chọn bằng ↑/↓ (thêm "Gõ tên khác..."); 1 user → hỏi gõ, mặc định user đó
+ask_user() {
+  local re='^[a-z_][a-z0-9_-]*$' list=() u def=1 i
+  while IFS= read -r u; do list+=("$u"); done < <(user_candidates)
+  if [ ${#list[@]} -le 1 ]; then ask "User đăng nhập Ubuntu (Enter: giữ nguyên)" "${list[0]:-sandbox}" "$re"; return; fi
+  for i in "${!list[@]}"; do [ "${list[$i]}" = "$VM_USER" ] && def=$((i + 1)); done
+  pick "User đăng nhập Ubuntu?" "$def" "${list[@]}" "Gõ tên khác..."
+  if [ "$CHOICE" -le ${#list[@]} ]; then ANSWER="${list[$((CHOICE - 1))]}"; else ask "User đăng nhập Ubuntu" "$VM_USER" "$re"; fi
+}
+# guest_fill: Ubuntu báo user khác VM_USER trong lab.conf → hỏi rồi ghi
+guest_fill() {
+  local u; u="$(guest_var user)"
+  [[ "$u" =~ ^[a-z_][a-z0-9_-]*$ ]] && [ "$u" != "$VM_USER" ] || return 0
+  ask_yn "  Ubuntu (guestinfo) báo user đăng nhập là '$u', lab.conf đang ghi '$VM_USER'. Ghi VM_USER=$u?" y \
+    && { conf_set VM_USER "$u"; VM_USER="$u"; }
+}
+# find_ip: VM_IP không SSH được → hỏi VMware/VirtualBox IP của máy, rồi quét mạng Host-only của laptop tìm cổng 22.
+# Máy nào SSH được (hoặc chỉ có 1 máy mở cổng 22) thì ghi VM_IP vào lab.conf.
+find_ip() {
+  local ips=() ip open=() old="$VM_IP"
+  guest_fill
+  ip="$(guest_var ip)"; [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && ips+=("$ip")
+  case "$MODE" in
+    vmware) [ -f "$VMX_PATH" ] && ip="$("$VMRUN" -T ws getGuestIPAddress "$VMX_PATH" 2>/dev/null | tr -d '\r')" \
+              && [[ "$ip" =~ ^[0-9.]+$ ]] && ips+=("$ip") ;;
+    virtualbox) [ -n "$VBOX_NAME" ] && while read -r ip; do ips+=("$ip"); done < <("$VBOXM" guestproperty enumerate "$VBOX_NAME" 2>/dev/null \
+              | grep -E 'Net/[0-9]+/V4/IP' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -v '^10\.0\.2\.') ;;
+  esac
+  # mạng Host-only của laptop (vmnet1, vboxnet*): quét .2-.254 cổng 22 song song, ~1 s
+  local net pre i
+  for net in $(ip -o -4 addr 2>/dev/null | awk '$2 ~ /^(vmnet|vboxnet)/ {split($4, a, "/"); print a[1]}'); do
+    pre="${net%.*}"
+    while read -r ip; do [ "$ip" != "$net" ] && ips+=("$ip"); done < <(
+      for i in $(seq 2 254); do (timeout 1 bash -c "exec 3<>/dev/tcp/$pre.$i/22" 2>/dev/null && echo "$pre.$i") & done; wait)
+  done
+  # IP nào đúng là của máy Ubuntu: MAC của máy (vmx / VirtualBox) khớp bảng ARP sau khi quét; card Host-only trước NAT
+  local mine=() mac
+  while read -r mac; do
+    while read -r ip; do mine+=("$ip"); done < <(ip neigh 2>/dev/null | awk -v m="$mac" 'tolower($5) == m {print $1}')
+  done < <(vm_macs | sort -k2 | cut -d' ' -f1)
+  for ip in "${mine[@]}" "${ips[@]}"; do
+    [ "$ip" = "$old" ] && continue
+    case " ${open[*]} " in *" $ip "*) continue ;; esac
+    VM_IP="$ip"
+    if ssh_ok; then conf_set VM_IP "$ip"; ok "Tìm thấy Ubuntu ở $ip (đã ghi VM_IP vào lab.conf)"; return 0; fi
+    timeout 1 bash -c "exec 3<>/dev/tcp/$ip/22" 2>/dev/null && open+=("$ip")
+  done
+  VM_IP="$old"
+  # chưa chép khoá SSH nên chưa SSH được: nhận IP của chính máy này (theo MAC) đang mở cổng 22, hoặc nếu chỉ 1 máy mở
+  # cổng 22 thì nhận luôn; lab doctor sẽ chép khoá
+  local pick=""
+  for ip in "${mine[@]}"; do case " ${open[*]} " in *" $ip "*) pick="$ip"; break ;; esac; done
+  [ -n "$pick" ] || [ ${#open[@]} -ne 1 ] || pick="${open[0]}"
+  if [ -n "$pick" ]; then VM_IP="$pick"; conf_set VM_IP "$pick"; ok "Ubuntu ở $pick (cổng 22 mở, chưa SSH được bằng khoá; đã ghi VM_IP vào lab.conf)"; fi
+  return 1
+}
+# vm_macs: "mac nat(0/1)" các card mạng của máy Ubuntu (mac chữ thường, dạng aa:bb:..), card NAT ghi 1
+vm_macs() {
+  case "$MODE" in
+    vmware) [ -f "$VMX_PATH" ] && awk -F' *= *' '
+        { gsub(/"/, "", $2) }
+        $1 ~ /^ethernet[0-9]+\.(generatedAddress|address|connectionType|vnet)$/ { split($1, a, "."); v[a[1] "." a[2]] = $2; n[a[1]] = 1 }
+        END { for (e in n) { m = v[e ".address"] != "" ? v[e ".address"] : v[e ".generatedAddress"]
+              if (m != "") print tolower(m), (v[e ".connectionType"] == "nat" || v[e ".vnet"] == "VMnet8") ? 1 : 0 } }' "$VMX_PATH" ;;
+    virtualbox) [ -n "$VBOX_NAME" ] && "$VBOXM" showvminfo "$VBOX_NAME" --machinereadable 2>/dev/null | awk -F'"' '
+        /^nic[0-9]+=/ { split($1, a, "="); sub(/^nic/, "", a[1]); nat[a[1]] = ($2 == "nat") }
+        /^macaddress[0-9]+=/ { split($1, a, "="); sub(/^macaddress/, "", a[1]); m[a[1]] = tolower($2) }
+        END { for (i in m) { s = m[i]; gsub(/../, "&:", s); print substr(s, 1, 17), nat[i] ? 1 : 0 } }' ;;
+  esac
+}
+# sync_code: chép code sandbox của laptop (emu/sandbox + hash_list.csv, cả phần sửa chưa commit của file đã có trong git)
+# vào repo trong Ubuntu (SBX_REPO), để Ubuntu luôn chạy đúng bản trên laptop, không phải git pull trong đó. git archive
+# giữ quyền chạy file; core.autocrlf=false để file ra LF như trong git (laptop Windows/Git Bash không chèn CRLF).
+# 1 lần mỗi lệnh lab.
+SYNCED=0
+sync_code() {
+  [ $SYNCED = 0 ] || return 0; SYNCED=1
+  local rrepo rev
+  rrepo="$(ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "sed -n 's/^SBX_REPO=//p' /etc/iot-sandbox.conf" 2>/dev/null | tr -d '\r"')"
+  [ -n "$rrepo" ] || { warn "Ubuntu chưa cài sandbox (thiếu SBX_REPO trong /etc/iot-sandbox.conf): bỏ qua đồng bộ code"; return 0; }
+  command -v git >/dev/null && git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1 \
+    || { warn "Laptop không có git / repo không phải bản clone: bỏ qua đồng bộ code, Ubuntu chạy code đang có trong đó"; return 0; }
+  local new; new="$(git -C "$REPO_DIR" ls-files --others --exclude-standard emu/sandbox | head -5)"
+  [ -z "$new" ] || warn "File mới chưa git add nên KHÔNG sang Ubuntu: $(echo "$new" | tr '\n' ' ')"
+  rev="$(git -C "$REPO_DIR" stash create 2>/dev/null || true)"
+  # tar --unlink-first: xoá file cũ rồi mới ghi (inode mới) nên script bash / worker đang chạy dở vẫn đọc bản cũ, không
+  # bị ghi đè giữa chừng
+  git -C "$REPO_DIR" -c core.autocrlf=false archive --format=tar "${rev:-HEAD}" emu/sandbox outputs/results/hash_list.csv \
+    | ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "tar --unlink-first -xf - -C '$rrepo'" \
+    && info "Đã đồng bộ code sandbox của laptop sang Ubuntu ($rrepo)" \
+    || warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ"
+}
 in_repo() { local d; d="$(cd "$1" 2>/dev/null && pwd -P)" || return 1; case "$d/" in "$(cd "$REPO_DIR" && pwd -P)/"*) return 0 ;; esac; return 1; }
 remote_path() {   # đường dẫn trong Ubuntu (thư mục dữ liệu đổi được lúc cài): var | inbox
   local r; r="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "sandbox path $1" 2>/dev/null | tr -d '\r' | tail -1)"
@@ -309,6 +540,41 @@ cmd_push() {
   done
   say "Đã chép ${#files[@]} file vào $inbox$([ $move = 1 ] && echo ", bản trên laptop chuyển vào $SAMPLES_DIR/sent/"). Xếp hàng + chạy: lab.sh run"
 }
+# lab push [link] [--limit N]: Ubuntu tự lấy hết zip mới trong thư mục Google Drive (rclone) vào inbox, không qua
+# laptop. Link: tham số > GDRIVE_FOLDER trong lab.conf > GDRIVE_FOLDER trong .env của repo (download_samples.py dùng).
+# Không có link nào thì gửi mẫu trong SAMPLES_DIR của laptop như trước.
+cmd_push_drive() {
+  local link="" rest=()
+  case "${1:-}" in ""|--*) ;; *) link="$1"; shift ;; esac
+  rest=("$@")
+  detect_where
+  if [ "$WHERE" = here ]; then sandbox_here drive ${link:+"$link"} "${rest[@]}"; return; fi
+  need_ssh
+  [ -n "$link" ] || link="$(conf_get GDRIVE_FOLDER)"
+  [ -n "$link" ] || link="$(sed -n 's/^GDRIVE_FOLDER=//p' "$REPO_DIR/.env" 2>/dev/null | tail -1 | tr -d '\r"')"
+  if [ -z "$link" ]; then
+    info "Chưa có link thư mục Drive (GDRIVE_FOLDER trong lab.conf / .env): gửi mẫu trong $SAMPLES_DIR"
+    cmd_push; return
+  fi
+  ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "command -v rclone" >/dev/null 2>&1 \
+    || fix "Ubuntu chưa có rclone, cài bằng apt" "rsh 'sudo apt-get install -y rclone'" || die "Cần rclone trong Ubuntu."
+  if ! ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "rclone listremotes" 2>/dev/null | tr -d '\r' | grep -qx 'gdrive:'; then
+    local cf=""
+    command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'gdrive:' && cf="$(rclone config file 2>/dev/null | tail -1)"
+    [ -f "$cf" ] || die "Ubuntu chưa có remote gdrive của rclone, laptop cũng chưa có. Trên laptop: rclone config (tạo remote kiểu drive tên gdrive) rồi chạy lại."
+    ask_yn "Ubuntu chưa có remote gdrive. Chép mục [gdrive] trong cấu hình rclone của laptop ($cf, có token Google Drive) sang Ubuntu?" y \
+      || die "Không có remote gdrive trong Ubuntu."
+    # chỉ nối thêm mục [gdrive] (không ghi đè rclone.conf của Ubuntu: có thể có remote khác)
+    tr -d '\r' < "$cf" | awk '/^\[/ { on = ($0 == "[gdrive]") } on' \
+      | ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" \
+          "mkdir -p ~/.config/rclone && chmod 700 ~/.config/rclone && { echo; cat; } >> ~/.config/rclone/rclone.conf && chmod 600 ~/.config/rclone/rclone.conf" \
+      || die "Chép cấu hình rclone lỗi."
+    ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "rclone listremotes" 2>/dev/null | tr -d '\r' | grep -qx 'gdrive:' \
+      || die "Đã chép nhưng Ubuntu vẫn không thấy remote gdrive (rclone trong Ubuntu quá cũ? rclone version)"
+    ok "Đã chép remote gdrive của rclone sang Ubuntu"
+  fi
+  rsh "sandbox drive $(printf '%q ' "$link" "${rest[@]}")"
+}
 cmd_pull() {
   need_ssh
   local dst ex=() var
@@ -320,31 +586,6 @@ cmd_pull() {
   ssh "${SSH_OPTS[@]}" "$(target)" "tar -C '$var' -cf - ${ex[*]} features runs logs" | tar -xf - -C "$dst"
   say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs/results/sandbox/ rồi commit."
 }
-# ---------------------------------------------------------------- máy ảo Wazuh / Splunk (headless, lab start tự bật)
-logvm_running() {
-  case "$MODE" in
-    vmware) [ -n "$LOGVM_VMX" ] && "$VMRUN" list 2>/dev/null | grep -qF "$LOGVM_VMX" ;;
-    virtualbox) [ -n "$LOGVM_VBOX" ] && "$VBOXM" list runningvms 2>/dev/null | grep -qF "\"$LOGVM_VBOX\"" ;;
-    *) return 1 ;;
-  esac
-}
-logvm_start() {
-  if logvm_running; then say "Máy Wazuh/Splunk đang chạy."; return 0; fi
-  case "$MODE" in
-    vmware) [ -f "$LOGVM_VMX" ] || { warn "lab.conf: WAZUH_SPLUNK_VMX_PATH không đúng, bỏ qua máy Wazuh/Splunk"; return 0; }
-            say "\$ vmrun -T ws start $LOGVM_VMX nogui"; "$VMRUN" -T ws start "$LOGVM_VMX" nogui ;;
-    virtualbox) say "\$ VBoxManage startvm $LOGVM_VBOX --type headless"; "$VBOXM" startvm "$LOGVM_VBOX" --type headless ;;
-    *) warn "Chế độ $MODE: tự bật máy Wazuh/Splunk bằng tay." ;;
-  esac
-}
-logvm_stop() {
-  logvm_running || return 0
-  case "$MODE" in
-    vmware) say "\$ vmrun -T ws stop $LOGVM_VMX soft"; "$VMRUN" -T ws stop "$LOGVM_VMX" soft ;;
-    virtualbox) say "\$ VBoxManage controlvm $LOGVM_VBOX acpipowerbutton"; "$VBOXM" controlvm "$LOGVM_VBOX" acpipowerbutton ;;
-  esac
-}
-
 # ---------------------------------------------------------------- chạy tại chỗ (trong Ubuntu) hay qua SSH (laptop)
 ETC_CONF=/etc/iot-sandbox.conf
 WHERE=""        # here | laptop
@@ -385,6 +626,26 @@ choose() {
     [[ "$CHOICE" =~ ^[0-9]+$ ]] && [ "$CHOICE" -ge 1 ] && [ "$CHOICE" -le $# ] && { _log "CHỌN $q → $CHOICE"; return 0; }
   done
 }
+# pick "câu hỏi" <số mặc định> "lựa chọn 1" ...: danh sách chọn bằng ↑/↓ + Enter → CHOICE (1, 2, ...).
+# -y / không có bàn phím thật: như choose (gõ số)
+pick() {
+  local q="$1" def="$2" i n k key first=1; shift 2
+  if [ "$YES" = 1 ] || [ ! -t 0 ] || [ ! -t 1 ]; then choose "$q" "$def" "$@"; return; fi
+  local opts=("$@"); n=$#; i=$((def - 1)); [ $i -ge 0 ] && [ $i -lt $n ] || i=0
+  printf '\n  %s%s%s  (↑/↓ chọn, Enter xác nhận)\n' "$C_B" "$q" "$C_0"
+  while true; do
+    [ $first = 1 ] || printf '\e[%dA' "$n"; first=0
+    for ((k = 0; k < n; k++)); do
+      if [ $k = $i ]; then printf '\r\e[2K  %s> %s%s\n' "$C_OK" "${opts[$k]}" "$C_0"; else printf '\r\e[2K    %s\n' "${opts[$k]}"; fi
+    done
+    IFS= read -rsn1 key || { CHOICE=$((i + 1)); return 0; }
+    case "$key" in
+      $'\e') IFS= read -rsn2 -t 0.1 key || true
+             case "$key" in '[A'|'OA') i=$(((i - 1 + n) % n)) ;; '[B'|'OB') i=$(((i + 1) % n)) ;; esac ;;
+      '') CHOICE=$((i + 1)); _log "CHỌN $q → ${opts[$i]}"; return 0 ;;
+    esac
+  done
+}
 # ask "câu hỏi" "mặc định" ["regex hợp lệ"] → ANSWER
 ANSWER=""
 ask() {
@@ -397,184 +658,6 @@ ask() {
     echo "  Không hợp lệ, gõ lại."
   done
 }
-RE_HOST='^[A-Za-z0-9.-]+$'
-RE_PORT='^[0-9]{1,5}$'
-
-# ---------------------------------------------------------------- cài đặt realtime (lưu trong sandbox.conf của Ubuntu)
-rt_load() {
-  RT_SYSLOG="" RT_HEC_URL="" RT_HEC_TOKEN="" HOSTONLY_IP=""
-  local line
-  while IFS= read -r line; do
-    case "$line" in
-      RT_SYSLOG=*|RT_HEC_URL=*|RT_HEC_TOKEN=*|HOSTONLY_IP=*) printf -v "${line%%=*}" '%s' "${line#*=}" ;;
-    esac
-  done < <(sbq conf get RT_SYSLOG RT_HEC_URL RT_HEC_TOKEN HOSTONLY_IP 2>/dev/null || true)
-}
-rt_to() {
-  if [ -n "$RT_SYSLOG" ]; then echo "Wazuh ${RT_SYSLOG%/*}"
-  elif [ -n "$RT_HEC_URL" ]; then local h="${RT_HEC_URL#*://}"; echo "Splunk ${h%%/*}"
-  else echo "không gửi đi (chỉ ghi file trong Ubuntu)"; fi
-}
-ubuntu_ip() { detect_where; if [ "$WHERE" = here ]; then echo "${HOSTONLY_IP%/*}"; else echo "$VM_IP"; fi; }
-# IP của laptop (máy chạy VMware) trên mạng Host-only
-laptop_hostonly_ip() {
-  detect_where
-  if [ "$WHERE" = here ]; then [ -z "$HOSTONLY_IP" ] || echo "${HOSTONLY_IP%.*}.1"; return 0; fi
-  local i ip
-  for i in vmnet1 vboxnet0; do
-    ip="$(ip -4 -o addr show dev "$i" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)"
-    [ -n "$ip" ] && { echo "$ip"; return 0; }
-  done
-  [ -z "$VM_IP" ] || echo "${VM_IP%.*}.1"
-}
-# Wazuh/Splunk cài ngay trên laptop: tường lửa laptop phải cho Ubuntu tới cổng đó
-laptop_firewall() {   # laptop_firewall <cổng> <tcp|udp>
-  local port="$1" proto="$2" uip; uip="$(ubuntu_ip)"
-  title "Tường lửa của laptop (Wazuh/Splunk chạy ngay trên laptop)"
-  detect_where
-  if [ "$WHERE" = here ]; then
-    say "  Trên laptop, cho IP Ubuntu ${uip:-<IP Ubuntu>} tới cổng $port/$proto:"
-    say "    Windows (PowerShell admin): New-NetFirewallRule -DisplayName 'IoT sandbox realtime' -Direction Inbound -Protocol ${proto^^} -LocalPort $port -RemoteAddress ${uip:-<IP Ubuntu>} -Action Allow"
-    say "    Linux (ufw):               sudo ufw allow from ${uip:-<IP Ubuntu>} to any port $port proto $proto"
-  elif command -v ufw >/dev/null && sudo -n ufw status 2>/dev/null | grep -q "Status: active"; then
-    fix "mở cổng $port/$proto cho Ubuntu sandbox ($uip)" "sudo ufw allow from $uip to any port $port proto $proto" || true
-  elif command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
-    fix "mở cổng $port/$proto cho Ubuntu sandbox ($uip)" \
-      "sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=$uip port port=$port protocol=$proto accept'" \
-      "sudo firewall-cmd --reload" || true
-  else
-    info "  Không thấy ufw / firewalld đang bật: không cần mở gì."
-  fi
-}
-# rt_discover: Ubuntu dò mạng Host-only, cho chọn 1 máy → FOUND_KIND (wazuh|splunk|""), FOUND_IP, FOUND_PORT, FOUND_PROTO
-FOUND_KIND="" FOUND_IP="" FOUND_PORT="" FOUND_PROTO=""
-rt_discover() {
-  say "  Ubuntu đang dò mạng Host-only tìm Wazuh / Splunk (khoảng 5 giây)..."
-  local lines=() l opts=() _f ip kind port proto desc
-  mapfile -t lines < <(sbq realtime --discover 2>/dev/null | grep '^FOUND|' || true)
-  if [ ${#lines[@]} -eq 0 ]; then
-    warn "Không thấy máy nào. Máy Wazuh/Splunk đã bật chưa? Card mạng của nó phải là Host-only (VMware: VMnet1) như Ubuntu"
-    info "  (Wazuh OVA và Splunk Enterprise import vào VMware thường để NAT: VM Settings → Network Adapter → Custom: VMnet1)."
-    return 1
-  fi
-  for l in "${lines[@]}"; do IFS='|' read -r _f ip kind port proto desc <<< "$l"; opts+=("$ip  $desc"); done
-  choose "Thấy ${#lines[@]} máy. Chọn máy nhận:" 1 "${opts[@]}" "Không phải máy nào ở trên (tự gõ)"
-  [ "$CHOICE" -le ${#lines[@]} ] || return 1
-  IFS='|' read -r _f FOUND_IP FOUND_KIND FOUND_PORT FOUND_PROTO desc <<< "${lines[$((CHOICE - 1))]}"
-}
-
-# splunk_auto <host> <cổng HEC> <http|https>: tạo index iot_sandbox + bật HEC + token qua API 8089 (chạy trong Ubuntu).
-# Ghim vân tay chứng chỉ 8089 do người dùng xác nhận; mật khẩu admin gõ ẩn, đi qua stdin, không lưu.
-splunk_auto() {
-  local host="$1" port="$2" scheme="$3" fp pw out extra=()
-  fp="$(sbq splunk-setup --host "$host" --fingerprint | sed -n 's/^FINGERPRINT|//p')"
-  [ -n "$fp" ] || { warn "Không kết nối được $host:8089 (cổng quản trị Splunk)."; return 1; }
-  say "  Vân tay chứng chỉ cổng 8089 của Splunk: $fp"
-  say "  So trên máy Splunk: sudo /opt/splunk/bin/splunk cmd openssl x509 -in /opt/splunk/etc/auth/server.pem -noout -fingerprint -sha256"
-  ask_yn "  Vân tay khớp?" n || { warn "Chưa xác nhận vân tay: không gửi mật khẩu, chuyển sang làm tay."; return 1; }
-  if [ "$YES" = 1 ] || [ ! -t 0 ]; then warn "Cần gõ mật khẩu: chạy lại có bàn phím."; return 1; fi
-  read -r -s -p "  Mật khẩu admin Splunk (không hiện, không lưu): " pw; echo
-  [ "$scheme" = https ] && extra+=(--https)
-  out="$(printf '%s\n' "$pw" | sbq splunk-setup --host "$host" --pin "$fp" --hec-port "$port" "${extra[@]}" || true)"
-  pw=""
-  printf '%s\n' "$out" | grep -v '^INDEX|' | sed 's/^/  /'
-  printf '%s\n' "$out" | grep -q '^INDEX|' || { warn "Tự động chưa xong, chuyển sang làm tay."; return 1; }
-}
-
-wiz_realtime() {
-  load_conf; ssh_opts; detect_where
-  title "Cài đặt realtime"
-  rt_load
-  say "  Realtime đọc strace/sar từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy). Hiện tại: gửi tới $(rt_to)"
-  local cur=1 pairs=() kind="" host port proto scheme token ca h lip
-  [ -n "$RT_SYSLOG" ] && cur=2; [ -n "$RT_HEC_URL" ] && cur=3
-  FOUND_KIND="" FOUND_IP="" FOUND_PORT="" FOUND_PROTO=""
-  choose "Bước 1/2 · Gửi sự kiện realtime tới đâu?" "$cur" \
-    "Tự tìm máy Wazuh / Splunk đã cài sẵn (Ubuntu dò mạng Host-only)" \
-    "Wazuh (tự gõ IP)" "Splunk (tự gõ IP)" "Không gửi (chỉ ghi file live/events.jsonl trong Ubuntu)"
-  case "$CHOICE" in
-    1) if rt_discover; then kind="$FOUND_KIND"
-       else choose "Gửi tới" 1 "Wazuh (tự gõ IP)" "Splunk (tự gõ IP)" "Không gửi"
-            case "$CHOICE" in 1) kind=wazuh ;; 2) kind=splunk ;; *) kind="" ;; esac; fi ;;
-    2) kind=wazuh ;; 3) kind=splunk ;; *) kind="" ;;
-  esac
-  case "$kind" in
-    "") pairs=(RT_SYSLOG= RT_HEC_URL= RT_HEC_TOKEN=) ;;
-    wazuh)
-      h="${FOUND_IP:-${RT_SYSLOG%%:*}}"; port="${RT_SYSLOG#*:}"; port="${port%/*}"
-      ask "IP máy Wazuh" "$h" "$RE_HOST"; host="$ANSWER"
-      ask "Cổng syslog của Wazuh" "${port:-514}" "$RE_PORT"; port="$ANSWER"
-      choose "Giao thức" 1 "TCP (khuyên dùng: không mất sự kiện)" "UDP"
-      proto=tcp; [ "$CHOICE" = 2 ] && proto=udp
-      pairs=("RT_SYSLOG=$host:$port/$proto" RT_HEC_URL= RT_HEC_TOKEN=) ;;
-    splunk)
-      h="${RT_HEC_URL#*://}"; h="${h%%/*}"; port="${h#*:}"; [ "$port" = "$h" ] && port=""; h="${h%%:*}"
-      ask "IP máy Splunk" "${FOUND_IP:-$h}" "$RE_HOST"; host="$ANSWER"
-      ask "Cổng HTTP Event Collector" "${port:-${FOUND_PORT:-8088}}" "$RE_PORT"; port="$ANSWER"
-      cur=1; { [ "$FOUND_PROTO" = https ] || [ "${RT_HEC_URL%%:*}" = https ]; } && cur=2
-      choose "Kết nối" "$cur" "http (đơn giản, mạng Host-only riêng của lab)" "https (cần file chứng chỉ CA của Splunk trong Ubuntu)"
-      scheme=http; ca=""
-      if [ "$CHOICE" = 2 ]; then
-        scheme=https
-        ask "Đường dẫn file CA của Splunk TRONG Ubuntu (vd /home/sandbox/splunk_ca.pem)" "" '^/[A-Za-z0-9._/-]+$'; ca="$ANSWER"
-      fi
-      choose "Cài phía Splunk (index, HEC, token)" 1 \
-        "Tự động: script tạo index iot_sandbox, bật HEC, tạo token (cần mật khẩu admin Splunk, không lưu)" \
-        "Tự làm trên web Splunk rồi dán token"
-      if [ "$CHOICE" = 1 ] && splunk_auto "$host" "$port" "$scheme"; then
-        pairs=("RT_HEC_CA=$ca")          # RT_HEC_URL, RT_HEC_TOKEN đã được ghi trong Ubuntu
-      else
-        if [ -z "$RT_HEC_TOKEN" ]; then
-          say "  Trên Splunk Enterprise (web http://$host:8000, đăng nhập admin):"
-          say "    1. Settings → Indexes → New Index → Index Name: iot_sandbox → Save"
-          say "    2. Settings → Data inputs → HTTP Event Collector → Global Settings: All Tokens = Enabled,"
-          say "       cổng $port$([ "$scheme" = http ] && echo ', BỎ chọn Enable SSL (đang chọn http)') → Save"
-          say "    3. New Token → Name: iot-sandbox → Next → Index: iot_sandbox → Review → Submit → chép Token Value"
-        fi
-        ask "Token HEC${RT_HEC_TOKEN:+ (Enter giữ token cũ ${RT_HEC_TOKEN:0:4}…)}" "$RT_HEC_TOKEN" '^[A-Za-z0-9-]+$'; token="$ANSWER"
-        pairs=(RT_SYSLOG= "RT_HEC_URL=$scheme://$host:$port/services/collector/event" "RT_HEC_TOKEN=$token" "RT_HEC_CA=$ca")
-      fi ;;
-  esac
-  sbq conf set "${pairs[@]}" >/dev/null || die "Không lưu được cài đặt trong Ubuntu (giá trị không hợp lệ?)"
-  rt_load
-  ok "Đã lưu: gửi tới $(rt_to)"
-  [ -n "$kind" ] || return 0
-
-  title "Bước 2/2 · Nối với $( [ "$kind" = wazuh ] && echo Wazuh || echo Splunk ) (làm 1 lần)"
-  lip="$(laptop_hostonly_ip)"
-  if [ "$WHERE" = laptop ] && [ "$host" != "$lip" ]; then
-    detect_virt
-    case "$MODE" in
-      vmware) ask "Máy này là máy ảo trên laptop? Gõ file .vmx để lab start tự bật nó (Enter: không)" "$LOGVM_VMX"
-              [ -z "$ANSWER" ] || [ -f "$ANSWER" ] || warn "Không thấy file $ANSWER (vẫn lưu)"
-              conf_set WAZUH_SPLUNK_VMX_PATH "$ANSWER" ;;
-      virtualbox) ask "Máy này là máy ảo VirtualBox? Gõ tên để lab start tự bật nó (Enter: không)" "$LOGVM_VBOX"
-                  conf_set WAZUH_SPLUNK_VBOX_NAME "$ANSWER" ;;
-    esac
-  elif [ "$WHERE" = laptop ]; then
-    conf_set WAZUH_SPLUNK_VMX_PATH ""; conf_set WAZUH_SPLUNK_VBOX_NAME ""
-  fi
-  local uip; uip="$(ubuntu_ip)"
-  if [ "$kind" = wazuh ]; then
-    say "  Trên máy Wazuh (Wazuh OVA: đăng nhập wazuh-user / wazuh, rồi sudo -i):"
-    say "  thêm vào /var/ossec/etc/ossec.conf (trong <ossec_config>), rồi: systemctl restart wazuh-manager"
-    say "    <remote>"
-    say "      <connection>syslog</connection>"
-    say "      <port>$port</port>"
-    say "      <protocol>$proto</protocol>"
-    say "      <allowed-ips>${uip:-<IP Ubuntu sandbox>}</allowed-ips>"
-    say "    </remote>"
-    say "  và chép emu/sandbox/realtime/wazuh_local_rules.xml vào cuối /var/ossec/etc/rules/local_rules.xml"
-    say "  (để sự kiện thành cảnh báo trên dashboard https://$host, mục Threat Hunting, lọc rule.groups: iot-sandbox)."
-  else
-    say "  HEC đã bật, token gắn index iot_sandbox. Xem trên Splunk: Search → index=iot_sandbox | stats count by sourcetype"
-  fi
-  [ "$host" = "$lip" ] && laptop_firewall "$port" "${proto:-tcp}"
-  if ask_yn "  Gửi thử 1 sự kiện tới $(rt_to)?" y; then
-    sb realtime --test || warn "Chưa gửi được. Kiểm: $(rt_to) có nghe cổng $port không; tường lửa của máy đó; Wazuh: allowed-ips."
-  fi
-}
-
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
 wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
   local what="${1:-}" args=() chips_txt net_txt rt_txt kind_txt names=(ARM MIPS MIPSEL x86)
@@ -598,14 +681,12 @@ wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
     "Cô lập: máy IoT gửi gói ra nhưng không ai trả lời (mặc định)" \
     "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)"
   if [ "$CHOICE" = 2 ]; then args+=(--inetsim); net_txt="mạng giả INetSim"; else net_txt="cô lập"; fi
-  rt_load
-  choose "Bước 4/4 · Theo dõi realtime?" 1 "Không" "Có: gửi tới $(rt_to), tốc độ $(rt_speed)" "Có, nhưng đổi cài đặt realtime trước" \
-    "Có, bằng forwarder trong máy IoT (busybox tail | nc): trễ thấp hơn nhưng chậm chương trình, lệch sar; kết quả để riêng"
+  # realtime ghi live/events.jsonl trong Ubuntu (+ luồng NDJSON tới RT_EDGE nếu đặt trong sandbox.conf)
+  choose "Bước 4/4 · Theo dõi realtime?" 1 "Không"     "Có, bằng forwarder có sẵn trong máy IoT (busybox tail | nc): trễ thấp, thêm 4 tiến trình + lưu lượng TCP; kết quả để riêng"     "Có, đọc RAM máy IoT từ ngoài (trễ < 1 s, không đổi gì trong máy)"
   case "$CHOICE" in
     1) rt_txt="không" ;;
-    3) wiz_realtime; rt_load; args+=(--realtime); rt_txt="có → $(rt_to)" ;;
-    4) args+=(--realtime agent); rt_txt="forwarder trong máy → $(rt_to)" ;;
-    *) args+=(--realtime); rt_txt="có → $(rt_to)" ;;
+    2) args+=(--realtime agent); rt_txt="forwarder trong máy" ;;
+    *) args+=(--realtime); rt_txt="đọc RAM" ;;
   esac
   printf '\n  %sSẽ chạy:%s %s · %s · %s · realtime %s\n' "$C_B" "$C_0" \
     "$kind_txt" "$chips_txt" "$net_txt" "$rt_txt"
@@ -614,6 +695,17 @@ wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
   else sb "$what" "${args[@]}"; fi
 }
 
+# lab e2e: chạy hết 1 lượt, không phải điền gì: bật Ubuntu (tự tìm máy ảo, IP, đồng bộ code) → lấy hết mẫu mới trong
+# thư mục Drive → chạy (hỏi chip, mạng, realtime như mục 4) → kéo kết quả về laptop → hỏi tắt
+cmd_e2e() {
+  laptop_only e2e "lab push rồi lab run"
+  title "Chạy hết 1 lượt"
+  cmd_start
+  cmd_push_drive
+  wiz_run run
+  cmd_pull
+  if ask_yn "Tắt sandbox?" n; then cmd_stop; fi
+}
 wiz_console() {
   choose "Máy IoT nào?" 1 "ARM" "MIPS" "MIPSEL" "x86" "Máy khác (gõ tên, vd arm-2)"
   local m
@@ -628,8 +720,7 @@ wiz_watch() {
 }
 wiz_prepare() {
   title "Chuẩn bị"
-  choose "Làm gì?" 1 "Kiểm & sửa môi trường (lần đầu, hoặc khi có lỗi)" "Cài đặt realtime: Wazuh / Splunk, tốc độ"
-  case "$CHOICE" in 1) main doctor ;; 2) wiz_realtime ;; esac
+  main doctor
 }
 
 # ---------------------------------------------------------------- menu: cây, đi tuần tự từ trên xuống
@@ -643,13 +734,14 @@ banner() {
 }
 # số|lệnh|tên|nhánh con (cách nhau bằng ;)|chỉ trên laptop?
 MENU=(
-  "1|prepare|Chuẩn bị|Kiểm & sửa môi trường;Cài đặt realtime (Wazuh / Splunk, tốc độ)|"
+  "1|prepare|Chuẩn bị (kiểm & sửa môi trường)||"
   "2|start|Bật sandbox||"
-  "3|push|Gửi mẫu vào Ubuntu||laptop"
+  "3|push|Gửi mẫu vào Ubuntu (lấy hết từ thư mục Google Drive)||"
   "4|run-any|Chạy|Mẫu trong hàng đợi / lành tính tự build / chạy thử;rồi hỏi: chip → mạng → realtime|"
   "5|watch-any|Theo dõi|Bảng trạng thái;Console 1 máy IoT;Realtime|"
   "6|pull|Lấy kết quả về laptop||laptop"
   "7|stop|Tắt sandbox||"
+  "8|e2e|Chạy hết 1 lượt (2 → 3 → 4 → 6, tự tìm máy ảo, IP, đồng bộ code)||laptop"
 )
 show_tree() {
   local e n cmd name subs only i b k
@@ -693,9 +785,11 @@ menu() {
 }
 show_help() {
   banner
-  printf '\n  Gõ %slab%s (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7:\n\n' "$C_B" "$C_0"
+  printf '\n  Gõ %slab%s (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7, hoặc 8 để chạy hết 1 lượt:\n\n' "$C_B" "$C_0"
   show_tree
-  printf '\n  %sLệnh tắt (không kèm gì là hỏi như menu):%s lab doctor · lab realtime-setup · lab start · lab push\n' "$C_B" "$C_0"
+  printf '\n  %sLệnh tắt (không kèm gì là hỏi như menu):%s lab e2e · lab doctor · lab start · lab push\n' "$C_B" "$C_0"
+  printf '  · lab push [link] [--limit N]: Ubuntu tự lấy hết zip mới trong thư mục Google Drive (GDRIVE_FOLDER)\n'
+  printf '  · lab push <file|thư mục>: chép mẫu trên laptop sang\n'
   printf '  · lab run · lab selftest · lab watch · lab console · lab realtime · lab convert · lab pull · lab stop\n'
   printf '  %sCài lần đầu (trong Ubuntu): bash emu/sandbox/lab.sh install. Windows: lab.ps1, cùng menu.%s\n' "$C_DIM" "$C_0"
 }
@@ -705,6 +799,7 @@ main() {
   detect_where
   case "$c" in
     doctor) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else doctor; fi ;;
+    hyperv-restore) say "hyperv-restore chỉ có trên Windows (Hyper-V/VBS): .\lab.ps1 hyperv-restore" ;;
     start) if [ "$WHERE" = here ]; then sb start "$@"; else cmd_start; fi ;;
     stop) if [ "$WHERE" = here ]; then sb stop "$@"; else cmd_stop "$@"; fi ;;
     install)
@@ -722,10 +817,12 @@ main() {
                [[ "$1" =~ ^(arm|mips|mipsel|x86)(-([1-9]|10))?$ ]] || die "Máy không hợp lệ: $1 (vd arm, arm-2)"
                sb console "$@"; fi ;;
     realtime) if [ $# -eq 0 ]; then sb realtime --follow; else sb realtime "$@"; fi ;;
-    realtime-setup) wiz_realtime ;;
-    realtime-test) sb realtime --test ;;
     status|watch|queue|tmux|path|net|conf|convert) sb "$c" "$@" ;;
-    push) laptop_only push "chép mẫu thẳng vào $(sbq path inbox), rồi: lab run"; cmd_push "$@" ;;
+    # mặc định lấy từ Drive; kèm file/thư mục có thật trên laptop thì chép thứ đó như cũ
+    push) [ "${1:-}" = --drive ] && shift
+          if [ -n "${1:-}" ] && [ -e "$1" ]; then laptop_only push "chép mẫu thẳng vào $(sbq path inbox), rồi: lab run"; cmd_push "$@"
+          else cmd_push_drive "$@"; fi ;;
+    e2e) cmd_e2e ;;
     pull) laptop_only pull "kết quả nằm ở $(sbq path var)/runs"; cmd_pull "$@" ;;
     menu) menu ;;
     -h|--help|help) show_help ;;

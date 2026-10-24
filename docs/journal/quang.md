@@ -17,6 +17,68 @@
 
 ---
 
+## 2026-10-24 — Tắt Hyper-V/VBS bằng script làm khoá đăng nhập Windows (Quang)
+
+**Bối cảnh:** `lab doctor` tắt Hyper-V/VBS để VMware chạy thẳng trên VT-x. Lần sửa trước làm `bcdedit /set hypervisorlaunchtype off` ăn thật (trước đó lỗi im lặng) và thêm `Scenarios\WindowsHello Enabled=0`.
+**Vấn đề / quyết định:** Máy có Windows Hello PIN + Enhanced Sign-in Security: khoá PIN nằm trong VBS. Khởi động lại không có hypervisor → PIN hỏng, Windows đòi internet tạo PIN mới, không đăng nhập được; phải vào WinRE đặt lại `hypervisorlaunchtype auto` và registry offline. Quyết định: tắt Hyper-V là **tuỳ chọn** (VMware 17 chạy được trên Hyper-V, chỉ chậm hơn), doctor chỉ LƯU Ý; chỉ tắt khi người dùng tự gỡ Windows Hello + `-ConfirmHelloRemoved` + ESS đã tắt; sao lưu trước, treo BitLocker, có `hyperv-restore` và hướng dẫn WinRE.
+**Đã thử:** Cảnh báo cũ ghi "PIN vẫn dùng được" mà không kiểm; script không đọc ESS / BitLocker, không sao lưu, không có đường quay lại. Sau khi sửa tay trong WinRE còn lệch: khoá gõ sai `HypervisorEnforcedCodeIntegirity` (tạo khoá mới), `EnableVirtualizationBasedSecurity` vẫn 0 — README ghi chú gõ đúng chính tả và kiểm `Select\Current`.
+**Kết luận / bài học:** Lệnh đổi cấu hình khởi động / bảo mật của Windows phải: kiểm phụ thuộc (Windows Hello ESS, BitLocker, Credential Guard, policy) trước, sao lưu giá trị cũ, có lệnh quay lại, và mặc định KHÔNG làm. Thử khô bằng hàm giả thay vì chạy thật. Không viết cảnh báo về hậu quả mình chưa kiểm.
+**Câu hỏi mở:** Có cần tắt Hyper-V không: đo thử 1 lượt mẫu với Hyper-V bật vs tắt (trên máy không dùng Windows Hello) để biết độ lệch số đo. Máy Quang hiện `Scenarios\WindowsHello`=0, HVCI thật =0, VBS=0 — chưa đặt lại.
+
+## 2026-10-24 — `$false.Count` = 1: lab tưởng máy ảo đã tắt vẫn đang chạy (Quang)
+
+**Bối cảnh:** Chạy doctor 3 lần trên máy thật, lần nào cũng hỏi nâng 4 vCPU / 8 GB, "tắt mềm" 2 phút rồi báo chưa tắt được, `.vmx` không đổi — trong khi VMware không chạy máy nào.
+**Vấn đề / quyết định:** `((& vmrun list) -match tên).Count`: có máy chạy thì vmrun in ≥ 2 dòng (mảng, `-match` lọc đúng); không có máy thì chỉ 1 dòng → chuỗi đơn, `-match` trả bool `$false`, mà PowerShell cho mọi giá trị đơn `.Count` = 1. Sửa: `@(& vmrun list) -match ...` (bọc đầu vào, không bọc kết quả: `@($false).Count` vẫn là 1).
+**Đã thử:** Lần sửa trước nhắm "file .vmx bị khoá" — lỗi đó có thật nhưng không phải lỗi gặp lần này; log cho thấy chưa bao giờ tới bước sửa `.vmx`.
+**Kết luận / bài học:** Đầu ra lệnh ngoài trong PowerShell là 1 chuỗi hoặc mảng tuỳ số dòng; đếm / lọc thì bọc `@()` trước. Thử cả trường hợp "không có gì" (0 máy chạy).
+**Câu hỏi mở:** Hyper-V vẫn còn sau khi khởi động lại: `bcdedit {current}` không có `hypervisorlaunchtype` dù doctor đã "chạy" lệnh tắt — cửa sổ admin cũ luôn thoát mã 0 (lệnh cuối là `Start-Sleep`) nên không biết lệnh nào hỏng. Đã cho doctor ghi lỗi từng lệnh; chạy lại để xem bcdedit hỏng vì sao (hay bị Windows đặt lại do Windows Hello Enhanced Sign-in / KeyGuard).
+
+## 2026-10-24 — Sửa .vmx ngay sau khi tắt máy: file còn bị giữ (Quang)
+
+**Bối cảnh:** lab doctor nâng máy ảo 2 → 4 vCPU: tắt mềm, chờ `vmrun list` hết tên máy, rồi sửa `.vmx` → "being used by another process".
+**Vấn đề / quyết định:** `vmrun list` hết tên máy trước khi `vmware-vmx` thoát hẳn và nhả `.vmx`. Chờ thêm tiến trình `vmware-vmx` của đúng máy, và `VmxSet` thử lại cả lượt đọc-sửa-ghi tới 30 s.
+**Đã thử:** Bản đầu chỉ thử lại bước ghi; bước đọc lỗi thì PowerShell vẫn chạy tiếp (lỗi .NET là MethodInvocationException bọc IOException, `catch [IO.IOException]` không bắt) và ghi ra file chỉ còn 1 dòng. Lần chạy thật may dừng ở bước sao lưu nên `.vmx` của máy không hỏng.
+**Kết luận / bài học:** Sửa file cấu hình phải đọc-sửa-ghi như một khối, kiểm nội dung đọc được (vd có `config.version`) trước khi ghi; thử với file bị khoá thật (job giữ khoá, chờ tới khi khoá có hiệu lực) thay vì tin là đã khoá.
+**Câu hỏi mở:** Không.
+
+## 2026-10-24 — Lấy user Ubuntu không cần mật khẩu; tail làm lab.ps1 lỗi (Quang)
+
+**Bối cảnh:** Muốn lab tự điền `VM_USER` (không gõ tay) và tự nâng cấu hình máy ảo / khởi động lại Windows sau y/n.
+**Vấn đề / quyết định:** Đọc thẳng file trong ổ ảo không làm được: `.vmdk` tách 12 phần, VMware khoá lúc máy chạy, Windows không đọc ext4 (có thể còn LVM). Chọn guestinfo của VMware: Ubuntu ghi `guestinfo.sbx.user/ip/repo` lúc khởi động (`setup/guestinfo.sh`), laptop đọc bằng `vmrun readVariable` — cần open-vm-tools chạy trong máy. Máy hiện tại chưa cài nên lần đầu vẫn phải nhập user + mật khẩu 1 lần.
+**Đã thử:** `tail -F lab.log` từ Git Bash trong lúc lab.ps1 chạy → `Add-Content` báo "file is being used by another process" màu đỏ liên tục; `try/catch` không bắt vì lỗi non-terminating. Sửa: mở file bằng `FileShare.ReadWrite`.
+**Kết luận / bài học:** Trên Windows, theo dõi log của tiến trình khác có thể làm tiến trình đó lỗi; ghi log phải cho chia sẻ. `.vmx` của VMware trên Windows có `.encoding = "windows-1252"` và CRLF: sửa phải giữ nguyên.
+**Câu hỏi mở:** Máy Ubuntu này (Desktop 24.04, DHCP 192.168.252.129) có vẻ chưa chạy `lab.sh install` (chưa có IP cố định) — cần cài sandbox trong đó trước khi mục 8 chạy được.
+
+## 2026-10-24 — Bỏ Wazuh/Splunk; rà lỗi lab push / đồng bộ code (Quang)
+
+**Bối cảnh:** Nhóm dùng forwarder có sẵn trong máy IoT (busybox `tail | nc`, `--realtime agent`) + luồng NDJSON cho máy biên, không cần SIEM riêng.
+**Vấn đề / quyết định:** Gỡ hẳn Wazuh/Splunk (code, menu, cấu hình, luật, thí nghiệm đo); realtime chỉ còn ghi `live/events.jsonl` + `RT_EDGE`. Bước realtime khi chạy: Không / forwarder trong máy / đọc RAM. `sandbox.conf` cũ còn dòng `RT_SYSLOG`/`RT_HEC_*` thì bị bỏ qua, không lỗi.
+**Đã thử:** Bắt lỗi rclone theo chữ "token" thì lỗi 404 (sai id thư mục) cũng bị báo là token hết hạn (log rclone có chữ token ở chỗ khác) → kiểm 404/403 trước, token theo cụm `oauth client` / `invalid_grant` / `empty token`.
+**Kết luận / bài học:** Đồng bộ file vào máy đang chạy phải ghi inode mới (`tar --unlink-first`), không thì bash đang đọc dở script bị hỏng. Chép cấu hình có bí mật sang máy khác chỉ nối đúng mục cần, không ghi đè cả file.
+**Câu hỏi mở:** Thí nghiệm `do_tre_wazuh_splunk` đã xoá (còn trong git history) — số đo 21/10 trong worklog vẫn giữ.
+
+## 2026-10-24 — lab tự dò máy ảo / IP, đồng bộ code sang Ubuntu (Quang)
+
+**Bối cảnh:** `lab` phải chạy hết 1 lượt từ menu (Windows hoặc Linux), không điền `lab.conf` tay, không vào Ubuntu `git pull`.
+**Vấn đề / quyết định:**
+- IP cố định `192.168.56.10` trong `lab.conf.example` sai trên laptop này: VMnet1 là 192.168.252.0/24 (VMware tự chọn subnet lúc cài). Thay bằng dò: hỏi vmrun/VirtualBox, rồi quét cổng 22 trên các mạng VMnet/vboxnet.
+- Máy Ubuntu có 2 card (NAT 192.168.100.130 + Host-only 192.168.252.129), cả 2 mở cổng 22 → quét thôi không biết chọn. Chọn theo MAC trong `.vmx` / `showvminfo` khớp bảng ARP, ưu tiên card không phải NAT; không lẫn máy Wazuh/Splunk.
+- `vmrun getGuestIPAddress` cần VMware Tools trong máy (máy này chưa chạy) nên chỉ là đường phụ.
+- Đồng bộ code: `git archive` từ `git stash create` (có cả phần sửa chưa commit, giữ quyền chạy). Trên Windows `core.autocrlf=true` làm `git archive` ra CRLF → script bash trong Ubuntu hỏng; phải `-c core.autocrlf=false`.
+**Kết luận / bài học:** Không giả định subnet Host-only; dò theo MAC của chính máy. Chép file từ Windows sang Linux phải kiểm xuống dòng.
+**Câu hỏi mở:** File mới chưa `git add` không được đồng bộ (stash create chỉ lấy file đã theo dõi). Lần đầu vẫn phải nhập mật khẩu (và user) Ubuntu 1 lần để chép khoá SSH.
+
+## 2026-10-24 — Tải mẫu: giới hạn từng nguồn, 760 hash còn thiếu (Quang)
+
+**Bối cảnh:** Chạy `src/download_samples.py` cho 5.192 hash có link trong `mb_lookup.csv`, zip AES về `~/sandbox_samples`, đẩy lên Drive bằng `rclone copy` (bỏ file trùng tên + cỡ).
+**Vấn đề / quyết định:**
+- MalwareBazaar: tải tới 1.999 file thì `get_file` trả 429 "sample download requests has been ratelimited" (giới hạn tải riêng, `get_info` vẫn chạy; `X-Ratelimit-Remaining` không phản ánh). Script coi 429 là lỗi tạm (4 lần × 60 s mỗi hash) → kẹt ~4 phút/hash; dừng tay, chuyển nguồn khác.
+- yaraify `api_error` = "Could not locate file on backend": có metadata, không còn file; thử lại vô ích.
+- Hybrid Analysis 403: key Active nhưng Authorization Level "Restricted", cần xin vetted.
+- Thử lại hash thiếu qua mọi nguồn, bỏ qua `found_in` (script nháp ngoài repo): urlhaus +214, MalShare +1, VirusShare +232 (~4,5 h vì 16 s/request). Tức `found_in` bỏ sót khá nhiều.
+**Kết luận / bài học:** Tải nhiều thì nên đặt cờ dừng nguồn khi 429 lặp lại (như VirusShare 204) thay vì thử lại từng hash; `found_in` chỉ là gợi ý, không phải danh sách đủ. Drive nhận file nhỏ chậm (~2.000 file/40 phút).
+**Câu hỏi mở:** 520 hash chỉ Hybrid chờ vetted; 239 hash chỉ yaraify coi như mất. Còn thiếu: Mirai 602, Unknown 130, DarkNexus 18, Generic 8, Gafgyt 2. rclone đang dùng client_id chung (ngừng trong 2026) → tạo client_id riêng nếu còn dùng Drive lâu.
+
 ## 2026-10-23 — Lịch chạy trên 1 Ubuntu, bỏ Unknown, máy biên là Ubuntu (Quang)
 
 **Bối cảnh:** Chuẩn bị chạy mẫu thật (~10k hash) + lành tính cho pipeline của Tâm; chỉ có 1 VM Ubuntu (4 vCPU, 8 GB), phải giữ realtime.

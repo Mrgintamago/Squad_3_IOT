@@ -34,25 +34,15 @@ SAMPLE_INBOX=""
 # sandbox queue --password <mk>. Zip sai mật khẩu bị chuyển sang samples/rejected/ kèm lý do.
 SAMPLE_ZIP_PASSWORD="infected"
 
-# ---- Realtime ----  Không cần sửa tay: menu "Cài đặt realtime" (lab realtime-setup) hỏi và ghi các dòng dưới.
+# ---- Realtime ----  Chọn lúc chạy (menu Chạy → Bước 4/4: không / forwarder trong máy IoT / đọc RAM).
 # Cách đọc: forwarder (cli/realtime.py) đọc strace/sar từ RAM máy IoT (bộ nhớ tiến trình QEMU), KHÔNG đổi gì trong máy
 # IoT (chuỗi lệnh đúng như CIC), trễ < 1 s. Cần quyền root đọc /proc/<pid>/mem (setup cài luật sudoers hẹp; không có
 # thì tự lùi về đọc đĩa, trễ 10–40 s). Không còn lựa chọn nào phải sửa ở đây; xem README mục 7.1.
 
-# Gửi sự kiện realtime sang 1 máy nhận: Wazuh HOẶC Splunk (không đặt cả hai), chạy trên 1 VM riêng (headless,
-# cùng mạng Host-only). Để trống = chỉ ghi file ~/sandbox_var/live/events.jsonl (Wazuh agent / Splunk UF cài trên
-# Ubuntu cũng đọc được file này).
-#   Wazuh: RT_SYSLOG="192.168.56.20:514/tcp" (1 dòng JSON / sự kiện qua cổng syslog; cấu hình phía Wazuh: menu in ra,
-#          luật: emu/sandbox/realtime/wazuh_local_rules.xml)
-#   Splunk: RT_HEC_URL="http://192.168.56.20:8088/services/collector/event"  RT_HEC_TOKEN="<token>" (https: RT_HEC_CA)
-# Máy IoT KHÔNG tới được máy này (sandbox check kiểm thật, như với IP Host-only của Ubuntu).
-RT_SYSLOG=""
-RT_HEC_URL=""
-RT_HEC_TOKEN=""
+# Sự kiện realtime luôn ghi ~/sandbox_var/live/events.jsonl (mọi máy) và live/<máy>/<sha>/events.jsonl.
 
 # Máy biên (pipeline sống của Tâm, src/realtime/): luồng NDJSON v1 (cli/edge_ndjson.py). Luôn ghi
 # live/<máy>/<sha>/edge.ndjson; đặt thêm đích thì gửi sống: "127.0.0.1:9100" (TCP) hoặc "unix:/run/iot-edge.sock".
-# Gửi song song với Wazuh/Splunk (nếu có), không thay.
 RT_EDGE=""
 
 # Mẫu có họ Unknown trong outputs/results/hash_list.csv: sandbox queue loại (src/ bỏ Unknown). "no" để vẫn chạy.
