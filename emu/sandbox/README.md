@@ -155,9 +155,22 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
   `lab` (= `lab.sh`); `sandbox <lệnh>` vẫn dùng được (là phần bên trong).
 - **Không cần nhớ cờ:** chọn bằng số. "Chạy mẫu" / "Chạy thử" hỏi lần lượt: chip nào (cả 4 / ARM / MIPS / MIPSEL /
   x86), mạng (cô lập / mạng giả INetSim), realtime (không / forwarder có sẵn trong máy IoT / đọc RAM từ ngoài); in
-  tóm tắt rồi hỏi "Bắt đầu?". Mục 8 "Chạy hết 1 lượt" (`lab e2e`): bật Ubuntu → lấy mẫu mới từ Drive → chạy → kéo kết
-  quả về. Lệnh tắt cho ai quen: `lab e2e`, `lab push`, `lab run`, `lab selftest`, `lab watch`, `lab console`, `lab
-  realtime` (không kèm gì là hỏi).
+  tóm tắt rồi hỏi "Bắt đầu?". Mục 8 "Chạy hết 1 lượt" (`lab e2e`), 6 màn: chuẩn bị (bật máy ảo, SSH, Ubuntu chưa có
+  sandbox thì chép repo bằng git bundle rồi cài, cài rồi thì `sandbox check -q`) → chọn bài chạy (mẫu thật chưa được
+  phép thì dừng ở đây, chưa kéo Drive) → gửi mẫu (lành tính / selftest thì bỏ) → bật worker → chạy → kéo kết quả về.
+  Màn nào hỏng thì hỏi: thử lại / sửa (chỉ hiện chỗ hỏng) / bỏ qua / dừng; cuối lượt có bảng kết quả. Mọi câu y/N do
+  người dùng bấm (chỉ tự trả lời khi gõ `-Yes`). Lệnh tắt cho ai quen: `lab e2e`, `lab push`, `lab run`, `lab
+  selftest`, `lab watch`, `lab console`, `lab realtime` (không kèm gì là hỏi). lab.sh và lab.ps1 cùng các màn trên.
+- **Card NAT tự cắm / rút** (VMware `vmrun connectNamedDevice`, VirtualBox `setlinkstate`): lab cắm card NAT tạm khi cần
+  Internet (cài gói, `sandbox check` lúc sửa, kéo Drive) và rút ngay sau, cùng trước khi bật worker / chạy mẫu, nên lúc
+  chạy mẫu cả máy Ubuntu không ra Internet. Không phải vào VMware bỏ "Connected" bằng tay. SSH đi card Host-only nên
+  không rớt.
+- **Màn hình chia đôi.** Mở menu hoặc lệnh có chạy bước thì lab chia 2 bên (Windows: Windows Terminal; Linux: tmux):
+  trái = menu / các bước (bàn phím ở bên này), phải = bảng theo dõi `lab_board.py` (Python + `rich`, thiếu thì lab hỏi
+  cài), mỗi bước 1 màn riêng: Sảnh (logo, trạng thái) · Chuẩn bị (mục hỏng / lưu ý) · Chọn bài · Gửi mẫu (inbox, hàng
+  đợi) · Bật worker · Chạy (máy IoT realtime, thanh tiến độ) · Kết quả; chờ Ubuntu thì có hoạt ảnh. Dữ liệu lấy bằng
+  `sandbox status --json` qua SSH, chỉ đọc. Cỡ chữ 2 bên: `FONT_STEPS` / `FONT_BOARD` trong `lab.conf` (cửa sổ mới),
+  hoặc Ctrl + lăn chuột (chỉ Windows). Không có Windows Terminal / tmux (lab hỏi cài) thì chạy như cũ, không có bảng.
 - Mở thẳng cửa sổ VMware: đăng nhập ở tty1 thì tự mở `tmux` (`sandbox tmux`), 1 ô bảng trạng thái + 4 ô console 4
   máy IoT. Tự đăng nhập tty1 là tuỳ chọn lúc cài (mặc định không bật). Console chỉ xem `qemu.log` khi worker đang
   điều khiển máy IoT; `sandbox console arm` xem máy đang chạy của chip ARM (ô tmux mỗi chip 1 ô), `sandbox console

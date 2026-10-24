@@ -102,8 +102,9 @@ else
   C_OK="" C_BAD="" C_WARN="" C_DIM="" C_B="" C_0=""
 fi
 say()  { printf '%s\n' "$*"; _sbx_log "$*"; }
-step() { printf '\n%s==== %s ====%s\n' "$C_B" "$*" "$C_0"; _sbx_log "==== $*"; }
-ok()   { printf '  %s[ĐẠT]%s %s\n' "$C_OK" "$C_0" "$*"; _sbx_log "[ĐẠT] $*"; }
+# SBX_QUIET=1 (cờ -q, lab dùng khi chạy lại để sửa): không in mục ĐẠT và tên nhóm, chỉ in mục hỏng / lưu ý (vẫn ghi log)
+step() { [ "${SBX_QUIET:-0}" = 1 ] || printf '\n%s==== %s ====%s\n' "$C_B" "$*" "$C_0"; _sbx_log "==== $*"; }
+ok()   { [ "${SBX_QUIET:-0}" = 1 ] || printf '  %s[ĐẠT]%s %s\n' "$C_OK" "$C_0" "$*"; _sbx_log "[ĐẠT] $*"; }
 bad()  { printf '  %s[HỎNG]%s %s\n' "$C_BAD" "$C_0" "$*"; _sbx_log "[HỎNG] $*"; }
 warn() { printf '  %s[LƯU Ý]%s %s\n' "$C_WARN" "$C_0" "$*"; _sbx_log "[LƯU Ý] $*"; }
 info() { printf '  %s%s%s\n' "$C_DIM" "$*" "$C_0"; _sbx_log "$*"; }

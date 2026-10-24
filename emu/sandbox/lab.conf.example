@@ -31,3 +31,7 @@ SAMPLES_DIR=
 # Nơi `lab pull` chép kết quả về (mỗi lần một thư mục con theo giờ). Không phải outputs/: tự chọn rồi chép tay.
 PULL_DIR=sandbox_pull
 
+# Chỉ lab.ps1 (Windows Terminal): cỡ chữ 2 bên (trái: các bước / menu, phải: bảng theo dõi). Đổi xong mở cửa sổ lab mới.
+# Trong lúc chạy vẫn phóng to / thu nhỏ từng bên được bằng Ctrl + lăn chuột hoặc Ctrl + = / Ctrl + -.
+FONT_STEPS=12
+FONT_BOARD=10

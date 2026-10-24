@@ -425,21 +425,31 @@ def render_plain(states, conf):
     return "\n".join(lines)
 
 
-def render_rich(states, conf):
+def render_rich(states, conf, width=200):
+    """width < 110 (bảng nằm ở nửa màn hình, cạnh các bước của lab e2e): bỏ cột Worker / Mạng / Chờ, cắt ngắn mẫu,
+    ẩn máy đang tắt (chỉ đếm), để bảng không gãy dòng."""
     from rich.table import Table
+    narrow = width < 110
+    shown = [s for s in states if not (narrow and s["phase"].startswith("tắt"))]
+    hidden = len(states) - len(shown)
     t = Table(title=f"IoT sandbox  {datetime.datetime.now():%H:%M:%S}",
-              caption=f"{mem_line()}  ·  {conf_line(conf)}  ·  {probe_line()}")
-    for col, j in (("Máy", "left"), ("Worker", "left"), ("Mạng", "left"), ("Trạng thái", "left"), ("Mẫu", "left"),
-                   ("pcap (gói)", "right"), ("strace.log", "right"), ("sar.out", "right"), ("Chờ", "right")):
-        t.add_column(col, justify=j)
-    for s in states:
+              caption=(f"{hidden} máy tắt (run tự bật khi cần)  ·  " if hidden else "")
+              + f"{mem_line()}  ·  {conf_line(conf)}  ·  {probe_line()}")
+    cols = (("Máy", "left"), ("Worker", "left"), ("Mạng", "left"), ("Trạng thái", "left"), ("Mẫu", "left"),
+            ("pcap (gói)", "right"), ("strace.log", "right"), ("sar.out", "right"), ("Chờ", "right"))
+    keep = [i for i, (c, _) in enumerate(cols) if not (narrow and c in ("Worker", "Mạng", "Chờ"))]
+    for i in keep:
+        t.add_column(cols[i][0], justify=cols[i][1])
+    for s in shown:
         ph = s["phase"]
         style = "green" if ph.startswith("rảnh") else ("yellow" if ph.startswith("pha") or "console" in ph or "chuẩn" in ph
                                                        else "dim" if ph.startswith("tắt") else "red")
-        t.add_row(s["slot"], "[green]chạy[/]" if s["worker"] else "[dim]dừng[/]",
-                  "[magenta]giả[/]" if s["fake"] else net_label(s), f"[{style}]{ph}[/]", s["sample"],
-                  "-" if s["pcap"] is None else str(s["pcap"]), fmt_size(s["strace"]), fmt_size(s["sar"]),
-                  "" if s["queue"] is None else str(s["queue"]))
+        row = (s["slot"], "[green]chạy[/]" if s["worker"] else "[dim]dừng[/]",
+               "[magenta]giả[/]" if s["fake"] else net_label(s), f"[{style}]{ph}[/]",
+               s["sample"][:12] if narrow else s["sample"],
+               "-" if s["pcap"] is None else str(s["pcap"]), fmt_size(s["strace"]), fmt_size(s["sar"]),
+               "" if s["queue"] is None else str(s["queue"]))
+        t.add_row(*[row[i] for i in keep])
     return t
 
 
@@ -460,9 +470,14 @@ def states_now(conf):
 def cmd_status(args):
     conf = load_conf()
     states = states_now(conf)
+    if getattr(args, "json", False):        # bảng theo dõi của lab trên laptop (lab_board.py) đọc cái này, không tách cột chữ
+        print(json.dumps({"states": states, "footer": [mem_line(), conf_line(conf), probe_line()],
+                          "max_parallel": conf["MAX_PARALLEL"]}, ensure_ascii=False, default=str))
+        return 0
     if use_rich(args):
         from rich.console import Console
-        Console().print(render_rich(states, conf))
+        con = Console()
+        con.print(render_rich(states, conf, con.width))
     else:
         print(render_plain(states, conf))
     return 0
@@ -472,12 +487,14 @@ def cmd_watch(args):
     conf = load_conf()
     try:
         if use_rich(args):
+            from rich.console import Console
             from rich.live import Live
-            with Live(render_rich(states_now(conf), conf), refresh_per_second=1, screen=False) as live:
+            con = Console()
+            with Live(render_rich(states_now(conf), conf, con.width), console=con, refresh_per_second=1, screen=False) as live:
                 while True:
                     time.sleep(2)
                     conf = load_conf()
-                    live.update(render_rich(states_now(conf), conf))
+                    live.update(render_rich(states_now(conf), conf, con.width))   # con.width đọc lại: kéo pane là đổi
         else:
             while True:
                 conf = load_conf()
@@ -1681,6 +1698,7 @@ def main():
     for n in ("status", "watch"):
         p = sub.add_parser(n)
         p.add_argument("--plain", action="store_true", help="chữ thường, không dùng rich")
+    sub.choices["status"].add_argument("--json", action="store_true", help="JSON cho lab_board.py trên laptop")
     p = sub.add_parser("start")
     p.add_argument("machines", nargs="*", default=[], help="máy: arm, arm-2, ... (mặc định máy 1 của 4 chip)")
     p.add_argument("--all", action="store_true", help="mọi máy theo SLOTS_PER_CHIP")
@@ -1734,7 +1752,13 @@ def main():
         p = sub.add_parser(n)
         p.add_argument("rest", nargs=argparse.REMAINDER)
     sub.add_parser("menu")
-    a = ap.parse_args()
+    # parse_known_args: REMAINDER không nhận cờ đứng đầu (check -y báo "unrecognized arguments"); check/net chuyển
+    # nguyên cờ cho script bash, lệnh khác vẫn báo lỗi như parse_args
+    a, extra = ap.parse_known_args()
+    if extra:
+        if not hasattr(a, "rest"):
+            ap.error("tham số lạ: " + " ".join(extra))
+        a.rest = extra + a.rest
     for c in getattr(a, "chips", []) or []:
         if c not in CHIPS:
             ap.error(f"không có chip '{c}' (chọn trong: {', '.join(CHIPS)})")
