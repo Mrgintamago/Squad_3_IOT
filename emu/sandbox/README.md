@@ -15,8 +15,6 @@ Hướng cũ (thiết bị biên OpenWrt nhận đặc trưng phát lại qua TC
 Laptop (Windows hoặc Linux)
 │  emu/sandbox/lab.ps1 | lab.sh   ← LỆNH DUY NHẤT, qua SSH trên mạng Host-only (trong Ubuntu: lab.sh chạy tại chỗ)
 │
-├── VM Wazuh hoặc Splunk (tuỳ chọn, headless, Host-only) ← nhận sự kiện realtime từ Ubuntu (syslog / HEC)
-│
 └── VMware Ubuntu (card Host-only, IP cố định, không ra Internet)
     ├── máy arm    : netns sbx-arm    tap0 + br0 (192.168.60.2) ── QEMU ARM    (.3) ── eth0 ⇄ gw0 netns sbxg-arm (.1)
     ├── máy arm-2  : netns sbx-arm-2  tap0 + br0 (192.168.64.2) ── QEMU ARM    (.3) ── eth0 ⇄ gw0 netns sbxg-arm-2 (.1)
@@ -27,7 +25,7 @@ Laptop (Windows hoặc Linux)
     │     mỗi máy: server.py + analysis.py (worker CIC) + tshark -i tap0
     │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), chọn "Mạng giả" khi chạy thì INetSim + DNS giả trả lời
     ├── lệnh `sandbox`: hàng đợi mẫu theo chip, chạy theo đợt từng chip, bảng trạng thái mỗi dòng 1 máy, menu
-    ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ RAM máy IoT + pcap, ghi live/events.jsonl, gửi Wazuh HOẶC Splunk
+    ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ RAM máy IoT + pcap, ghi live/events.jsonl (+ luồng NDJSON tới RT_EDGE)
     └── máy biên (trong chính Ubuntu này): nhận luồng NDJSON sống strace + sar + pcap → đặc trưng cộng dồn → mô hình theo tầm (src/realtime/ của Tâm)
 ```
 
@@ -53,7 +51,7 @@ gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" 
 | `setup/` | Ubuntu VM | `sandbox_env.sh` (cài + `check`): gói apt, venv, systemd unit, IP cố định Host-only, `tmux` khi đăng nhập; `boottest.py` (bật thử máy IoT, kiểm cô lập từ trong máy IoT, đo RAM); `ram_profile.conf` (bảng RAM, dùng chung với `lab`); `sandbox.conf.example` | `sandbox-worker/Dockerfile`, `requirements.txt` |
 | `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm netns mỗi máy (`tap0`, `br0`, `eth0`) + netns gateway `.1`, luật `iptables` cô lập, `probe` kiểm thật bằng máy dò, `sim-up`/`sim-down` mạng giả INetSim | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
 | `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
-| `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL / Wazuh / Splunk), `ram_read.py` (đọc strace từ RAM máy IoT), `sar_ram.py` + `sarfile.py` (dựng lại sar.out từ RAM, giải mã bằng `sadf` ghim bản), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
+| `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL + NDJSON cho máy biên), `ram_read.py` (đọc strace từ RAM máy IoT), `sar_ram.py` + `sarfile.py` (dựng lại sar.out từ RAM, giải mã bằng `sadf` ghim bản), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
 | `convert/` | Ubuntu VM | `sandbox convert <sha\|--all>`: `strace.log` (cửa sổ 20, bước 1), `sar.out` (giải mã bằng `sadf` 12.7.9 build trên Ubuntu, `setup/build_sadf.sh`), `network.pcap` (theo `pcap2csv` CICIoT2023, cửa sổ 10 gói) → `features/<tập>/<chip>/*.parquet` giống dataset; luật bỏ lượt hỏng + nhãn; `sar_agent.py` trừ lưu lượng forwarder khỏi cột mạng sar (lượt `--realtime agent`); `compare.py` PSI/KS từng cột so với Benign dataset; test: `python -m unittest discover -s emu/sandbox/convert/tests` | CIC không công bố |
 | `edge/` | Ubuntu VM | Máy biên (chạy trong chính VM Ubuntu này): nhận luồng NDJSON sống cả 3 nguồn (`cli/edge_ndjson.py`, `RT_EDGE`), chấm bằng pipeline của Tâm (`src/realtime/`, nhánh `dev`), kết luận theo lần chạy. Thư mục này để chỗ cho phần chạy máy biên khi gộp code của Tâm | Không có |
 | `benign/` | Ubuntu VM (build) | `toolchains.sh` (SDK/toolchain OpenWrt 4 chip, ghim SHA-256), `build.sh` (build động như lành tính CIC → `manifest.tsv` có cột `model`), `generate.py` (sinh mã nguồn bằng mô hình qua lệnh ngoài, lưu prompt + câu trả lời), `src/`; chạy bằng `sandbox run --benign [--inetsim]` (chỉ ELF đúng sha256 trong manifest). Chi tiết: `benign/README.md` | CIC sinh bằng GPT-4.1-mini, chưa công bố mã |
@@ -77,7 +75,7 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 │                         inetsim/ (chỉ khi chọn mạng giả): service.log, dns.log, main.log, report/ của mạng giả
 ├── features/             bảng cửa sổ (giống parquet) + điểm của máy biên
 ├── selftest/<chip>/      busybox lấy từ image, dùng cho `sandbox selftest`
-├── live/                 events.jsonl (sự kiện realtime mọi máy, Wazuh agent / Splunk UF đọc được); live/<máy>/<sha>/
+├── live/                 events.jsonl (sự kiện realtime mọi máy); live/<máy>/<sha>/
 │                         của lượt đang đọc (chạy mẫu có realtime: chuyển vào runs/<chip>/<sha>/live/ khi xong)
 ├── logs/                 nhật ký: setup_*, net_*, sandbox_*, worker_<máy>.log, realtime_<máy>.log, boottest/
 ├── venv/  worker/<máy>/ (.env + liên kết image)  tmp/<máy>/ (/tmp riêng của worker)  run/<máy>.json (trạng thái)
@@ -137,7 +135,7 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
 |---|---|---|
 | CPU, RAM, ổ trống ít | Một phần | Đề nghị giảm số máy IoT chạy cùng lúc (ghi vào `lab.conf`) |
 | Chưa bật VT-x/AMD-V | Không | Hướng dẫn bật trong BIOS |
-| Windows bật Hyper-V/VBS (VMware chạy chậm hơn) | Có, cần quyền admin + khởi động lại | Báo trước: tắt Hyper-V làm WSL2 và Docker Desktop ngừng chạy |
+| Windows bật Hyper-V/VBS (VMware chạy chậm hơn) | Chỉ khi đã tự gỡ Windows Hello và chạy `doctor -ConfirmHelloRemoved`; sao lưu trước, quay lại bằng `hyperv-restore` | Chỉ là LƯU Ý, không chặn cài / chạy. Tắt Hyper-V làm WSL2 và Docker Desktop ngừng chạy |
 | Không có `vmrun` | Không cài hộ được | Chuyển chế độ: VMware Player → chỉ SSH (bật máy tay); VirtualBox → `VBoxManage`; không có gì → link tải VMware Workstation Pro (miễn phí) |
 | Thiếu card Host-only | Thử tự động (`vnetlib` trên Windows, `vmware-networks` trên Linux) | Không được thì chỉ cách làm trong Virtual Network Editor |
 | Thiếu `ssh`/`scp` trên Windows | Có, cần admin | Bật OpenSSH Client của Windows |
@@ -156,10 +154,10 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
   làm tại chỗ, không thì coi là laptop và gửi qua SSH. Ép: `--here` / `--laptop`. Trong Ubuntu sau khi cài có sẵn lệnh
   `lab` (= `lab.sh`); `sandbox <lệnh>` vẫn dùng được (là phần bên trong).
 - **Không cần nhớ cờ:** chọn bằng số. "Chạy mẫu" / "Chạy thử" hỏi lần lượt: chip nào (cả 4 / ARM / MIPS / MIPSEL /
-  x86), mạng (cô lập / mạng giả INetSim), có theo dõi realtime không; in tóm tắt rồi hỏi "Bắt đầu?". "Cài đặt realtime"
-  hỏi gửi tới đâu (không gửi / Wazuh / Splunk — chỉ 1 trong 2), IP, cổng, token (Splunk), file .vmx của máy
-  Wazuh/Splunk, rồi in việc cần làm bên Wazuh/Splunk và gửi thử 1 sự kiện. Lệnh tắt cho ai quen: `lab run`, `lab
-  selftest`, `lab watch`, `lab console`, `lab realtime`, `lab realtime-setup`, `lab realtime-test` (không kèm gì là hỏi).
+  x86), mạng (cô lập / mạng giả INetSim), realtime (không / forwarder có sẵn trong máy IoT / đọc RAM từ ngoài); in
+  tóm tắt rồi hỏi "Bắt đầu?". Mục 8 "Chạy hết 1 lượt" (`lab e2e`): bật Ubuntu → lấy mẫu mới từ Drive → chạy → kéo kết
+  quả về. Lệnh tắt cho ai quen: `lab e2e`, `lab push`, `lab run`, `lab selftest`, `lab watch`, `lab console`, `lab
+  realtime` (không kèm gì là hỏi).
 - Mở thẳng cửa sổ VMware: đăng nhập ở tty1 thì tự mở `tmux` (`sandbox tmux`), 1 ô bảng trạng thái + 4 ô console 4
   máy IoT. Tự đăng nhập tty1 là tuỳ chọn lúc cài (mặc định không bật). Console chỉ xem `qemu.log` khi worker đang
   điều khiển máy IoT; `sandbox console arm` xem máy đang chạy của chip ARM (ô tmux mỗi chip 1 ô), `sandbox console
@@ -168,9 +166,9 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
   mẫu đang chạy, số gói pcap, cỡ `strace.log`, cỡ `sar.out` (số dòng sar chỉ biết sau khi `convert/` chạy `sadf`),
   số mẫu đang chờ mỗi chip. Dùng `rich`, có chế độ chữ thường (`--plain`, hoặc tự chuyển khi không có màn hình).
 
-### 7.1 Realtime và chuyển sang Wazuh / Splunk
+### 7.1 Realtime
 
-**Không cài agent vào máy IoT.** Image CIC là OpenWrt 32-bit (không có bản Wazuh agent / Splunk UF); agent trong máy
+**Không cài agent vào máy IoT.** Image CIC là OpenWrt 32-bit; agent trong máy
 là thêm tiến trình, CPU, ghi đĩa (lệch `sar`/`strace`), thêm gói vào `network.pcap` và phải mở đường mạng ra ngoài (trái
 mục 4). Thay vào đó **forwarder chạy trên Ubuntu** (`cli/realtime.py`), ngoài máy IoT:
 
@@ -206,37 +204,15 @@ lượt đối chiếu với `strace.log` thật worker nhận ở pha 2 (`summa
 Mỗi sự kiện là 1 dòng JSON: `type` (`strace` / `pcap` / `sar` / `status`), `sandbox.{slot, chip, arch, sha256, run_kind,
 fake_net, rt_read}` (`rt_read`: `ram` đọc từ RAM, `disk` lùi về đĩa); strace có `pid`, `syscall`, `ret`, `dur`, `raw`,
 `lag_s`, `from` (`ram`/`backfill`/`upload`); sar có `second` và `sar` (dict `sadf` làm phẳng); pcap có IP/cổng/giao
-thức/cờ TCP. Đích (ngoài file luôn ghi, gửi đi **chỉ 1 máy nhận: Wazuh HOẶC Splunk**, không cả hai; đặt bên này
-thì `sandbox conf set` tự xoá bên kia, forwarder từ chối nếu `sandbox.conf` sửa tay có cả hai):
-
-- luôn ghi `~/sandbox_var/live/events.jsonl` (mọi máy) và `live/<máy>/<sha>/events.jsonl`;
-- **Wazuh:** mỗi sự kiện 1 dòng JSON trần qua cổng syslog (decoder `json` có sẵn của Wazuh chỉ bắt dòng bắt đầu bằng
-  `{`; có header syslog thì không khớp). Phía Wazuh làm 1 lần: khối `<remote>` (syslog, cổng, `allowed-ips` = IP Ubuntu;
-  menu in sẵn) trong `ossec.conf` + luật `realtime/wazuh_local_rules.xml` vào `rules/local_rules.xml`. Luật: mọi sự kiện
-  level 3 (`100200`–`100203`), máy IoT mở kết nối TCP ra ngoài level 5 (`100202`);
-- **Splunk (Enterprise):** HTTP Event Collector, `index=iot_sandbox`, `source=iot-sandbox`, `sourcetype=iot:sandbox:<type>`;
-  http trong mạng Host-only của lab, hoặc https với file CA của Splunk trong Ubuntu. Phía Splunk có thể để **script tự
-  cài** (Cài đặt realtime → Splunk → Tự động): qua API cổng 8089, tạo index `iot_sandbox`, bật HEC, tạo token
-  `iot-sandbox` gắn index đó, ghi URL + token vào `sandbox.conf` của Ubuntu. Chứng chỉ 8089 tự ký nên script **ghim theo
-  vân tay** SHA-256 (in ra để so trên máy Splunk bằng `openssl x509 ... -fingerprint -sha256`, khớp mới gửi mật khẩu);
-  mật khẩu admin gõ ẩn, đi qua stdin, không lưu. Hoặc tự làm trên web Splunk rồi dán token.
-- **Tự tìm:** Cài đặt realtime → "Tự tìm" để Ubuntu dò mạng Host-only (~4 s), nhận Wazuh (1514/1515/55000) và Splunk
-  (8000/8089/8088), chọn từ danh sách.
-- **Độ trễ sau khi gửi** (`experiments/realtime_read/ket_qua_wazuh_splunk_2026-10-21.md`, cùng máy): Wazuh tới
-  `alerts.json` 0,1–0,5 s, Splunk search ra 0,5–1 s; dồn 2000 sự kiện: Wazuh 0,3–0,6 s, Splunk 1,2 s, không mất sự
-  kiện. Nhỏ so với < 1 s của bước đọc RAM máy IoT.
-
-Wazuh/Splunk đặt trên **1 máy ảo riêng, headless**, cùng mạng Host-only (VM sandbox đã dùng gần hết RAM cho QEMU;
-Wazuh cần ≥ 4 GB). Khai file .vmx trong "Cài đặt realtime" thì `lab start` bật nó trước, `lab stop` hỏi có tắt không.
-Máy IoT không tới được máy này: kiểm thật cô lập (mỗi lần chạy) thử thêm IP của nó, cổng 514 và 8088.
+thức/cờ TCP. Đích: luôn ghi `~/sandbox_var/live/events.jsonl` (mọi máy) và `live/<máy>/<sha>/events.jsonl`, cộng
+luồng NDJSON cho máy biên ở trên.
 
 | Lệnh | Làm gì |
 |---|---|
-| Chạy mẫu → "Theo dõi realtime: Có" | mỗi mẫu 1 forwarder; xong thì `runs/<chip>/<sha>/live/` (events.jsonl, sar.out lúc chạy, summary.json) và `run.json` có `realtime` (số dòng, gói, trễ, đã gửi / lỗi, `verified`) |
+| Chạy mẫu → "Theo dõi realtime: Có" | mỗi mẫu 1 forwarder; xong thì `runs/<chip>/<sha>/live/` (events.jsonl, sar.out lúc chạy, summary.json) và `run.json` có `realtime` (số dòng, gói, trễ, `verified`) |
 | Theo dõi → "Xem realtime" (`lab realtime`) | theo dõi các mẫu đang chạy (không đọc trùng mẫu đã có forwarder) |
-| Realtime → "Gửi thử 1 sự kiện" (`lab realtime-test`) | gửi 1 sự kiện thử tới Wazuh/Splunk |
 
-Cuối mỗi lượt, forwarder so phần strace đã gửi với `strace.log` thật worker nhận ở pha 2 (`summary.verified`), rồi gửi
+Cuối mỗi lượt, forwarder so phần strace đã gửi với `strace.log` thật worker nhận ở pha 2 (`summary.verified`), rồi ghi
 nốt phần còn lại. Sự kiện realtime là để theo dõi / cảnh báo; dữ liệu chuẩn vẫn là `runs/<chip>/<sha>/strace.log`.
 
 ## 8. Thứ tự làm
@@ -281,8 +257,9 @@ lệnh trước khi chạy, hỏi y/N trước khi sửa gì, chạy lại bao n
 | RAM | 8 GB (chỉ chạy 1–2 máy IoT cùng lúc) | 16 GB (chạy cả 4) |
 | Ổ trống | 40 GB | 60 GB |
 
-Windows: VMware chạy nhanh nhất khi **tắt Hyper-V/VBS**. Mục 10.2 có lệnh kiểm và tắt giúp. Tắt Hyper-V thì WSL2,
-Docker Desktop, Windows Sandbox ngừng chạy cho tới khi bật lại.
+Windows: VMware chạy được cả khi Hyper-V/VBS bật (chậm hơn). Tắt là **tuỳ chọn** và có rủi ro: Windows Hello (PIN,
+khuôn mặt, vân tay) có Enhanced Sign-in Security thì khoá nằm trong VBS, tắt VBS là không đăng nhập được bằng chúng.
+Lab không tự tắt khi VBS đang chạy; xem mục 10.9. Tắt Hyper-V thì WSL2, Docker Desktop, Windows Sandbox ngừng chạy.
 
 ### 10.2 Lấy repo về laptop, kiểm laptop
 
@@ -305,8 +282,8 @@ bash emu/sandbox/lab.sh doctor
 Lần đầu, script tạo `emu/sandbox/lab.conf`. Nó kiểm: CPU/RAM, VT-x, Hyper-V (Windows), có `vmrun` không, có card
 Host-only `VMnet1` không, có OpenSSH Client không. Mục nào sửa được thì hỏi y/N.
 
-**Xong khi:** không còn HỎNG ở các mục "Ảo hoá phần cứng", "Hyper-V", "Phần mềm ảo hoá", "Mạng Host-only". Nếu vừa
-tắt Hyper-V thì khởi động lại Windows rồi chạy lại.
+**Xong khi:** không còn HỎNG ở các mục "Ảo hoá phần cứng", "Phần mềm ảo hoá", "Mạng Host-only". Hyper-V bật chỉ là
+LƯU Ý, không cần tắt để cài.
 
 ### 10.3 Tạo máy ảo Ubuntu trong VMware
 
@@ -377,10 +354,11 @@ Sửa `emu/sandbox/lab.conf` trên laptop:
 
 | Dòng | Điền |
 |---|---|
-| `VM_IP` | IP ở cuối 10.4 (không có `/24`) |
-| `VM_USER` | user Ubuntu |
-| `VMX_PATH` | file `.vmx` của máy ảo. Windows thường ở `Documents\Virtual Machines\<tên>\<tên>.vmx` |
-| `WAZUH_SPLUNK_VMX_PATH` | (tuỳ chọn) máy ảo Wazuh/Splunk riêng; menu "Cài đặt realtime" tự ghi, xem 7.1 |
+| `VM_IP` | không cần: lab tự dò (vmrun / VirtualBox, rồi quét cổng 22 trên mạng VMnet / vboxnet, chọn đúng máy theo MAC, card Host-only trước NAT) và ghi lại |
+| `VM_USER` | không cần nếu Ubuntu đã cài bằng bản này: `setup/guestinfo.sh` ghi user / IP vào guestinfo của VMware mỗi lần khởi động, lab đọc bằng `vmrun readVariable` (không cần mật khẩu) rồi hỏi y/n trước khi ghi; không có thì lab doctor hỏi lúc chép khoá SSH (mặc định `sandbox`) |
+| Cấu hình máy ảo | lab doctor đề xuất 4 vCPU / 8 GB (DECISIONS D13, trong sức laptop: chừa ≥ nửa số luồng và RAM cho Windows), hỏi y/n rồi tắt mềm máy, sửa `.vmx` (bản cũ `.vmx.bak`) / `VBoxManage modifyvm`, bật lại |
+| Hyper-V / VBS | Không bắt buộc. VBS / Enhanced Sign-in Security đang chạy thì lab chỉ in các bước gỡ Windows Hello bằng tay; xong mới `doctor -ConfirmHelloRemoved`: sao lưu `hyperv_backup.json`, treo BitLocker 1 lần khởi động, tắt, hỏi y/n khởi động lại. Quay lại: `.\lab.ps1 hyperv-restore` |
+| `VMX_PATH` / `VBOX_NAME` | không cần: lab tự tìm máy ảo Ubuntu (`vmrun list`, `%APPDATA%\VMware\inventory.vmls`, `Documents\Virtual Machines`; VirtualBox theo ostype), nhiều máy thì hỏi chọn |
 
 Chạy lại `lab doctor` (lệnh ở 10.2). Ở mục SSH nó đề nghị **tạo khoá SSH và chép lên Ubuntu**: gõ `y`, rồi nhập
 mật khẩu Ubuntu **một lần**. Từ đó về sau không phải nhập mật khẩu SSH nữa (lệnh cần `sudo` trong Ubuntu vẫn hỏi
@@ -404,7 +382,6 @@ Trong Ubuntu: `lab` như nhau (trừ "Gửi mẫu", "Lấy kết quả" là vi�
 | Chạy hàng đợi | menu "Chạy mẫu" (`lab run`): hỏi chip, mạng (cô lập / giả), realtime. Chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới |
 | Xem console 1 máy IoT | `lab console arm` (máy đang chạy của chip; hoặc mips, mipsel, x86), `lab console arm-2` (đúng máy) |
 | Lấy kết quả về laptop | `lab pull` (thêm `--no-pcap` / `-NoPcap` nếu không muốn pcap) |
-| Gửi realtime sang Wazuh/Splunk | 1 lần: menu "Cài đặt realtime"; rồi "Chạy mẫu" → realtime: Có |
 | Tắt | `lab stop` |
 | Menu | `lab` (không kèm gì) |
 
@@ -414,6 +391,7 @@ Trong Ubuntu: `lab` như nhau (trừ "Gửi mẫu", "Lấy kết quả" là vi�
 |---|---|---|
 | Thư mục mẫu trên laptop | `~/sandbox_samples` (Windows `%USERPROFILE%\sandbox_samples`); gửi xong file chuyển vào `sent/` | `SAMPLES_DIR` trong `lab.conf`. **Đặt ngoài repo** |
 | Gửi 1 file / 1 thư mục khác | | `lab push <file hoặc thư mục>` |
+| Lấy mẫu từ thư mục Google Drive (mặc định của `lab push`) | Ubuntu tự lấy hết zip trong thư mục bằng rclone (remote `gdrive`) vào inbox, không qua laptop; chạy lại chỉ đưa zip mới (bản sao ở `~/sandbox_var/samples/drive/`, đã đưa ghi ở `drive_sent.txt`). Không có link nào thì gửi `SAMPLES_DIR` như trên | `lab push [link] [--limit N]`; link mặc định `GDRIVE_FOLDER` trong `lab.conf` hoặc `.env` của repo. Ubuntu thiếu rclone / remote thì lab hỏi cài và chép cấu hình rclone của laptop sang |
 | Thư mục nhận mẫu trong Ubuntu | `~/sandbox_var/samples/inbox/` | `SAMPLE_INBOX` trong `~/sandbox_var/sandbox.conf` |
 | Toàn bộ dữ liệu trong Ubuntu | `~/sandbox_var/` | Lúc cài: `SBX_VAR=... bash emu/sandbox/setup/sandbox_env.sh` |
 | Mật khẩu zip | `infected` | `SAMPLE_ZIP_PASSWORD` trong `~/sandbox_var/sandbox.conf`, nhiều mật khẩu cách nhau `\|` (vd `"infected\|virus"`); 1 lần: `sandbox queue --password <mk>` |
@@ -432,7 +410,7 @@ Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và t
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Thường do vừa cài lại Ubuntu. `lab doctor` hỏi có xoá key cũ không: chỉ đồng ý nếu đúng là vừa cài lại |
 | `Không tới được <VM_IP>:22` | Ubuntu chưa bật; hoặc `VM_IP` khác mạng với card VMnet1 của laptop: sửa `HOSTONLY_IP` trong `~/sandbox_var/sandbox.conf` rồi `sandbox check` |
 | `apt` lỗi lúc cài | Ubuntu chưa ra Internet: bật lại card NAT (10.6, tick Connected), chạy lại script |
-| `[HỎNG] Hyper-V/VBS đang bật` (Windows) | Đồng ý tắt trong `lab doctor`, khởi động lại Windows |
+| `[LƯU Ý] Hyper-V/VBS đang bật` (Windows) | Không cần làm gì để cài / chạy. Muốn tắt: làm các bước doctor in ra, rồi `.\lab.ps1 doctor -ConfirmHelloRemoved`. Muốn bật lại: `.\lab.ps1 hyperv-restore` |
 | `Không thấy VT-x/AMD-V` | Bật trong BIOS/UEFI (Intel Virtualization Technology / SVM Mode) |
 | `KIỂM THẬT cô lập: KHÔNG đạt` | `sandbox check`, đồng ý dựng lại mạng riêng. Vẫn hỏng thì gửi `~/sandbox_var/logs/` cho nhóm, **không chạy mẫu** |
 | `worker KHÔNG chạy` | Xem `~/sandbox_var/logs/worker_<chip>.log`; thường do mạng riêng chưa dựng: `sandbox check` |
@@ -440,6 +418,65 @@ Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và t
 | Windows: `lab.ps1 cannot be loaded because running scripts is disabled` | Chạy bằng `powershell -ExecutionPolicy Bypass -File ...` như trên |
 
 Mọi lần chạy đều ghi nhật ký: Ubuntu `~/sandbox_var/logs/`, laptop `emu/sandbox/lab.log`. Báo lỗi thì gửi kèm.
+
+#### Không đăng nhập được sau khi tắt Hyper-V/VBS
+
+Thường do Windows Hello có Enhanced Sign-in Security: khoá PIN / khuôn mặt / vân tay nằm trong VBS, tắt VBS là các cách
+đăng nhập đó hỏng. Vào được Windows thì chỉ cần `.\lab.ps1 hyperv-restore` rồi khởi động lại. Không vào được thì làm
+trong WinRE (giữ Shift khi bấm Restart, hoặc tắt nguồn giữa lúc khởi động 3 lần) → Troubleshoot → Advanced options →
+Command Prompt. Gõ từng lệnh:
+
+1. Tìm ổ Windows (trong WinRE thường không phải `C:`): xem cột Ltr, ổ có dung lượng lớn nhất, kiểm bằng `dir D:\Windows`.
+
+   ```
+   diskpart
+   list volume
+   exit
+   ```
+
+2. Ổ Windows bị BitLocker khoá (`dir` báo lỗi truy cập): lấy recovery key 48 số ở https://account.microsoft.com/devices/recoverykey
+   (từ máy khác / điện thoại) rồi mở khoá (thay `D:` bằng ổ Windows):
+
+   ```
+   manage-bde -status
+   manage-bde -unlock D: -RecoveryPassword 111111-222222-333333-444444-555555-666666-777777-888888
+   ```
+
+3. Bật lại hypervisor:
+
+   ```
+   bcdedit /set {default} hypervisorlaunchtype auto
+   ```
+
+   Nếu báo không tìm thấy kho BCD, gắn phân vùng EFI rồi sửa thẳng file BCD:
+
+   ```
+   mountvol S: /s
+   bcdedit /store S:\EFI\Microsoft\Boot\BCD /set {default} hypervisorlaunchtype auto
+   ```
+
+4. Bật lại VBS, Memory integrity, Enhanced Sign-in trong registry offline (thay `D:` bằng ổ Windows; gõ đúng chính tả
+   `HypervisorEnforcedCodeIntegrity`, gõ sai là tạo khoá mới vô dụng):
+
+   ```
+   reg load HKLM\X D:\Windows\System32\config\SYSTEM
+   reg add HKLM\X\ControlSet001\Control\DeviceGuard /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f
+   reg add HKLM\X\ControlSet001\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v Enabled /t REG_DWORD /d 1 /f
+   reg add HKLM\X\ControlSet001\Control\DeviceGuard\Scenarios\SecureBiometrics /v Enabled /t REG_DWORD /d 1 /f
+   reg unload HKLM\X
+   ```
+
+   `ControlSet001` thường là bộ đang dùng; kiểm bằng `reg query HKLM\X\Select /v Current` (trước `reg unload`):
+   `0x2` thì dùng `ControlSet002`.
+
+5. Thoát và khởi động vào Windows:
+
+   ```
+   exit
+   ```
+
+   rồi chọn **Continue**. Vào được Windows thì chạy `.\lab.ps1 hyperv-restore` để đặt lại phần còn lại (tính năng
+   Windows theo `emu/sandbox/hyperv_backup.json`).
 
 ### 10.10 Ghi chú kỹ thuật
 

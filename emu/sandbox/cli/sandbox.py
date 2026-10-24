@@ -12,6 +12,9 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox queue [--password P]  xếp mẫu trong inbox (mặc định ~/sandbox_var/samples/inbox/) vào hàng đợi theo chip;
                              zip/7z giải nén bằng 7z với SAMPLE_ZIP_PASSWORD trong sandbox.conf
   sandbox path var|inbox|conf   in đường dẫn (lab.sh / lab.ps1 dùng)
+  sandbox drive [link] [--limit N]   lấy hết zip mẫu trong thư mục Google Drive (rclone, remote gdrive) vào inbox;
+                             chỉ đưa file chưa đưa lần nào (samples/drive_sent.txt). Mặc định GDRIVE_FOLDER trong
+                             sandbox.conf, rồi trong .env của repo. lab push gọi lệnh này
   sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [--benign] [chip...]
                              chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt). Mặc định theo đợt
                              từng chip như CIC: hết chip này mới sang chip khác, mỗi lúc tối đa
@@ -24,17 +27,12 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
                              hỏi bật 1 máy để thao tác tay
   sandbox realtime [chip|máy] [--follow] [--interval S]   đọc realtime strace/sar/pcap của mẫu đang chạy (từ phía
-                             Ubuntu), ghi live/events.jsonl và gửi sang Wazuh/Splunk nếu có RT_SYSLOG / RT_HEC_URL
-  sandbox realtime --test    gửi 1 sự kiện thử tới máy nhận realtime
-  sandbox realtime --discover   dò mạng Host-only tìm máy Wazuh / Splunk đã cài sẵn (lab: Cài đặt realtime → Tự tìm)
+                             Ubuntu), ghi live/events.jsonl (+ luồng NDJSON tới RT_EDGE nếu có)
   (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
   sandbox convert <sha256|--all>   log runs/<chip>/<sha>/ → bảng cửa sổ giống dataset ở features/<chip>/ (tập
                              mạng giả / forwarder trong máy / selftest để riêng features/_<tập>/<chip>/)
   sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
-  sandbox splunk-setup --host IP --fingerprint             in vân tay chứng chỉ cổng 8089 của Splunk (xác nhận trước)
-  sandbox splunk-setup --host IP --pin VÂN_TAY [--https]   (mật khẩu admin qua stdin) tạo index iot_sandbox, bật HEC,
-                             tạo token gắn index đó, ghi RT_HEC_URL / RT_HEC_TOKEN vào sandbox.conf
   sandbox tmux               1 ô bảng trạng thái + 4 ô console (tự mở khi đăng nhập ở cửa sổ VMware)
   sandbox check [...]        = setup/sandbox_env.sh check [...]
 
@@ -117,7 +115,7 @@ def P(*parts):
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
-            "RT_SYSLOG": "", "RT_HEC_URL": "", "RT_HEC_TOKEN": "", "RT_HEC_CA": "", "RT_EDGE": "", "SKIP_UNKNOWN": "yes"}
+            "RT_EDGE": "", "SKIP_UNKNOWN": "yes"}
     try:
         for line in open(CONF_PATH):
             m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
@@ -706,6 +704,105 @@ def cmd_queue(args):
     return 0
 
 
+def drive_folder_id(link):
+    """Link thư mục Google Drive (…/folders/<id>, …?id=<id>) hoặc chính id → id; không hiểu thì None."""
+    m = re.search(r"/folders/([A-Za-z0-9_-]+)", link) or re.search(r"[?&]id=([A-Za-z0-9_-]+)", link)
+    if m:
+        return m.group(1)
+    return link if re.fullmatch(r"[A-Za-z0-9_-]{20,}", link) else None
+
+
+def cmd_drive(args):
+    """Kéo zip mẫu từ thư mục Google Drive vào inbox bằng rclone. queue xoá zip khỏi inbox sau khi xếp hàng, nên giữ
+    bản sao Drive ở samples/drive/ (rclone copy chỉ tải file mới) và ghi tên đã đưa vào inbox ở samples/drive_sent.txt:
+    chạy lại chỉ đưa file mới."""
+    conf = load_conf()
+    link = args.link or conf.get("GDRIVE_FOLDER", "")
+    if not link and os.path.exists(os.path.join(REPO, ".env")):   # .env của repo (download_samples.py dùng)
+        for line in open(os.path.join(REPO, ".env"), encoding="utf-8"):
+            if line.startswith("GDRIVE_FOLDER="):
+                link = line.split("=", 1)[1].strip().strip('"')
+    fid = drive_folder_id(link)
+    if not fid:
+        log(f"Không hiểu link thư mục Drive: '{link}' (cần https://drive.google.com/drive/folders/<id>; "
+            f"hoặc đặt GDRIVE_FOLDER trong {CONF_PATH})")
+        return 1
+    exe = shutil.which("rclone")
+    if not exe:
+        log("Chưa có rclone: sudo apt-get install -y rclone (lab push từ laptop tự hỏi cài)")
+        return 1
+    remotes = subprocess.run([exe, "listremotes"], capture_output=True, text=True).stdout.split()
+    if f"{args.remote}:" not in remotes:
+        log(f"rclone chưa có remote '{args.remote}' (Google Drive). Từ laptop: lab push (tự chép cấu hình "
+            f"rclone của laptop sang), hoặc trong Ubuntu: rclone config")
+        return 1
+    cache = P("samples", "drive")
+    os.makedirs(cache, exist_ok=True)
+    rlog = P("logs", "rclone_drive.log")
+    os.makedirs(os.path.dirname(rlog), exist_ok=True)
+    log(f"$ rclone copy {args.remote}: {cache} --drive-root-folder-id {fid} --include *.zip --include *.7z")
+    rc = subprocess.call([exe, "copy", f"{args.remote}:", cache, "--drive-root-folder-id", fid, "--include", "*.zip",
+                          "--include", "*.7z", "-P", "--log-file", rlog, "--log-level", "ERROR"])
+    if rc != 0:
+        try:
+            err = open(rlog, encoding="utf-8", errors="replace").read()[-4000:]
+        except OSError:
+            err = ""
+        low = err.lower()
+        hint = ("Ubuntu không ra được Internet (card NAT của máy ảo? DNS?)"
+                if "no such host" in low or "dial tcp" in low or "i/o timeout" in low else
+                "Drive giới hạn tải (quota / rate limit): đợi rồi chạy lại, phần đã tải được giữ nguyên"
+                if "quota" in low or "ratelimit" in low or "rate limit" in low else
+                "tài khoản Drive trong rclone không thấy / không có quyền thư mục này: sai link, hoặc thư mục chưa "
+                "chia sẻ cho tài khoản đó" if any(w in low for w in ("notfound", "error 404", "error 403",
+                                                                     "insufficientpermissions")) else
+                "token Google Drive hết hạn / bị thu hồi: trên laptop chạy `rclone config reconnect gdrive:`, rồi "
+                "trong Ubuntu xoá mục [gdrive] ở ~/.config/rclone/rclone.conf để lab push chép lại"
+                if any(w in low for w in ("invalid_grant", "oauth client", "empty token", "token expired")) else
+                "ổ Ubuntu đầy" if "no space" in low else f"xem {rlog}")
+        log(f"rclone lỗi (mã {rc}): {hint}")
+        last = [ln for ln in err.splitlines() if ln.strip()][-3:]
+        for ln in last:
+            log("  " + ln[:300])
+        return 1
+    archives = sorted(n for n in os.listdir(cache) if n.endswith((".zip", ".7z")))
+    if not archives:
+        log(f"Thư mục Drive {fid} không có file .zip / .7z nào (hoặc tài khoản rclone không thấy file trong đó).")
+        return 1
+    sent_path = P("samples", "drive_sent.txt")
+    sent = set(open(sent_path).read().split()) if os.path.exists(sent_path) else set()
+    new = [n for n in archives if n not in sent]
+    if args.limit:
+        new = new[:args.limit]
+    inbox = inbox_dir(conf)
+    os.makedirs(inbox, exist_ok=True)
+    need = sum(os.path.getsize(os.path.join(cache, n)) for n in new)
+    free = shutil.disk_usage(inbox).free
+    if need * 3 > free:      # zip vào inbox + giải nén lúc queue + log chạy mẫu
+        log(f"Ổ chứa {inbox} còn {free >> 20} MB, cần ~{(need * 3) >> 20} MB cho {len(new)} file: dọn ổ, hoặc "
+            f"lab push --limit N để đưa từng phần.")
+        return 1
+    done = 0
+    try:
+        with open(sent_path, "a") as f:
+            for n in new:
+                # tên tạm ẩn rồi đổi tên: queue bỏ qua file ẩn nên không xếp hàng file đang chép dở
+                tmp = os.path.join(inbox, "." + n + ".part")
+                shutil.copyfile(os.path.join(cache, n), tmp)
+                os.replace(tmp, os.path.join(inbox, n))
+                f.write(n + "\n")       # ghi sau khi file đã nằm trong inbox: ngắt giữa chừng thì lần sau đưa lại
+                f.flush()
+                done += 1
+    except OSError as e:
+        log(f"LỖI khi chép vào {inbox} sau {done}/{len(new)} file: {e}. Đã đưa {done} file; sửa rồi chạy lại "
+            f"(file chưa đưa sẽ được đưa tiếp).")
+        return 1
+    left = sum(1 for n in archives if n not in sent) - done
+    log(f"Đã đưa {done} file mới vào {inbox} (trước đó đã đưa {len(sent)}, còn {left} chưa đưa). "
+        f"Xếp hàng + chạy: lab run")
+    return 0
+
+
 def cmd_path(args):
     """In đường dẫn cho lab.sh / lab.ps1 (thư mục dữ liệu có thể đổi lúc cài)."""
     conf = load_conf()
@@ -1181,12 +1278,10 @@ def gate_and_dispatch(jobs, args, conf, waves=True):
 
 
 def rt_desc(conf, mode="ram"):
-    sinks = [x for x in (conf["RT_SYSLOG"] and "Wazuh syslog " + conf["RT_SYSLOG"],
-                         conf["RT_HEC_URL"] and "Splunk HEC " + conf["RT_HEC_URL"]) if x]
     how = ("forwarder có sẵn trong máy IoT (busybox tail | nc → bộ thu trên IP worker, cổng "
            + "/".join(map(str, AGENT_PORTS)) + "): thêm 4 tiến trình + lưu lượng TCP trong máy, lượt này KHÔNG trộn với"
            " lượt sạch" if mode == "agent" else "đọc từ RAM máy IoT (trễ < 1 s, không đổi gì trong máy)")
-    return how + ", gửi " + (", ".join(sinks) if sinks else "chỉ live/events.jsonl")
+    return how + ", ghi live/events.jsonl" + (f" + luồng NDJSON tới {conf['RT_EDGE']}" if conf.get("RT_EDGE") else "")
 
 
 def benign_jobs(chips):
@@ -1297,87 +1392,8 @@ def cmd_selftest(args):
 
 
 # ---------------------------------------------------------------- realtime (forwarder phía Ubuntu)
-# Cổng nhận diện: Wazuh manager luôn nghe 1514 (agent) / 1515 (đăng ký agent), API 55000; syslog 514 chỉ khi đã bật
-# <remote> syslog. Splunk: 8089 (splunkd), 8000 (web), 8088 (HEC). Chỉ thử mở kết nối TCP (không gửi gì, không cần
-# mật khẩu), HEC thì hỏi thêm /services/collector/health qua http (không đọc https: chứng chỉ tự ký, không bỏ kiểm).
-DISCOVER_PORTS = (514, 1514, 1515, 55000, 8000, 8088, 8089)
-
-
-def tcp_open(ip, port, timeout=0.5):
-    import socket
-    try:
-        with socket.create_connection((ip, port), timeout=timeout):
-            return True
-    except OSError:
-        return False
-
-
-def hec_health(ip, port):
-    import urllib.error
-    import urllib.request
-    try:
-        with urllib.request.urlopen(f"http://{ip}:{port}/services/collector/health", timeout=2) as r:
-            return "http", json.loads(r.read().decode()).get("text", "")
-    except urllib.error.HTTPError as e:            # 400/503: HEC tắt / chưa có token, vẫn là Splunk qua http
-        try:
-            return "http", json.loads(e.read().decode()).get("text", f"HTTP {e.code}")
-        except ValueError:
-            return "http", f"HTTP {e.code}"
-    except (OSError, ValueError):
-        return "https", ""                         # nghe nhưng không nói http thường: HEC bật SSL
-
-
-def discover(conf):
-    """Dò /24 của card Host-only: [(ip, kind, port, proto, mô tả)]"""
-    import ipaddress
-    from concurrent.futures import ThreadPoolExecutor
-    hip = conf.get("HOSTONLY_IP", "")
-    if not hip:
-        return None
-    net = ipaddress.ip_interface(hip if "/" in hip else hip + "/24").network
-    if net.num_addresses > 1024:
-        net = ipaddress.ip_interface(hip.split("/")[0] + "/24").network
-    me = hip.split("/")[0]
-    hosts = [str(h) for h in net.hosts() if str(h) != me]
-    with ThreadPoolExecutor(256) as ex:
-        res = list(ex.map(lambda hp: (hp, tcp_open(*hp)), [(h, pt) for h in hosts for pt in DISCOVER_PORTS]))
-    open_by = {}
-    for (h, pt), ok in res:
-        if ok:
-            open_by.setdefault(h, []).append(pt)
-    out = []
-    for h in sorted(open_by, key=lambda x: ipaddress.ip_address(x)):
-        ports = open_by[h]
-        if {1514, 1515, 55000} & set(ports):
-            syslog = 514 in ports
-            out.append((h, "wazuh", 514, "tcp",
-                        f"Wazuh (mở {', '.join(map(str, ports))}); "
-                        + ("syslog 514/tcp đang nhận" if syslog else "syslog chưa bật, sẽ hướng dẫn thêm <remote>")))
-        elif {8089, 8088, 8000} & set(ports):
-            if 8088 in ports:
-                proto, txt = hec_health(h, 8088)
-                hec = f"HEC {proto}" + (f": {txt}" if txt else "")
-            else:
-                proto, hec = "http", "HEC chưa bật (8088 đóng), sẽ hướng dẫn bật"
-            out.append((h, "splunk", 8088, proto, f"Splunk (mở {', '.join(map(str, ports))}); {hec}"))
-    return out
-
-
 def cmd_realtime(args):
     conf = load_conf()
-    if args.test:
-        return subprocess.call([sys.executable, RT_PY, "test"])
-    if args.discover:
-        found = discover(conf)
-        if found is None:
-            print("Chưa biết mạng Host-only (HOSTONLY_IP trống trong sandbox.conf). Chạy: sandbox check")
-            return 2
-        for h, kind, port, proto, desc in found:
-            # dòng FOUND|... cho lab.sh / lab.ps1 đọc; mô tả để người đọc
-            print(f"FOUND|{h}|{kind}|{port}|{proto}|{desc}")
-        if not found:
-            print("Không thấy máy Wazuh / Splunk nào trên mạng Host-only (máy đó đã bật và cùng mạng Host-only chưa?)")
-        return 0
     name = args.machine
     cands = [s for s in known_slots(conf) if not name or s == name or (name in CHIPS and slot_chip(s) == name)]
     if name and not cands:
@@ -1387,7 +1403,7 @@ def cmd_realtime(args):
     try:
         while True:
             act = [s for s in cands if busy(s) and current(s).get("sha") and current(s).get("status") == "running"]
-            # mẫu đã có bộ đọc của `run --realtime` thì không đọc trùng (2 bộ đọc = gửi đôi sang Wazuh/Splunk)
+            # mẫu đã có bộ đọc của `run --realtime` thì không đọc trùng (2 bộ đọc = ghi đôi sự kiện)
             act = [s for s in act if not os.path.isdir(P("live", s, current(s)["sha"]))]
             if act:
                 procs = [subprocess.Popen([sys.executable, RT_PY, "follow", s, "--interval", str(args.interval)])
@@ -1412,10 +1428,6 @@ def cmd_realtime(args):
 # Khoá lab được sửa qua `sandbox conf set` (từ laptop qua SSH). sandbox.conf được bash `source` (setup/lib.sh) nên
 # giá trị chỉ được chứa ký tự an toàn, kiểm theo mẫu dưới đây.
 CONF_SETTABLE = {
-    "RT_SYSLOG": r"([A-Za-z0-9.-]+:[0-9]{1,5}/(tcp|udp))?",
-    "RT_HEC_URL": r"(https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9/_.-]*)?",
-    "RT_HEC_TOKEN": r"[A-Za-z0-9-]*",
-    "RT_HEC_CA": r"(/[A-Za-z0-9._/-]+)?",
     "RT_EDGE": r"((unix:/[A-Za-z0-9._/-]+)|([A-Za-z0-9.-]+:[0-9]{1,5}))?",
 }
 CONF_READABLE = set(CONF_SETTABLE) | {"HOSTONLY_IP", "HOSTONLY_IFACE", "MAX_PARALLEL", "SLOTS_PER_CHIP",
@@ -1489,137 +1501,9 @@ def cmd_conf(args):
             print(f"giá trị không hợp lệ: {it}", file=sys.stderr)
             return 2
         pairs.append((k, v))
-    # Máy nhận realtime: chỉ 1 trong 2 (Wazuh HOẶC Splunk). Đặt bên này thì xoá bên kia.
-    new = dict(pairs)
-    if new.get("RT_SYSLOG") and new.get("RT_HEC_URL"):
-        print("chỉ chọn 1 máy nhận: RT_SYSLOG (Wazuh) hoặc RT_HEC_URL (Splunk), không đặt cả hai", file=sys.stderr)
-        return 2
-    if new.get("RT_SYSLOG"):
-        pairs += [(k, "") for k in ("RT_HEC_URL", "RT_HEC_TOKEN") if k not in new]
-    elif new.get("RT_HEC_URL"):
-        pairs += [("RT_SYSLOG", "")] if "RT_SYSLOG" not in new else []
     conf_set(pairs)
     for k, v in pairs:
-        log(f"sandbox.conf: {k}=\"{'***' if k == 'RT_HEC_TOKEN' and v else v}\"")
-    return 0
-
-
-# ---------------------------------------------------------------- Splunk Enterprise: tự tạo index + HEC + token
-# Qua REST API cổng 8089 (splunkd). Chứng chỉ mặc định của Splunk là tự ký (CN=SplunkServerDefaultCert, không khớp IP)
-# nên không kiểm theo CA được: GHIM theo vân tay SHA-256 mà người dùng đã xác nhận (lab in ra, so với máy Splunk), kiểm
-# vân tay của kết nối TRƯỚC khi gửi mật khẩu. Mật khẩu đọc từ stdin, không nằm trong dòng lệnh, không lưu.
-SPLUNK_INDEX = "iot_sandbox"
-SPLUNK_TOKEN_NAME = "iot-sandbox"
-
-
-def splunk_fingerprint(host, port=8089):
-    import hashlib
-    import socket
-    import ssl
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE          # chỉ để đọc chứng chỉ ra và tính vân tay, không gửi gì
-    with socket.create_connection((host, port), timeout=10) as raw, ctx.wrap_socket(raw) as tls:
-        der = tls.getpeercert(binary_form=True)
-    fp = hashlib.sha256(der).hexdigest().upper()
-    return ":".join(fp[i:i + 2] for i in range(0, len(fp), 2))
-
-
-class SplunkApi:
-    def __init__(self, host, pin, user, password, port=8089):
-        import base64
-        import ssl
-        self.host, self.port, self.pin = host, port, pin.replace(":", "").upper()
-        self.ctx = ssl.create_default_context()
-        self.ctx.check_hostname = False
-        self.ctx.verify_mode = ssl.CERT_NONE     # thay bằng so vân tay đã ghim ở call()
-        self.auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
-
-    def call(self, method, path, data=None):
-        import hashlib
-        import http.client
-        import urllib.parse
-        conn = http.client.HTTPSConnection(self.host, self.port, context=self.ctx, timeout=30)
-        conn.connect()
-        fp = hashlib.sha256(conn.sock.getpeercert(binary_form=True)).hexdigest().upper()
-        if fp != self.pin:
-            conn.close()
-            raise RuntimeError("vân tay chứng chỉ Splunk KHÔNG khớp vân tay đã xác nhận: dừng, không gửi mật khẩu")
-        body = urllib.parse.urlencode(dict(data or {}, output_mode="json")) if method == "POST" else None
-        q = "" if method == "POST" else "?output_mode=json"
-        conn.request(method, path + q, body=body, headers={"Authorization": self.auth,
-                                                           "Content-Type": "application/x-www-form-urlencoded"})
-        r = conn.getresponse()
-        raw = r.read().decode(errors="replace")
-        conn.close()
-        try:
-            js = json.loads(raw) if raw else {}
-        except ValueError:
-            js = {"raw": raw[:300]}
-        return r.status, js
-
-
-def cmd_splunk_setup(args):
-    host = args.host
-    if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
-        print("IP / tên máy không hợp lệ")
-        return 2
-    if args.fingerprint:
-        try:
-            print("FINGERPRINT|" + splunk_fingerprint(host))
-            return 0
-        except OSError as e:
-            print(f"Không kết nối được {host}:8089 (Splunk đã bật, card Host-only đúng mạng?): {e}")
-            return 1
-    pw = sys.stdin.readline().rstrip("\n")
-    if not pw or not args.pin:
-        print("Thiếu mật khẩu (stdin) hoặc --pin")
-        return 2
-    api = SplunkApi(host, args.pin, args.user, pw)
-    hec_ssl = "1" if args.https else "0"
-    try:
-        st, js = api.call("GET", "/services/server/info")
-        if st == 401:
-            print("Sai tài khoản / mật khẩu admin Splunk")
-            return 1
-        ver = (js.get("entry") or [{}])[0].get("content", {}).get("version", "?")
-        log(f"Splunk {ver} tại {host}")
-        st, js = api.call("POST", "/servicesNS/nobody/search/data/indexes", {"name": SPLUNK_INDEX})
-        log(f"  index {SPLUNK_INDEX}: " + ("đã tạo" if st in (200, 201) else "đã có" if st == 409 else f"LỖI HTTP {st}"))
-        if st not in (200, 201, 409):
-            return 1
-        st, js = api.call("POST", "/servicesNS/nobody/splunk_httpinput/data/inputs/http/http",
-                          {"disabled": "0", "enableSSL": hec_ssl, "port": str(args.hec_port)})
-        log(f"  HEC: bật, cổng {args.hec_port}, {'https' if args.https else 'http (tắt SSL)'}" if st == 200
-            else f"  HEC: LỖI HTTP {st}")
-        if st != 200:
-            return 1
-        tok_path = f"/servicesNS/nobody/splunk_httpinput/data/inputs/http/{SPLUNK_TOKEN_NAME}"
-        st, js = api.call("POST", "/servicesNS/nobody/splunk_httpinput/data/inputs/http",
-                          {"name": SPLUNK_TOKEN_NAME, "index": SPLUNK_INDEX, "indexes": SPLUNK_INDEX})
-        if st == 409:                            # token đã có (cài lần trước): gắn lại đúng index, bật lên
-            st, js = api.call("POST", tok_path, {"index": SPLUNK_INDEX, "indexes": SPLUNK_INDEX, "disabled": "0"})
-        if st not in (200, 201):
-            log(f"  token: LỖI HTTP {st}")
-            return 1
-        st, js = api.call("GET", tok_path)
-        token = (js.get("entry") or [{}])[0].get("content", {}).get("token", "")
-        if not re.fullmatch(r"[A-Za-z0-9-]+", token or ""):
-            log("  token: không đọc được giá trị")
-            return 1
-        log(f"  token {SPLUNK_TOKEN_NAME}: {token[:4]}… gắn index {SPLUNK_INDEX}")
-    except (OSError, RuntimeError) as e:
-        print(f"LỖI: {e}")
-        return 1
-    scheme = "https" if args.https else "http"
-    url = f"{scheme}://{host}:{args.hec_port}/services/collector/event"
-    conf_set([("RT_SYSLOG", ""), ("RT_HEC_URL", url), ("RT_HEC_TOKEN", token)])
-    log(f"  sandbox.conf: RT_HEC_URL=\"{url}\", RT_HEC_TOKEN=\"{token[:4]}…\"")
-    if not args.https:
-        time.sleep(1)
-        proto, txt = hec_health(host, args.hec_port)
-        log(f"  HEC health: {txt or proto}")
-    print(f"INDEX|{SPLUNK_INDEX}")
+        log(f"sandbox.conf: {k}=\"{v}\"")
     return 0
 
 
@@ -1765,8 +1649,8 @@ def cmd_check(args):
 MENU = [("Bảng trạng thái (tự làm mới)", ["watch"]), ("Bật worker (máy 1 của 4 chip)", ["start"]),
         ("Dừng worker", ["stop"]), ("Xếp mẫu trong inbox vào hàng đợi", ["queue"]),
         ("Chạy hàng đợi (cô lập)", ["run"]), ("Chạy hàng đợi với mạng giả (INetSim)", ["run", "--inetsim"]),
-        ("Chạy hàng đợi + đọc realtime, gửi Wazuh/Splunk", ["run", "--realtime"]),
-        ("Realtime: theo dõi mọi máy", ["realtime", "--follow"]), ("Realtime: gửi sự kiện thử", ["realtime", "--test"]),
+        ("Chạy hàng đợi + đọc realtime", ["run", "--realtime"]),
+        ("Realtime: theo dõi mọi máy", ["realtime", "--follow"]),
         ("Selftest: 1 chương trình lành tính / chip", ["selftest"]), ("Console ARM", ["console", "arm"]),
         ("Console MIPS", ["console", "mips"]), ("Console MIPSEL", ["console", "mipsel"]),
         ("Console x86", ["console", "x86"]), ("Kiểm môi trường (sandbox check)", ["check"]),
@@ -1807,6 +1691,10 @@ def main():
     p.add_argument("--password", help="mật khẩu zip cho lần này (mặc định SAMPLE_ZIP_PASSWORD trong sandbox.conf)")
     p = sub.add_parser("path")
     p.add_argument("what", choices=["var", "inbox", "conf"])
+    p = sub.add_parser("drive")
+    p.add_argument("link", nargs="?", default="", help="link thư mục Drive (mặc định GDRIVE_FOLDER trong sandbox.conf)")
+    p.add_argument("--limit", type=int, default=0, help="chỉ đưa N zip mới vào inbox")
+    p.add_argument("--remote", default="gdrive", help="tên remote Google Drive trong rclone (mặc định gdrive)")
     p = sub.add_parser("run")
     p.add_argument("chips", nargs="*", default=[])
     p.add_argument("--max-parallel", type=int, default=0)
@@ -1828,17 +1716,8 @@ def main():
     p.add_argument("machine", nargs="?", default="", help="chip hoặc máy (bỏ trống: mọi máy)")
     p.add_argument("--follow", action="store_true", help="đọc tiếp các mẫu sau")
     p.add_argument("--interval", type=float, default=2.0)
-    p.add_argument("--test", action="store_true", help="gửi 1 sự kiện thử tới Wazuh/Splunk")
-    p.add_argument("--discover", action="store_true", help="dò mạng Host-only tìm Wazuh / Splunk đã cài sẵn")
     p = sub.add_parser("net")
     p.add_argument("rest", nargs=argparse.REMAINDER)
-    p = sub.add_parser("splunk-setup")
-    p.add_argument("--host", required=True)
-    p.add_argument("--fingerprint", action="store_true", help="chỉ in vân tay chứng chỉ cổng 8089")
-    p.add_argument("--pin", default="", help="vân tay SHA-256 đã xác nhận")
-    p.add_argument("--user", default="admin")
-    p.add_argument("--https", action="store_true", help="HEC dùng https (mặc định http trong mạng Host-only)")
-    p.add_argument("--hec-port", type=int, default=8088)
     p = sub.add_parser("convert", help="log → bảng cửa sổ giống dataset (features/)")
     p.add_argument("sha", nargs="?", default="", help="SHA-256 (hoặc phần đầu) của mẫu")
     p.add_argument("--all", action="store_true", help="mọi lượt trong runs/")
@@ -1872,8 +1751,8 @@ def main():
     if getattr(a, "gap", 0) < 0 or getattr(a, "max_parallel", 0) < 0:
         ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
-          "run": cmd_run, "path": cmd_path, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
-          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "convert": cmd_convert, "splunk-setup": cmd_splunk_setup, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
+          "run": cmd_run, "path": cmd_path, "drive": cmd_drive, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
+          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "convert": cmd_convert, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 
 

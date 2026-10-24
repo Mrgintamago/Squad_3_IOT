@@ -1,8 +1,10 @@
-# Cấu hình lab.sh / lab.ps1 trên laptop. Chép thành lab.conf (cùng thư mục, không lên git) rồi sửa.
+# Cấu hình lab.sh / lab.ps1 trên laptop. lab tự tạo lab.conf (cùng thư mục, không lên git) từ file này và tự điền
+# VM_IP, VMX_PATH / VBOX_NAME, MAX_PARALLEL, VM_USER (hỏi lúc chép khoá SSH): không cần sửa tay.
 # (Trong Ubuntu sandbox không cần file này: lab.sh tự chạy tại chỗ.)
-# Định dạng KHÓA=giá trị, không dấu cách quanh "=", không cần ngoặc kép. `lab doctor` tự điền một số dòng.
+# Định dạng KHÓA=giá trị, không dấu cách quanh "=", không cần ngoặc kép.
 
-# IP cố định của Ubuntu trên card Host-only (sandbox_env.sh in ra ở cuối) và user đăng nhập Ubuntu
+# IP của Ubuntu trên card Host-only: lab tự dò (vmrun / VirtualBox, rồi quét cổng 22 trên mạng VMnet / vboxnet, chọn
+# đúng máy theo MAC) và ghi lại; giá trị dưới chỉ là đoán đầu. User đăng nhập Ubuntu: lab doctor hỏi khi chép khoá.
 VM_IP=192.168.56.10
 VM_USER=sandbox
 # Khoá SSH; để trống = ~/.ssh/id_ed25519 (lab doctor đề nghị tạo và chép lên Ubuntu)
@@ -10,7 +12,7 @@ SSH_KEY=
 
 # Phần mềm ảo hoá: auto | vmware (có vmrun) | virtualbox | ssh (VMware Player cũ, tự bật máy bằng tay)
 VIRT=auto
-# VMware: đường dẫn file .vmx của máy Ubuntu. VirtualBox: tên máy ảo.
+# VMware: đường dẫn file .vmx của máy Ubuntu. VirtualBox: tên máy ảo. Trống: lab tự tìm máy ảo Ubuntu và ghi vào.
 VMX_PATH=
 VBOX_NAME=
 
@@ -18,16 +20,14 @@ VBOX_NAME=
 # trong Ubuntu. VM chuẩn (4 vCPU, 8 GB): 3 (DECISIONS D13).
 MAX_PARALLEL=3
 
-# Thư mục trên laptop chứa mẫu (.zip có mật khẩu) chờ gửi. `lab push` không kèm file thì gửi mọi file trong đây rồi
-# chuyển chúng vào <SAMPLES_DIR>/sent/. Để trống = ~/sandbox_samples (Windows: %USERPROFILE%\sandbox_samples).
+# Thư mục Google Drive chứa zip mẫu. `lab push` (không kèm gì) để Ubuntu tự lấy hết zip mới trong đây bằng rclone.
+# Trống = GDRIVE_FOLDER trong .env của repo; cả hai trống thì `lab push` gửi SAMPLES_DIR bên dưới.
+GDRIVE_FOLDER=
+# Thư mục trên laptop chứa mẫu (.zip có mật khẩu) chờ gửi khi không có Drive (hoặc `lab push <thư mục>`): gửi mọi file
+# trong đây rồi chuyển vào <SAMPLES_DIR>/sent/. Để trống = ~/sandbox_samples (Windows: %USERPROFILE%\sandbox_samples).
 # Đặt NGOÀI repo (lab doctor cảnh báo nếu nằm trong repo). Không giải nén mẫu trên laptop: Ubuntu tự giải nén.
 SAMPLES_DIR=
 
 # Nơi `lab pull` chép kết quả về (mỗi lần một thư mục con theo giờ). Không phải outputs/: tự chọn rồi chép tay.
 PULL_DIR=sandbox_pull
 
-# Máy ảo Wazuh hoặc Splunk riêng (headless, cùng mạng Host-only) nhận sự kiện realtime. Để trống nếu không dùng.
-# `lab start` bật nó trước Ubuntu sandbox, `lab stop` hỏi có tắt không. Không cần sửa tay: menu
-# "Cài đặt realtime" (lab realtime-setup) hỏi và tự ghi dòng này; địa chỉ, token... ghi trong sandbox.conf của Ubuntu.
-WAZUH_SPLUNK_VMX_PATH=
-WAZUH_SPLUNK_VBOX_NAME=
