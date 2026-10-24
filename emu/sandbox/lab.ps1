@@ -24,13 +24,15 @@ param(
     [switch]$ChipsParallel,
     [switch]$Follow,
     [switch]$Test,
-    [switch]$ConfirmHelloRemoved
+    [switch]$ConfirmHelloRemoved,
+    [switch]$InPane              # nội bộ: e2e đang chạy trong pane trái của Windows Terminal (không chia tiếp)
 )
 # "Continue": với "Stop", PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài (ssh, vmrun) là lỗi và dừng script
 $ErrorActionPreference = "Continue"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $HostDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$script:Bound = $PSBoundParameters      # Split chạy lại lệnh trong Windows Terminal với đúng các cờ đã gõ
 $ConfPath = Join-Path $HostDir "lab.conf"
 $ProfilePath = Join-Path $HostDir "setup\ram_profile.conf"
 $LogPath = Join-Path $HostDir "lab.log"
@@ -47,12 +49,16 @@ function Log([string]$m) {
     } catch { }
 }
 function Say([string]$m) { Write-Host $m; Log $m }
-function Step([string]$m) { Write-Host ""; Write-Host "==== $m ====" -ForegroundColor White; Log "==== $m" }
-function Ok([string]$m) { Write-Host "  [ĐẠT] " -ForegroundColor Green -NoNewline; Write-Host $m; Log "[ĐẠT] $m" }
+# $script:Quiet (màn 1 của e2e, e2e chọn "Sửa"): không in mục ĐẠT / tên nhóm, chỉ hiện chỗ hỏng và cách sửa (vẫn ghi lab.log)
+$script:Quiet = $false
+function Step([string]$m) { if (-not $script:Quiet) { Write-Host ""; Write-Host "==== $m ====" -ForegroundColor White }; Log "==== $m" }
+function Ok([string]$m) { if (-not $script:Quiet) { Write-Host "  [ĐẠT] " -ForegroundColor Green -NoNewline; Write-Host $m }; Log "[ĐẠT] $m" }
 function Bad([string]$m) { Write-Host "  [HỎNG] " -ForegroundColor Red -NoNewline; Write-Host $m; Log "[HỎNG] $m"; $script:Fails++ }
 function Warn([string]$m) { Write-Host "  [LƯU Ý] " -ForegroundColor Yellow -NoNewline; Write-Host $m; Log "[LƯU Ý] $m" }
 function Info([string]$m) { Write-Host "  $m" -ForegroundColor DarkGray; Log $m }
-function Die([string]$m) { Write-Host ""; Write-Host "[LỖI] $m" -ForegroundColor Red; Log "[LỖI] $m"; exit 1 }
+# Die: ném lỗi (không exit) để menu / e2e bắt được rồi hỏi thử lại / sửa; ngoài cùng (cuối file) in [LỖI], thoát mã 1
+function Die([string]$m) { Log "[LỖI] $m"; throw $m }
+function ShowErr($e) { Write-Host ""; Write-Host "[LỖI] $e" -ForegroundColor Red }
 
 function AskYN([string]$q, [string]$def = "n") {
     $hint = if ($def -eq "y") { "[Y/n]" } else { "[y/N]" }
@@ -145,11 +151,17 @@ function PI([string]$k) { return [int]$Prof[$k] }
 function Target { return "$($script:VmUser)@$($script:VmIp)" }
 # accept-new: lần đầu tự nhận host key của Ubuntu (mạng Host-only riêng); về sau key đổi thì vẫn báo lỗi như thường
 function SshArgs { $a = @("-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "StrictHostKeyChecking=accept-new"); if (Test-Path $script:SshKey) { $a += @("-i", $script:SshKey) }; return $a }
-function SshOk {
+function RemoteOk([string]$cmd) {
     if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) { return $false }
-    $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "true")
-    & ssh @a 2>$null | Out-Null
+    $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), $cmd); & ssh @a 2>$null | Out-Null
     return ($LASTEXITCODE -eq 0)
+}
+function SshOk { return (RemoteOk "true") }
+function SbxInstalled { return (RemoteOk "test -f /etc/iot-sandbox.conf") }
+# SbxCheck: sandbox check trong Ubuntu ($script:Quiet: cờ -q, chỉ in mục hỏng). $true nếu đạt hết
+function SbxCheck([string]$extra = "") {
+    $c = "LAB_NAT=1 sandbox check" + $(if ($script:Quiet) { " -q" } else { "" }) + $(if ($extra) { " $extra" } else { "" })
+    NatCard on; try { return ((Rsh $c) -eq 0) } finally { NatCard off }
 }
 # Lệnh tương tác qua SSH (bảng trạng thái, mật khẩu sudo): chạy thẳng trên console, không qua ống dẫn của PowerShell
 function Rsh([string]$cmd) {
@@ -419,7 +431,7 @@ function AskUser {
     $list = UserCandidates
     if ($list.Count -le 1) { return (AskStr "User đăng nhập Ubuntu (Enter: giữ nguyên)" $(if ($list.Count) { $list[0] } else { "sandbox" }) $re) }
     $def = [Math]::Max(1, [Array]::IndexOf($list, $script:VmUser) + 1)
-    $c = Pick "User đăng nhập Ubuntu?" (@($list) + "Gõ tên khác...") $def
+    $c = Choose "User đăng nhập Ubuntu?" $def (@($list) + "Gõ tên khác...")
     if ($c -le $list.Count) { return $list[$c - 1] }
     return (AskStr "User đăng nhập Ubuntu" $script:VmUser $re)
 }
@@ -523,7 +535,7 @@ function VmMacs {
         foreach ($k in @($kv.Keys | Where-Object { $_ -match '^ethernet\d+\.present$' })) {
             $n = $k -replace '\.present$', ''
             $mac = $kv["$n.generatedAddress"]; if ($kv["$n.address"]) { $mac = $kv["$n.address"] }
-            if ($mac) { $r += @{ mac = $mac.ToUpper().Replace(":", "-"); nat = ($kv["$n.connectionType"] -eq "nat" -or $kv["$n.vnet"] -eq "VMnet8") } }
+            if ($mac) { $r += @{ mac = $mac.ToUpper().Replace(":", "-"); dev = $n; nat = ($kv["$n.connectionType"] -eq "nat" -or $kv["$n.vnet"] -eq "VMnet8") } }
         }
     }
     if ($script:Mode -eq "virtualbox" -and $script:VboxName) {
@@ -531,12 +543,34 @@ function VmMacs {
         foreach ($l in $info) {
             if ($l -match '^macaddress(\d+)="([0-9A-Fa-f]{12})"') {
                 $i = $Matches[1]; $mac = ($Matches[2].ToUpper() -split '(..)' | Where-Object { $_ }) -join "-"
-                $r += @{ mac = $mac; nat = (($info -match "^nic$i=`"nat`"").Count -gt 0) }
+                $r += @{ mac = $mac; dev = $i; nat = (($info -match "^nic$i=`"nat`"").Count -gt 0) }
             }
         }
     }
     return $r
 }
+# NatCard on|off: cắm / rút card NAT của máy Ubuntu lúc máy đang chạy (vmrun connectNamedDevice / VBoxManage
+# setlinkstate): cần Internet (cài gói, kéo Drive) thì cắm, xong việc và trước khi bật worker / chạy mẫu thì rút (yêu cầu
+# lab: cả máy không ra Internet khi chạy mẫu). Không phải vào VMware làm tay. SSH đi card Host-only nên không rớt.
+# Máy tắt / không có card NAT / chế độ chỉ SSH: không làm gì. on: chờ Ubuntu ra được Internet (tối đa 30 s)
+function NatCard([string]$state) {
+    if (-not $script:Mode) { DetectVirt }
+    if ($script:Mode -notin "vmware", "virtualbox" -or -not (VmRunning)) { return }
+    $devs = @(VmMacs | Where-Object { $_.nat })
+    if ($devs.Count -eq 0) { return }
+    foreach ($d in $devs) {
+        if ($script:Mode -eq "vmware") { & $script:Vmrun -T ws $(if ($state -eq "on") { "connectNamedDevice" } else { "disconnectNamedDevice" }) $script:VmxPath $d.dev 2>$null | Out-Null }
+        else { & $script:VBoxM controlvm $script:VboxName "setlinkstate$($d.dev)" $state 2>$null | Out-Null }
+    }
+    if ($state -ne "on") { Info "  (đã rút card NAT: Ubuntu không ra Internet)"; return }
+    $end = (Get-Date).AddSeconds(30)
+    while (-not (RemoteOk "timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443'")) {
+        if ((Get-Date) -gt $end) { Warn "Đã cắm card NAT nhưng Ubuntu chưa ra được Internet sau 30 s (mạng NAT của VMware / Wi-Fi laptop?)"; return }
+        Start-Sleep 2
+    }
+    Info "  (đã cắm card NAT tạm: Ubuntu ra được Internet)"
+}
+
 # SyncCode: chép code sandbox của laptop (emu/sandbox + hash_list.csv, cả phần sửa chưa commit của file đã có trong git)
 # vào repo trong Ubuntu (SBX_REPO), để Ubuntu luôn chạy đúng bản trên laptop, không phải git pull trong đó. git archive
 # giữ quyền chạy file; core.autocrlf=false để file ra LF như trong git (không thì script bash trong Ubuntu hỏng vì CRLF);
@@ -558,15 +592,52 @@ function SyncCode {
     if ($LASTEXITCODE -ne 0) { Warn "git archive lỗi: bỏ qua đồng bộ code"; return }
     $a = (SshArgs) + @("-q", $tar, "$(Target):/tmp/lab_sync.tar"); & scp @a
     $ok = $LASTEXITCODE -eq 0
-    # tar --unlink-first: xoá file cũ rồi mới ghi (inode mới) nên script bash / worker đang chạy dở vẫn đọc bản cũ
-    if ($ok) { $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "tar --unlink-first -xf /tmp/lab_sync.tar -C '$rrepo'; r=`$?; rm -f /tmp/lab_sync.tar; exit `$r"); & ssh @a; $ok = $LASTEXITCODE -eq 0 }
+    # GNU tar mặc định đã xoá file cũ rồi mới ghi (inode mới) nên script bash / worker đang chạy dở vẫn đọc bản cũ (thử
+    # 2026-10-24: file đang mở thành "(deleted)"). Không --unlink-first: cờ đó xoá cả thư mục đã có → lỗi, mã thoát 2
+    if ($ok) { $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "tar -xf /tmp/lab_sync.tar -C '$rrepo'; r=`$?; rm -f /tmp/lab_sync.tar; exit `$r"); & ssh @a; $ok = $LASTEXITCODE -eq 0 }
     Remove-Item $tar -ErrorAction SilentlyContinue
     if ($ok) { Info "Đã đồng bộ code sandbox của laptop sang Ubuntu ($rrepo)" } else { Warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ" }
 }
 
+# FirstInstall: Ubuntu chưa có sandbox → git bundle nhánh hiện tại (commit rồi mới sang; phần chưa commit SyncCode chép
+# sau), clone thành ~/Squad_3_IOC (đã có thì giữ), chạy install. nohup + tee bỏ qua SIGHUP: install đổi IP Host-only
+# làm rớt SSH thì vẫn chạy tiếp trong Ubuntu (log /tmp/sbx_install.log), không để dpkg bị ngắt giữa chừng.
+function FirstInstall {
+    $busy = "pgrep -f '^bash .*sandbox_env[.]sh install'"
+    if (RemoteOk "$busy >/dev/null") {
+        Warn "Lượt cài trước vẫn đang chạy trong Ubuntu: xem tiếp tới khi xong (không cài thêm lượt song song)"
+        if ((Rsh "tail -n 30 -f --pid=`$($busy | head -1) /tmp/sbx_install.log") -eq 255) { throw "mất SSH khi đang xem lượt cài" }
+        return
+    }
+    $b = Join-Path $env:TEMP "lab_repo.bundle"
+    $br = (& git -C $RepoDir rev-parse --abbrev-ref HEAD).Trim()
+    $origin = (& git -C $RepoDir remote get-url origin 2>$null | Out-String).Trim()
+    Say "PS> git bundle create $b $br"; & git -C $RepoDir bundle create $b $br
+    if ($LASTEXITCODE -ne 0) { throw "git bundle lỗi" }
+    $a = (SshArgs) + @("-q", $b, "$(Target):/tmp/lab_repo.bundle"); & scp @a
+    $ok = $LASTEXITCODE -eq 0; Remove-Item $b -ErrorAction SilentlyContinue
+    if (-not $ok) { throw "scp bundle sang Ubuntu lỗi" }
+    $r = "[ -d ~/Squad_3_IOC/.git ] || { git clone -q -b $br /tmp/lab_repo.bundle ~/Squad_3_IOC && git -C ~/Squad_3_IOC remote set-url origin '$origin'; }; rm -f /tmp/lab_repo.bundle; " +
+         "set -o pipefail; cd ~/Squad_3_IOC && LAB_NAT=1 nohup bash emu/sandbox/setup/sandbox_env.sh install 2>&1 | (trap '' HUP; exec tee --output-error=warn /tmp/sbx_install.log)"
+    if ((Rsh $r) -ne 0) { throw "sandbox_env.sh install lỗi (xem /tmp/sbx_install.log trong Ubuntu)" }
+}
+
+# InstallSandbox: Ubuntu chưa có sandbox → hỏi y/N, FirstInstall, rồi kiểm lại (SSH rớt vì IP đổi thì tự dò IP mới).
+# $true nếu cài xong và kiểm đạt. Doctor và e2e (Ensure) dùng chung
+function InstallSandbox {
+    Bad "Ubuntu chưa cài sandbox (chưa có /etc/iot-sandbox.conf)"
+    NatCard on
+    try { $ok = Fix "chép repo của laptop sang ~/Squad_3_IOC trong Ubuntu (git bundle: repo private, Ubuntu không clone được) rồi chạy sandbox_env.sh install, hiện tiến trình tại đây (vài phút tới vài chục phút)" @("FirstInstall") }
+    finally { NatCard off }
+    if (-not $ok) { return $false }
+    if (-not ((SshOk) -or (FindIp))) { Warn "Mất SSH sau khi cài (sandbox_env.sh đổi sang IP cố định Host-only) và chưa dò lại được: chạy lại mục 1"; return $false }
+    $script:Fails--
+    if (SbxCheck) { return $true }
+    $script:Fails++; return $false
+}
+
 # ---------------------------------------------------------------- doctor
 function Doctor {
-    $script:InDoctor = $true
     LoadConf; DetectVirt
     Say "lab doctor (lab.conf: $ConfPath, nhật ký: $LogPath)"
 
@@ -620,6 +691,10 @@ function Doctor {
     if ($script:MaxParallel -gt $allowed) {
         Bad "lab.conf MAX_PARALLEL=$($script:MaxParallel) lớn hơn mức đề nghị $allowed"
         if (Fix "ghi MAX_PARALLEL=$allowed vào lab.conf (lab run sẽ tôn trọng)" @("SetConf MAX_PARALLEL $allowed")) { $script:Fails-- }
+    } elseif ($script:MaxParallel -lt $allowed) {
+        # máy ảo vừa nâng cấu hình: trước đây chỉ hạ, không bao giờ nâng lại (vd kẹt ở 1 sau khi lên 4 vCPU / 8 GB)
+        Warn "lab.conf MAX_PARALLEL=$($script:MaxParallel) thấp hơn mức máy chạy được ($allowed)"
+        if (Fix "ghi MAX_PARALLEL=$allowed vào lab.conf" @("SetConf MAX_PARALLEL $allowed")) { $script:MaxParallel = $allowed }
     }
     $drive = if ($script:VmxPath) { (Split-Path -Qualifier $script:VmxPath).TrimEnd(':') } else { $env:SystemDrive.TrimEnd(':') }
     $free = [int]((Get-PSDrive $drive).Free / 1MB)
@@ -719,7 +794,7 @@ function Doctor {
     else {
         if ($script:Mode -ne "ssh" -and -not (VmRunning)) {
             Bad "Máy Ubuntu chưa bật / chưa tới được"
-            if (($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") -and (AskYN "    Thử lab start?" "y")) { try { CmdStart } catch { } }
+            if (($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") -and (AskYN "    Bật máy Ubuntu?" "y")) { try { StartVm } catch { Warn "$_" } }
         }
         if (-not (SshOk)) {
             $port = $false
@@ -749,17 +824,19 @@ function Doctor {
             }
         }
     }
-    if (SshOk) { Step "Kiểm trong Ubuntu (sandbox check)"; if ((Rsh "sandbox check") -ne 0) { $script:Fails++ } }
+    if (SshOk) {
+        Step "Kiểm trong Ubuntu (sandbox check)"
+        if (-not (SbxInstalled)) { InstallSandbox | Out-Null }
+        elseif (-not (SbxCheck)) { $script:Fails++ }
+    }
 
     Step "Kết quả"
     if ($script:Fails -le 0) { Write-Host "  lab doctor: đạt" -ForegroundColor Green } else { Write-Host "  lab doctor: $($script:Fails) mục còn hỏng (nhật ký $LogPath)" -ForegroundColor Red }
 }
 
 # ---------------------------------------------------------------- lệnh
-# StartFail: lab start không xong. Gọi từ doctor thì quay về doctor (bước SSH ngay sau đó chép khoá) thay vì thoát:
-# Die là exit, try/catch của doctor không bắt được
-function StartFail([string]$m) { if ($script:InDoctor) { Warn $m; throw "start" }; Die $m }
-function CmdStart {
+# StartVm: bật máy Ubuntu (nếu tắt) và chờ SSH được. CmdStart: thêm đồng bộ code + bật worker máy IoT
+function StartVm {
     LoadConf; DetectVirt
     if ((SshOk) -or (FindIp)) { Say "Ubuntu đang chạy ($($script:VmIp))." }
     else {
@@ -773,17 +850,34 @@ function CmdStart {
         Say "Chờ SSH vào Ubuntu (tối đa 3 phút; IP tự dò nếu khác $($script:VmIp))..."
         $end = (Get-Date).AddMinutes(3); $next = (Get-Date).AddSeconds(20)
         while (-not (SshOk)) {
-            if ((Get-Date) -gt $end) { StartFail "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: .\lab.ps1 doctor" }
+            if ((Get-Date) -gt $end) { Die "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: .\lab.ps1 doctor" }
             if ((Get-Date) -gt $next) {
                 if (FindIp) { break }
-                if ((PortOpen @($script:VmIp)).Count -gt 0) { StartFail "Ubuntu đã bật ở $($script:VmIp) nhưng laptop chưa có khoá SSH vào đó: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần" }
+                if ((PortOpen @($script:VmIp)).Count -gt 0) { Die "Ubuntu đã bật ở $($script:VmIp) nhưng laptop chưa có khoá SSH vào đó: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần" }
                 $next = (Get-Date).AddSeconds(15)
             }
             Start-Sleep 3
         }
     }
+}
+function CmdStart {
+    StartVm
+    NatCard off
     SyncCode | Out-Null
-    Rsh "sandbox start" | Out-Null
+    if ((Rsh "sandbox start") -ne 0) { Die "sandbox start lỗi (Ubuntu đã cài sandbox chưa? mục 1)" }
+}
+# Ensure: màn 1 của e2e, chỉ làm đúng chỗ còn thiếu và chỉ in chỗ hỏng ($script:Quiet): bật máy ảo + SSH (không được thì
+# doctor), chưa cài sandbox thì InstallSandbox, cài rồi thì sandbox check -q. Mọi câu hỏi y/N do người dùng bấm
+function Ensure {
+    $script:Quiet = $true
+    try {
+        try { StartVm } catch { Warn "$_" }
+        if (-not (SshOk)) { Warn "Chưa SSH được vào Ubuntu: sửa phần SSH"; Doctor; if (-not (SshOk)) { Die "Vẫn chưa SSH được vào Ubuntu" } }
+        if (-not (SbxInstalled)) { if (-not (InstallSandbox)) { Die "Chưa cài xong sandbox" }; return }
+        SyncCode | Out-Null                     # check chạy đúng bản code của laptop
+        if (-not (SbxCheck)) { Die "sandbox check còn mục hỏng (xem trên)" }
+    } finally { $script:Quiet = $false }
+    Ok "máy ảo, SSH, sandbox: sẵn sàng"
 }
 function CmdStop {
     LoadConf; DetectVirt
@@ -855,6 +949,10 @@ function CmdPush([string]$src) {
 # Không có link nào thì gửi mẫu trong SAMPLES_DIR của laptop như trước.
 function CmdPushDrive([string[]]$xs) {
     NeedSsh
+    NatCard on
+    try { PushDrive $xs } finally { NatCard off }
+}
+function PushDrive([string[]]$xs) {
     $link = ""; $rest = @($xs)
     if ($rest.Count -gt 0 -and -not $rest[0].StartsWith("--")) { $link = $rest[0]; $rest = @($rest | Select-Object -Skip 1) }
     if (-not $link) { $link = (ReadKV $ConfPath)["GDRIVE_FOLDER"] }
@@ -944,7 +1042,9 @@ function Sbq([string]$cmd) {
 
 # ---------------------------------------------------------------- hỏi bằng số
 function Title([string]$t) { Write-Host ""; Write-Host "━━━ $t ━━━" -ForegroundColor White }
-function Choose([string]$q, [int]$def, [string[]]$opts) {
+# Choose: hỏi chọn 1 trong danh sách → số thứ tự. Có bàn phím thật: Pick (↑/↓, phím số); -Yes / bị chuyển hướng: gõ số
+function Choose([string]$q, [int]$def, [string[]]$opts) { return (Pick $q $opts $def) }
+function ChooseNum([string]$q, [int]$def, [string[]]$opts) {
     Write-Host ""; Write-Host "  $q" -ForegroundColor White
     for ($i = 0; $i -lt $opts.Count; $i++) { Write-Host ("    {0}  " -f ($i + 1)) -ForegroundColor Green -NoNewline; Write-Host $opts[$i] }
     if ($Yes) { Write-Host "  → $def (mặc định)"; return $def }
@@ -954,22 +1054,33 @@ function Choose([string]$q, [int]$def, [string[]]$opts) {
         if ($a -match '^\d+$' -and [int]$a -ge 1 -and [int]$a -le $opts.Count) { Log "CHỌN $q -> $a"; return [int]$a }
     }
 }
-# Pick: danh sách chọn bằng ↑/↓ + Enter → số thứ tự (1, 2, ...). -Yes / không có bàn phím thật: như Choose (gõ số)
-function Pick([string]$q, [string[]]$opts, [int]$def = 1) {
+# Pick: danh sách chọn kiểu menu game: ↑/↓ di con trỏ ►, Enter chọn, phím 1–9 chọn thẳng; $hints: dòng giải thích của
+# mục đang trỏ (vẽ dưới danh sách); -Esc: Esc / phím 0 → trả 0 (thoát). -Yes / không có bàn phím thật: gõ số (ChooseNum)
+function Pick([string]$q, [string[]]$opts, [int]$def = 1, [string[]]$hints = @(), [switch]$Esc) {
     $interactive = $false; try { $interactive = -not [Console]::IsInputRedirected -and [Console]::WindowWidth -gt 0 } catch { }
-    if ($Yes -or -not $interactive) { return (Choose $q $def $opts) }
+    if ($Yes -or -not $interactive) { return (ChooseNum $q $def $opts) }
     $i = [Math]::Max(0, [Math]::Min($opts.Count - 1, $def - 1)); $w = [Math]::Max(20, [Console]::WindowWidth - 1)
-    Write-Host ""; Write-Host "  $q  (↑/↓ chọn, Enter xác nhận)" -ForegroundColor White
-    $top = -1
+    Write-Host ""; Write-Host "  $q" -ForegroundColor White
+    Write-Host ("  ↑/↓ hoặc phím số · Enter chọn" + $(if ($Esc) { " · Esc thoát" } else { "" })) -ForegroundColor DarkGray
+    $top = -1; $rows = $opts.Count + $(if ($hints.Count) { 2 } else { 0 })
     while ($true) {
         if ($top -ge 0) { [Console]::SetCursorPosition(0, $top) }
         for ($k = 0; $k -lt $opts.Count; $k++) {
-            $line = $(if ($k -eq $i) { "  > " } else { "    " }) + $opts[$k]
+            $sel = $k -eq $i
+            $line = $(if ($sel) { "  ► " } else { "    " }) + $opts[$k]
             if ($line.Length -gt $w) { $line = $line.Substring(0, $w) }
-            Write-Host $line.PadRight($w) -ForegroundColor $(if ($k -eq $i) { "Green" } else { "Gray" })
+            if ($sel) { Write-Host $line.PadRight($w) -ForegroundColor Black -BackgroundColor Cyan }
+            else { Write-Host $line.PadRight($w) -ForegroundColor Gray }
         }
-        if ($top -lt 0) { $top = [Console]::CursorTop - $opts.Count }   # sau lần vẽ đầu (màn hình có thể đã cuộn)
+        if ($hints.Count) {
+            $h = "  » " + $(if ($i -lt $hints.Count) { $hints[$i] } else { "" })
+            if ($h.Length -gt $w) { $h = $h.Substring(0, $w) }
+            Write-Host "".PadRight($w); Write-Host $h.PadRight($w) -ForegroundColor DarkYellow
+        }
+        if ($top -lt 0) { $top = [Console]::CursorTop - $rows }   # sau lần vẽ đầu (màn hình có thể đã cuộn)
         $key = [Console]::ReadKey($true)
+        if ($key.KeyChar -match '^[1-9]$' -and [int]"$($key.KeyChar)" -le $opts.Count) { $i = [int]"$($key.KeyChar)" - 1; Log "CHỌN $q -> $($opts[$i])"; return ($i + 1) }
+        if ($Esc -and ($key.Key -eq "Escape" -or $key.KeyChar -eq '0')) { return 0 }
         switch ($key.Key) {
             "UpArrow" { $i = ($i - 1 + $opts.Count) % $opts.Count }
             "DownArrow" { $i = ($i + 1) % $opts.Count }
@@ -989,10 +1100,10 @@ function AskStr([string]$q, [string]$def, [string]$re = "") {
 }
 
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
-function WizRun([string]$what) {
+# AskPlan: hỏi chạy gì / chip / mạng / realtime → @{ what = run|selftest; args; benign; desc }. DoRun: chạy, trả mã thoát
+function AskPlan([string]$what) {
     LoadConf
     $names = @("ARM", "MIPS", "MIPSEL", "x86"); $args2 = @()
-    Title "Chạy"
     if (-not $what) {
         $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Mẫu trong hàng đợi (đã gửi vào Ubuntu)",
             "Chương trình lành tính tự build (benign/build.sh, đúng sha256 trong manifest)",
@@ -1014,19 +1125,153 @@ function WizRun([string]$what) {
     if ($rt -eq 2) { $args2 += @("--realtime", "agent"); $rtTxt = "forwarder trong máy" }
     elseif ($rt -eq 3) { $args2 += "--realtime"; $rtTxt = "đọc RAM" }
     $kindTxt = if ($what -eq "selftest") { "chạy thử lành tính (busybox)" } elseif ($args2 -contains "--benign") { "lành tính tự build" } else { "mẫu trong hàng đợi" }
-    Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host "$kindTxt · $chipsTxt · $netTxt · realtime $rtTxt"
-    if (-not (AskYN "  Bắt đầu?" "y")) { return }
-    if ($what -eq "run") { Sb ("run --max-parallel $($script:MaxParallel) " + (SafeArgs $args2)) | Out-Null }
-    else { Sb ("selftest " + (SafeArgs $args2)) | Out-Null }
+    $desc = "$kindTxt · $chipsTxt · $netTxt · realtime $rtTxt"
+    Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host $desc
+    return @{ what = $what; args = $args2; benign = ($args2 -contains "--benign"); desc = $desc }
 }
-# e2e: chạy hết 1 lượt, không phải điền gì: bật Ubuntu (tự tìm máy ảo, IP, đồng bộ code) → lấy hết mẫu mới trong thư
-# mục Drive → chạy (hỏi chip, mạng, realtime như mục 4) → kéo kết quả về laptop → hỏi tắt
+function DoRun($p) {
+    NatCard off
+    if ($p.what -eq "run") { return @(Sb ("run --max-parallel $($script:MaxParallel) " + (SafeArgs $p.args)))[-1] }
+    return @(Sb ("selftest " + (SafeArgs $p.args)))[-1]
+}
+function WizRun([string]$what) {
+    Title "Chạy"
+    $p = AskPlan $what
+    if (AskYN "  Bắt đầu?" "y") { DoRun $p | Out-Null }
+}
+# ---------------------------------------------------------------- e2e: các màn nối nhau, hỏng màn nào thì hỏi
+# StageHead: dòng đầu màn kiểu game: MÀN 3/6 [■■■□□□] tên
+function StageHead([int]$i, [int]$n, [string]$t) {
+    Write-Host ""
+    Write-Host ("  ╓─ MÀN $i/$n  [" + ("■" * $i) + ("□" * ($n - $i)) + "]  ") -ForegroundColor Cyan -NoNewline; Write-Host $t -ForegroundColor White
+    Log "==== MÀN $i/$n $t"
+}
+# Score: bảng kết quả cuối lượt: mỗi màn ĐẠT / HỎNG / BỎ + thời gian
+function Score($rows) {
+    $w = 58
+    Write-Host ""; Write-Host ("  ╔" + ("═" * $w) + "╗") -ForegroundColor Cyan
+    Write-Host "  ║" -ForegroundColor Cyan -NoNewline; Write-Host " KẾT QUẢ LƯỢT CHẠY".PadRight($w) -ForegroundColor White -NoNewline; Write-Host "║" -ForegroundColor Cyan
+    Write-Host ("  ╟" + ("─" * $w) + "╢") -ForegroundColor Cyan
+    foreach ($r in $rows) {
+        $col = switch ($r.st) { "ĐẠT" { "Green" } "HỎNG" { "Red" } default { "DarkGray" } }
+        $tag = "[$($r.st)]".PadRight(7); $txt = " $($r.t)"; $sec = "$($r.s) s".PadLeft(7)
+        $room = $w - 1 - $tag.Length - $sec.Length
+        if ($txt.Length -gt $room) { $txt = $txt.Substring(0, $room) }
+        Write-Host "  ║ " -ForegroundColor Cyan -NoNewline; Write-Host $tag -ForegroundColor $col -NoNewline
+        Write-Host ($txt.PadRight($room) + $sec) -NoNewline; Write-Host "║" -ForegroundColor Cyan
+        Log "KẾT QUẢ [$($r.st)] $($r.t) $($r.s) s"
+    }
+    Write-Host ("  ╚" + ("═" * $w) + "╝") -ForegroundColor Cyan
+}
+# Board (lệnh nội bộ `board`): pane phải, mỗi bước 1 màn riêng. Pane trái ghi bước đang làm vào $BoardFile (SetBoard),
+# bảng đọc lại mỗi 1,5 s rồi vẽ đè tại chỗ (không xoá màn hình nên không nháy). Dữ liệu lấy qua SSH, chỉ đọc. Ubuntu chưa
+# SSH được (đang bật / cài / đổi IP) thì hiện chờ rồi tự nối lại. Đóng pane để tắt.
+# ponytail: 1 file chung cho mọi phiên lab trên máy; 2 phiên cùng lúc thì bảng theo phiên đổi bước sau cùng
+$BoardFile = Join-Path $env:TEMP "lab_board.txt"
+# SetBoard màn [mô tả]: màn = home | prepare | plan | push | start | run | pull (VIEWS trong lab_board.py); mô tả hiện dưới tên màn
+function SetBoard([string]$m, [string]$detail = "") { try { [IO.File]::WriteAllText($BoardFile, "$m`n$detail", (New-Object Text.UTF8Encoding $false)) } catch { } }
+function BoardOf([string]$c) {
+    switch ($c) {
+        { $_ -in "doctor", "check", "hyperv-restore", "install", "prepare" } { return "prepare" }
+        "push" { return "push" } { $_ -in "pull", "convert" } { return "pull" } { $_ -in "start", "stop" } { return "start" }
+        { $_ -in "run", "selftest" } { return "plan" } default { return "run" }
+    }
+}
+# Board: pane phải = lab_board.py (Python + rich: vẽ không nháy, hoạt ảnh, mỗi bước 1 màn). Bản tự vẽ bằng PowerShell 5.1 đã
+# bỏ: biến không phân biệt hoa thường, `if` biểu thức mở mảng... vỡ liên tục.
+function Board {
+    $py = BoardPython
+    if (-not $py) { Die "Bảng theo dõi cần Python có rich (mở lại .\lab.ps1: sẽ hỏi cài)" }
+    & $py (Join-Path $HostDir "lab_board.py")
+}
+# BoardPython: lệnh python có rich (để chạy lab_board.py), không có thì $null
+function BoardPython {
+    foreach ($c in @("python", "py")) {
+        if (Get-Command $c -ErrorAction SilentlyContinue) { & $c -c "import rich" 2>$null; if ($LASTEXITCODE -eq 0) { return $c } }
+    }
+    return $null
+}
+# WtProfiles: 2 profile Windows Terminal (fragment) để mỗi bên có cỡ chữ riêng: FONT_STEPS / FONT_BOARD trong lab.conf
+# (mặc định 12 / 10, số lạ thì dùng mặc định). Chỉ áp cho cửa sổ Windows Terminal MỚI; Windows Terminal đang mở sẵn có thể
+# chưa đọc fragment mới (dùng profile mặc định). Đang chạy: Ctrl + lăn chuột để đổi cỡ chữ từng bên
+$WtSteps = "IoT Lab - Cac buoc"; $WtBoard = "IoT Lab - Bang"
+function WtProfiles {
+    $c = ReadKV $ConfPath; $fs = 12; $fb = 10
+    if ("$($c['FONT_STEPS'])" -match '^\d{1,2}$') { $fs = [int]$c["FONT_STEPS"] }
+    if ("$($c['FONT_BOARD'])" -match '^\d{1,2}$') { $fb = [int]$c["FONT_BOARD"] }
+    $d = Join-Path $env:LOCALAPPDATA "Microsoft\Windows Terminal\Fragments\IoTLab"
+    New-Item -ItemType Directory -Force -Path $d | Out-Null
+    $j = @{ profiles = @(@{ name = $WtSteps; commandline = "powershell.exe"; hidden = $true; font = @{ size = $fs } },
+                         @{ name = $WtBoard; commandline = "powershell.exe"; hidden = $true; font = @{ size = $fb } }) } | ConvertTo-Json -Depth 4
+    [IO.File]::WriteAllText((Join-Path $d "lab.json"), $j, (New-Object Text.UTF8Encoding $false))
+}
+# Split: cả phiên lab chạy trong Windows Terminal chia đôi: trái = lệnh / menu (mọi bước), phải = Board. Đang trong
+# Windows Terminal thì tách pane ngay cửa sổ này (true: chạy tiếp ở đây); cửa sổ PowerShell thường thì mở cửa sổ Windows
+# Terminal mới chạy lại đúng lệnh này với -InPane (false: cửa sổ này xong việc). Không có wt / đã là pane: chạy không
+# bảng. split-pane chuyển bàn phím sang pane mới (bảng) → move-focus left trả về bên trái, không thì câu hỏi không nhận phím.
+function Split([string]$cmd) {
+    if ($InPane -or $script:Split) { return $true }
+    if (-not (Get-Command wt -ErrorAction SilentlyContinue)) { Warn "Không có Windows Terminal (wt): chạy không có bảng theo dõi bên cạnh (xem ở cửa sổ khác: .\lab.ps1 watch)"; return $true }
+    if (-not (BoardPython)) {
+        Warn "Bảng theo dõi cần Python có thư viện rich (chưa có)"
+        if (-not (Get-Command python -ErrorAction SilentlyContinue)) { Warn "Không có Python: cài Python 3 (winget install Python.Python.3.12) rồi chạy lại. Tạm chạy không có bảng."; return $true }
+        if (-not (Fix "cài rich cho Python của laptop (cùng bản Ubuntu dùng)" @("python -m pip install --user rich==13.9.4"))) { return $true }
+        if (-not (BoardPython)) { Warn "Cài rich xong vẫn không import được: tạm chạy không có bảng"; return $true }
+    }
+    WtProfiles
+    $me = Join-Path $HostDir "lab.ps1"
+    $board = "split-pane -V --size 0.5 -p `"$WtBoard`" --title `"Bảng theo dõi`" powershell -NoProfile -ExecutionPolicy Bypass -File `"$me`" board"
+    $script:Split = $true
+    if ($env:WT_SESSION) { Start-Process wt -ArgumentList "-w 0 $board ; move-focus left"; return $true }
+    # chạy lại đúng lệnh: tham số vị trí + các cờ đã gõ (switch), thêm -InPane
+    $sw = ($script:Bound.Keys | Where-Object { $script:Bound[$_] -is [Management.Automation.SwitchParameter] -and $script:Bound[$_] } | ForEach-Object { "-$_" }) -join " "
+    Start-Process wt -ArgumentList "-w new -p `"$WtSteps`" --title `"Các bước`" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File `"$me`" $cmd -InPane $sw ; $board ; move-focus left"
+    Say "Đã mở cửa sổ Windows Terminal: trái chạy các bước, phải bảng theo dõi realtime (Alt+←/→ đổi bên)."
+    return $false
+}
+# e2e: chạy hết 1 lượt, không phải điền gì. Màn 1 tự sửa / cài thứ còn thiếu (Ensure). Chọn chạy gì TRƯỚC khi gửi mẫu:
+# lành tính / selftest thì không kéo mẫu từ Drive. Mỗi màn bắt lỗi: Thử lại / Sửa (Chuẩn bị) rồi thử lại / Bỏ qua / Dừng
 function CmdE2e {
+    try { $Host.UI.RawUI.WindowTitle = "Các bước" } catch { }
     Title "Chạy hết 1 lượt"
-    CmdStart
-    CmdPushDrive @()
-    WizRun "run"
-    CmdPull
+    $script:Plan = $null
+    $stages = @(
+        @{ t = "Chuẩn bị: máy ảo, SSH, cài / sửa sandbox"; b = "prepare"; s = { Ensure } },
+        @{ t = "Chọn bài chạy"; b = "plan"; s = {
+                $script:Plan = $null; $p = AskPlan ""
+                if ($p.what -eq "run" -and -not $p.benign -and "$(Sbq 'conf get SAMPLE_RUN_APPROVED')" -notmatch '=yes') {
+                    Die "Mẫu thật chưa được phép chạy (SAMPLE_RUN_APPROVED khác yes, chỉ đổi khi GVHD đồng ý): chọn Thử lại rồi chọn lành tính / selftest" }
+                $script:Plan = $p } },
+        @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = {
+                if (-not $script:Plan) { Die "chưa chọn bài chạy (màn 2)" }
+                if ($script:Plan.what -ne "run" -or $script:Plan.benign) { $script:Skip = $true; Info "Chạy lành tính: không cần gửi mẫu"; return }
+                CmdPushDrive @() } },
+        @{ t = "Bật worker máy IoT"; b = "start"; s = { CmdStart } },
+        @{ t = "Chạy"; b = "run"; s = {
+                if (-not $script:Plan) { Die "chưa chọn bài chạy (màn 2)" }
+                Say "  $($script:Plan.desc)"
+                if ((DoRun $script:Plan) -ne 0) { Die "lượt chạy có mục hỏng / bị huỷ / chưa được phép (xem dòng trên)" } } },
+        @{ t = "Lấy kết quả về laptop"; b = "pull"; s = { CmdPull } }
+    )
+    $rows = @(); $n = $stages.Count
+    for ($k = 0; $k -lt $n; $k++) {
+        $st = $stages[$k]; $tries = 0; $t0 = Get-Date
+        while ($true) {
+            StageHead ($k + 1) $n $st.t; SetBoard $st.b $(if ($st.b -eq "run" -and $script:Plan) { $script:Plan.desc } else { "" })
+            $script:Skip = $false; $tries++
+            try { & $st.s | Out-Null; $res = $(if ($script:Skip) { "BỎ" } else { "ĐẠT" }); break }
+            catch {
+                ShowErr $_
+                # -Yes: thử sửa 1 lần rồi dừng (không lặp vô hạn khi không có người)
+                $c = Choose "Màn $($k + 1) hỏng. Làm gì?" $(if ($tries -ge 2) { 4 } else { 2 }) @("Thử lại", "Sửa (chỉ hiện chỗ hỏng) rồi thử lại", "Bỏ qua, sang màn sau", "Dừng lượt chạy")
+                if ($c -eq 2) { SetBoard "prepare"; $script:Quiet = $true; try { Doctor } catch { ShowErr $_ } finally { $script:Quiet = $false } }
+                if ($c -eq 3) { $res = "HỎNG"; break }
+                if ($c -eq 4) { $res = "HỎNG"; $k = $n; break }
+            }
+        }
+        $rows += @{ t = $st.t; st = $res; s = [int]((Get-Date) - $t0).TotalSeconds }
+    }
+    Score $rows
     if (AskYN "Tắt sandbox?" "n") { CmdStop }
 }
 function WizConsole {
@@ -1046,57 +1291,61 @@ function WizPrepare {
 }
 
 # ---------------------------------------------------------------- menu: cây, đi tuần tự từ trên xuống
-function Banner {
-    $where = if (Test-Path $ConfPath) { $c = ReadKV $ConfPath; "laptop → $($c['VM_USER'])@$($c['VM_IP']) qua SSH" } else { "laptop, chưa có lab.conf (bước 1 sẽ tạo)" }
-    Write-Host "━━━ IoT sandbox ━━━  " -ForegroundColor White -NoNewline; Write-Host $where
+# Banner: 1 dòng tên (logo khối to ở bảng bên phải, màn Sảnh)
+function Banner { Write-Host "  ██▓ " -ForegroundColor Gray -NoNewline; Write-Host "IoT " -ForegroundColor White -NoNewline; Write-Host "SANDBOX LAB" -ForegroundColor Green -NoNewline; Write-Host "   laptop ⇄ Ubuntu qua SSH" -ForegroundColor DarkGray }
+# Hud: thanh trạng thái (máy ảo / SSH / sandbox đã cài) → trả số mục menu nên chọn tiếp (con trỏ đứng sẵn ở đó)
+function Hud {
+    LoadConf; DetectVirt
+    $vm = ($script:Mode -ne "none") -and (VmRunning)
+    $ssh = $vm -and (SshOk)                 # máy tắt thì khỏi chờ SSH timeout
+    $inst = $ssh -and (SbxInstalled)
+    $dot = { param($on, $t) Write-Host $(if ($on) { "  ● " } else { "  ○ " }) -ForegroundColor $(if ($on) { "Green" } else { "Red" }) -NoNewline; Write-Host $t -NoNewline }
+    & $dot $vm "Máy ảo"; & $dot $ssh "SSH $(Target)"; & $dot $inst "Sandbox"
+    Write-Host "   song song ≤ $($script:MaxParallel)" -ForegroundColor DarkGray
+    if (-not $ssh -or -not $inst) { $n = 1; $t = "chưa sẵn sàng: chọn 1 (tự bật máy, SSH, cài) hoặc 8 (làm luôn cả lượt)" }
+    else { $n = 8; $t = "sẵn sàng: chọn 8 chạy hết 1 lượt, hoặc đi từng bước 2 → 7" }
+    Write-Host "  » $t" -ForegroundColor DarkYellow
+    return $n
 }
 $MenuTree = @(
-    @("1", "prepare", "Chuẩn bị (kiểm & sửa môi trường)", @()),
-    @("2", "start", "Bật sandbox", @()),
-    @("3", "push", "Gửi mẫu vào Ubuntu (lấy hết từ thư mục Google Drive)", @()),
-    @("4", "run-any", "Chạy", @("Mẫu trong hàng đợi / lành tính tự build / chạy thử", "rồi hỏi: chip → mạng → realtime")),
-    @("5", "watch-any", "Theo dõi", @("Bảng trạng thái", "Console 1 máy IoT", "Realtime")),
-    @("6", "pull", "Lấy kết quả về laptop", @()),
-    @("7", "stop", "Tắt sandbox", @()),
-    @("8", "e2e", "Chạy hết 1 lượt (2 → 3 → 4 → 6, tự tìm máy ảo, IP, đồng bộ code)", @())
+    @("1", "prepare", "Chuẩn bị", "kiểm & sửa laptop, máy ảo, SSH; Ubuntu chưa có sandbox thì chép repo và cài"),
+    @("2", "start", "Bật sandbox", "bật máy Ubuntu, đồng bộ code của laptop, bật worker máy IoT"),
+    @("3", "push", "Gửi mẫu", "Ubuntu tự lấy hết zip mới trong thư mục Google Drive (không có link: gửi SAMPLES_DIR)"),
+    @("4", "run-any", "Chạy", "hàng đợi / lành tính tự build / selftest → chip → mạng → realtime"),
+    @("5", "watch-any", "Theo dõi", "bảng trạng thái / console 1 máy IoT / realtime"),
+    @("6", "pull", "Lấy kết quả", "features, runs, logs về laptop (PULL_DIR)"),
+    @("7", "stop", "Tắt sandbox", "dừng worker rồi tắt máy Ubuntu"),
+    @("8", "e2e", "Chạy hết 1 lượt", "Windows Terminal chia đôi: trái các bước (thiếu gì tự cài / sửa, hỏng thì hỏi thử lại), phải bảng realtime")
 )
-function ShowTree {
-    foreach ($m in $MenuTree) {
-        Write-Host "    $($m[0])  " -ForegroundColor Green -NoNewline; Write-Host $m[2]
-        $subs = @($m[3])
-        for ($k = 0; $k -lt $subs.Count; $k++) {
-            $i = if ($k -eq $subs.Count - 1) { "└─" } else { "├─" }
-            Write-Host "       $i $($subs[$k])" -ForegroundColor DarkGray
-        }
-    }
-}
+function ShowTree { foreach ($m in $MenuTree) { Write-Host "    $($m[0])  " -ForegroundColor Green -NoNewline; Write-Host $m[2].PadRight(18) -NoNewline; Write-Host $m[3] -ForegroundColor DarkGray } }
 function Menu {
     while ($true) {
-        Write-Host ""; Banner; ShowTree
-        Write-Host "    0  " -ForegroundColor Green -NoNewline; Write-Host "Thoát"
-        $x = Read-Host "Chọn"
-        if (-not $x -or $x -eq "0") { return }
-        $m = $MenuTree | Where-Object { $_[0] -eq $x } | Select-Object -First 1
-        if (-not $m) { continue }
+        try { Clear-Host } catch { }
+        SetBoard "home"; Banner; $def = Hud
+        $opts = @($MenuTree | ForEach-Object { "$($_[0])  $($_[2])" }); $hints = @($MenuTree | ForEach-Object { $_[3] })
+        $c = Pick "Chọn màn" $opts $def $hints -Esc
+        if ($c -le 0) { return }
+        $m = $MenuTree[$c - 1]
+        Write-Host ""
         try {
             switch ($m[1]) {
-                "prepare" { WizPrepare } "run-any" { WizRun "" } "watch-any" { WizWatch }
+                "prepare" { SetBoard "prepare"; WizPrepare } "run-any" { SetBoard "plan"; WizRun "" } "watch-any" { SetBoard "run"; WizWatch }
                 default { Main $m[1] "" @() }
             }
-        } catch { Write-Host $_ -ForegroundColor Red }
+        } catch { ShowErr $_ }
         Read-Host "  (Enter để về menu)" | Out-Null
     }
 }
 function ShowHelp {
     Banner
-    Write-Host ""; Write-Host "  Chạy .\lab.ps1 (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7, hoặc 8 để chạy hết 1 lượt:"; Write-Host ""
+    Write-Host ""; Write-Host "  .\lab.ps1 (không kèm gì): menu, đi lần lượt 1 → 7, hoặc 8 để chạy hết 1 lượt:"; Write-Host ""
     ShowTree
     Write-Host ""
     Write-Host "  Lệnh tắt (không kèm gì là hỏi như menu): " -ForegroundColor White -NoNewline
     Write-Host "e2e · doctor · start · push · run · selftest · watch · console · realtime · convert · pull · stop"
     Write-Host "  push [link] [--limit N]: Ubuntu tự lấy hết zip mới trong thư mục Google Drive (GDRIVE_FOLDER); push <file|thư mục>: chép từ laptop"
     Write-Host "  doctor -ConfirmHelloRemoved: tắt Hyper-V/VBS (tuỳ chọn) sau khi đã tự gỡ Windows Hello; hyperv-restore: đặt lại như cũ"
-    Write-Host "  Cài lần đầu: trong Ubuntu chạy bash emu/sandbox/lab.sh install." -ForegroundColor DarkGray
+    Write-Host "  -Yes: tự trả lời mặc định mọi câu hỏi (chạy không có người)" -ForegroundColor DarkGray
 }
 
 function Main([string]$c, [string]$a, [string[]]$rest) {
@@ -1108,6 +1357,12 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
     if ($Benign) { $flags += "--benign" }
     if ($ChipsParallel) { $flags += "--chips-parallel" }
     $all = @(@($a) + @($rest) | Where-Object { $_ })
+    # lệnh có chạy bước (hỏi / chạy lâu): bảng theo dõi realtime bên cạnh. Tham số lạ (dấu cách, ngoặc) thì không chạy lại
+    if ($c -in "menu", "e2e", "doctor", "start", "push", "run", "selftest", "pull", "stop", "convert", "check", "hyperv-restore") {
+        $cl = (@($c) + $all | ForEach-Object { if ($_ -match '^[A-Za-z0-9=_.:/@\-]+$') { $_ } else { "'" + ($_ -replace "'", "''") + "'" } }) -join " "
+        if (-not (Split $cl)) { return }
+    }
+    if ($c -notin "board", "help", "menu") { SetBoard (BoardOf $c) }   # bảng bên phải đổi sang màn của bước này
     switch ($c) {
         "doctor" { Doctor }
         "hyperv-restore" { HyperVRestore }
@@ -1130,12 +1385,12 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
             Sb "console $a" | Out-Null
         }
         "realtime" { if ($all.Count -eq 0) { Sb "realtime --follow" | Out-Null } else { Sb ("realtime " + (SafeArgs $all)) | Out-Null } }
-        "check" { Sb ("check " + (SafeArgs $all)) | Out-Null }
+        "check" { NeedSsh; SbxCheck (SafeArgs $all) | Out-Null }
         "net" { Sb ("net " + (SafeArgs $all)) | Out-Null }
         "conf" { Sb ("conf " + (SafeArgs $all)) | Out-Null }
         "convert" { Sb ("convert " + (SafeArgs $all)) | Out-Null }
         "path" { Sb ("path " + (SafeArgs $all)) | Out-Null }
-        "install" { Say "install chạy TRONG Ubuntu sandbox: mở cửa sổ VMware (hoặc ssh vào), clone repo rồi chạy: bash emu/sandbox/lab.sh install (README mục 10.4)" }
+        "install" { Say "install chạy TRONG Ubuntu sandbox. Từ laptop: .\lab.ps1 doctor (mục 1) tự chép repo sang Ubuntu và cài. Hoặc trong Ubuntu: bash emu/sandbox/lab.sh install (README mục 10.4)" }
         # mặc định lấy từ Drive; kèm file/thư mục có thật trên laptop thì chép thứ đó như cũ
         "push" {
             $xs = @($all | Where-Object { $_ -ne "--drive" })
@@ -1143,10 +1398,11 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
         }
         "pull" { CmdPull }
         "e2e" { CmdE2e }
+        "board" { Board }
         "menu" { Menu }
         "help" { ShowHelp }
         default { ShowHelp }
     }
 }
 
-Main $Command $Arg $Rest
+try { Main $Command $Arg $Rest } catch { ShowErr $_; exit 1 }

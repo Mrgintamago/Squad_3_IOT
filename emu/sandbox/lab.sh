@@ -21,8 +21,10 @@ if [ -t 1 ]; then C_OK=$'\e[32m' C_BAD=$'\e[31m' C_WARN=$'\e[33m' C_DIM=$'\e[2m'
 else C_OK="" C_BAD="" C_WARN="" C_DIM="" C_B="" C_0=""; fi
 _log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG" 2>/dev/null || true; }
 say()  { printf '%s\n' "$*"; _log "$*"; }
-step() { printf '\n%s==== %s ====%s\n' "$C_B" "$*" "$C_0"; _log "==== $*"; }
-ok()   { printf '  %s[ĐẠT]%s %s\n' "$C_OK" "$C_0" "$*"; _log "[ĐẠT] $*"; }
+# QUIET=1 (màn 1 của e2e, e2e chọn "Sửa"): không in mục ĐẠT / tên nhóm, chỉ hiện chỗ hỏng và cách sửa (vẫn ghi lab.log)
+QUIET=0
+step() { [ $QUIET = 1 ] || printf '\n%s==== %s ====%s\n' "$C_B" "$*" "$C_0"; _log "==== $*"; }
+ok()   { [ $QUIET = 1 ] || printf '  %s[ĐẠT]%s %s\n' "$C_OK" "$C_0" "$*"; _log "[ĐẠT] $*"; }
 bad()  { printf '  %s[HỎNG]%s %s\n' "$C_BAD" "$C_0" "$*"; _log "[HỎNG] $*"; FAILS=$((FAILS + 1)); }
 warn() { printf '  %s[LƯU Ý]%s %s\n' "$C_WARN" "$C_0" "$*"; _log "[LƯU Ý] $*"; }
 info() { printf '  %s%s%s\n' "$C_DIM" "$*" "$C_0"; _log "$*"; }
@@ -162,6 +164,10 @@ doctor() {
   if [ "$MAX_PARALLEL" -gt "$allowed" ]; then
     bad "lab.conf MAX_PARALLEL=$MAX_PARALLEL lớn hơn mức đề nghị $allowed"
     fix "ghi MAX_PARALLEL=$allowed vào lab.conf (lab run sẽ tôn trọng)" "conf_set MAX_PARALLEL $allowed" && FAILS=$((FAILS - 1))
+  elif [ "$MAX_PARALLEL" -lt "$allowed" ]; then
+    # máy ảo vừa nâng cấu hình: trước đây chỉ hạ, không bao giờ nâng lại (vd kẹt ở 1 sau khi lên 4 vCPU / 8 GB)
+    warn "lab.conf MAX_PARALLEL=$MAX_PARALLEL thấp hơn mức máy chạy được ($allowed)"
+    fix "ghi MAX_PARALLEL=$allowed vào lab.conf" "conf_set MAX_PARALLEL $allowed" && MAX_PARALLEL=$allowed
   fi
   local dir free; dir="${VMX_PATH:+$(dirname "$VMX_PATH")}"; dir="${dir:-$HOME}"
   free="$(df -Pm "$dir" | awk 'NR==2{print $4}')"
@@ -225,7 +231,7 @@ doctor() {
   else
     if [ "$MODE" != ssh ] && ! vm_running; then
       bad "Máy Ubuntu chưa bật / chưa tới được"
-      [ "$MODE" = vmware ] || [ "$MODE" = virtualbox ] && ask_yn "    Thử lab start?" y && { cmd_start || true; }
+      [ "$MODE" = vmware ] || [ "$MODE" = virtualbox ] && ask_yn "    Bật máy Ubuntu?" y && { start_vm || true; }
     fi
     if ! ssh_ok; then
       local hk; hk="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>&1 || true)"
@@ -250,7 +256,8 @@ doctor() {
   fi
   if ssh_ok; then
     step "Kiểm trong Ubuntu (sandbox check)"
-    rsh "sandbox check" || FAILS=$((FAILS + 1))
+    if ! sbx_installed; then install_sandbox || true
+    else sbx_check || FAILS=$((FAILS + 1)); fi
   fi
 
   step "Kết quả"
@@ -261,7 +268,8 @@ doctor() {
 # ---------------------------------------------------------------- lệnh
 # start_fail: lab start không xong. Gọi từ doctor thì quay về doctor (bước SSH ngay sau đó chép khoá) thay vì thoát
 start_fail() { if [ -n "${IN_DOCTOR:-}" ]; then warn "$*"; return 1; fi; die "$*"; }
-cmd_start() {
+# start_vm: bật máy Ubuntu (nếu tắt) và chờ SSH được. cmd_start: thêm rút card NAT, đồng bộ code, bật worker máy IoT
+start_vm() {
   load_conf; ssh_opts; detect_virt
   if ssh_ok || find_ip; then say "Ubuntu đang chạy ($VM_IP)."
   else
@@ -285,8 +293,12 @@ cmd_start() {
       sleep 3
     done
   fi
+}
+cmd_start() {
+  start_vm || return 1
+  nat_card off
   sync_code
-  rsh "sandbox start"
+  rsh "sandbox start" || die "sandbox start lỗi (Ubuntu đã cài sandbox chưa? mục 1)"
 }
 cmd_stop() {
   load_conf; ssh_opts; detect_virt
@@ -296,6 +308,22 @@ cmd_stop() {
     virtualbox) say "\$ VBoxManage controlvm $VBOX_NAME acpipowerbutton"; "$VBOXM" controlvm "$VBOX_NAME" acpipowerbutton ;;
     *) ask_yn "Tắt máy Ubuntu (sudo poweroff)?" n && rsh "sudo poweroff" || true ;;
   esac
+}
+# first_install: Ubuntu chưa có sandbox → git bundle nhánh hiện tại (commit rồi mới sang; phần chưa commit sync_code chép
+# sau), clone thành ~/Squad_3_IOC (đã có thì giữ), chạy install. nohup + tee bỏ qua SIGHUP: install đổi IP Host-only
+# làm rớt SSH thì vẫn chạy tiếp trong Ubuntu (log /tmp/sbx_install.log), không để dpkg bị ngắt giữa chừng.
+first_install() {
+  local b br origin busy="pgrep -f '^bash .*sandbox_env[.]sh install'"
+  if ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "$busy >/dev/null"; then
+    warn "Lượt cài trước vẫn đang chạy trong Ubuntu: xem tiếp tới khi xong (không cài thêm lượt song song)"
+    rsh "tail -n 30 -f --pid=\$($busy | head -1) /tmp/sbx_install.log"; return
+  fi
+  b="$(mktemp -u)/lab_repo.bundle"; mkdir -p "$(dirname "$b")"
+  br="$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD)"; origin="$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null || true)"
+  say "\$ git bundle create $b $br"; git -C "$REPO_DIR" bundle create "$b" "$br" || return 1
+  scp -q "${SSH_OPTS[@]}" "$b" "$(target):/tmp/lab_repo.bundle" || { rm -rf "$(dirname "$b")"; return 1; }
+  rm -rf "$(dirname "$b")"
+  rsh "[ -d ~/Squad_3_IOC/.git ] || { git clone -q -b $br /tmp/lab_repo.bundle ~/Squad_3_IOC && git -C ~/Squad_3_IOC remote set-url origin '$origin'; }; rm -f /tmp/lab_repo.bundle; set -o pipefail; cd ~/Squad_3_IOC && LAB_NAT=1 nohup bash emu/sandbox/setup/sandbox_env.sh install 2>&1 | (trap '' HUP; exec tee --output-error=warn /tmp/sbx_install.log)"
 }
 need_ssh() {
   load_conf; ssh_opts
@@ -484,18 +512,19 @@ find_ip() {
   if [ -n "$pick" ]; then VM_IP="$pick"; conf_set VM_IP "$pick"; ok "Ubuntu ở $pick (cổng 22 mở, chưa SSH được bằng khoá; đã ghi VM_IP vào lab.conf)"; fi
   return 1
 }
-# vm_macs: "mac nat(0/1)" các card mạng của máy Ubuntu (mac chữ thường, dạng aa:bb:..), card NAT ghi 1
+# vm_macs: "mac nat(0/1) thiết_bị" các card mạng của máy Ubuntu (mac chữ thường, dạng aa:bb:..), card NAT ghi 1;
+# thiết bị: ethernetN của .vmx / số nic của VirtualBox (nat_card cắm / rút theo đó)
 vm_macs() {
   case "$MODE" in
     vmware) [ -f "$VMX_PATH" ] && awk -F' *= *' '
         { gsub(/"/, "", $2) }
         $1 ~ /^ethernet[0-9]+\.(generatedAddress|address|connectionType|vnet)$/ { split($1, a, "."); v[a[1] "." a[2]] = $2; n[a[1]] = 1 }
         END { for (e in n) { m = v[e ".address"] != "" ? v[e ".address"] : v[e ".generatedAddress"]
-              if (m != "") print tolower(m), (v[e ".connectionType"] == "nat" || v[e ".vnet"] == "VMnet8") ? 1 : 0 } }' "$VMX_PATH" ;;
+              if (m != "") print tolower(m), (v[e ".connectionType"] == "nat" || v[e ".vnet"] == "VMnet8") ? 1 : 0, e } }' "$VMX_PATH" ;;
     virtualbox) [ -n "$VBOX_NAME" ] && "$VBOXM" showvminfo "$VBOX_NAME" --machinereadable 2>/dev/null | awk -F'"' '
         /^nic[0-9]+=/ { split($1, a, "="); sub(/^nic/, "", a[1]); nat[a[1]] = ($2 == "nat") }
         /^macaddress[0-9]+=/ { split($1, a, "="); sub(/^macaddress/, "", a[1]); m[a[1]] = tolower($2) }
-        END { for (i in m) { s = m[i]; gsub(/../, "&:", s); print substr(s, 1, 17), nat[i] ? 1 : 0 } }' ;;
+        END { for (i in m) { s = m[i]; gsub(/../, "&:", s); print substr(s, 1, 17), nat[i] ? 1 : 0, i } }' ;;
   esac
 }
 # sync_code: chép code sandbox của laptop (emu/sandbox + hash_list.csv, cả phần sửa chưa commit của file đã có trong git)
@@ -513,10 +542,10 @@ sync_code() {
   local new; new="$(git -C "$REPO_DIR" ls-files --others --exclude-standard emu/sandbox | head -5)"
   [ -z "$new" ] || warn "File mới chưa git add nên KHÔNG sang Ubuntu: $(echo "$new" | tr '\n' ' ')"
   rev="$(git -C "$REPO_DIR" stash create 2>/dev/null || true)"
-  # tar --unlink-first: xoá file cũ rồi mới ghi (inode mới) nên script bash / worker đang chạy dở vẫn đọc bản cũ, không
-  # bị ghi đè giữa chừng
+  # GNU tar mặc định đã xoá file cũ rồi mới ghi (inode mới) nên script bash / worker đang chạy dở vẫn đọc bản cũ (thử
+  # 2026-10-24: file đang mở thành "(deleted)"). Không --unlink-first: cờ đó xoá cả thư mục đã có → lỗi, mã thoát 2
   git -C "$REPO_DIR" -c core.autocrlf=false archive --format=tar "${rev:-HEAD}" emu/sandbox outputs/results/hash_list.csv \
-    | ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "tar --unlink-first -xf - -C '$rrepo'" \
+    | ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "tar -xf - -C '$rrepo'" \
     && info "Đã đồng bộ code sandbox của laptop sang Ubuntu ($rrepo)" \
     || warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ"
 }
@@ -562,6 +591,13 @@ cmd_push_drive() {
   detect_where
   if [ "$WHERE" = here ]; then sandbox_here drive ${link:+"$link"} "${rest[@]}"; return; fi
   need_ssh
+  nat_card on
+  local rc=0; push_drive "$link" "${rest[@]}" || rc=$?
+  nat_card off
+  return $rc
+}
+push_drive() {
+  local link="$1" rest=("${@:2}")
   [ -n "$link" ] || link="$(conf_get GDRIVE_FOLDER)"
   [ -n "$link" ] || link="$(sed -n 's/^GDRIVE_FOLDER=//p' "$REPO_DIR/.env" 2>/dev/null | tail -1 | tr -d '\r"')"
   if [ -z "$link" ]; then
@@ -621,6 +657,94 @@ sbq() {
 }
 laptop_only() { detect_where; [ "$WHERE" = laptop ] || die "'$1' chỉ dùng trên laptop. Đang ở trong Ubuntu: $2"; }
 
+# ---------------------------------------------------------------- card NAT, cài, kiểm (dùng chung doctor / e2e)
+# nat_card on|off: cắm / rút card NAT của máy Ubuntu lúc máy đang chạy (vmrun connectNamedDevice / VBoxManage
+# setlinkstate): cần Internet (cài gói, kéo Drive) thì cắm, xong việc và trước khi bật worker / chạy mẫu thì rút (yêu cầu
+# lab: cả máy không ra Internet khi chạy mẫu). Không phải vào VMware làm tay. SSH đi card Host-only nên không rớt.
+# Máy tắt / không có card NAT / chế độ chỉ SSH: không làm gì. on: chờ Ubuntu ra được Internet (tối đa 30 s)
+nat_card() {
+  [ -n "$MODE" ] || detect_virt
+  case "$MODE" in vmware|virtualbox) vm_running || return 0 ;; *) return 0 ;; esac
+  local mac nat dev n=0 end
+  while read -r mac nat dev; do
+    [ "$nat" = 1 ] || continue; n=$((n + 1))
+    if [ "$MODE" = vmware ]; then "$VMRUN" -T ws "$([ "$1" = on ] && echo connectNamedDevice || echo disconnectNamedDevice)" "$VMX_PATH" "$dev" >/dev/null 2>&1 || true
+    else "$VBOXM" controlvm "$VBOX_NAME" "setlinkstate$dev" "$1" >/dev/null 2>&1 || true; fi
+  done < <(vm_macs)
+  [ $n -gt 0 ] || return 0
+  if [ "$1" != on ]; then info "  (đã rút card NAT: Ubuntu không ra Internet)"; return 0; fi
+  end=$((SECONDS + 30))
+  until ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443'" 2>/dev/null; do
+    [ $SECONDS -lt $end ] || { warn "Đã cắm card NAT nhưng Ubuntu chưa ra được Internet sau 30 s (mạng NAT của VMware / Wi-Fi laptop?)"; return 0; }
+    sleep 2
+  done
+  info "  (đã cắm card NAT tạm: Ubuntu ra được Internet)"
+}
+sbx_installed() { ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" test -f /etc/iot-sandbox.conf 2>/dev/null; }
+# sbx_check [tham số]: sandbox check trong Ubuntu (QUIET=1: -q, chỉ in mục hỏng); cắm NAT vì sửa có thể cần apt, LAB_NAT=1
+# để không nhắc rút card (lab tự rút ngay sau)
+sbx_check() {
+  local rc=0 q=""; [ $QUIET = 1 ] && q=" -q"
+  nat_card on
+  rsh "LAB_NAT=1 sandbox check$q${*:+ $*}" || rc=$?
+  nat_card off
+  return $rc
+}
+# install_sandbox: Ubuntu chưa có sandbox → hỏi y/N, first_install (cắm NAT suốt lúc cài), rồi kiểm lại (SSH rớt vì IP
+# đổi thì tự dò IP mới). 0 nếu cài xong và kiểm đạt. doctor và e2e (ensure) dùng chung
+install_sandbox() {
+  bad "Ubuntu chưa cài sandbox (chưa có /etc/iot-sandbox.conf)"
+  local rc=0
+  nat_card on
+  fix "chép repo của laptop sang ~/Squad_3_IOC trong Ubuntu (git bundle: repo private, Ubuntu không clone được) rồi chạy sandbox_env.sh install, hiện tiến trình tại đây (vài phút tới vài chục phút)" first_install || rc=1
+  nat_card off
+  [ $rc = 0 ] || return 1
+  ssh_ok || find_ip || { warn "Mất SSH sau khi cài (sandbox_env.sh đổi sang IP cố định Host-only) và chưa dò lại được: chạy lại mục 1"; return 1; }
+  FAILS=$((FAILS - 1))
+  sbx_check && return 0
+  FAILS=$((FAILS + 1)); return 1
+}
+# ensure: màn 1 của e2e, chỉ làm đúng chỗ còn thiếu và chỉ in chỗ hỏng (QUIET): bật máy ảo + SSH (không được thì doctor),
+# chưa cài sandbox thì install_sandbox, cài rồi thì sandbox check -q. Mọi câu hỏi y/N do người dùng bấm
+ensure() {
+  QUIET=1
+  start_vm || warn "Chưa bật được máy / chưa SSH được"
+  if ! ssh_ok; then warn "Chưa SSH được vào Ubuntu: sửa phần SSH"; doctor || true; ssh_ok || die "Vẫn chưa SSH được vào Ubuntu"; fi
+  if ! sbx_installed; then install_sandbox || die "Chưa cài xong sandbox"; QUIET=0; return 0; fi
+  sync_code
+  sbx_check || die "sandbox check còn mục hỏng (xem trên)"
+  QUIET=0; ok "máy ảo, SSH, sandbox: sẵn sàng"
+}
+
+# ---------------------------------------------------------------- bảng theo dõi bên phải (lab_board.py) trong tmux
+# set_board màn [mô tả]: ghi bước đang làm cho lab_board.py (cùng file với lab.ps1: <tmp>/lab_board.txt).
+# ponytail: 1 file chung cho mọi phiên lab trên máy; 2 phiên cùng lúc thì bảng theo phiên đổi bước sau cùng
+BOARD_FILE="${TMPDIR:-/tmp}/lab_board.txt"
+set_board() { printf '%s\n%s\n' "$1" "${2:-}" > "$BOARD_FILE" 2>/dev/null || true; }
+board_of() {
+  case "$1" in
+    doctor|check|install|prepare) echo prepare ;; push) echo push ;; pull|convert) echo pull ;; start|stop) echo start ;;
+    run|selftest) echo plan ;; *) echo run ;;
+  esac
+}
+# split_session lệnh [tham số]: cả phiên lab chạy trong tmux chia đôi: trái = lệnh / menu (bàn phím ở đây), phải =
+# lab_board.py. Đang trong tmux thì tách pane tại chỗ (0: chạy tiếp ở đây); ngoài tmux thì mở phiên tmux mới chạy lại
+# đúng lệnh này (1: phiên này xong việc khi thoát tmux). Thiếu tmux / python3 rich thì hỏi cài, không cài thì chạy không bảng
+split_session() {
+  [ -z "${LAB_IN_PANE:-}" ] && [ -t 0 ] && [ -t 1 ] || return 0
+  command -v tmux >/dev/null || { fix "cài tmux (màn hình chia đôi: trái các bước, phải bảng theo dõi)" "sudo apt-get install -y tmux" || return 0; }
+  python3 -c 'import rich' 2>/dev/null \
+    || fix "cài rich cho Python của laptop (bảng theo dõi lab_board.py, cùng bản Ubuntu dùng)" "python3 -m pip install --user rich==13.9.4 || sudo apt-get install -y python3-rich" \
+    || return 0
+  python3 -c 'import rich' 2>/dev/null || { warn "Cài rich xong vẫn không import được: tạm chạy không có bảng"; return 0; }
+  local board="python3 '$HOST_DIR/lab_board.py'"
+  export LAB_IN_PANE=1
+  if [ -n "${TMUX:-}" ]; then tmux split-window -h -p 50 "$board" \; select-pane -L; return 0; fi
+  local me; me="$(printf '%q ' bash "$HOST_DIR/lab.sh" "$@")"; [ $YES = 1 ] && me+=" -y"
+  tmux new-session -s "lab$$" "LAB_IN_PANE=1 $me; read -r -p '(Enter để đóng) ' _" \; split-window -h -p 50 "$board" \; select-pane -L
+  return 1
+}
+
 # ---------------------------------------------------------------- hỏi bằng số
 # pad "chuỗi" độ_rộng: canh lề theo SỐ KÝ TỰ (printf %-Ns của bash đếm byte, chữ có dấu bị lệch)
 pad() { local LC_ALL=C.UTF-8 s="$1"; local n=$(($2 - ${#s})); printf '%s%*s' "$s" $((n > 0 ? n : 0)) ""; }
@@ -644,16 +768,19 @@ pick() {
   local q="$1" def="$2" i n k key first=1; shift 2
   if [ "$YES" = 1 ] || [ ! -t 0 ] || [ ! -t 1 ]; then choose "$q" "$def" "$@"; return; fi
   local opts=("$@"); n=$#; i=$((def - 1)); [ $i -ge 0 ] && [ $i -lt $n ] || i=0
-  printf '\n  %s%s%s  (↑/↓ chọn, Enter xác nhận)\n' "$C_B" "$q" "$C_0"
+  printf '\n  %s%s%s  %s(↑/↓ hoặc phím số, Enter chọn%s)%s\n' "$C_B" "$q" "$C_0" "$C_DIM" "$([ "${PICK_ESC:-0}" = 1 ] && echo ' · Esc thoát')" "$C_0"
   while true; do
     [ $first = 1 ] || printf '\e[%dA' "$n"; first=0
     for ((k = 0; k < n; k++)); do
-      if [ $k = $i ]; then printf '\r\e[2K  %s> %s%s\n' "$C_OK" "${opts[$k]}" "$C_0"; else printf '\r\e[2K    %s\n' "${opts[$k]}"; fi
+      if [ $k = $i ]; then printf '\r\e[2K  %s► %s%s\n' "$C_OK" "${opts[$k]}" "$C_0"; else printf '\r\e[2K    %s\n' "${opts[$k]}"; fi
     done
     IFS= read -rsn1 key || { CHOICE=$((i + 1)); return 0; }
     case "$key" in
-      $'\e') IFS= read -rsn2 -t 0.1 key || true
-             case "$key" in '[A'|'OA') i=$(((i - 1 + n) % n)) ;; '[B'|'OB') i=$(((i + 1) % n)) ;; esac ;;
+      $'\e') IFS= read -rsn2 -t 0.1 key || key=""
+             case "$key" in '[A'|'OA') i=$(((i - 1 + n) % n)) ;; '[B'|'OB') i=$(((i + 1) % n)) ;;
+               '') [ "${PICK_ESC:-0}" = 1 ] && { CHOICE=0; return 0; } ;; esac ;;
+      [1-9]) [ "$key" -le "$n" ] && { CHOICE="$key"; _log "CHỌN $q → ${opts[$((key - 1))]}"; return 0; } ;;
+      0|q) [ "${PICK_ESC:-0}" = 1 ] && { CHOICE=0; return 0; } ;;
       '') CHOICE=$((i + 1)); _log "CHỌN $q → ${opts[$i]}"; return 0 ;;
     esac
   done
@@ -671,10 +798,11 @@ ask() {
   done
 }
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
-wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
+# ask_plan [run|selftest]: hỏi chạy gì / chip / mạng / realtime → PLAN_WHAT, PLAN_ARGS, PLAN_DESC. do_run: chạy theo đó
+PLAN_WHAT=""; PLAN_ARGS=(); PLAN_DESC=""
+ask_plan() {
   local what="${1:-}" args=() chips_txt net_txt rt_txt kind_txt names=(ARM MIPS MIPSEL x86)
   load_conf; ssh_opts; detect_where
-  title "Chạy"
   if [ -z "$what" ]; then
     choose "Bước 1/4 · Chạy gì?" 1 "Mẫu trong hàng đợi (đã gửi vào Ubuntu)" \
       "Chương trình lành tính tự build (benign/build.sh, đúng sha256 trong manifest)" \
@@ -700,22 +828,75 @@ wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
     2) args+=(--realtime agent); rt_txt="forwarder trong máy" ;;
     *) args+=(--realtime); rt_txt="đọc RAM" ;;
   esac
-  printf '\n  %sSẽ chạy:%s %s · %s · %s · realtime %s\n' "$C_B" "$C_0" \
-    "$kind_txt" "$chips_txt" "$net_txt" "$rt_txt"
+  PLAN_WHAT="$what"; PLAN_ARGS=("${args[@]}"); PLAN_DESC="$kind_txt · $chips_txt · $net_txt · realtime $rt_txt"
+  printf '\n  %sSẽ chạy:%s %s\n' "$C_B" "$C_0" "$PLAN_DESC"
+}
+do_run() {
+  [ "$WHERE" = laptop ] && nat_card off
+  if [ "$PLAN_WHAT" = run ] && [ "$WHERE" = laptop ]; then sb run --max-parallel "$MAX_PARALLEL" "${PLAN_ARGS[@]}"
+  else sb "$PLAN_WHAT" "${PLAN_ARGS[@]}"; fi
+}
+wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
+  title "Chạy"
+  ask_plan "${1:-}"
   ask_yn "  Bắt đầu?" y || return 0
-  if [ "$what" = run ] && [ "$WHERE" = laptop ]; then sb run --max-parallel "$MAX_PARALLEL" "${args[@]}"
-  else sb "$what" "${args[@]}"; fi
+  do_run
 }
 
-# lab e2e: chạy hết 1 lượt, không phải điền gì: bật Ubuntu (tự tìm máy ảo, IP, đồng bộ code) → lấy hết mẫu mới trong
-# thư mục Drive → chạy (hỏi chip, mạng, realtime như mục 4) → kéo kết quả về laptop → hỏi tắt
+# ---------------------------------------------------------------- e2e: các màn nối nhau, hỏng màn nào thì hỏi
+# Mỗi màn chạy trong subshell: die / lệnh lỗi (set -e) chỉ kết thúc màn đó, không thoát cả lab ("bắt lỗi"). Kế hoạch
+# chạy (màn 2) qua file vì subshell không trả biến về được.
+PLAN_FILE=""
+plan_load() { local pl=(); mapfile -t pl < "$PLAN_FILE"; PLAN_WHAT="${pl[0]:-}"; PLAN_DESC="${pl[1]:-}"; PLAN_ARGS=("${pl[@]:2}"); [ -n "$PLAN_WHAT" ]; }
+e2e_plan() {
+  : > "$PLAN_FILE"; ask_plan ""
+  if [ "$PLAN_WHAT" = run ] && [[ " ${PLAN_ARGS[*]} " != *" --benign "* ]] && [[ "$(sbq conf get SAMPLE_RUN_APPROVED)" != *=yes* ]]; then
+    die "Mẫu thật chưa được phép chạy (SAMPLE_RUN_APPROVED khác yes, chỉ đổi khi GVHD đồng ý): chọn Thử lại rồi chọn lành tính / selftest"
+  fi
+  printf '%s\n' "$PLAN_WHAT" "$PLAN_DESC" "${PLAN_ARGS[@]}" > "$PLAN_FILE"
+}
+e2e_push() {
+  plan_load || die "chưa chọn bài chạy (màn 2)"
+  if [ "$PLAN_WHAT" != run ] || [[ " ${PLAN_ARGS[*]} " == *" --benign "* ]]; then touch "$PLAN_FILE.skip"; info "Chạy lành tính: không cần gửi mẫu"; return 0; fi
+  cmd_push_drive
+}
+e2e_run() { plan_load || die "chưa chọn bài chạy (màn 2)"; say "  $PLAN_DESC"; do_run || die "lượt chạy có mục hỏng / bị huỷ / chưa được phép (xem dòng trên)"; }
+stage_head() {
+  local bar="" j; for ((j = 1; j <= $2; j++)); do if [ "$j" -le "$1" ]; then bar+="■"; else bar+="□"; fi; done
+  printf '\n  %s╓─ MÀN %s/%s  [%s]%s  %s\n' "$C_B" "$1" "$2" "$bar" "$C_0" "$3"; _log "==== MÀN $1/$2 $3"
+}
 cmd_e2e() {
   laptop_only e2e "lab push rồi lab run"
   title "Chạy hết 1 lượt"
-  cmd_start
-  cmd_push_drive
-  wiz_run run
-  cmd_pull
+  PLAN_FILE="$(mktemp)"; rm -f "$PLAN_FILE.skip"
+  local names=("Chuẩn bị: máy ảo, SSH, cài / sửa sandbox" "Chọn bài chạy" "Gửi mẫu vào Ubuntu (Google Drive)" "Bật worker máy IoT" "Chạy" "Lấy kết quả về laptop")
+  local boards=(prepare plan push start run pull) fns=(ensure e2e_plan e2e_push cmd_start e2e_run cmd_pull)
+  local n=${#names[@]} k rc res tries t0 rows=() row name
+  for ((k = 0; k < n; k++)); do
+    name="${names[$k]}"; tries=0; t0=$SECONDS
+    while true; do
+      stage_head $((k + 1)) "$n" "$name"
+      set_board "${boards[$k]}" "$([ "${boards[$k]}" = run ] && sed -n 2p "$PLAN_FILE")"
+      tries=$((tries + 1))
+      set +e; ( set -e; "${fns[$k]}" ); rc=$?; set -e
+      if [ $rc = 0 ]; then res="ĐẠT"; [ -f "$PLAN_FILE.skip" ] && { res="BỎ"; rm -f "$PLAN_FILE.skip"; }; break; fi
+      # -y: thử sửa 1 lần rồi dừng (không lặp vô hạn khi không có người)
+      pick "Màn $((k + 1)) hỏng. Làm gì?" "$([ $tries -ge 2 ] && echo 4 || echo 2)" "Thử lại" "Sửa (chỉ hiện chỗ hỏng) rồi thử lại" "Bỏ qua, sang màn sau" "Dừng lượt chạy"
+      case "$CHOICE" in
+        2) set_board prepare; set +e; ( QUIET=1; doctor ); set -e ;;
+        3) res="HỎNG"; break ;;
+        4) res="HỎNG"; k=$n; break ;;
+      esac
+    done
+    rows+=("$res|$((SECONDS - t0))|$name")
+  done
+  rm -f "$PLAN_FILE" "$PLAN_FILE.skip"
+  printf '\n  %s╔══ KẾT QUẢ LƯỢT CHẠY ══%s\n' "$C_B" "$C_0"
+  for row in "${rows[@]}"; do
+    IFS='|' read -r res t0 name <<< "$row"
+    case "$res" in ĐẠT) c="$C_OK" ;; HỎNG) c="$C_BAD" ;; *) c="$C_DIM" ;; esac
+    printf '  ║ %s%s%s %s %s s\n' "$c" "$(pad "[$res]" 7)" "$C_0" "$(pad "$name" 46)" "$t0"; _log "KẾT QUẢ [$res] $name $t0 s"
+  done
   if ask_yn "Tắt sandbox?" n; then cmd_stop; fi
 }
 wiz_console() {
@@ -742,7 +923,21 @@ banner() {
   if [ "$WHERE" = here ]; then where="trong Ubuntu sandbox ($(hostname)), làm tại chỗ"
   elif [ -f "$CONF" ]; then where="laptop → $(conf_get VM_USER)@$(conf_get VM_IP) qua SSH"
   else where="laptop, chưa có lab.conf (bước 1 sẽ tạo)"; fi
-  printf '%s━━━ IoT sandbox ━━━%s  %s\n' "$C_B" "$C_0" "$where"
+  printf '  %s██▓ IoT %sSANDBOX LAB%s   %s%s%s\n' "$C_B" "$C_OK" "$C_0" "$C_DIM" "$where" "$C_0"
+}
+# hud: đèn máy ảo / SSH / sandbox đã cài → HUD_DEF = mục menu nên chọn tiếp (con trỏ đứng sẵn ở đó)
+HUD_DEF=1
+hud() {
+  load_conf; ssh_opts; detect_virt
+  local vm=0 sh=0 inst=0
+  if [ "$MODE" != none ] && vm_running; then vm=1; ssh_ok && sh=1; fi
+  [ $sh = 1 ] && sbx_installed && inst=1
+  local d; for d in "$vm|Máy ảo" "$sh|SSH $(target)" "$inst|Sandbox"; do
+    if [ "${d%%|*}" = 1 ]; then printf '  %s●%s %s' "$C_OK" "$C_0" "${d#*|}"; else printf '  %s○%s %s' "$C_BAD" "$C_0" "${d#*|}"; fi
+  done
+  printf '   %ssong song ≤ %s%s\n' "$C_DIM" "$MAX_PARALLEL" "$C_0"
+  if [ $inst = 1 ]; then HUD_DEF=8; printf '  %s» sẵn sàng: chọn 8 chạy hết 1 lượt, hoặc đi từng bước 2 → 7%s\n' "$C_WARN" "$C_0"
+  else HUD_DEF=1; printf '  %s» chưa sẵn sàng: chọn 1 (tự bật máy, SSH, cài) hoặc 8 (làm luôn cả lượt)%s\n' "$C_WARN" "$C_0"; fi
 }
 # số|lệnh|tên|nhánh con (cách nhau bằng ;)|chỉ trên laptop?
 MENU=(
@@ -753,7 +948,7 @@ MENU=(
   "5|watch-any|Theo dõi|Bảng trạng thái;Console 1 máy IoT;Realtime|"
   "6|pull|Lấy kết quả về laptop||laptop"
   "7|stop|Tắt sandbox||"
-  "8|e2e|Chạy hết 1 lượt (2 → 3 → 4 → 6, tự tìm máy ảo, IP, đồng bộ code)||laptop"
+  "8|e2e|Chạy hết 1 lượt|chuẩn bị → chọn bài → gửi mẫu → bật worker → chạy → kéo về; thiếu gì tự cài, hỏng thì hỏi|laptop"
 )
 show_tree() {
   local e n cmd name subs only i b k
@@ -775,24 +970,27 @@ show_tree() {
   done
 }
 menu() {
+  local e n cmd name subs only opts
   while true; do
-    echo; banner; show_tree
-    printf '    %s0%s  Thoát\n' "$C_OK" "$C_0"
-    local x e n cmd name subs only
-    read -r -p "Chọn: " x || return 0
-    [ -z "$x" ] || [ "$x" = 0 ] && return 0
-    for e in "${MENU[@]}"; do
-      IFS='|' read -r n cmd name subs only <<< "$e"
-      [ "$n" = "$x" ] || continue
-      if [ "$only" = laptop ] && [ "$WHERE" = here ]; then warn "$name: làm trên laptop"; break; fi
+    [ -t 1 ] && clear
+    set_board home; banner
+    if [ "$WHERE" = laptop ]; then hud; else HUD_DEF=1; fi
+    opts=()
+    for e in "${MENU[@]}"; do IFS='|' read -r n cmd name subs only <<< "$e"; opts+=("$n  $name${subs:+  ${C_DIM}(${subs//;/ · })${C_0}}"); done
+    PICK_ESC=1 pick "Chọn màn" "$HUD_DEF" "${opts[@]}"
+    [ "$CHOICE" = 0 ] && return 0
+    IFS='|' read -r n cmd name subs only <<< "${MENU[$((CHOICE - 1))]}"
+    echo
+    if [ "$only" = laptop ] && [ "$WHERE" = here ]; then warn "$name: làm trên laptop"
+    else
       case "$cmd" in
-        prepare) wiz_prepare || true ;;
-        run-any) wiz_run || true ;;
-        watch-any) wiz_watch || true ;;
+        prepare) set_board prepare; wiz_prepare || true ;;
+        run-any) set_board plan; wiz_run || true ;;
+        watch-any) set_board run; wiz_watch || true ;;
         *) main "$cmd" || true ;;
       esac
-      [ -t 0 ] && read -r -p "  (Enter để về menu) " _ || true
-    done
+    fi
+    [ -t 0 ] && read -r -p "  (Enter để về menu) " _ || true
   done
 }
 show_help() {
@@ -803,12 +1001,17 @@ show_help() {
   printf '  · lab push [link] [--limit N]: Ubuntu tự lấy hết zip mới trong thư mục Google Drive (GDRIVE_FOLDER)\n'
   printf '  · lab push <file|thư mục>: chép mẫu trên laptop sang\n'
   printf '  · lab run · lab selftest · lab watch · lab console · lab realtime · lab convert · lab pull · lab stop\n'
-  printf '  %sCài lần đầu (trong Ubuntu): bash emu/sandbox/lab.sh install. Windows: lab.ps1, cùng menu.%s\n' "$C_DIM" "$C_0"
+  printf '  %sCài lần đầu: lab doctor (mục 1) trên laptop tự chép repo và cài. Windows: lab.ps1, cùng menu.%s\n' "$C_DIM" "$C_0"
 }
 
 main() {
   local c="${1:-menu}"; shift || true
   detect_where
+  # laptop: lệnh có chạy bước → tmux chia đôi, phải là bảng theo dõi (lab_board.py)
+  if [ "$WHERE" = laptop ] && [[ " menu e2e doctor start push run selftest pull stop convert check " == *" $c "* ]]; then
+    split_session "$c" "$@" || return 0
+  fi
+  [[ " board help -h --help menu " == *" $c "* ]] || set_board "$(board_of "$c")"
   case "$c" in
     doctor) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else doctor; fi ;;
     hyperv-restore) say "hyperv-restore chỉ có trên Windows (Hyper-V/VBS): .\lab.ps1 hyperv-restore" ;;
@@ -817,9 +1020,10 @@ main() {
     install)
       [ "$WHERE" = here ] || [ "${FORCE_HERE:-0}" = 1 ] || [ -n "${SSH_CONNECTION:-}" ] || ask_yn \
         "install cài sandbox lên CHÍNH máy này ($(hostname)). Đây là Ubuntu sandbox (không phải laptop)?" n \
-        || die "Trên laptop: tạo máy ảo Ubuntu, clone repo trong đó rồi chạy 'bash emu/sandbox/lab.sh install' (README mục 10)."
+        || die "Trên laptop: lab doctor (mục 1) tự chép repo sang Ubuntu và cài (README mục 10)."
       bash "$HOST_DIR/setup/sandbox_env.sh" install "$@" ;;
-    check) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else sb check "$@"; fi ;;
+    check) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else need_ssh; sbx_check "$@"; fi ;;
+    board) python3 "$HOST_DIR/lab_board.py" ;;
     run|selftest)
       # không kèm gì: hỏi từng bước. Kèm tham số (script tự động): chuyển thẳng cho sandbox
       if [ $# -eq 0 ]; then wiz_run "$c"

@@ -17,6 +17,39 @@
 
 ---
 
+## 2026-10-24 — Card NAT để lab tự cắm / rút; `tar --unlink-first` là nguyên nhân đồng bộ code luôn "lỗi" (Quang)
+
+**Bối cảnh:** Ubuntu cần Internet lúc cài gói và kéo mẫu từ Drive, nhưng yêu cầu lab là cả máy không ra Internet khi chạy mẫu; trước đây phải vào VMware bỏ "Connected" bằng tay.
+**Vấn đề / quyết định:** `vmrun -T ws connectNamedDevice/disconnectNamedDevice <vmx> ethernetN` cắm / rút card lúc máy đang chạy, SSH đi card Host-only nên không rớt (thử thật: Internet tắt / bật ngay). Lab cắm quanh đúng việc cần mạng, rút trước khi bật worker / chạy mẫu, không hỏi (đổi lại được, có in ra).
+**Đã thử:** Đồng bộ code lần đầu với Ubuntu thật thì luôn báo lỗi: `tar --unlink-first` cố xoá cả thư mục đã có ("Cannot unlink: Directory not empty", mã 2) dù file vẫn giải nén. Kiểm bằng giữ file đang mở: GNU tar 1.35 mặc định đã xoá file cũ trước khi ghi (fd cũ thành "(deleted)"), đúng ý "script đang chạy đọc bản cũ" → bỏ cờ. Số inode không đổi không chứng minh gì (ext4 dùng lại số inode vừa giải phóng).
+**Kết luận / bài học:** Code chưa từng chạy với máy thật (đồng bộ code) thì coi như chưa kiểm. Muốn biết file bị thay hay bị ghi đè thì giữ fd mở rồi xem `/proc/$$/fd`, không so số inode. bash: chạy từng màn trong `( set -e; ... )` để "bắt lỗi" mà vẫn giữ `set -e`; trong `if (...)` thì `set -e` bị bỏ qua.
+**Câu hỏi mở:** lab.sh trên laptop Linux thật (tmux chia đôi, menu, e2e) chưa chạy thử; Git Bash không có vmrun nên chưa thử phần NAT của lab.sh.
+
+## 2026-10-24 — TUI tự vẽ bằng PowerShell 5.1 vỡ liên tục → rich; vài lỗi "kiểm sai" trong sandbox_env (Quang)
+
+**Bối cảnh:** Bảng theo dõi bên phải (Windows Terminal chia đôi), mỗi bước 1 màn, có hoạt ảnh.
+**Vấn đề / quyết định:** Bản tự vẽ bằng PowerShell sập 3 lần liền: `$h` ghi đè `$H` và `$L` trùng `$l` (biến không phân biệt hoa thường), `$x = if (...) { $mảng }` mở mảng 1 lớp nên (chữ, màu) thành 2 đoạn, here-string trong file CRLF gửi sang bash có `
+`. Tra mã nguồn mở: PwshSpectreConsole chỉ PowerShell 7; Textual quá nặng cho bảng chỉ đọc → chọn Python `rich` (Ubuntu đã dùng), bảng đọc `sandbox status --json` thay vì cắt cột theo vị trí.
+**Đã thử:** Rà soát 2 trục (Standards / Spec bằng 2 agent riêng) bắt thêm: cài sandbox trong e2e không hỏi y/N, cài xong không kiểm, thử lại khi lượt cài cũ còn chạy sẽ cài song song (dpkg tranh khoá), kéo mẫu thật từ Drive trước khi biết có được phép chạy. `chk_rtsudo` luôn HỎNG dù đã cài: `cat` file sudoers 440 root bằng user thường. `scp` file từ working copy Windows (CRLF do autocrlf) làm hỏng `lib.sh` trong Ubuntu — đường đồng bộ chuẩn (`git archive`, autocrlf=false) không dính.
+**Kết luận / bài học:** PowerShell 5.1 không hợp để vẽ màn hình; giao diện để Python/rich lo, PowerShell chỉ điều khiển. Hàm kiểm phải thử đúng năng lực cần (sudo -n -l lệnh đó) thay vì đọc file cấu hình. Không chép tay file từ Windows sang Linux; dùng SyncCode. Trước khi `pkill` trong máy dùng chung, kiểm tiến trình đó có phải của người khác đang dùng không.
+**Câu hỏi mở:** lab.sh (laptop Linux) chưa có e2e theo màn / menu / bảng — nhóm có ai dùng laptop Linux không?
+
+## 2026-10-24 — Bảng theo dõi e2e: chia pane Windows Terminal, không chia "màn" (Quang)
+
+**Bối cảnh:** e2e chia bước có thanh tiến độ nhưng không thấy máy IoT đang làm gì; cần bảng realtime đặt cạnh các bước.
+**Vấn đề / quyết định:** Thử 3 kiểu trên dữ liệu thật: (A) `wt split-pane`, (B) tmux trong Ubuntu, (C) tự vẽ 2 cột trong 1 console. Chọn A: các bước vẫn chạy trên laptop (bật máy ảo, kéo kết quả không chạy được trong tmux của Ubuntu như B), bảng dùng lại `sandbox watch` có sẵn, không phải tự vẽ màn hình như C.
+**Đã thử:** `sandbox watch` ở nửa màn hình gãy dòng (9 cột ~115 ký tự) → bản hẹp. Biến môi trường để đánh dấu "đang là pane" không dùng được: pane mới do tiến trình Windows Terminal tạo, không thừa hưởng env → dùng cờ `-InPane`.
+**Kết luận / bài học:** Bảng bên cạnh phải tự chờ / nối lại (màn 1 có thể đang bật máy, cài, đổi IP).
+**Câu hỏi mở:** Máy không có Windows Terminal thì chỉ chạy không bảng — có cần kiểu C làm dự phòng không.
+
+## 2026-10-24 — e2e "có rồi" nhưng chỉ là chuỗi lệnh, không tự sửa (Quang)
+
+**Bối cảnh:** Dựng sandbox lần đầu trong Ubuntu thật từ laptop. Mục 8 e2e có sẵn nhưng Ubuntu chưa cài sandbox thì `sandbox start` hỏng im lặng; phải ssh vào cài tay.
+**Vấn đề / quyết định:** (1) doctor/e2e không có bước cài sandbox vào Ubuntu → thêm FirstInstall (git bundle vì repo private, Ubuntu không clone được). (2) `Die` = `exit` nên mọi lỗi giữa e2e giết cả script → `Die` ném lỗi, e2e bắt từng màn và hỏi thử lại / sửa. (3) e2e kéo mẫu Drive trước khi biết chạy gì → hỏi trước, lành tính thì bỏ màn gửi mẫu.
+**Đã thử:** Chạy install qua `ssh` thường: lần 1 dpkg bị ngắt giữa chừng (SSH rớt khi install đổi sang IP cố định .10, sau đó mọi apt báo "dpkg was interrupted"); lần 2 đóng cửa sổ ssh là install chết. → chạy dưới `nohup` + `tee` bỏ SIGHUP.
+**Kết luận / bài học:** Lệnh dài trong máy từ xa mà chính nó đổi mạng thì phải sống sót khi SSH rớt. Kiểm cờ thật sự chạy: `sandbox check -y` chưa bao giờ chạy được (argparse REMAINDER không nhận cờ đứng đầu). Ngưỡng tự tính chỉ hạ mà không nâng lại sẽ kẹt (MAX_PARALLEL=1 sau khi VM lên 4 vCPU / 8 GB). Grep import thật của module (convert cần pyarrow mà venv không cài).
+**Câu hỏi mở:** lab.sh chưa có e2e theo màn / menu mới (chỉ có FirstInstall) — có cần không, hay laptop nhóm đều Windows?
+
 ## 2026-10-24 — Tắt Hyper-V/VBS bằng script làm khoá đăng nhập Windows (Quang)
 
 **Bối cảnh:** `lab doctor` tắt Hyper-V/VBS để VMware chạy thẳng trên VT-x. Lần sửa trước làm `bcdedit /set hypervisorlaunchtype off` ăn thật (trước đó lỗi im lặng) và thêm `Scenarios\WindowsHello Enabled=0`.

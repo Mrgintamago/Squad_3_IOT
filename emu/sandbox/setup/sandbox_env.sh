@@ -14,6 +14,7 @@
 #   bash emu/sandbox/setup/sandbox_env.sh net-up | net-down | probe [máy...]   (máy: arm, arm-2, ... xem SLOTS_PER_CHIP)
 #
 # Cờ chung: -y  tự trả lời "có" mọi câu hỏi sửa (dùng khi chạy không có người).
+#           -q  chỉ in mục hỏng / lưu ý (lab dùng khi chạy lại để sửa; mục ĐẠT vẫn vào nhật ký).
 # Chạy bằng user thường; script tự gọi sudo khi cần và in đúng lệnh trước khi chạy. Nhật ký: ~/sandbox_var/logs/.
 set -euo pipefail
 # shellcheck source=emu/sandbox/setup/lib.sh
@@ -29,7 +30,7 @@ set -euo pipefail
 APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip p7zip-full
           tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates
           inetsim dnsmasq-base build-essential git zstd)
-PY_EXTRA=("rich==13.9.4" "numpy==2.1.3")    # rich: bảng trạng thái; numpy: quét RAM đọc realtime (cli/sar_ram.py)
+PY_EXTRA=("rich==13.9.4" "numpy==2.1.3" "pyarrow==26.0.0")  # rich: bảng; numpy: quét RAM realtime (cli/sar_ram.py); pyarrow: sandbox convert (parquet)
 UNIT_NET=iot-sandbox-net.service
 UNIT_WORKER=iot-sandbox-worker@.service
 NETPLAN_FILE=/etc/netplan/60-iot-sandbox-hostonly.yaml
@@ -79,7 +80,7 @@ item() {
   bad "$name: $REASON"
   if [ -n "$fx" ] && "$fx"; then
     REASON=""
-    if "$chk"; then ok "$name: đã sửa"; return 0; fi
+    if "$chk"; then SBX_QUIET=0 ok "$name: đã sửa"; return 0; fi
     bad "$name: vẫn hỏng sau khi sửa: $REASON"
   fi
   FAILS=$((FAILS + 1))
@@ -238,8 +239,10 @@ chk_inetsim_off() {
 }
 fix_inetsim_off() {
   if [ $HAS_SYSTEMD = 1 ]; then
+    # inetsim là script SysV (/etc/init.d, unit sinh tự động): `disable --now` chỉ gỡ tự bật, KHÔNG dừng tiến trình
+    # đang chạy (thử 2026-10-24: vẫn active) → stop riêng
     fix "tắt dịch vụ inetsim của gói Debian (mạng giả chỉ bật trong netns gateway lúc chạy mẫu)" \
-      "sudo systemctl disable --now inetsim"
+      "sudo systemctl stop inetsim" "sudo systemctl disable inetsim"
   else
     fix "dừng tiến trình inetsim chạy thẳng trên Ubuntu" "sudo kill $(inetsim_root_pids | tr '\n' ' ')"
   fi
@@ -321,7 +324,10 @@ fix_sadf() {
 # (trễ 10–40 s thay vì < 1 s). Không nới ptrace_scope toàn hệ thống.
 rtsudo_line() { printf '%s ALL=(root) NOPASSWD: %s %s/cli/realtime.py follow *\n' "$SBX_USER" "$SBX_VENV/bin/python" "$SBX_DIR"; }
 chk_rtsudo() {
-  [ "$(cat "$SUDOERS_FILE" 2>/dev/null)" = "$(rtsudo_line)" ] && { REASON="forwarder đọc RAM máy IoT bằng sudo không mật khẩu"; return 0; }
+  # hỏi sudo có cho chạy đúng lệnh đó không mật khẩu (-n -l); không cat file: luật 440 root, user thường không đọc được
+  # nên bản cũ luôn báo "chưa có" dù đã cài (2026-10-24)
+  sudo -n -l "$SBX_VENV/bin/python" "$SBX_DIR/cli/realtime.py" follow x >/dev/null 2>&1 \
+    && { REASON="forwarder đọc RAM máy IoT bằng sudo không mật khẩu"; return 0; }
   REASON="chưa có luật sudoers cho forwarder đọc RAM (realtime sẽ đọc đĩa, chậm hơn)"; return 1
 }
 fix_rtsudo() {
@@ -575,7 +581,9 @@ fix_guestinfo() {
 check_internet_note() {
   local d; d="$(default_iface)"
   if [ -n "$d" ] && timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443' 2>/dev/null; then
-    note "Ubuntu đang ra được Internet qua $d. Cài xong thì gỡ card NAT tạm (VMware: VM Settings → Network Adapter NAT → bỏ 'Connected'). Máy IoT vẫn bị chặn nhờ luật cô lập, nhưng yêu cầu lab là cả máy không ra Internet."
+    # LAB_NAT=1: lab trên laptop tự cắm card NAT cho lúc cài / kéo Drive và tự rút trước khi chạy mẫu → không cần nhắc
+    if [ "${LAB_NAT:-0}" = 1 ]; then ok "Ubuntu đang ra Internet qua $d (card NAT tạm, lab tự rút trước khi chạy mẫu)"; return; fi
+    note "Ubuntu đang ra được Internet qua $d. Chạy lab từ laptop thì lab tự rút card NAT trước khi chạy mẫu; tự làm tay: VMware VM Settings → Network Adapter NAT → bỏ 'Connected'. Máy IoT vẫn bị chặn nhờ luật cô lập, nhưng yêu cầu lab là cả máy không ra Internet."
   else
     ok "Ubuntu không ra Internet"
   fi
@@ -739,11 +747,12 @@ summary() {
 }
 
 # ---------------------------------------------------------------- main
-usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 while [ $# -gt 0 ]; do
   case "$1" in
     install|check|ram|net-up|net-down|probe) MODE="$1" ;;
     -y|--yes) SBX_YES=1 ;;
+    -q|--quiet) SBX_QUIET=1 ;;
     --boot-test) BOOT_TEST=1 ;;
     --all) BOOT_ALL=1 ;;
     --idle) shift; BOOT_IDLE="${1:?--idle cần số giây}" ;;
