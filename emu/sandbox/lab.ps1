@@ -495,9 +495,14 @@ function FindIp {
     $macs = VmMacs
     $nb = @(Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue)
     $mine = @($macs | Sort-Object { $_.nat } | ForEach-Object { $m = $_.mac; $nb | Where-Object { $_.LinkLayerAddress -eq $m } | ForEach-Object { $_.IPAddress } })
+    # máy có card Host-only thì không nhận IP của card NAT (NAT bị ngắt trước khi chạy mẫu). Mới bật máy, card NAT có IP
+    # trước card Host-only vài giây: bỏ qua NAT, lần dò sau (CmdStart dò lại mỗi 15 s) sẽ thấy Host-only
+    $natIps = @($macs | Where-Object { $_.nat } | ForEach-Object { $m = $_.mac; $nb | Where-Object { $_.LinkLayerAddress -eq $m } | ForEach-Object { $_.IPAddress } })
+    $skipNat = @($macs | Where-Object { -not $_.nat }).Count -gt 0
     $open = @()
     foreach ($ip in (@($mine) + @($ips) | Select-Object -Unique)) {
         if ($ip -eq $old) { continue }
+        if ($skipNat -and $natIps -contains $ip) { Info "  $ip là card NAT của Ubuntu: bỏ qua, chờ card Host-only"; continue }
         $script:VmIp = $ip
         if (SshOk) { SetConf "VM_IP" $ip; Ok "Tìm thấy Ubuntu ở $ip (đã ghi VM_IP vào lab.conf)"; return $true }
         if ((PortOpen @($ip) 800).Count -gt 0) { $open += $ip }
@@ -561,6 +566,7 @@ function SyncCode {
 
 # ---------------------------------------------------------------- doctor
 function Doctor {
+    $script:InDoctor = $true
     LoadConf; DetectVirt
     Say "lab doctor (lab.conf: $ConfPath, nhật ký: $LogPath)"
 
@@ -750,6 +756,9 @@ function Doctor {
 }
 
 # ---------------------------------------------------------------- lệnh
+# StartFail: lab start không xong. Gọi từ doctor thì quay về doctor (bước SSH ngay sau đó chép khoá) thay vì thoát:
+# Die là exit, try/catch của doctor không bắt được
+function StartFail([string]$m) { if ($script:InDoctor) { Warn $m; throw "start" }; Die $m }
 function CmdStart {
     LoadConf; DetectVirt
     if ((SshOk) -or (FindIp)) { Say "Ubuntu đang chạy ($($script:VmIp))." }
@@ -764,10 +773,10 @@ function CmdStart {
         Say "Chờ SSH vào Ubuntu (tối đa 3 phút; IP tự dò nếu khác $($script:VmIp))..."
         $end = (Get-Date).AddMinutes(3); $next = (Get-Date).AddSeconds(20)
         while (-not (SshOk)) {
-            if ((Get-Date) -gt $end) { Die "Không SSH được sau 3 phút. Chạy: .\lab.ps1 doctor" }
+            if ((Get-Date) -gt $end) { StartFail "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: .\lab.ps1 doctor" }
             if ((Get-Date) -gt $next) {
                 if (FindIp) { break }
-                if ((PortOpen @($script:VmIp)).Count -gt 0) { Die "Ubuntu đã bật ở $($script:VmIp) nhưng laptop chưa có khoá SSH vào đó: chạy mục 1 (Kiểm & sửa môi trường) 1 lần, nhập mật khẩu Ubuntu" }
+                if ((PortOpen @($script:VmIp)).Count -gt 0) { StartFail "Ubuntu đã bật ở $($script:VmIp) nhưng laptop chưa có khoá SSH vào đó: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần" }
                 $next = (Get-Date).AddSeconds(15)
             }
             Start-Sleep 3
