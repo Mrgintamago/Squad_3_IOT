@@ -101,6 +101,7 @@ vmx_get() { sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" "$VMX_PATH" 2>/dev/null | tail -1
 
 # ---------------------------------------------------------------- doctor
 doctor() {
+  IN_DOCTOR=1
   load_conf; ssh_opts; detect_virt
   say "${C_B}lab doctor${C_0} (lab.conf: $CONF, nhật ký: $LOG)"
 
@@ -258,6 +259,8 @@ doctor() {
 }
 
 # ---------------------------------------------------------------- lệnh
+# start_fail: lab start không xong. Gọi từ doctor thì quay về doctor (bước SSH ngay sau đó chép khoá) thay vì thoát
+start_fail() { if [ -n "${IN_DOCTOR:-}" ]; then warn "$*"; return 1; fi; die "$*"; }
 cmd_start() {
   load_conf; ssh_opts; detect_virt
   if ssh_ok || find_ip; then say "Ubuntu đang chạy ($VM_IP)."
@@ -272,11 +275,11 @@ cmd_start() {
     say "Chờ SSH vào Ubuntu (tối đa 3 phút; IP tự dò nếu khác $VM_IP)..."
     local end=$((SECONDS + 180)) next=$((SECONDS + 20))
     until ssh_ok; do
-      [ $SECONDS -lt $end ] || die "Không SSH được sau 3 phút. Chạy: lab.sh doctor"
+      [ $SECONDS -lt $end ] || { start_fail "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: lab.sh doctor"; return 1; }
       if [ $SECONDS -ge $next ]; then
         find_ip && break
         timeout 1 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null \
-          && die "Ubuntu đã bật ở $VM_IP nhưng laptop chưa có khoá SSH vào đó: chạy mục 1 (Kiểm & sửa môi trường) 1 lần, nhập mật khẩu Ubuntu"
+          && { start_fail "Ubuntu đã bật ở $VM_IP nhưng laptop chưa có khoá SSH vào đó: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần"; return 1; }
         next=$((SECONDS + 15))
       fi
       sleep 3
@@ -456,8 +459,17 @@ find_ip() {
   while read -r mac; do
     while read -r ip; do mine+=("$ip"); done < <(ip neigh 2>/dev/null | awk -v m="$mac" 'tolower($5) == m {print $1}')
   done < <(vm_macs | sort -k2 | cut -d' ' -f1)
+  # máy có card Host-only thì không nhận IP của card NAT (NAT bị ngắt trước khi chạy mẫu). Mới bật máy, card NAT có IP
+  # trước card Host-only vài giây: bỏ qua NAT, lần dò sau (cmd_start dò lại mỗi 15 s) sẽ thấy Host-only
+  local nat_ips=" "
+  if vm_macs | awk '$2 == 0 { f = 1 } END { exit !f }'; then
+    while read -r mac; do
+      nat_ips+="$(ip neigh 2>/dev/null | awk -v m="$mac" 'tolower($5) == m {printf "%s ", $1}')"
+    done < <(vm_macs | awk '$2 == 1 {print $1}')
+  fi
   for ip in "${mine[@]}" "${ips[@]}"; do
     [ "$ip" = "$old" ] && continue
+    case "$nat_ips" in *" $ip "*) info "  $ip là card NAT của Ubuntu: bỏ qua, chờ card Host-only"; continue ;; esac
     case " ${open[*]} " in *" $ip "*) continue ;; esac
     VM_IP="$ip"
     if ssh_ok; then conf_set VM_IP "$ip"; ok "Tìm thấy Ubuntu ở $ip (đã ghi VM_IP vào lab.conf)"; return 0; fi
