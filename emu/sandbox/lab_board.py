@@ -3,10 +3,11 @@
 
 Pane trái (lab.ps1) ghi bước đang làm vào <TEMP>/lab_board.txt: dòng 1 = màn (VIEWS), dòng 2 (tuỳ) = mô tả, vd bài đang
 chạy. Bảng lấy dữ liệu của màn qua SSH (chỉ đọc, 1 lệnh ssh / 1,5 s, ở luồng riêng nên hoạt ảnh không khựng) và vẽ bằng
-rich (màn hình phụ, không cuộn, không nháy). Ubuntu chưa SSH được (đang bật / cài / đổi IP) thì hiện hoạt ảnh chờ rồi tự
+rich (màn hình phụ, không nháy); pane nhỏ thì cuộn được (Scroll). Ubuntu chưa SSH được (đang bật / cài / đổi IP) thì hiện hoạt ảnh chờ rồi tự
 nối. Cấu hình: lab.conf cạnh file này (đọc lại mỗi lượt: IP đổi là theo). Thoát: Ctrl-C hoặc đóng pane.
 """
 import json
+from collections import Counter
 import os
 import re
 import shutil
@@ -20,14 +21,18 @@ from rich.console import Group
 from rich.live import Live
 from rich.panel import Panel
 from rich.progress_bar import ProgressBar
+from rich.segment import Segment
 from rich.spinner import Spinner
+from rich.style import Style
 from rich.table import Table
 from rich.text import Text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODE_FILE = os.path.join(tempfile.gettempdir(), "lab_board.txt")
 VIEWS = {"home": "SẢNH", "prepare": "CHUẨN BỊ", "plan": "CHỌN BÀI", "push": "GỬI MẪU", "start": "BẬT WORKER",
-         "run": "CHẠY", "pull": "KẾT QUẢ"}
+         "run": "CHẠY", "pull": "KẾT QUẢ", "live": "REALTIME"}
+# Bộ nhận trên laptop (src/realtime/live.py) ghi trạng thái từng lần chạy vào đây; màn REALTIME đọc file này
+LIVE_STATUS = os.path.join(HERE, "..", "..", "outputs", "results", "realtime", "live_status.json")
 CHIPS = ("arm", "mips", "mipsel", "x86")
 NO_WIN = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW: ssh / vmrun không bật cửa sổ đen
 INST = "test -f /etc/iot-sandbox.conf && echo INST=1; "
@@ -45,6 +50,7 @@ f=$(ls -t /tmp/sbx_install.log ~/sandbox_var/logs/setup_*.log 2>/dev/null | head
 pgrep -x rclone >/dev/null && echo DRIVE=1; ls -t $v/inbox 2>/dev/null | head -8 | sed 's/^/F=/'""",
     "start": STATUS,
     "run": STATUS,
+    "live": STATUS,
     "pull": r""". /etc/iot-sandbox.conf; """ + RUNS + r"""echo FEAT=$(du -sh $SBX_VAR/features 2>/dev/null | cut -f1)
 ls -td $SBX_VAR/runs/*/* 2>/dev/null | head -6 | sed 's,^.*/runs/,R=,'""",
 }
@@ -150,6 +156,98 @@ FONT = {
     "T": ["#####", "  #  ", "  #  ", "  #  ", "  #  "],
 }
 FACE = ["grey93", "grey82", "grey70", "grey58", "grey46"]
+
+
+def live(x, k):
+    """Cỡ file pha 2; chưa có mà có bản sống của realtime (pha 1, log còn trong máy IoT) thì "~cỡ" """
+    if x.get(k) is None and x.get(k + "_live") is not None:
+        return "~" + size(x[k + "_live"])
+    return size(x.get(k))
+
+
+# Nhóm lời gọi hệ thống theo tên (chỉ để hiển thị cho người xem, mô hình không dùng)
+CALL_GROUPS = {
+    "Mạng": {"socket", "connect", "bind", "listen", "accept", "accept4", "sendto", "recvfrom", "sendmsg", "recvmsg",
+             "send", "recv", "setsockopt", "getsockopt", "getsockname", "getpeername", "shutdown", "socketpair"},
+    "File": {"open", "openat", "read", "write", "close", "stat", "stat64", "lstat", "lstat64", "fstat", "fstat64",
+             "unlink", "unlinkat", "rename", "renameat", "mkdir", "rmdir", "getdents", "getdents64", "readlink",
+             "readlinkat", "lseek", "_llseek", "access", "faccessat", "chmod", "fchmod", "chdir", "fcntl", "fcntl64",
+             "ioctl", "dup", "dup2", "dup3", "pipe", "pipe2", "writev", "readv"},
+    "Tiến trình": {"execve", "fork", "vfork", "clone", "kill", "tkill", "tgkill", "exit", "exit_group", "wait4",
+                   "waitpid", "setsid", "prctl", "getpid", "getppid", "setpgid", "getpgid"},
+    "Bộ nhớ, thời gian": {"brk", "mmap", "mmap2", "munmap", "mprotect", "nanosleep", "clock_nanosleep", "time",
+                          "clock_gettime", "clock_gettime64", "gettimeofday", "rt_sigaction", "rt_sigprocmask",
+                          "futex", "_newselect", "select", "poll", "restart_syscall"},
+}
+CALL_GROUP_ORDER = ("Mạng", "File", "Tiến trình", "Bộ nhớ, thời gian", "Khác")
+CALL_GROUP_STYLE = {"Mạng": "bold magenta", "File": "yellow", "Tiến trình": "bold red", "Bộ nhớ, thời gian": "grey62",
+                    "Khác": "grey50"}
+_CALL = re.compile(r"^\s*(?:\[pid\s+)?\d+\]?\s+(?:\d\d:\d\d:\d\d\.\d+\s+)?([a-z_][a-z0-9_]*)\(")
+
+
+def call_name(line):
+    m = _CALL.match(line)
+    return m.group(1) if m else None
+
+
+def call_group(name):
+    return next((g for g, names in CALL_GROUPS.items() if name in names), "Khác")
+
+
+def view_live():
+    """Màn REALTIME: kết quả chấm sống + audit luồng (đọc live_status.json của bộ nhận trên laptop)."""
+    try:
+        d = json.load(open(LIVE_STATUS, encoding="utf-8"))
+    except (OSError, ValueError):
+        return waiting("Chưa mở bộ nhận realtime: pane trái chọn 5 · Theo dõi → 4 (hoặc .\\lab.ps1 live)")
+    age = time.time() - d.get("updated", 0)
+    if age > 10:
+        return Group(Text(f"  Bộ nhận không cập nhật {age:.0f} s (đã tắt?). Mở lại: 5 · Theo dõi → 4", style="yellow"))
+    skew = d.get("clock_skew_ms_est")
+    head = Text.assemble(("  Bộ nhận ", "grey70"), (f"{d.get('source')}", "cyan"), ("  mô hình ", "grey70"),
+                         (f"{d.get('mode')}", "cyan"), ("  kết nối ", "grey70"),
+                         (f"{d.get('connections')}", "green" if d.get("connections") else "yellow"),
+                         ("  lệch đồng hồ Ubuntu ≈ ", "grey70"), (f"{skew} ms" if skew is not None else "-", "grey70"))
+    t = Table(box=None, padding=(0, 1), header_style="bold cyan", expand=False)
+    for col in ("Chip", "Mẫu", "Loại", "+giây", "strace", "sar", "pcap", "Mất", "Trễ", "Báo động (luật any)", "Đoán", "Trạng thái"):
+        t.add_column(col, justify="right" if col in ("+giây", "strace", "sar", "pcap", "Mất", "Trễ") else "left",
+                     no_wrap=True)
+    for r in d.get("runs", [])[:14]:
+        n, g = r.get("n", {}), r.get("gaps", {})
+        lost = sum(g.values())
+        al = r.get("alarms", {}).get("any")
+        last = r.get("last", {})
+        guess = last.get("strace") or last.get("sar") or last.get("pcap") or "-"
+        if r.get("ended"):
+            st = Text("xong · khớp pha 2" if r.get("verified") else "xong", style="green" if r.get("verified") else "grey70")
+        elif r.get("idle_s", 0) > 5:
+            st = Text(f"im {r['idle_s']:.0f} s", style="yellow")
+        else:
+            st = Spinner("dots", text=Text(" đang nhận", style="cyan"), style="cyan")
+        t.add_row(r.get("chip", ""), r.get("sha", ""), r.get("kind", "") + (" · giả" if r.get("fake_net") else ""),
+                  f"{r.get('t', 0):.0f}", str(n.get("strace", 0)), str(n.get("sar", 0)), str(n.get("pcap_window", 0)),
+                  Text(str(lost), style="red" if lost else "grey50"),
+                  f"{r.get('lag_ms_median_minus_skew', 0)} ms",
+                  Text(f"{al[0]} s {al[1]} ({al[2]})", style="bold red") if al else Text("không", style="green"),
+                  guess, st)
+    # Trace trực tiếp: các lời gọi hệ thống mới nhất của mẫu đang chạy, đếm theo nhóm (theo tên lời gọi)
+    live = [r for r in d.get("runs", []) if not r.get("ended") and r.get("tail")][:3]
+    trace = [Text("  Trace trực tiếp: lời gọi hệ thống gần nhất của mẫu đang chạy, đếm theo nhóm", style="bold cyan")]
+    for r in live:
+        names = [n for n in (call_name(ln) for _t, ln in r.get("tail", [])) if n]
+        cnt = Counter(call_group(n) for n in names)
+        top = ", ".join(n for n, _k in Counter(names).most_common(4))
+        line = Text.assemble((f"  {r.get('chip')} {r.get('sha')}  +{r.get('t', 0):.0f} s  ", "cyan"))
+        for g in CALL_GROUP_ORDER:
+            if cnt.get(g):
+                line.append(f"{g} {cnt[g]}  ", style=CALL_GROUP_STYLE.get(g, "grey85"))
+        line.append(f"· gọi nhiều nhất: {top}", style="grey50")
+        trace.append(line)
+    if not live:
+        trace.append(Text("  (chưa có mẫu nào đang chạy)", style="grey50"))
+    note = Text("  Trễ = giờ laptop nhận − giờ Ubuntu đọc ra, đã trừ lệch đồng hồ ước. Mất = bản ghi NDJSON nhảy số "
+                "(seq). Kết quả chấm của mô hình E9 (dataset CIC): chưa hiệu chỉnh cho dữ liệu sandbox.", style="grey50")
+    return Group(head, Text(), t, Text(), *trace, Text(), note)
 
 
 def logo_big():
@@ -274,7 +372,7 @@ def view_machines(lines, conf, mode, detail):
         if mode == "start":
             row.append(Text("chạy" if x["worker"] else "dừng", style="green" if x["worker"] else "grey50"))
         row += [Text(ph, style=stl), bar, (x["sample"] or "")[:12], "-" if x["pcap"] is None else str(x["pcap"]),
-                size(x["strace"]), size(x["sar"])]
+                live(x, "strace"), live(x, "sar")]
         t.add_row(*row)
     head = Text.assemble(("  Đang chạy mẫu ", "white"), (str(len(busy)), "bold yellow"), " · rảnh ", (str(len(idle)), "bold green"),
                          f" · dừng {len(on) - len(busy) - len(idle)} · tắt {len(st['states']) - len(on)}",
@@ -319,7 +417,8 @@ def render():
     if not s["at"]:
         body = waiting("Đang đọc trạng thái...")
     elif vm is False:
-        body = waiting("Máy ảo Ubuntu đang tắt: chờ pane trái bật máy...")
+        body = Text("\n  Máy ảo Ubuntu đã tắt. Bật lại ở pane trái: menu mục 2 (Bật sandbox) hoặc mục 8.",
+                    style="grey70")
     elif not s["ssh"]:
         body = waiting("Chờ Ubuntu SSH được (đang bật máy / cài / đổi IP?)...")
     elif s["mode"] != mode:
@@ -334,6 +433,8 @@ def render():
         body = view_push(s["lines"])
     elif mode == "pull":
         body = view_pull(s["lines"], s["conf"])
+    elif mode == "live":
+        body = view_live()
     else:
         body = view_machines(s["lines"], s["conf"], mode, detail)
     head = [] if mode == "home" else [logo_small()]      # logo to chỉ ở sảnh, màn khác 1 dòng cho đủ chỗ
@@ -341,16 +442,91 @@ def render():
                               border_style="cyan"))
 
 
+class Scroll:
+    """Pane nhỏ thì bảng vẫn đủ: vẽ ở bề rộng ≥ MIN_W, cao không giới hạn, rồi cắt khung đang xem (không vẽ thanh cuộn).
+    Cuộn: lăn chuột (Shift + lăn: ngang), ↑↓ ←→ PgUp PgDn Home End sau khi bấm chuột vào bảng."""
+    MIN_W = 100
+    y = x = 0
+    vh = 1
+
+    def key(self, s):
+        if s.startswith("<"):            # chuột SGR "<nút;cột;dòngM": 64/65 lăn lên/xuống, 66/67 hoặc +Shift (+4) ngang
+            try:
+                s = {64: "A3", 65: "B3", 66: "D", 67: "C", 68: "D", 69: "C"}.get(int(s[1:].split(";")[0]), "")
+            except ValueError:
+                return
+        step = {"A": (-1, 0), "A3": (-3, 0), "B": (1, 0), "B3": (3, 0), "C": (0, 8), "D": (0, -8),
+                "5~": (-self.vh, 0), "6~": (self.vh, 0), "H": (-10 ** 6, 0), "F": (10 ** 6, 0)}.get(s)
+        if step:
+            self.y += step[0]; self.x += step[1]          # chặn biên lúc vẽ (lúc đó mới biết cao / rộng)
+
+    def __rich_console__(self, console, options):
+        w, h = options.max_width, options.height or console.size.height
+        vw = w
+        cw = max(vw, self.MIN_W)
+        lines = console.render_lines(render(), options.update(width=cw, height=None), pad=True)
+        n = len(lines)
+        over = n > h or cw > vw
+        vh = h - 1 if over else h                           # dòng cuối: gợi ý cuộn
+        self.vh = vh
+        self.y = max(0, min(self.y, n - vh)); self.x = max(0, min(self.x, cw - vw))
+        for i in range(vh):
+            line = lines[self.y + i] if self.y + i < n else [Segment(" " * cw)]
+            yield from Segment.adjust_line_length(list(Segment.divide(line, [self.x, self.x + vw]))[1], vw, pad=True)
+            yield Segment.line()
+        if over:
+            hint = f" ↕ dòng {self.y + 1}–{min(self.y + vh, n)}/{n}" + (f"  ↔ cột {self.x + 1}/{cw}" if cw > vw else "")
+            yield Segment((hint + "  · lăn chuột, Shift+lăn: ngang; bấm vào bảng rồi ↑↓←→ PgUp PgDn")[:w].ljust(w),
+                          Style(color="grey50"))
+
+
+def read_keys(sc):
+    """Phím / chuột của pane bảng → sc.key(chuỗi sau ESC [). Windows: bật VT input để phím và chuột ra chuỗi ESC như
+    Linux; chưa bật được thì vẫn nhận mũi tên kiểu cũ (\\xe0 + mã)."""
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+        k32 = ctypes.windll.kernel32
+        hin, mode = k32.GetStdHandle(-10), ctypes.c_uint32()
+        if k32.GetConsoleMode(hin, ctypes.byref(mode)):
+            k32.SetConsoleMode(hin, (mode.value | 0x0200) & ~0x0040)    # + VIRTUAL_TERMINAL_INPUT, − QUICK_EDIT
+        get = msvcrt.getwch
+    else:
+        import atexit
+        import termios
+        import tty
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+        tty.setcbreak(fd)
+        atexit.register(termios.tcsetattr, fd, termios.TCSADRAIN, old)
+        get = lambda: os.read(fd, 1).decode(errors="ignore")      # noqa: E731
+    while True:
+        c = get()
+        if c in ("\x00", "\xe0"):
+            sc.key({"H": "A", "P": "B", "M": "C", "K": "D", "I": "5~", "Q": "6~", "G": "H", "O": "F"}.get(get(), ""))
+        elif c == "\x1b" and get() == "[":
+            seq = ""
+            while not (seq[-1:].isalpha() or seq[-1:] == "~"):
+                seq += get()
+            sc.key(seq)
+
+
 def main():
     if os.name == "nt":
         os.system("title Bảng theo dõi")
     threading.Thread(target=fetch_loop, daemon=True).start()
+    sc = Scroll()
+    if sys.stdin.isatty():
+        threading.Thread(target=read_keys, args=(sc,), daemon=True).start()
     try:
-        with Live(get_renderable=render, refresh_per_second=8, screen=True, vertical_overflow="crop"):
+        with Live(sc, refresh_per_second=8, screen=True, vertical_overflow="crop"):
+            print("\x1b[?1000h\x1b[?1006h", end="", flush=True)    # nhận lăn chuột (chuỗi SGR)
             while True:
                 time.sleep(1)
     except KeyboardInterrupt:
         return 0
+    finally:
+        print("\x1b[?1000l\x1b[?1006l", end="", flush=True)
 
 
 if __name__ == "__main__":

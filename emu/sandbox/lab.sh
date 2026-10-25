@@ -303,10 +303,10 @@ cmd_start() {
 cmd_stop() {
   load_conf; ssh_opts; detect_virt
   if ssh_ok; then rsh "sandbox stop" || { warn "Còn mẫu đang chạy; chưa tắt máy. Thêm --force để huỷ: lab.sh stop --force"; [ "${1:-}" = --force ] || return 1; rsh "sandbox stop --force"; }; fi
+  # vm_poweroff chờ máy tắt hẳn rồi báo (trước chỉ gửi lệnh tắt, không báo gì nên trông như kẹt)
   case "$MODE" in
-    vmware) say "\$ vmrun -T ws stop $VMX_PATH soft"; "$VMRUN" -T ws stop "$VMX_PATH" soft ;;
-    virtualbox) say "\$ VBoxManage controlvm $VBOX_NAME acpipowerbutton"; "$VBOXM" controlvm "$VBOX_NAME" acpipowerbutton ;;
-    *) ask_yn "Tắt máy Ubuntu (sudo poweroff)?" n && rsh "sudo poweroff" || true ;;
+    vmware|virtualbox) if vm_poweroff; then ok "Đã tắt máy Ubuntu. Bật lại: lab.sh (menu mục 2 hoặc 8)"; else warn "Máy Ubuntu chưa tắt"; fi ;;
+    *) if ask_yn "Tắt máy Ubuntu (sudo poweroff)?" n; then rsh "sudo poweroff" || true; ok "Đã gửi lệnh tắt máy Ubuntu"; fi ;;
   esac
 }
 # first_install: Ubuntu chưa có sandbox → git bundle nhánh hiện tại (commit rồi mới sang; phần chưa commit sync_code chép
@@ -630,6 +630,8 @@ cmd_pull() {
   dst="$PULL_DIR/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$dst"
   # network.pcap chứa cả lượt máy IoT tải mẫu về qua HTTP (như CIC) → --no-pcap nếu không muốn có bản mẫu trong pcap
   [ "${1:-}" = --no-pcap ] && ex=("--exclude='*.pcap'")
+  # convert trước (log → bảng cửa sổ features/) để 1 lần kéo có đủ bảng của lượt vừa chạy; lỗi thì vẫn kéo log thô
+  rsh "sandbox convert --all" || warn "sandbox convert lỗi: vẫn kéo log thô, chạy lại convert sau"
   say "\$ ssh $(target) \"tar -C '$var' -cf - ${ex[*]} features runs logs\" | tar -xf - -C $dst"
   ssh "${SSH_OPTS[@]}" "$(target)" "tar -C '$var' -cf - ${ex[*]} features runs logs" | tar -xf - -C "$dst"
   say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs/results/sandbox/ rồi commit."
@@ -798,29 +800,37 @@ ask() {
   done
 }
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
-# ask_plan [run|selftest]: hỏi chạy gì / chip / mạng / realtime → PLAN_WHAT, PLAN_ARGS, PLAN_DESC. do_run: chạy theo đó
+# ask_plan [run|selftest]: hỏi chạy gì / chip / mạng / realtime → PLAN_WHAT (run|split|selftest), PLAN_ARGS, PLAN_DESC.
+# run = lành tính tự build + mẫu thật chung 1 lượt (--with-benign); split = lành tính trước, xong làm sạch rồi mẫu thật
 PLAN_WHAT=""; PLAN_ARGS=(); PLAN_DESC=""
 ask_plan() {
   local what="${1:-}" args=() chips_txt net_txt rt_txt kind_txt names=(ARM MIPS MIPSEL x86)
   load_conf; ssh_opts; detect_where
-  if [ -z "$what" ]; then
-    choose "Bước 1/4 · Chạy gì?" 1 "Mẫu trong hàng đợi (đã gửi vào Ubuntu)" \
-      "Chương trình lành tính tự build (benign/build.sh, đúng sha256 trong manifest)" \
+  if [ "$what" != selftest ]; then
+    choose "Bước 1/4 · Chạy gì?" 1 "Lành tính tự build + mẫu thật trong hàng đợi, chạy chung 1 lượt" \
+      "Tách riêng: lành tính trước, có kết quả thì làm sạch máy (dừng / bật lại worker) rồi chạy mẫu thật" \
       "Chạy thử lành tính (busybox của image, để kiểm môi trường)"
-    what=run; [ "$CHOICE" = 2 ] && args+=(--benign); [ "$CHOICE" = 3 ] && what=selftest
+    case "$CHOICE" in 1) what=run; args+=(--with-benign) ;; 2) what=split ;; *) what=selftest ;; esac
   fi
-  kind_txt="mẫu trong hàng đợi"; [ "${args[0]:-}" = --benign ] && kind_txt="lành tính tự build"
-  [ "$what" = selftest ] && kind_txt="chạy thử lành tính (busybox)"
-  if [ "$what" = run ]; then
+  case "$what" in
+    run) kind_txt="lành tính + mẫu thật chung 1 lượt" ;; split) kind_txt="lành tính rồi mẫu thật (tách riêng)" ;;
+    *) kind_txt="chạy thử lành tính (busybox)" ;;
+  esac
+  if [ "$what" != selftest ]; then
     choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (lần lượt từng chip, như CIC)" "${names[@]}"
   else
     choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (cùng lúc)" "${names[@]}"
   fi
   if [ "$CHOICE" = 1 ]; then chips_txt="cả 4 chip"; else args+=("${CHIPS[$((CHOICE - 2))]}"); chips_txt="${names[$((CHOICE - 2))]}"; fi
-  choose "Bước 3/4 · Mạng cho máy IoT?" 1 \
-    "Cô lập: máy IoT gửi gói ra nhưng không ai trả lời (mặc định)" \
-    "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)"
-  if [ "$CHOICE" = 2 ]; then args+=(--inetsim); net_txt="mạng giả INetSim"; else net_txt="cô lập"; fi
+  local lim=0 lim_txt=""
+  if [ "$what" != selftest ]; then
+    choose "Bước 3/4 · Bao nhiêu mẫu?" 1 "Thử nhanh: 5 lành tính + 5 mẫu thật mỗi chip (~1 giờ cả 4 chip)" "10 + 10 mỗi chip (~2 giờ cả 4 chip)" "20 + 20 mỗi chip (~4 giờ cả 4 chip)" "Hết (lành tính ~290/chip + cả hàng đợi mẫu thật: nhiều ngày)"
+    case "$CHOICE" in 1) lim=5 ;; 2) lim=10 ;; 3) lim=20 ;; esac
+    [ $lim = 0 ] || { args+=(--limit "$lim"); lim_txt=" · $lim + $lim mẫu/chip"; }
+  fi
+  # Mạng: luôn INetSim (Quang chốt 25/10). CIC cho máy IoT ra Internet; cô lập làm pcap ít hơn dataset 2–10 lần.
+  # Muốn cô lập thì gọi thẳng sandbox run (không --inetsim)
+  args+=(--inetsim); net_txt="mạng giả INetSim"
   # realtime ghi live/events.jsonl trong Ubuntu (+ luồng NDJSON tới RT_EDGE nếu đặt trong sandbox.conf)
   choose "Bước 4/4 · Theo dõi realtime?" 1 "Không"     "Có, bằng forwarder có sẵn trong máy IoT (busybox tail | nc): trễ thấp, thêm 4 tiến trình + lưu lượng TCP; kết quả để riêng"     "Có, đọc RAM máy IoT từ ngoài (trễ < 1 s, không đổi gì trong máy)"
   case "$CHOICE" in
@@ -828,13 +838,37 @@ ask_plan() {
     2) args+=(--realtime agent); rt_txt="forwarder trong máy" ;;
     *) args+=(--realtime); rt_txt="đọc RAM" ;;
   esac
-  PLAN_WHAT="$what"; PLAN_ARGS=("${args[@]}"); PLAN_DESC="$kind_txt · $chips_txt · $net_txt · realtime $rt_txt"
+  PLAN_WHAT="$what"; PLAN_ARGS=("${args[@]}"); PLAN_DESC="$kind_txt · $chips_txt$lim_txt · $net_txt · realtime $rt_txt"
   printf '\n  %sSẽ chạy:%s %s\n' "$C_B" "$C_0" "$PLAN_DESC"
 }
+# ensure_benign: chưa build lành tính (benign/build.sh) thì hỏi rồi build; lần đầu tải toolchain OpenWrt nên cắm NAT tạm
+ensure_benign() {
+  local chk='test -s "$(sandbox path var)/benign/build/manifest.tsv"' rc=0
+  local build='. /etc/iot-sandbox.conf && bash "$SBX_REPO/emu/sandbox/benign/build.sh"'
+  local d="tải toolchain OpenWrt 4 chip (lần đầu, vài trăm MB) rồi build mọi nguồn benign/src trong Ubuntu"
+  if [ "$WHERE" = here ]; then bash -c "$chk" && return 0
+  else ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "$chk" 2>/dev/null && return 0; fi
+  warn "Ubuntu chưa build chương trình lành tính (benign/build.sh)"
+  if [ "$WHERE" = here ]; then fix "$d" "bash -c '$build'" || rc=1
+  else nat_card on; fix "$d" "rsh '$build'" || rc=1; nat_card off; fi
+  return $rc
+}
 do_run() {
-  [ "$WHERE" = laptop ] && nat_card off
-  if [ "$PLAN_WHAT" = run ] && [ "$WHERE" = laptop ]; then sb run --max-parallel "$MAX_PARALLEL" "${PLAN_ARGS[@]}"
-  else sb "$PLAN_WHAT" "${PLAN_ARGS[@]}"; fi
+  local run=(run) r1 r2
+  [ "$PLAN_WHAT" = selftest ] || ensure_benign || { warn "Chưa có bản lành tính: không chạy"; return 1; }
+  [ "$WHERE" = laptop ] && { nat_card off; run+=(--max-parallel "$MAX_PARALLEL"); }
+  case "$PLAN_WHAT" in
+    selftest) sb selftest "${PLAN_ARGS[@]}"; return ;;
+    run) sb "${run[@]}" "${PLAN_ARGS[@]}"; return ;;
+  esac
+  step "Lượt 1/2 · lành tính tự build"
+  r1=0; sb "${run[@]}" --benign "${PLAN_ARGS[@]}" || r1=$?   # || : e2e chạy màn trong set -e
+  step "Làm sạch: dừng rồi bật lại worker máy IoT"
+  { sb stop && sb start; } || { warn "Làm sạch lỗi: không chạy mẫu thật"; return 1; }
+  step "Lượt 2/2 · mẫu thật trong hàng đợi"
+  r2=0; sb "${run[@]}" "${PLAN_ARGS[@]}" || r2=$?
+  [ $r1 = 0 ] || return $r1
+  return $r2
 }
 wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
   title "Chạy"
@@ -850,14 +884,14 @@ PLAN_FILE=""
 plan_load() { local pl=(); mapfile -t pl < "$PLAN_FILE"; PLAN_WHAT="${pl[0]:-}"; PLAN_DESC="${pl[1]:-}"; PLAN_ARGS=("${pl[@]:2}"); [ -n "$PLAN_WHAT" ]; }
 e2e_plan() {
   : > "$PLAN_FILE"; ask_plan ""
-  if [ "$PLAN_WHAT" = run ] && [[ " ${PLAN_ARGS[*]} " != *" --benign "* ]] && [[ "$(sbq conf get SAMPLE_RUN_APPROVED)" != *=yes* ]]; then
-    die "Mẫu thật chưa được phép chạy (SAMPLE_RUN_APPROVED khác yes, chỉ đổi khi GVHD đồng ý): chọn Thử lại rồi chọn lành tính / selftest"
+  if [ "$PLAN_WHAT" != selftest ] && [[ "$(sbq conf get SAMPLE_RUN_APPROVED)" != *=yes* ]]; then
+    die "Mẫu thật chưa được phép chạy (SAMPLE_RUN_APPROVED khác yes, chỉ đổi khi GVHD đồng ý): chọn Thử lại rồi chọn selftest"
   fi
   printf '%s\n' "$PLAN_WHAT" "$PLAN_DESC" "${PLAN_ARGS[@]}" > "$PLAN_FILE"
 }
 e2e_push() {
   plan_load || die "chưa chọn bài chạy (màn 2)"
-  if [ "$PLAN_WHAT" != run ] || [[ " ${PLAN_ARGS[*]} " == *" --benign "* ]]; then touch "$PLAN_FILE.skip"; info "Chạy lành tính: không cần gửi mẫu"; return 0; fi
+  if [ "$PLAN_WHAT" = selftest ]; then touch "$PLAN_FILE.skip"; info "Chạy thử lành tính: không cần gửi mẫu"; return 0; fi
   cmd_push_drive
 }
 e2e_run() { plan_load || die "chưa chọn bài chạy (màn 2)"; say "  $PLAN_DESC"; do_run || die "lượt chạy có mục hỏng / bị huỷ / chưa được phép (xem dòng trên)"; }
@@ -898,6 +932,8 @@ cmd_e2e() {
     printf '  ║ %s%s%s %s %s s\n' "$c" "$(pad "[$res]" 7)" "$C_0" "$(pad "$name" 46)" "$t0"; _log "KẾT QUẢ [$res] $name $t0 s"
   done
   if ask_yn "Tắt sandbox?" n; then cmd_stop; fi
+  set_board home
+  info "Xong lượt. Kết quả ở PULL_DIR; chạy tiếp: lab.sh (menu) hoặc lab.sh e2e"
 }
 wiz_console() {
   choose "Máy IoT nào?" 1 "ARM" "MIPS" "MIPSEL" "x86" "Máy khác (gõ tên, vd arm-2)"
@@ -944,7 +980,7 @@ MENU=(
   "1|prepare|Chuẩn bị (kiểm & sửa môi trường)||"
   "2|start|Bật sandbox||"
   "3|push|Gửi mẫu vào Ubuntu (lấy hết từ thư mục Google Drive)||"
-  "4|run-any|Chạy|Mẫu trong hàng đợi / lành tính tự build / chạy thử;rồi hỏi: chip → mạng → realtime|"
+  "4|run-any|Chạy|Lành + thật chung 1 lượt / tách riêng / chạy thử;rồi hỏi: chip → mạng → realtime|"
   "5|watch-any|Theo dõi|Bảng trạng thái;Console 1 máy IoT;Realtime|"
   "6|pull|Lấy kết quả về laptop||laptop"
   "7|stop|Tắt sandbox||"

@@ -392,7 +392,7 @@ Trong Ubuntu: `lab` như nhau (trừ "Gửi mẫu", "Lấy kết quả" là vi�
 | Bật Ubuntu + worker | `lab start` |
 | Xem trạng thái / theo dõi liên tục | `lab status` / `lab watch` |
 | Gửi mẫu | Bỏ file `.zip` có mật khẩu vào thư mục mẫu trên laptop, rồi `lab push` |
-| Chạy hàng đợi | menu "Chạy mẫu" (`lab run`): hỏi chip, mạng (cô lập / giả), realtime. Chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới |
+| Chạy hàng đợi | menu "Chạy" (`lab run`): (1) lành tính tự build + mẫu thật chung 1 lượt (`sandbox run --with-benign`), (2) tách riêng: lành tính trước, xong dừng / bật lại worker rồi mẫu thật, (3) selftest; rồi hỏi chip, mạng (cô lập / giả), realtime. Chưa build lành tính thì lab hỏi rồi build (`benign/build.sh`, tự tải toolchain, cắm NAT tạm). Mẫu thật chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới |
 | Xem console 1 máy IoT | `lab console arm` (máy đang chạy của chip; hoặc mips, mipsel, x86), `lab console arm-2` (đúng máy) |
 | Lấy kết quả về laptop | `lab pull` (thêm `--no-pcap` / `-NoPcap` nếu không muốn pcap) |
 | Tắt | `lab stop` |
