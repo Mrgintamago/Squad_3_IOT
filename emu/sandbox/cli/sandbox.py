@@ -15,13 +15,14 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox drive [link] [--limit N]   lấy hết zip mẫu trong thư mục Google Drive (rclone, remote gdrive) vào inbox;
                              chỉ đưa file chưa đưa lần nào (samples/drive_sent.txt). Mặc định GDRIVE_FOLDER trong
                              sandbox.conf, rồi trong .env của repo. lab push gọi lệnh này
-  sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [--benign] [chip...]
+  sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [--benign|--with-benign] [--limit N] [--until HH:MM] [chip...]
                              chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt). Mặc định theo đợt
                              từng chip như CIC: hết chip này mới sang chip khác, mỗi lúc tối đa
                              min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. --gap: tối thiểu S giây giữa hai lần bắt đầu mẫu.
                              --inetsim: bật mạng giả (INetSim + DNS giả) cho máy đang chạy mẫu; mặc định tắt (cô lập)
                              --benign: thay hàng đợi bằng chương trình lành tính tự build (benign/build/manifest.tsv,
                              đúng sha256); không cần SAMPLE_RUN_APPROVED vì nguồn nằm trong git, vẫn kiểm cô lập
+                             --with-benign: lành tính tự build + hàng đợi chung 1 lượt (cần SAMPLE_RUN_APPROVED=yes)
   sandbox selftest [--inetsim] [máy...]   chạy 1 chương trình lành tính (busybox lấy từ chính image) qua analysis.py,
                              kiểm đủ 4 log. Mặc định máy 1 của 4 chip, chạy song song
   sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
@@ -32,6 +33,8 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
   sandbox convert <sha256|--all>   log runs/<chip>/<sha>/ → bảng cửa sổ giống dataset ở features/<chip>/ (tập
                              mạng giả / forwarder trong máy / selftest để riêng features/_<tập>/<chip>/)
+  sandbox rtstats [--since T] [--json]   gộp summary realtime các lượt theo chip × loại × điều kiện: mỗi nguồn tới
+                             sau mốc chạy mẫu bao lâu, trễ strace, lệch đồng hồ máy IoT (cho pipeline sống của Tâm)
   sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
   sandbox tmux               1 ô bảng trạng thái + 4 ô console (tự mở khi đăng nhập ở cửa sổ VMware)
   sandbox check [...]        = setup/sandbox_env.sh check [...]
@@ -41,6 +44,7 @@ Người dùng gọi qua lab.sh / lab.ps1 (emu/sandbox/): trên laptop qua SSH, 
 import argparse
 import csv
 import datetime
+import glob
 import json
 import os
 import re
@@ -113,7 +117,7 @@ def P(*parts):
 
 
 def load_conf():
-    conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "30",
+    conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "5", "EXFILTRATE": "disk",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
             "RT_EDGE": "", "SKIP_UNKNOWN": "yes"}
     try:
@@ -364,6 +368,12 @@ def slot_state(slot, conf):
         st["sample"] = cur["sha"][:12] + ("  (selftest)" if cur.get("kind") == "selftest" else "")
         pcap, strace, sar = (os.path.join(d, f) for f in ("network.pcap", "strace.log", "sar.out"))
         st["pcap"], st["strace"], st["sar"] = pcap_packets(pcap), fsize(strace), fsize(sar)
+        # pha 1 strace / sar còn trong máy IoT (tới pha 2 mới có file); có realtime thì có bản sống ở live/<máy>/<sha>/<cách>/
+        for f, k in (("strace.log", "strace"), ("sar.out", "sar")):
+            t0 = os.path.getmtime(d) if os.path.isdir(d) else 0     # bỏ bản sống sót lại từ lần chạy trước cùng mẫu
+            lv = [fsize(x) for x in glob.glob(os.path.join(P("live", slot, cur["sha"]), "*", f))
+                  if os.path.getmtime(x) >= t0]
+            st[k + "_live"] = max((x for x in lv if x is not None), default=None)
         if cur.get("kind") == "console":
             st["phase"] = "console tay"
         elif not os.path.exists(os.path.join(d, "qemu.log")):
@@ -385,6 +395,13 @@ def slot_state(slot, conf):
     elif st["busy"] or st["qemu"]:
         st["phase"] = "đang chạy (không rõ mẫu)"
     return st
+
+
+def live_size(s, k):
+    """Cỡ file pha 2; chưa có mà có bản sống (realtime) thì "~cỡ" """
+    if s.get(k) is None and s.get(k + "_live") is not None:
+        return "~" + fmt_size(s[k + "_live"])
+    return fmt_size(s.get(k))
 
 
 def mem_line():
@@ -419,8 +436,8 @@ def render_plain(states, conf):
              f" {'Chờ':>4}"]
     for s in states:
         lines.append(f"{s['slot']:<9} {'chạy' if s['worker'] else 'dừng':<7} {net_label(s):<6} {s['phase'][:30]:<30}"
-                     f" {s['sample'][:26]:<26} {'-' if s['pcap'] is None else s['pcap']:>6} {fmt_size(s['strace']):>9}"
-                     f" {fmt_size(s['sar']):>9} {'' if s['queue'] is None else s['queue']:>4}")
+                     f" {s['sample'][:26]:<26} {'-' if s['pcap'] is None else s['pcap']:>6} {live_size(s, 'strace'):>9}"
+                     f" {live_size(s, 'sar'):>9} {'' if s['queue'] is None else s['queue']:>4}")
     lines.append(f"{mem_line()}  |  {conf_line(conf)}  |  {probe_line()}")
     return "\n".join(lines)
 
@@ -447,7 +464,7 @@ def render_rich(states, conf, width=200):
         row = (s["slot"], "[green]chạy[/]" if s["worker"] else "[dim]dừng[/]",
                "[magenta]giả[/]" if s["fake"] else net_label(s), f"[{style}]{ph}[/]",
                s["sample"][:12] if narrow else s["sample"],
-               "-" if s["pcap"] is None else str(s["pcap"]), fmt_size(s["strace"]), fmt_size(s["sar"]),
+               "-" if s["pcap"] is None else str(s["pcap"]), live_size(s, "strace"), live_size(s, "sar"),
                "" if s["queue"] is None else str(s["queue"]))
         t.add_row(*[row[i] for i in keep])
     return t
@@ -757,9 +774,12 @@ def cmd_drive(args):
     os.makedirs(cache, exist_ok=True)
     rlog = P("logs", "rclone_drive.log")
     os.makedirs(os.path.dirname(rlog), exist_ok=True)
-    log(f"$ rclone copy {args.remote}: {cache} --drive-root-folder-id {fid} --include *.zip --include *.7z")
+    # zip mẫu nhỏ (~40 KB) nên cổ chai là độ trễ mỗi file của API Drive, không phải băng thông: 16 luồng thay vì 4
+    # mặc định (đo 2026-10-24: 0,57 → 2,6 file/s)
+    log(f"$ rclone copy {args.remote}: {cache} --drive-root-folder-id {fid} --include *.zip --include *.7z --transfers 16")
     rc = subprocess.call([exe, "copy", f"{args.remote}:", cache, "--drive-root-folder-id", fid, "--include", "*.zip",
-                          "--include", "*.7z", "-P", "--log-file", rlog, "--log-level", "ERROR"])
+                          "--include", "*.7z", "--transfers", "16", "--checkers", "16", "-P", "--log-file", rlog,
+                          "--log-level", "ERROR"])
     if rc != 0:
         try:
             err = open(rlog, encoding="utf-8", errors="replace").read()[-4000:]
@@ -855,7 +875,14 @@ def net_sh_quiet(args):
 
 
 def sim_up(slot):
-    okk, out = net_sh_quiet(["sim-up", slot])
+    # INetSim 1.3.2 lúc máy bận (3 QEMU + 3 INetSim cùng khởi động) đôi khi dừng ngay khi đọc cấu hình, báo
+    # "No such configuration option/parameter '<tên ngẫu nhiên>'" (25/10: 1/5 lượt; máy rảnh 6/6 lên được) → thử lại 1 lần
+    for attempt in (1, 2):
+        okk, out = net_sh_quiet(["sim-up", slot])
+        if okk or attempt == 2:
+            break
+        log(f"{slot}: mạng giả chưa lên, thử lại 1 lần")
+        net_sh_quiet(["sim-down", slot])
     for line in out:
         log(line)
     return okk
@@ -948,9 +975,13 @@ def start_reader(slot, sha, mode="ram"):
     root bằng sudo không mật khẩu (luật sudoers hẹp do setup cài) để đọc RAM máy IoT; không có thì lùi về đọc đĩa."""
     os.makedirs(P("logs"), exist_ok=True)
     lf = open(P("logs", f"realtime_{slot}.log"), "a")
-    # agent: đọc file cục bộ, rẻ → quét dày 0,5 s; ram: mỗi lần quét đọc 128–512 MB RAM máy IoT (~0,1–0,4 s) → 1 s
-    extra = ["--interval", "0.5" if mode == "agent" else "1"]
-    return subprocess.Popen([sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30", "--source", mode]
+    # 0,5 s cho cả ram: bộ đọc RAM giờ chỉ đọc trang vừa bị ghi (ram_read.DirtyReader, ~0,05 s / lần) nên quét dày
+    # không còn giành CPU của QEMU như hồi đọc trọn 128–512 MB mỗi lần (đặt 1 s)
+    extra = ["--interval", "0.5"]
+    # nice 19: bộ đọc không được giành CPU của QEMU (đo 2026-10-25: 3 bộ đọc RAM ~100 % CPU mỗi cái, QEMU còn 9–27 % →
+    # máy IoT chạy chậm, lệch dữ liệu). sudo trong realtime.py giữ nguyên mức nice
+    return subprocess.Popen(["nice", "-n", "19", sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30",
+                             "--source", mode]
                             + extra, stdout=lf,
                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
 
@@ -961,9 +992,9 @@ def stop_reader(job, dst):
     try:
         pr.wait(30)
     except subprocess.TimeoutExpired:
-        pr.terminate()
+        pr.terminate()                   # bộ đọc bắt SIGTERM: thôi đọc, ghi summary phần đã đọc rồi thoát
         try:
-            pr.wait(10)
+            pr.wait(30)
         except subprocess.TimeoutExpired:
             pr.kill()
     src = P("live", job["slot"], job["sha"])
@@ -975,6 +1006,54 @@ def stop_reader(job, dst):
         except (OSError, ValueError):
             summary = {"error": "bộ đọc không ghi summary.json (xem logs/realtime_" + job["slot"] + ".log)"}
     return summary
+
+
+def disk_logs(d, dst, missing, present):
+    """Pha 2 không gửi được strace.log / sar.out (gặp 2026-10-24: Mirai phá /usr/libexec/login.sh, boot lại không vào
+    được shell) → đọc thẳng file đó từ ổ đĩa ảo của máy IoT trên Ubuntu bằng debugfs (chỉ đọc, không boot): cùng file
+    pha 2 lẽ ra gửi lên, nên giữ được lượt mẫu phá máy mà CIC mất. Trả danh sách file lấy được."""
+    img = os.path.join(d, "image", "root.ext4")
+    got = []
+    if not os.path.isfile(img) or not shutil.which("debugfs"):
+        return got
+    for f in (x for x in missing if x in ("strace.log", "sar.out")):
+        out = os.path.join(dst, f)
+        subprocess.run(["debugfs", "-R", f"dump /{f} {out}", img], capture_output=True, timeout=60)
+        if os.path.isfile(out) and os.path.getsize(out):
+            present[f] = os.path.getsize(out)
+            got.append(f)
+    return got
+
+
+P2_ERR = re.compile(r"Failed to (?:execute|start)|Permission denied|Kernel panic|can't (?:open|execute|run)|not found|"
+                    r"Segmentation fault|Read-only file system|No such file|EXT4-fs error|Bus error|Illegal instruction")
+
+
+def phase2_errors(qemu_log):
+    """Dòng lỗi trong qemu.log của lần boot lại (pha 2): dấu hiệu mẫu đã phá máy IoT (xoá / đổi quyền file hệ thống)."""
+    try:
+        txt = open(qemu_log, errors="replace").read()
+    except OSError:
+        return []
+    out = []
+    for ln in txt.splitlines():
+        ln = re.sub(r"\x1b\[[0-9;]*m", "", ln).strip()
+        if P2_ERR.search(ln) and ln not in out:
+            out.append(ln[:200])
+    return out[-10:]
+
+
+def verify_live(dst):
+    """Lấy strace.log từ ổ đĩa thì bộ đọc realtime chưa đối chiếu được (nó chờ file pha 2): đối chiếu ở đây, bản sống
+    (live/<cách>/strace.log) có đủ mọi dòng của file thật không."""
+    truth = open(os.path.join(dst, "strace.log"), "rb").read().decode("utf-8", "replace").splitlines()
+    truth = [ln for ln in truth if ln]
+    live = set()
+    for f in glob.glob(os.path.join(dst, "live", "*", "strace.log")):
+        live.update(ln for ln in open(f, "rb").read().decode("utf-8", "replace").splitlines() if ln)
+    if not live:
+        return {"verified_disk": None}
+    return {"verified_disk": all(ln in live for ln in truth), "missing_live_lines": sum(ln not in live for ln in truth)}
 
 
 def collect(job, status, conf):
@@ -1005,6 +1084,17 @@ def collect(job, status, conf):
             shutil.copy2(src, dst)
             present[f] = os.path.getsize(src)
     missing = [f for f in LOG_FILES if not present.get(f)]
+    recovered = disk_logs(d, dst, missing, present)
+    missing = [f for f in LOG_FILES if not present.get(f)]
+    p2err = phase2_errors(os.path.join(d, "qemu.log")) if recovered or missing else []
+    # strace.log đuôi byte 0: máy IoT tắt khi dữ liệu chưa xuống đĩa → mất đuôi (đếm byte 0 cuối file)
+    try:
+        tail = open(os.path.join(dst, "strace.log"), "rb").read()
+        nul_tail = len(tail) - len(tail.rstrip(b"\0"))
+    except OSError:
+        nul_tail = 0
+    if recovered and isinstance(rt, dict) and "error" not in rt:
+        rt.update(verify_live(dst))
     if status == "done" and missing:
         status = "failed"
     info = {"sha256": sha, "chip": chip, "arch": ARCH[chip], "slot": slot, "kind": job["kind"], "status": status,
@@ -1020,8 +1110,13 @@ def collect(job, status, conf):
             # null = máy IoT chạy đúng chuỗi lệnh CIC; khác null = có forwarder trong máy (tail | nc), tách tập riêng
             "rt_agent": job.get("rt_agent"),
             "concurrent_at_start": job.get("concurrent", []), "dispatch": job.get("dispatch", {}),
-            "provenance": job.get("provenance", {})}
-    if missing and os.path.isfile(os.path.join(d, "qemu.log")):
+            "provenance": job.get("provenance", {}),
+            # khác null: pha 2 không gửi được (mẫu phá máy IoT), các file này đọc thẳng từ ổ đĩa ảo pha 1 (debugfs)
+            "recovered_from_disk": recovered or None,
+            # mẫu làm hỏng máy IoT: pha 2 boot lại không gửi được log; phase2_errors = dòng lỗi lúc boot lại (qemu.log)
+            "guest_damaged": bool(recovered or (missing and p2err)), "phase2_errors": p2err or None,
+            "strace_nul_tail_bytes": nul_tail or None}
+    if (missing or recovered) and os.path.isfile(os.path.join(d, "qemu.log")):
         info["qemu_log_tail"] = open(os.path.join(d, "qemu.log"), errors="replace").read()[-1500:]
     json.dump(info, open(os.path.join(dst, "run.json"), "w"), ensure_ascii=False, indent=1)
     shutil.rmtree(d, ignore_errors=True)       # có image đã chạy mẫu + bản sao mẫu: không giữ
@@ -1081,7 +1176,7 @@ def provenance(chips, conf):
     }
 
 
-def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, realtime=False):
+def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, realtime=False, deadline=0):
     """jobs: [{chip, sha, path, kind, slot?}] → chạy qua worker CIC. plan: {chip: [máy được dùng]}.
     Mỗi máy 1 mẫu một lúc, tổng tối đa max_parallel máy. Job có "slot" chỉ chạy trên đúng máy đó.
     waves: theo đợt từng chip như CIC (docs/.../cic_sandbox_doi_chieu.md): hết chip này mới sang chip khác, trong
@@ -1203,6 +1298,13 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
 
     try:
         while any(pending.values()) or active:
+            if deadline and time.time() >= deadline and any(pending.values()):
+                # --until: tới giờ thì không bắt đầu mẫu mới, mẫu đang chạy chạy nốt; mẫu thật chưa chạy còn trong hàng đợi
+                left = sum(len(v) for v in pending.values())
+                log(f"Tới hạn giờ --until: không bắt đầu thêm, {left} mẫu để lại cho lần sau; chờ {len(active)} mẫu đang chạy xong")
+                for c in pending:
+                    pending[c] = []
+                continue
             cs = eligible()
             new = [c for c in cs if c not in ready and pending[c]]
             if new:
@@ -1291,7 +1393,8 @@ def gate_and_dispatch(jobs, args, conf, waves=True):
         + (f"; cách nhau tối thiểu {gap} s" if gap else "")
         + ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)")
         + (f"; đọc realtime ({rt_desc(conf, realtime)})" if realtime else ""))
-    return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim, realtime=realtime)
+    return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim, realtime=realtime,
+                    deadline=until_ts(getattr(args, "until", "")))
 
 
 def rt_desc(conf, mode="ram"):
@@ -1301,7 +1404,7 @@ def rt_desc(conf, mode="ram"):
     return how + ", ghi live/events.jsonl" + (f" + luồng NDJSON tới {conf['RT_EDGE']}" if conf.get("RT_EDGE") else "")
 
 
-def benign_jobs(chips):
+def benign_jobs(chips, model=""):
     """Chương trình lành tính tự build (benign/build.sh): chỉ file có trong manifest.tsv và đúng sha256 ghi ở đó.
     Nguồn nằm trong git (benign/src/), nên không phải mẫu thật → không cần SAMPLE_RUN_APPROVED; vẫn qua kiểm cô lập."""
     mf = P("benign", "build", "manifest.tsv")
@@ -1310,7 +1413,7 @@ def benign_jobs(chips):
         log(f"Chưa có {mf}: chạy benign/build.sh trước")
         return jobs
     for r in csv.DictReader(open(mf), delimiter="\t"):
-        if r["chip"] not in chips:
+        if r["chip"] not in chips or (model and r.get("model") != model):
             continue
         path = P("benign", "build", r["chip"], r["name"])
         if not os.path.isfile(path) or sha256(path) != r["sha256"]:
@@ -1318,33 +1421,66 @@ def benign_jobs(chips):
             continue
         jobs.append({"chip": r["chip"], "sha": r["sha256"], "path": path, "kind": "benign",
                      "note": f"benign {r.get('model', '')}/{r['name']}"})
-    return jobs
+    # xen kẽ các tập (model): bài 1 của mỗi tập, rồi bài 2... → --limit nhỏ vẫn có đủ tập, không chỉ tập build trước
+    rank, seen = {}, {}
+    for j in jobs:
+        k = (j["chip"], j["note"].split("/")[0])
+        seen[k] = seen.get(k, 0) + 1
+        rank[id(j)] = seen[k]
+    return sorted(jobs, key=lambda j: rank[id(j)])
+
+
+def benign_done(chips, inetsim, agent):
+    """(chip, sha) lành tính đã chạy đạt cùng điều kiện (mạng giả / forwarder). Mẫu thật chạy đạt thì ra khỏi hàng đợi
+    (samples/done/); lành tính lấy lại từ manifest mỗi lần nên phải bỏ bài đã chạy, như CIC chạy mỗi Hash 1 lần."""
+    out = set()
+    for c in chips:
+        for f in glob.glob(P("runs", c, "*", "run.json")):
+            try:
+                r = json.load(open(f))
+            except (OSError, ValueError):
+                continue
+            if (r.get("kind") == "benign" and r.get("status") == "done" and bool(r.get("fake_net")) == bool(inetsim)
+                    and bool(r.get("rt_agent")) == bool(agent)):
+                out.add((c, r.get("sha256")))
+    return out
 
 
 def cmd_run(args):
     conf = load_conf()
-    if args.benign:
-        jobs = benign_jobs(args.chips or CHIPS)
-        if not jobs:
-            return 0
-        res = gate_and_dispatch(jobs, args, conf, waves=not args.chips_parallel)
-        if res is None:
-            return 1
-        bad = [r for r in res if r[0] != "done"]
-        log(f"Xong: {len(res) - len(bad)} đạt, {len(bad)} lỗi/huỷ. Kết quả: {P('runs')}")
-        return 1 if bad else 0
-    if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
-        log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
-            "Chỉ đổi sau khi lab/GVHD cho phép. Muốn thử môi trường: sandbox selftest")
-        return 2
-    cmd_queue(args)
-    jobs = []
-    for c in args.chips or CHIPS:
-        q = P("samples", "queue", c)
-        for h in sorted(os.listdir(q)) if os.path.isdir(q) else []:
-            jobs.append({"chip": c, "sha": h, "path": os.path.join(q, h), "kind": "sample"})
+    # --benign: chỉ lành tính tự build; --with-benign: lành tính + mẫu thật trong hàng đợi chung 1 lượt
+    jobs = benign_jobs(args.chips or CHIPS, getattr(args, "benign_model", "")) if args.benign or args.with_benign else []
+    if not args.benign:
+        if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
+            log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
+                "Chỉ đổi sau khi lab/GVHD cho phép. Muốn thử môi trường: sandbox selftest")
+            return 2
+        cmd_queue(args)
+        for c in args.chips or CHIPS:
+            q = P("samples", "queue", c)
+            for h in sorted(os.listdir(q)) if os.path.isdir(q) else []:
+                jobs.append({"chip": c, "sha": h, "path": os.path.join(q, h), "kind": "sample"})
+        if not any(j["kind"] == "sample" for j in jobs):
+            log("Hàng đợi trống. Bỏ mẫu vào " + inbox_dir(conf) + " (lab push từ laptop).")
+        # mẫu ngoài Mirai trước, Mirai sau (đề xuất 2026-10-25, journal/quang.md): họ hiếm ít mẫu (147 so với ~3.400 Mirai)
+        # nên --limit / --until nhỏ vẫn chạy hết họ hiếm trước; sort ổn định nên trong mỗi nhóm giữ thứ tự sha
+        jobs.sort(key=lambda j: j["kind"] == "sample" and family_of(j["sha"])[0] == "Mirai")
+    if any(j["kind"] == "benign" for j in jobs):
+        done = benign_done(args.chips or CHIPS, getattr(args, "inetsim", False), getattr(args, "realtime", None) == "agent")
+        n0 = len(jobs)
+        jobs = [j for j in jobs if j["kind"] != "benign" or (j["chip"], j["sha"]) not in done]
+        if n0 != len(jobs):
+            log(f"Bỏ {n0 - len(jobs)} bài lành tính đã chạy đạt cùng điều kiện (mạng giả / forwarder) trước đó")
+    if args.limit:          # chạy tượng trưng: tối đa N lành tính + N mẫu thật mỗi chip (đầu hàng đợi theo thứ tự sha)
+        seen = {}
+        keep = []
+        for j in jobs:
+            k = (j["chip"], j["kind"])
+            if seen.get(k, 0) < args.limit:
+                keep.append(j)
+                seen[k] = seen.get(k, 0) + 1
+        jobs = keep
     if not jobs:
-        log("Hàng đợi trống. Bỏ mẫu vào " + inbox_dir(conf) + " (lab push từ laptop).")
         return 0
     res = gate_and_dispatch(jobs, args, conf, waves=not args.chips_parallel)
     if res is None:
@@ -1500,6 +1636,74 @@ def cmd_convert(args):
     for d, n in conv.rebuild(VAR):
         log(f"→ {os.path.relpath(d, VAR)}: {n} lượt")
     return 1 if bad else 0
+
+
+def until_ts(s):
+    """--until "08:45" (lần tới của giờ đó) hoặc "2026-10-25T08:45" → epoch; trống → 0 (không hạn)."""
+    if not s:
+        return 0
+    now = datetime.datetime.now()
+    if re.fullmatch(r"\d{1,2}:\d{2}", s):
+        h, m = map(int, s.split(":"))
+        t = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        if t <= now:
+            t += datetime.timedelta(days=1)
+        return t.timestamp()
+    return datetime.datetime.fromisoformat(s).timestamp()
+
+
+def cmd_rtstats(args):
+    """Gộp summary realtime của các lượt (runs/<chip>/<sha>/run.json) theo chip × loại × điều kiện, cho pipeline sống của
+    Tâm (mục 10.2, RT4–RT8): mỗi nguồn tới sau mốc chạy mẫu bao lâu, trễ strace, lệch đồng hồ máy IoT, tỉ lệ khớp pha 2."""
+    groups = {}
+    for f in glob.glob(P("runs", "*", "*", "run.json")):
+        try:
+            r = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        rt = r.get("realtime")
+        if not isinstance(rt, dict) or "error" in rt or r.get("started", "") < args.since:
+            continue
+        cond = ("inetsim" if r.get("fake_net") else "cô lập") + ("+agent" if r.get("rt_agent") else "+ram")
+        g = groups.setdefault((r["chip"], r["kind"], cond), {"n": 0, "verified": 0, "lag": [], "strace": [], "sar": [],
+                                                             "pcap": [], "packet": [], "offset": []})
+        g["n"] += 1
+        g["verified"] += rt.get("verified") is True or rt.get("verified_disk") is True
+        g["damaged"] = g.get("damaged", 0) + bool(r.get("guest_damaged"))
+        if rt.get("lag_s"):
+            g["lag"].append(rt["lag_s"]["median"])
+        ed = rt.get("edge") or {}
+        after = ed.get("after_exec_s") or {}
+        for k, src in (("strace", "strace"), ("sar", "sar"), ("pcap", "pcap_window")):
+            if after.get(src) is not None:
+                g[k].append(after[src])
+        if ed.get("first_packet_after_exec_s") is not None:
+            g["packet"].append(ed["first_packet_after_exec_s"])
+        if ed.get("t_guest_offset_s") is not None:
+            g["offset"].append(ed["t_guest_offset_s"])
+
+    def q(xs, p):
+        xs = sorted(xs)
+        return round(xs[min(len(xs) - 1, int(p * len(xs)))], 2) if xs else None
+    out = [{"chip": c, "kind": k, "cond": cond, "runs": g["n"], "verified": g["verified"], "damaged": g.get("damaged", 0),
+            **{f"{m}_s": {"median": q(g[m], 0.5), "p90": q(g[m], 0.9), "n": len(g[m])}
+               for m in ("lag", "strace", "sar", "pcap", "packet", "offset")}}
+           for (c, k, cond), g in sorted(groups.items(), key=lambda kv: (CHIPS.index(kv[0][0]), kv[0][1], kv[0][2]))]
+    if args.json:
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return 0
+    if not out:
+        log("Chưa có lượt nào có summary realtime" + (f" từ {args.since}" if args.since else "") + ".")
+        return 0
+    cell = lambda d: "-" if d["median"] is None else f"{d['median']}/{d['p90']}"     # noqa: E731
+    print("phá: lượt mẫu làm hỏng máy IoT (pha 2 không gửi được log). Giây, trung vị/p90 qua các lượt. strace/sar/pcap: bản ghi đầu tới máy biên sau mốc chạy mẫu (t_exec_host);"
+          " gói: gói đầu trên tap0 sau mốc; trễ: trung vị trễ dòng strace mỗi lượt; lệch: giờ Ubuntu − giờ máy IoT")
+    print(f"{'chip':<7}{'loại':<8}{'điều kiện':<15}{'lượt':>5}{'khớp':>6}{'phá':>5}  {'trễ':>11}{'strace':>12}{'sar':>12}"
+          f"{'pcap':>12}{'gói':>12}{'lệch':>14}")
+    for o in out:
+        print(f"{o['chip']:<7}{o['kind']:<8}{o['cond']:<15}{o['runs']:>5}{o['verified']:>6}{o['damaged']:>5}  {cell(o['lag_s']):>11}"
+              + "".join(f"{cell(o[m + '_s']):>12}" for m in ("strace", "sar", "pcap", "packet")) + f"{cell(o['offset_s']):>14}")
+    return 0
 
 
 def cmd_conf(args):
@@ -1721,6 +1925,10 @@ def main():
     p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu")
     p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
     p.add_argument("--benign", action="store_true", help="chạy chương trình lành tính tự build (benign/build.sh)")
+    p.add_argument("--with-benign", action="store_true", help="lành tính tự build + mẫu thật trong hàng đợi, chung 1 lượt")
+    p.add_argument("--benign-model", default="", help="chỉ lành tính của 1 nguồn (cột model trong manifest), vd gpt-5.6-luna")
+    p.add_argument("--limit", type=int, default=0, help="tối đa N lành tính + N mẫu thật mỗi chip (chạy thử)")
+    p.add_argument("--until", default="", help="sau giờ này không bắt đầu mẫu mới (08:45 hoặc 2026-10-25T08:45)")
     p.add_argument("--realtime", nargs="?", const="ram", choices=["ram", "agent"],
                    help="đọc realtime mỗi mẫu: ram (mặc định, đọc RAM máy IoT từ ngoài, không đổi gì trong máy) | agent"
                         " (forwarder có sẵn trong máy: busybox tail | nc, thêm 4 tiến trình + lưu lượng TCP)")
@@ -1739,6 +1947,9 @@ def main():
     p = sub.add_parser("convert", help="log → bảng cửa sổ giống dataset (features/)")
     p.add_argument("sha", nargs="?", default="", help="SHA-256 (hoặc phần đầu) của mẫu")
     p.add_argument("--all", action="store_true", help="mọi lượt trong runs/")
+    p = sub.add_parser("rtstats", help="gộp summary realtime theo chip × loại × điều kiện (cho pipeline sống)")
+    p.add_argument("--since", default="", help="chỉ lượt bắt đầu từ lúc này (vd 2026-10-24T23:40)")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("conf")
     p.add_argument("action", choices=["get", "set"])
     p.add_argument("items", nargs="+")
@@ -1776,7 +1987,7 @@ def main():
         ap.error("--gap, --max-parallel phải ≥ 0")
     fn = {"status": cmd_status, "watch": cmd_watch, "start": cmd_start, "stop": cmd_stop, "queue": cmd_queue,
           "run": cmd_run, "path": cmd_path, "drive": cmd_drive, "selftest": cmd_selftest, "console": cmd_console, "_console-vm": cmd_console_vm,
-          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "convert": cmd_convert, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
+          "realtime": cmd_realtime, "net": cmd_net, "conf": cmd_conf, "rtstats": cmd_rtstats, "convert": cmd_convert, "tmux": cmd_tmux, "check": cmd_check, "doctor": cmd_check, "menu": cmd_menu, None: cmd_menu}[a.cmd]
     return fn(a) or 0
 
 

@@ -111,6 +111,10 @@ class EdgeStream:
         self.seq = {"strace": 0, "sar": 0, "pcap_window": 0}
         self.started = False
         self.offset = None
+        self.t_exec = None
+        self.first = {}           # nguồn → giờ Ubuntu lúc bản ghi đầu tiên tới (summary: tới sau mốc 0 bao lâu)
+        self.first_pkt = None     # giờ bắt gói đầu (tshark trên tap0, đồng hồ Ubuntu)
+        self.target = target or None
         self.last_beat = 0.0
         skip = pcap_windows.agent_skip(tuple(agent[0]), (agent[1], agent[2])) if agent else None
         self.win = pcap_windows.Windower(skip)
@@ -135,6 +139,7 @@ class EdgeStream:
         if t_exec_host is None:
             t_exec_host = self.marker_time()
         self.started = True
+        self.t_exec = t_exec_host
         self._ev("run_start", t_exec_host if t_exec_host is not None else t_host,
                  t_exec_host=None if t_exec_host is None else round(t_exec_host, 6), t_guest_exec=guest_time,
                  **self.head)
@@ -144,11 +149,13 @@ class EdgeStream:
             off = t_host - _guest_epoch(guest_time, t_host)
             self.offset = off if self.offset is None else min(self.offset, off)
         self.start(t_host=t_host, guest_time=guest_time)
+        self.first.setdefault("strace", t_host)
         self.seq["strace"] += 1
         self._ev("strace", t_host, seq=self.seq["strace"], line=line, t_guest=guest_time)
 
     def sar(self, rec, t_host):
         row = sar_table.flatten(rec)
+        self.first.setdefault("sar", t_host)
         self.seq["sar"] += 1
         self._ev("sar", t_host, seq=self.seq["sar"], t_guest=row.get("timestamp"),
                  row={k: v for k, v in row.items() if k != "timestamp"})
@@ -156,6 +163,7 @@ class EdgeStream:
     def _windows(self, rows, t_host):
         for r in rows:
             self.seq["pcap_window"] += 1
+            self.first.setdefault("pcap_window", t_host)
             r = {k: (None if isinstance(v, float) and (v != v or v in (float("inf"), float("-inf"))) else v)
                  for k, v in r.items()}
             # Rate = inf (cửa sổ 1 gói) / Std = NaN như dataset: JSON không có inf/NaN → null + cờ
@@ -163,6 +171,8 @@ class EdgeStream:
 
     def packet(self, sec, usec, buf, t_host):
         self._last_pkt = sec + usec / 1e6
+        if self.first_pkt is None:
+            self.first_pkt = self._last_pkt
         self._windows(self.win.feed(sec, usec, buf), t_host)
 
     def tick(self, t_host):
@@ -191,6 +201,18 @@ class EdgeStream:
         self.f.close()
         if self.sock:
             self.sock.close()
-        return {"path": self.path, "run_id": self.base["run_id"],
-                "sent": self.sock.sent if self.sock else None, "dropped": self.sock.dropped if self.sock else 0,
-                "error": self.sock.error if self.sock else None}
+        t0 = self.t_exec
+
+        def after(t):
+            return None if t is None or t0 is None else round(t - t0, 3)
+        # path: tên file trong thư mục live/ của lượt (thư mục được chuyển sang runs/<chip>/<sha>/live/ khi xong).
+        # target null = RT_EDGE trống: chỉ ghi file, chưa gửi tới máy biên
+        return {"path": os.path.basename(self.path), "run_id": self.base["run_id"], "target": self.target,
+                "sent": self.sock.sent if self.sock else 0, "dropped": self.sock.dropped if self.sock else 0,
+                "error": self.sock.error if self.sock else None,
+                "records": dict(self.seq), "t_exec_host": t0,
+                # cho pipeline sống (Tâm mục 14 câu 4, 11): mỗi nguồn tới máy biên sau mốc 0 bao lâu (giờ Ubuntu);
+                # first_packet: gói đầu trên tap0 sau mốc 0 (dataset đếm giờ pcap từ gói đầu nên thiếu đoạn này)
+                "after_exec_s": {k: after(self.first.get(k)) for k in ("strace", "sar", "pcap_window")},
+                "first_packet_after_exec_s": after(self.first_pkt),
+                "t_guest_offset_s": None if self.offset is None else round(self.offset, 3)}

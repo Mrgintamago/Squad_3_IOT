@@ -9,8 +9,14 @@ Dòng vắt qua 2 trang 4 KB (các trang 1 file không liền nhau trong RAM) KH
 chỉ nhận dòng nằm trọn trong 1 trang, dòng đầu trang nhận khi PID đã gặp ở dòng chắc chắn. ~4–5% dòng còn lại lấy sau
 từ file đĩa / strace.log thật (cli/realtime.py đối chiếu cuối lượt). Thí nghiệm: experiments/realtime_read/rt_ram.py.
 """
+import ctypes
 import os
 import re
+
+try:
+    import numpy as np
+except ImportError:          # không có numpy thì đọc trọn vùng như cũ
+    np = None
 
 PAGE = 4096
 # strace in PID canh trái rộng 5 ("%-5d "): PID 3 chữ số (ARM) có 3 dấu cách, PID 5 chữ số chỉ 1 → " +"
@@ -68,22 +74,102 @@ def ram_region(pid, ram_sz):
     return best
 
 
+class _Iov(ctypes.Structure):
+    _fields_ = [("base", ctypes.c_void_p), ("len", ctypes.c_size_t)]
+
+
+try:
+    _libc = ctypes.CDLL(None, use_errno=True)
+    _vm_readv = _libc.process_vm_readv
+    _vm_readv.restype = ctypes.c_ssize_t
+except (OSError, AttributeError):
+    _vm_readv = None
+
+
 def read_region(pid, region, chunk=8 << 20):
-    """Đọc trọn vùng RAM máy IoT thành bytes (buf[0] = đầu vùng, canh trang). None nếu không đọc được."""
+    """Đọc trọn vùng RAM máy IoT thành bytes (buf[0] = đầu vùng, canh trang). None nếu không đọc được.
+    process_vm_readv nhanh gấp ~10 lần /proc/<pid>/mem (đo 2026-10-25: 128 MB 0,06 s so với 0,6 s; đọc mỗi giây nên
+    cách cũ ăn gần trọn 1 nhân, giành CPU của QEMU). Đoạn nào readv lỗi thì đọc lại bằng /proc/<pid>/mem."""
     a, b = region
     try:
         m = open(f"/proc/{pid}/mem", "rb", buffering=0)
     except OSError:
         return None
-    out = bytearray()
+    out = bytearray(b - a)
+    cbuf = (ctypes.c_char * len(out)).from_buffer(out)
     with m:
         for base in range(a, b, chunk):
+            n = min(chunk, b - base)
+            if _vm_readv is not None:
+                lo, rm = _Iov(ctypes.addressof(cbuf) + base - a, n), _Iov(base, n)
+                if _vm_readv(pid, ctypes.byref(lo), 1, ctypes.byref(rm), 1, 0) == n:
+                    continue
             m.seek(base)
             try:
-                out += m.read(min(chunk, b - base))
+                out[base - a:base - a + n] = m.read(n).ljust(n, b"\0")
             except OSError:
-                out += b"\0" * min(chunk, b - base)
+                pass                               # để trống (0) như trước
+    del cbuf
     return bytes(out)
+
+
+class DirtyReader:
+    """Đọc RAM máy IoT theo trang vừa bị ghi thay vì trọn vùng mỗi lần (đo 2026-10-25: mỗi giây chỉ ~17 % trang đổi;
+    đọc + dò trọn vùng tốn ~0,5 s CPU/giây mỗi máy, 3 máy là 1,5 nhân giành của QEMU). Kernel đánh dấu soft-dirty
+    (bit 55 của /proc/<pid>/pagemap) cho trang tiến trình QEMU ghi kể từ lần xoá (echo 4 > clear_refs). Lần đầu đọc trọn.
+    poll() → (bản sao RAM, các trang vừa đổi nối liền canh trang) hoặc None nếu QEMU đã tắt.
+    ponytail: trang bị ghi đúng lúc giữa đọc pagemap và xoá cờ thì lỡ tới lần ghi sau; dòng strace lỡ được bù từ đĩa /
+    strace.log thật như dòng vắt trang. Kernel không có soft-dirty thì đọc trọn vùng như cũ."""
+
+    def __init__(self, pid, region):
+        self.pid, self.region = pid, region
+        self.mirror = None
+        self.soft = True
+
+    def _clear(self):
+        try:
+            with open(f"/proc/{self.pid}/clear_refs", "w") as f:
+                f.write("4")
+        except OSError:
+            self.soft = False
+
+    def poll(self):
+        a, b = self.region
+        if self.mirror is None or not self.soft or np is None:
+            if self.soft:
+                self._clear()
+            buf = read_region(self.pid, self.region)
+            if buf is None:
+                return None
+            self.mirror = bytearray(buf)
+            return self.mirror, buf
+        try:
+            with open(f"/proc/{self.pid}/pagemap", "rb") as f:
+                f.seek(a // PAGE * 8)
+                pm = np.frombuffer(f.read((b - a) // PAGE * 8), dtype="<u8")
+        except OSError:
+            return None
+        self._clear()
+        idx = np.flatnonzero(pm & (1 << 55))
+        if len(idx) == 0:
+            return self.mirror, b""
+        # gom trang liền nhau thành đoạn, đọc từng đoạn vào bản sao
+        cut = np.flatnonzero(np.diff(idx) != 1) + 1
+        cbuf = (ctypes.c_char * len(self.mirror)).from_buffer(self.mirror)
+        try:
+            for run in np.split(idx, cut):
+                lo, hi = a + int(run[0]) * PAGE, a + (int(run[-1]) + 1) * PAGE
+                n = hi - lo
+                if _vm_readv is not None and _vm_readv(self.pid, ctypes.byref(_Iov(ctypes.addressof(cbuf) + lo - a, n)),
+                                                       1, ctypes.byref(_Iov(lo, n)), 1, 0) == n:
+                    continue
+                got = read_region(self.pid, (lo, hi))
+                if got is None:
+                    return None
+                self.mirror[lo - a:hi - a] = got
+        finally:
+            del cbuf
+        return self.mirror, b"".join(bytes(self.mirror[int(i) * PAGE:(int(i) + 1) * PAGE]) for i in idx)
 
 
 def scan_buf(buf):

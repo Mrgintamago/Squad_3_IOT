@@ -30,7 +30,7 @@ set -euo pipefail
 APT_PKGS=(qemu-system-arm qemu-system-mips qemu-system-x86 qemu-utils tshark iproute2 iptables file unzip p7zip-full
           tmux python3-venv e2fsprogs iputils-ping curl util-linux procps openssh-server ca-certificates
           inetsim dnsmasq-base build-essential git zstd)
-PY_EXTRA=("rich==13.9.4" "numpy==2.1.3" "pyarrow==26.0.0")  # rich: bảng; numpy: quét RAM realtime (cli/sar_ram.py); pyarrow: sandbox convert (parquet)
+PY_EXTRA=("rich==13.9.4" "numpy==2.1.3" "pyarrow==26.0.0" "dpkt==1.9.8")  # rich: bảng; numpy: quét RAM realtime (cli/sar_ram.py); pyarrow: sandbox convert (parquet); dpkt: cửa sổ pcap của convert + luồng NDJSON realtime (như src/requirements.txt)
 UNIT_NET=iot-sandbox-net.service
 UNIT_WORKER=iot-sandbox-worker@.service
 NETPLAN_FILE=/etc/netplan/60-iot-sandbox-hostonly.yaml

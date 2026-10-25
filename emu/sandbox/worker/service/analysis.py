@@ -291,8 +291,18 @@ class Analysis:
         logger.debug(proc.before)
         logger.info("Killed sar")
 
+        # sandbox: ghi hẳn strace.log / sar.out xuống đĩa trước khi tắt (CIC chỉ chờ post_analysis_wait; khi 3 QEMU cùng
+        # chạy, writeback của máy IoT có lúc chưa kịp → pha 2 đọc ra file 0 byte, gặp 2026-10-24 ARM). Sau khi đã dừng
+        # strace / sar / bắt gói nên không đổi dữ liệu thu được
+        # Chờ đúng dấu "SBX_SYNCED" (sync xong mới in), tối đa 60 s: mẫu vẫn chạy sau khi giết strace thì sync chậm, chờ
+        # theo prompt dễ khớp nhầm (đêm 25/10: 6/180 lượt nặng mất 2–14 % đuôi strace.log vì tắt máy khi sync chưa xong).
+        # Không thấy dấu thì chờ ít nhất 30 s như CIC
+        proc.sendline("sync; echo SBX_SYN''CED")
+        synced = proc.expect([pexpect.TIMEOUT, 'SBX_SYNCED', pexpect.EOF], timeout=60) == 1
+        logger.info("Synced guest disk" if synced else "sync not confirmed in 60 s")
+
         # Wait for the VM filesystem to flush captured files before shutdown
-        time.sleep(app_settings.post_analysis_wait)
+        time.sleep(app_settings.post_analysis_wait if synced else max(30, app_settings.post_analysis_wait))
 
     def _exfiltrate(self, proc: pexpect.spawn, arch: ArchConfig):
         # Wait for the rebooted filesystem to fully settle before reading captured files
@@ -331,6 +341,13 @@ class Analysis:
         _wait_exit(proc)
         logger.info("QEMU shutdown complete")
 
+        # sandbox (worker/CHANGES.md): EXFILTRATE=disk đọc thẳng strace.log / sar.out từ ổ đĩa ảo pha 1 (debugfs), bỏ boot
+        # lại pha 2 (đo 2026-10-24: pha 2 tốn 25–75 s mỗi mẫu, và mẫu phá máy IoT làm mất cả lượt). Lấy không được thì
+        # chạy pha 2 như CIC.
+        if app_settings.exfiltrate == "disk" and _disk_exfiltrate(self.task_dir, self.rootfs_path):
+            logger.info("Read strace.log / sar.out from the phase 1 disk (no phase 2 boot)")
+            return
+
         # Phase 2: Reboot VM to exfiltrate captured log files.
         # Files are read from the same virtual disk written in phase 1.
         _check_stop()
@@ -344,6 +361,20 @@ class Analysis:
 
 
 BOOT_EXTRA_WAIT = 120
+
+
+def _disk_exfiltrate(task_dir, rootfs):
+    """[iot-sandbox] Chép /strace.log, /sar.out của ổ đĩa máy IoT (đã tắt) vào task_dir, đúng chỗ update-task ghi.
+    QEMU bị tắt kiểu rút điện nên journal ext4 có thể chưa ghi vào chỗ chính: e2fsck chỉ chạy lại journal (như kernel
+    làm khi boot pha 2), rồi debugfs đọc. Ổ đĩa là bản giải nén riêng của lượt này, xoá sau lượt. True nếu đủ 2 file."""
+    subprocess.run(["e2fsck", "-fy", "-E", "journal_only", rootfs], capture_output=True, timeout=120)
+    ok = True
+    for name in ("strace.log", "sar.out"):
+        out = os.path.join(task_dir, name)
+        subprocess.run(["debugfs", "-R", f"dump /{name} {out}", rootfs], capture_output=True, timeout=120)
+        if not (os.path.isfile(out) and os.path.getsize(out)):
+            ok = False
+    return ok
 
 
 def _expect_boot(proc: pexpect.spawn, pattern: str) -> int:
