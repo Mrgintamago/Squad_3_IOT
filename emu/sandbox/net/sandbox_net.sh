@@ -537,8 +537,17 @@ case "$cmd" in
     ;;
   probe)
     for t in ping timeout; do command -v $t >/dev/null || die "Thiếu lệnh $t (gói iputils-ping / coreutils), không kiểm thật được."; done
-    for c in "${slots[@]}"; do probe_chip "$c"; done
-    exit $PROBE_FAIL
+    # mọi máy cùng lúc (netns / subnet / tên veth riêng từng máy); mỗi máy ~4,5 s vì kết nối bị chặn phải chờ hết timeout
+    # 3 s, lần lượt thì 12 máy mất ~53 s. In kết quả theo thứ tự máy
+    ptmp="$(mktemp -d)"; pids=()
+    for c in "${slots[@]}"; do
+      ( trap probe_cleanup EXIT; probe_chip "$c"; exit $PROBE_FAIL ) > "$ptmp/$c" 2>&1 &
+      pids+=($!)
+    done
+    rc=0
+    for i in "${!slots[@]}"; do wait "${pids[$i]}" || rc=1; cat "$ptmp/${slots[$i]}"; done
+    rm -rf "$ptmp"
+    exit $rc
     ;;
   sim-up)
     for c in "${slots[@]}"; do sim_up_chip "$c"; done

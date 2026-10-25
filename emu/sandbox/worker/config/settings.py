@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     sandbox_manager_uri: str = ""
     analysis_duration: int = 30
     post_analysis_wait: int = 30
+    exfiltrate: str = "boot"     # iot-sandbox: "disk" = đọc log từ ổ đĩa ảo, không boot lại pha 2 (CHANGES.md)
     model_config = SettingsConfigDict(env_file=".env", extra='ignore')
 
 app_settings = Settings()

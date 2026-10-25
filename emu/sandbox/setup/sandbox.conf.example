@@ -19,7 +19,12 @@ SLOTS_PER_CHIP="3"
 # Code CIC ghi 30 s, nhưng sar trong dataset trải ~120 s mỗi mẫu → đoán 110–115 s, CHƯA CHỐT (README mục 4).
 # Giá trị cuối cùng ghi vào worker/CHANGES.md.
 ANALYSIS_DURATION="30"
-POST_ANALYSIS_WAIT="30"
+# Chờ sau khi dừng strace / sar rồi mới tắt máy IoT. CIC 30 s để kernel tự ghi đĩa; worker đã gửi `sync` trước đó
+# nên 5 s là đủ (đo 2026-10-25), không đổi dữ liệu vì lúc này đã dừng thu.
+POST_ANALYSIS_WAIT="5"
+# Lấy strace.log / sar.out: disk = đọc thẳng từ ổ đĩa ảo (debugfs, nhanh hơn 25–75 s mỗi mẫu, không mất lượt khi mẫu
+# phá máy IoT); boot = boot lại máy IoT rồi curl lên như CIC (pha 2). disk lỗi thì tự lùi về boot.
+EXFILTRATE="disk"
 
 # Chạy mẫu thật (không phải `sandbox selftest`) chỉ khi lab/GVHD đã cho phép. Đổi thành "yes" khi đã có giấy phép.
 # Dù "yes", `sandbox run` vẫn kiểm thật luật cô lập trước mỗi lượt và từ chối nếu không đạt.

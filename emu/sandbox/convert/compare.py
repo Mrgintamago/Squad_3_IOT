@@ -3,7 +3,7 @@
 
   python compare.py [--features ~/sandbox_var/features/<tập>] [--chips arm,mips] [--out báo_cáo.md]
 
-Tham chiếu = các dòng MalwareFamily == Benign trong dataset/<chip>/<nguồn>.parquet (đường dẫn qua src/config).
+Tham chiếu = các dòng MalwareFamily == --label (mặc định Benign) trong dataset/<chip>/<nguồn>.parquet (đường dẫn qua src/config).
 So theo DÒNG (cửa sổ / giây), không theo mẫu; tham chiếu lấy mẫu tối đa CAP dòng. Chỉ cột số có ở cả hai bảng.
 PSI: 10 khoảng theo phân vị của tham chiếu (gộp mép trùng), thêm 1 khoảng riêng cho NaN/inf (Rate = inf ở cửa sổ
 1 gói, cột sar thiếu = NaN) → lệch tỉ lệ thiếu cũng được tính. Ngưỡng quen dùng: < 0,1 giống; 0,1–0,25 lệch vừa;
@@ -17,6 +17,7 @@ import os
 import sys
 
 import numpy as np
+import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
@@ -61,16 +62,24 @@ def numeric_cols(schema):
                                                                                        "float")))]
 
 
-def load(path, cols, benign_only, cap=CAP):
-    """Đọc theo row group, lọc Benign ngay khi đọc (strace dataset ~30 triệu dòng, không đọc trọn được),
+def keep_label(t, label):
+    """label: None = mọi dòng; "malware" = mọi họ trừ Benign / Unknown; tên khác = đúng nhãn đó (Benign, Mirai...)."""
+    col = t[cfg.COL_LABEL]
+    if label == "malware":
+        return t.filter(pc.invert(pc.is_in(col, value_set=pa.array(["Benign", "Unknown"]))))
+    return t.filter(pc.equal(col, label))
+
+
+def load(path, cols, label=None, cap=CAP):
+    """Đọc theo row group, lọc nhãn ngay khi đọc (strace dataset ~30 triệu dòng, không đọc trọn được),
     rồi lấy mẫu ngẫu nhiên cố định tối đa `cap` dòng."""
     import pyarrow as pa
     f = pq.ParquetFile(path)
     parts = []
     for g in range(f.metadata.num_row_groups):
-        t = f.read_row_group(g, columns=cols + ([cfg.COL_LABEL] if benign_only else []))
-        if benign_only:
-            t = t.filter(pc.equal(t[cfg.COL_LABEL], "Benign")).drop([cfg.COL_LABEL])
+        t = f.read_row_group(g, columns=cols + ([cfg.COL_LABEL] if label else []))
+        if label:
+            t = keep_label(t, label).drop([cfg.COL_LABEL])
         parts.append(t)
     t = pa.concat_tables(parts)
     n = t.num_rows
@@ -103,8 +112,8 @@ def run_configs(features_dir, chip):
     return seen
 
 
-def compare(features_dir, chips, top=8):
-    out = [f"# PSI / KS: `{features_dir}` so với Benign của dataset", ""]
+def compare(features_dir, chips, top=8, label="Benign"):
+    out = [f"# PSI / KS: `{features_dir}` so với {label} của dataset", ""]
     for chip in chips:
         if not os.path.isdir(os.path.join(features_dir, chip)):
             continue
@@ -114,7 +123,7 @@ def compare(features_dir, chips, top=8):
             out.append("Lượt: " + "; ".join(f"{n} lượt ANALYSIS_DURATION={d} s, {net}, forwarder {ag}"
                                            for (d, net, ag), n in sorted(conf.items(), key=str)))
             out.append("")
-        out += ["| nguồn | dòng tự thu | dòng Benign | cột | PSI trung vị | cột PSI > 0,25 | KS trung vị | lệch nhất (PSI) |",
+        out += [f"| nguồn | dòng tự thu | dòng {label} | cột | PSI trung vị | cột PSI > 0,25 | KS trung vị | lệch nhất (PSI) |",
                 "|---|---:|---:|---:|---:|---:|---:|---|"]
         for src in SOURCES:
             mine = os.path.join(features_dir, chip, f"{src}.parquet")
@@ -122,8 +131,8 @@ def compare(features_dir, chips, top=8):
             if not (os.path.isfile(mine) and os.path.isfile(ref)):
                 continue
             cols = sorted(set(numeric_cols(pq.read_schema(mine))) & set(numeric_cols(pq.read_schema(ref))))
-            cur, n_cur = load(mine, cols, False)
-            base, n_ref = load(ref, cols, True)
+            cur, n_cur = load(mine, cols)
+            base, n_ref = load(ref, cols, label)
             res = [(c, psi(base[c], cur[c]), ks(base[c], cur[c])) for c in cols]
             p = np.array([r[1] for r in res])
             k = np.array([r[2] for r in res])
@@ -140,8 +149,10 @@ def main():
     ap.add_argument("--features", default=os.path.join(var, "features"))
     ap.add_argument("--chips", default=",".join(CHIPS))
     ap.add_argument("--out")
+    ap.add_argument("--label", default="Benign",
+                    help="nhóm tham chiếu trong dataset: Benign (mặc định), malware (mọi họ trừ Benign/Unknown), Mirai...")
     a = ap.parse_args()
-    rep = compare(a.features, a.chips.split(","))
+    rep = compare(a.features, a.chips.split(","), label=a.label)
     print(rep)
     if a.out:
         open(a.out, "w", encoding="utf-8").write(rep + "\n")

@@ -3,6 +3,7 @@
     ~/sandbox_var/venv/bin/python -m unittest discover -s emu/sandbox/convert/tests -v
 (cần dpkt, pyarrow như venv của sandbox). Test dùng dataset/ chỉ chạy khi có dataset trong repo.
 """
+import importlib.util
 import json
 import math
 import os
@@ -68,6 +69,7 @@ class TestStraceWindows(unittest.TestCase):
         self.assertEqual(rows[-1], [1])                    # cửa sổ cuối: 19 x (không cột) + 1 a
 
     @unittest.skipUnless(os.path.isfile(os.path.join(REPO, "dataset", "x86", "strace.parquet")), "không có dataset")
+    @unittest.skipUnless(importlib.util.find_spec("pandas"), "không có pandas (chỉ test cần; venv sandbox không cài)")
     def test_reproduce_dataset(self):
         """Dựng lại chuỗi syscall của vài mẫu dataset từ dòng tích luỹ + hiệu 2 dòng liền nhau, rồi tính lại cửa
         sổ bằng bộ chuyển: phải ra đúng từng dòng của dataset."""

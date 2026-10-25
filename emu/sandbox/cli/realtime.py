@@ -30,6 +30,7 @@ import socket
 import struct
 import subprocess
 import sys
+import signal
 import tempfile
 import time
 
@@ -257,6 +258,14 @@ def wait_job(slot, sha, timeout):
     return None
 
 
+class _Stop(Exception):
+    pass
+
+
+def _on_term(*_):
+    raise _Stop
+
+
 def reexec_root():
     """Đọc /proc/<pid QEMU>/mem cần root. Nếu chưa phải root và có quyền sudo không mật khẩu (setup cài luật sudoers
     hẹp cho đúng lệnh này), tự chạy lại bằng sudo. Không có thì chạy tiếp bằng user thường (tự lùi về đọc đĩa)."""
@@ -397,87 +406,106 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
 
     fwd.emit([ev("status", status="start", note="forwarder bắt đầu đọc", interval_s=interval, read=read)])
     if not quiet:
-        note = {"ram": "đọc từ RAM máy IoT (trễ < 1 s)", "disk": "chỉ đọc từ đĩa (cần root để đọc RAM; trễ 10–40 s)",
+        note = {"ram": "đọc từ RAM máy IoT (trễ < 1 s)",
+                "disk": "chờ máy IoT bật để đọc RAM (chưa đọc được thì đọc từ đĩa, trễ 10–40 s)",
                 "agent": "forwarder có sẵn trong máy (tail | nc)"}[read]
         print(f"{slot}: realtime mẫu {sha[:12]} ({chip}) mỗi {interval} s, {note} → {live}/events.jsonl", flush=True)
-    final, verified = False, None
-    while True:
-        t = time.time()
-        batch = []
-        uploaded = os.path.join(task, "strace.log")
-        if source == "ram" and pid is None:
-            # worker bật QEMU sau khi nhận mẫu 10–20 s (giải nén image, boot): tìm lại mỗi vòng tới khi thấy
-            pid, region = open_ram(image)
-            if pid:
-                read = base["sandbox"]["rt_read"] = "ram"
-        if not edge.started and edge.marker_time() is not None:
-            edge.start()
-        rambuf = ram_read.read_region(pid, region) if pid else None
-        if pid and rambuf is None:
-            pid = None                               # QEMU pha 1 đã tắt: thôi đọc RAM, phần còn lại lấy từ đĩa / upload
-        if os.path.isfile(uploaded):
-            # pha 2: strace.log thật đã lên worker. Đọc nốt mọi dòng chưa phát, đối chiếu rồi dừng.
-            full = open(uploaded, "rb").read()
-            truth = [ln for ln in full.decode("utf-8", "replace").split("\n") if ln]
-            batch += strace_emit(truth, time.time(), "upload")
-            verified = all(ln in seen_lines for ln in truth)
-            seen["extra_strace"] = sum(1 for ln in seen_lines if ln not in set(truth))
-            final = True
-        elif source == "agent":
-            try:
-                batch += strace_emit(at.feed(open(os.path.join(agent_dir, "strace.log"), "rb").read()), time.time(), "agent")
-            except OSError:
-                pass
-            try:
-                data = open(os.path.join(agent_dir, "sar.out"), "rb").read()
-            except OSError:
-                data = b""
-            recs, _ = sar.poll_file(data)
-            for rec in recs:
-                seen["sar_records"] += 1
-                batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
-                edge.sar(rec, time.time())
-        elif os.path.isdir(task):
-            if rambuf is not None:                   # strace từ RAM (chính)
-                lines = [x.decode("utf-8", "replace").rstrip("\n") for x in ram_read.scan_buf(rambuf)]
-                batch += strace_emit(lines, time.time(), "ram")
-            snap = view.snapshot()                   # đĩa: bù dòng vắt trang + (nếu không có RAM) nguồn chính
-            sz = guest_size(snap, GUEST_STRACE)
-            if sz and sz > st.off:
-                disk_lines = st.feed(guest_read(snap, GUEST_STRACE))
-                batch += strace_emit(disk_lines, time.time(), "backfill" if rambuf is not None else "disk")
-            # sar: dựng lại từ RAM đè lên file đĩa, giải mã bằng sadf ghim; ARM phần đuôi theo trễ đĩa
-            disk_sar = guest_read(snap, GUEST_SAR)
-            ss = len(disk_sar)
-            if ss > last_sar:
-                with open(os.path.join(live, "sar.out"), "wb") as f:
-                    f.write(disk_sar)
-                last_sar = ss
-            recs, _ = sar.poll(rambuf, disk_sar) if rambuf is not None else ([], 0)
-            for rec in recs:
-                seen["sar_records"] += 1
-                batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
-                edge.sar(rec, time.time())
-        for pts, pkt, psec, pusec in ptail.feed():
-            edge.packet(psec, pusec, pkt, time.time())        # tự bỏ gói của forwarder trong máy (lượt agent)
-            pk = parse_packet(pts, pkt)
-            if source == "agent" and pk.get("transport") == "tcp" and (pk.get("sport") in AGENT_PORTS
-                                                                      or pk.get("dport") in AGENT_PORTS):
-                a = agent_traffic.setdefault(int(pts), [0, 0])
-                a[0] += 1
-                a[1] += len(pkt)
-                continue                             # gói của chính forwarder: không phải hành vi của mẫu
-            seen["pcap_packets"] = seen.get("pcap_packets", 0) + 1
-            batch.append(ev("pcap", n=seen["pcap_packets"], **pk))
-        fwd.emit(batch)
-        edge.tick(time.time())
-        if not quiet and batch:
-            print(f"  +{time.time() - t0:5.0f} s  strace {seen['strace_lines']} dòng"
-                  f"{f' (trễ dòng mới nhất {line_lags[-1]} s)' if line_lags else ''}  sar {seen['sar_records']} giây"
-                  f"  pcap {seen.get('pcap_packets', 0)} gói", flush=True)
-        if final or not os.path.isdir(task) or (not sbx.busy(slot) and time.time() - t0 > 20):
-            break
-        time.sleep(max(0.2, interval - (time.time() - t)))
+    final, verified, idle, dirty = False, None, False, None
+    # sandbox dừng bộ đọc bằng SIGTERM khi mẫu xong mà bộ đọc chưa đọc xong (mẫu thật nặng CPU, bộ đọc nice 19 chậm lại):
+    # thoát vòng đọc nhưng vẫn ghi summary với phần đã đọc (đêm 25/10: 17/180 lượt mất summary vì bị giết giữa chừng)
+    signal.signal(signal.SIGTERM, _on_term)
+    try:
+        while True:
+            t = time.time()
+            batch = []
+            uploaded = os.path.join(task, "strace.log")
+            if source == "ram" and pid is None:
+                # worker bật QEMU sau khi nhận mẫu 10–20 s (giải nén image, boot): tìm lại mỗi vòng tới khi thấy
+                pid, region = open_ram(image)
+                if pid:
+                    read = base["sandbox"]["rt_read"] = "ram"
+            if not edge.started and edge.marker_time() is not None:
+                edge.start()
+            if pid and (dirty is None or dirty.pid != pid):
+                dirty = ram_read.DirtyReader(pid, region)
+            got = dirty.poll() if pid else None          # (bản sao RAM, các trang vừa đổi)
+            rambuf, changed = got if got else (None, None)
+            if pid and rambuf is None:
+                pid = None                               # QEMU pha 1 đã tắt: thôi đọc RAM, phần còn lại lấy từ đĩa / upload
+            # pcap đọc trước strace / sar và gửi ngay: không chờ giải mã sar (sadf) cuối vòng
+            for pts, pkt, psec, pusec in ptail.feed():
+                edge.packet(psec, pusec, pkt, time.time())        # tự bỏ gói của forwarder trong máy (lượt agent)
+                pk = parse_packet(pts, pkt)
+                if source == "agent" and pk.get("transport") == "tcp" and (pk.get("sport") in AGENT_PORTS
+                                                                          or pk.get("dport") in AGENT_PORTS):
+                    a = agent_traffic.setdefault(int(pts), [0, 0])
+                    a[0] += 1
+                    a[1] += len(pkt)
+                    continue                             # gói của chính forwarder: không phải hành vi của mẫu
+                seen["pcap_packets"] = seen.get("pcap_packets", 0) + 1
+                batch.append(ev("pcap", n=seen["pcap_packets"], **pk))
+            edge.flush()
+            if os.path.isfile(uploaded):
+                # pha 2: strace.log thật đã lên worker. Đọc nốt mọi dòng chưa phát, đối chiếu rồi dừng.
+                full = open(uploaded, "rb").read()
+                truth = [ln for ln in full.decode("utf-8", "replace").split("\n") if ln]
+                batch += strace_emit(truth, time.time(), "upload")
+                verified = all(ln in seen_lines for ln in truth)
+                seen["extra_strace"] = sum(1 for ln in seen_lines if ln not in set(truth))
+                final = True
+            elif source == "agent":
+                try:
+                    batch += strace_emit(at.feed(open(os.path.join(agent_dir, "strace.log"), "rb").read()), time.time(), "agent")
+                except OSError:
+                    pass
+                try:
+                    data = open(os.path.join(agent_dir, "sar.out"), "rb").read()
+                except OSError:
+                    data = b""
+                recs, _ = sar.poll_file(data)
+                for rec in recs:
+                    seen["sar_records"] += 1
+                    batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
+                    edge.sar(rec, time.time())
+            elif os.path.isdir(task):
+                if rambuf is not None:                   # strace từ RAM (chính)
+                    lines = [x.decode("utf-8", "replace").rstrip("\n") for x in ram_read.scan_buf(changed)]
+                    batch += strace_emit(lines, time.time(), "ram")
+                    edge.flush()                         # gửi strace ngay, không chờ giải mã sar (sadf) cuối vòng:
+                    #                                      đo 25/10: chờ làm trễ tới máy biên thêm ~1 s
+                snap = view.snapshot()                   # đĩa: bù dòng vắt trang + (nếu không có RAM) nguồn chính
+                sz = guest_size(snap, GUEST_STRACE)
+                if sz and sz > st.off:
+                    disk_lines = st.feed(guest_read(snap, GUEST_STRACE))
+                    batch += strace_emit(disk_lines, time.time(), "backfill" if rambuf is not None else "disk")
+                # sar: dựng lại từ RAM đè lên file đĩa, giải mã bằng sadf ghim; ARM phần đuôi theo trễ đĩa
+                disk_sar = guest_read(snap, GUEST_SAR)
+                ss = len(disk_sar)
+                if ss > last_sar:
+                    with open(os.path.join(live, "sar.out"), "wb") as f:
+                        f.write(disk_sar)
+                    last_sar = ss
+                recs, _ = sar.poll(rambuf, disk_sar) if rambuf is not None else ([], 0)
+                for rec in recs:
+                    seen["sar_records"] += 1
+                    batch.append(ev("sar", second=rec.get("timestamp", {}).get("time"), n=seen["sar_records"], sar=rec))
+                    edge.sar(rec, time.time())
+            fwd.emit(batch)
+            edge.tick(time.time())
+            if not quiet and batch:
+                print(f"  +{time.time() - t0:5.0f} s  strace {seen['strace_lines']} dòng"
+                      f"{f' (trễ dòng mới nhất {line_lags[-1]} s)' if line_lags else ''}  sar {seen['sar_records']} giây"
+                      f"  pcap {seen.get('pcap_packets', 0)} gói", flush=True)
+            if final or not os.path.isdir(task):
+                break
+            if not sbx.busy(slot) and time.time() - t0 > 20:
+                # worker xong: EXFILTRATE=disk ghi strace.log ngay lúc nhả máy → đọc thêm 1 vòng để đối chiếu rồi mới dừng
+                if idle:
+                    break
+                idle = True
+            time.sleep(max(0.2, interval - (time.time() - t)))
+    except _Stop:
+        pass
     view.close()
     lag_sorted = sorted(line_lags)
 
