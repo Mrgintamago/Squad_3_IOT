@@ -17,6 +17,66 @@
 
 ---
 
+## 2026-10-25 — Thay hash chưa có link bằng mẫu "họ hàng": Mirai được, ngoài Mirai không (Quang)
+
+**Bối cảnh:** 5.404/10.596 hash mã độc chưa có link tải. Hỏi: lấy mẫu liên quan (relation trên các web) thay vào thì kết quả / dataset có lệch nhiều không.
+**Vấn đề / quyết định:**
+- Phần thiếu link không lệch nhiều so với phần có link: adversarial AUC trên đặc trưng dataset 0,65 (riêng chip + họ đã 0,57; cột phân biệt mạnh nhất chỉ 0,58, đều là sar paging/interrupts/inode, giống hiệu ứng đợt thu). Mô hình học trên phần có link chấm phần chưa có: độ chính xác họ 0,872 so với 0,887, tỉ lệ báo mã độc 0,950 so với 0,955.
+- Chỉ lần được họ hàng khi có hash mờ: YARAify biết 4.872 hash (không chia sẻ file) và trả telfhash/ssdeep; MalwareBazaar tra được theo telfhash (`get_telfhash`), không tra theo ssdeep.
+- Lần theo URL (hash → URL phát tán → payload khác cùng URL) không đi được bằng nguồn abuse.ch: URLhaus `no_results` 5.401/5.404, ThreatFox 0/60, metadata YARAify không có URL. Chỉ còn VirusTotal (`itw_urls`), cần key.
+- telfhash thử trên 60 hash: chỉ 12 hash có họ hàng. Mirai: 99,7 % họ hàng cùng nhãn. DarkNexus: họ hàng toàn Mirai/Gafgyt (telfhash của ELF tĩnh đã strip rất thô) → thay vào là đổi nhãn. ~16 % họ hàng đã nằm sẵn trong dataset → nhân đôi một cụm, có thể nằm ở 2 phía train/test.
+- File đã tải (YNU chưa gửi mẫu): 3.581/7.949 hash ngoài Unknown, tỉ lệ họ gần như y dataset (Mirai 95,9 % so với 95,6 %); chỗ yếu là số tuyệt đối của họ hiếm (Generic 13, Gafgyt 32, DarkNexus 99) và MIPS/MIPSEL chỉ ~40 %, không phải lệch phân phối.
+**Kết luận / bài học:** Không cần thay để giữ phân phối: chạy phần có link là đủ đại diện (chênh ~1,5 điểm). Nếu thay: chỉ Mirai, cùng chip, cùng nhãn, loại hash đã có trong `hash_list.csv`, để tập riêng (D7) và không dùng để so từng hash với dòng dataset. Ngoài Mirai không thay bằng telfhash. Số tuyệt đối đo bằng HGB sklearn chưa chỉnh, không phải LightGBM của pipeline; chỉ so phần chênh.
+**Câu hỏi mở:** Lọc chip của họ hàng chưa làm (MB không trả chip, phải đọc file_name/tag hoặc tải về đọc ELF header). Lúc train=all, HGB báo mã độc cho 15,6 % lành tính so với 4,2 % khi train=found, chưa rõ vì sao (có thể do mô hình chưa chỉnh), cần chạy lại bằng LightGBM.
+
+## 2026-10-25 — Dừng hiệu chỉnh tốc độ sandbox theo CIC; giữ INetSim (Quang)
+
+**Bối cảnh:** E9 báo sai 100 % lành tính sandbox (cô lập, INetSim; lành tính Haiku, viết tay, GPT-5.6 Luna đều vậy) → nghi môi trường chạy khác CIC (tốc độ giả lập, mạng). Bàn theo kiểu grilling.
+**Vấn đề / quyết định:** (1) Phiên bản QEMU (CIC 6.2 / mình 8.2.2): không đổi trước; nếu có ảnh hưởng thì qua tốc độ, mà hiệu chỉnh tốc độ đã bao phần đó. (2) Đo tốc độ bằng syscall/giây của Mirai gộp theo chip: không dùng được, vì cùng chip mỗi mẫu cho 12 → 24.000 syscall tuỳ nhánh hành vi, và dataset không có giờ của strace nên không đo riêng được tốc độ giả lập CIC. (3) So cùng hash (phần B) và phân tích từng mẫu chết sớm: không làm tiếp được trong phiên (bị chặn) → theo phương án đã chốt: dừng hiệu chỉnh tốc độ, ghi là "tốc độ giả lập CIC không đo được từ dataset". (4) Mạng: giữ INetSim, không chuyển FakeNet-NG; nếu chỉnh thì nhắm phản hồi cho lưu lượng quét (pcap), không nhắm C2. Lab từ nay luôn bật INetSim.
+**Đã thử:** syscall/giây Mirai: dataset MIPS 53,4 · MIPSEL 49,5 · x86 22,9 · ARM 0,3 (strace ARM của dataset gần như rỗng); sandbox INetSim MIPS 11,6 (20 lượt) · MIPSEL 29,5 (5) · x86 0,1 (5, phần lớn mẫu dừng rất sớm).
+**Kết luận / bài học:** chỉ số "tốc độ" phải độc lập với hành vi mẫu mới dùng để hiệu chỉnh được; với dataset chỉ có đếm cửa sổ, không có chỉ số như vậy. Hướng còn lại cho mô hình là học / tinh chỉnh trên dữ liệu sandbox (đã tách được AUC 0,97–1,0).
+**Câu hỏi mở:** strace ARM của dataset gần như rỗng (0,3 syscall/giây) — báo Tâm; vì sao một số mẫu x86 dừng rất sớm trong sandbox — Tâm / nhóm xem trực tiếp.
+
+## 2026-10-25 — E9 không chuyển sang dữ liệu sandbox, nhưng dữ liệu sandbox tự tách được (Quang)
+
+**Bối cảnh:** nối pipeline sống của Tâm (E9, train trên dataset CIC) với luồng realtime của sandbox (`src/realtime/live.py`).
+**Vấn đề / quyết định:** E9 báo động 100 % lượt lành tính sandbox (cô lập 180/180, INetSim 20/20), đoán gần như mọi thứ là Mirai. π và cả P(Benign) gốc đều bão hoà (≈ 0) ở mọi tầm của cả 3 nguồn, AUC < 0,5 → hiệu chỉnh ngưỡng / π không sửa được. Đổi mạng (INetSim) cũng không. Trong khi đó, gộp mỗi lượt sandbox thành 1 dòng rồi học thẳng trên sandbox thì tách lành / độc AUC 0,99–1,0, vẫn ~0,97–1,0 khi bỏ 1 chip và bỏ cột độ dài (trừ sar ARM 0,50).
+**Đã thử:** π nhỏ nhất theo nguồn; P(Benign) gốc bằng cách bọc Scorer.score lúc chạy (không sửa code Tâm); AUC theo từng tầm; mạng cô lập vs INetSim.
+**Kết luận / bài học:** lệch là giữa miền dataset CIC và miền sandbox, không phải do dữ liệu sandbox xấu. Hướng: train / tinh chỉnh trên dữ liệu sandbox (có nhãn 200+200 lượt và đang tăng), hoặc trộn dataset + sandbox. AUC gần 1 cũng có thể là lối tắt (lành tính do LLM viết có phong cách riêng; lành và thật chạy ở 2 khung giờ khác nhau), phải kiểm trước khi tin.
+**Câu hỏi mở:** Tâm chọn hướng nào (train lại / tinh chỉnh / trộn); cần lành tính đúng GPT-4.1-mini để bớt lệch phong cách; sar ARM cần xử lý riêng.
+
+## 2026-10-25 — Bộ đọc realtime RAM giành CPU của máy IoT; đợt đêm 360/360 (Quang)
+
+**Bối cảnh:** chuẩn bị đợt chạy dài, Quang hỏi vì sao realtime đọc RAM lại trễ hơn forwarder.
+**Vấn đề / quyết định:** đo thấy 3 bộ đọc RAM ăn ~100 % CPU mỗi cái, QEMU chỉ còn 9–27 % → máy IoT chạy chậm, tức "không đụng gì trong máy" nhưng vẫn làm lệch dữ liệu. Profile: đọc `/proc/<pid>/mem` 0,36 s + dò strace 0,18 s mỗi giây. Đổi sang `process_vm_readv` (nhanh ~10 lần) + chỉ đọc / dò trang vừa bị ghi (soft-dirty) + `nice 19`. Giữ cách đọc RAM (không đổi gì trong máy) thay vì forwarder (nhanh hơn nhưng lệch sar, phải tập riêng): Quang chốt "nhanh mà dữ liệu bằng hoặc hơn thì áp dụng". Mẫu thật xếp ngoài Mirai trước theo đề xuất phiên slave1.
+**Đã thử:** `nice 19` làm bộ đọc chậm khi mẫu nặng CPU → `sandbox` giết bộ đọc sau 30 s, 17/180 lượt mẫu thật mất summary (dữ liệu chính vẫn đủ); sửa: bắt SIGTERM ghi summary. Đóng cửa sổ lab là dừng `sandbox run` (chạy qua `ssh -t`).
+**Kết luận / bài học:** công cụ đo cũng tốn tài nguyên của chính thứ đang đo: phải xem `top` lúc chạy thật chứ không chỉ đo trễ. Đợt đêm 360/360 đạt, 0 phá máy, trễ strace thật ~1 s sau khi trừ lệch đồng hồ.
+**Câu hỏi mở:** cho `sandbox run` chạy trong Ubuntu tách khỏi cửa sổ lab (tmux / nohup) để đóng nhầm không mất lượt; sar ARM vẫn trễ 12–19 s (định dạng sar cũ của image ARM); nâng máy ảo lên 8 vCPU (phương án C) chưa làm, cần Tâm đồng ý vì thay D13.
+
+## 2026-10-24 — Chạy thử 80 mẫu lộ 4 lỗi mà rà soát trên laptop không thấy (Quang)
+
+**Bối cảnh:** chạy tượng trưng 10 lành + 10 thật mỗi chip trước khi chạy hết (hết thì ~4 ngày).
+**Vấn đề / quyết định:** (1) venv Ubuntu thiếu `dpkt` nên bộ đọc realtime chết ngay từ đầu ở mọi lượt, không ai thấy vì lượt vẫn "done" (strace/sar/pcap vẫn đủ); (2) lành tính lấy lại từ đầu manifest mỗi lần → chạy lặp đúng 10 bài cũ, không có bài Haiku; mẫu thật thì đúng (đạt thì sang `samples/done/`); (3) 1/10 lượt ARM pha 2 ra file 0 byte dù bản sống đủ → thêm `sync` trước khi tắt pha 1 (sau khi đã dừng thu nên không đổi số đo); (4) 1 mẫu Mirai MIPS phá `login.sh` nên pha 2 không vào shell: lỗi do mẫu, CIC cũng mất lượt kiểu này.
+**Đã thử:** rà soát trước đó chỉ chạy cú pháp + lint trên laptop, nơi có sẵn `dpkt` / `pandas`, nên không lộ venv Ubuntu thiếu thư viện.
+**Kết luận / bài học:** sửa gì chạm Ubuntu thì import thử mọi module trong đúng venv đó (kể cả qua sudo) và chạy test ở đó; lỗi "mềm" (realtime hỏng nhưng lượt vẫn done) phải có chỗ đếm, `sandbox rtstats` giờ làm việc đó.
+**Câu hỏi mở:** Tâm cần thêm số nào cho RT4–RT8 ngoài `rtstats` (trễ theo sar / pcap từng bản ghi?); có chạy lại lượt hỏng do mẫu không.
+
+## 2026-10-24 — Haiku từ chối prompt lành tính; tải Drive chậm do trễ mỗi file; probe chậm do chờ timeout (Quang)
+
+**Bối cảnh:** cần thêm lành tính (CIC > 3.000/chip, mình có 11/chip), chưa có key OpenAI nên sinh bằng Claude Haiku (`claude -p`).
+**Vấn đề / quyết định:** Haiku từ chối prompt dựng lại (lưu lượng định kỳ tới host trong/ngoài, im lặng khi lỗi, "variation seed" → giống khuôn mã độc né chữ ký). Giữ nguyên prompt bài báo, thêm system prompt nói đúng bối cảnh (tái tạo lớp lành tính của dataset, chỉ chạy trong sandbox cô lập) → viết bình thường. Gọi `claude -p` với `--setting-sources ""`, tắt hook, không tool, chạy ở thư mục ngoài repo để CLAUDE.md / hook của repo không lọt vào prompt. Tập `claude-haiku-5-5` là tập riêng theo D7.
+**Đã thử:** `sandbox drive` 4 luồng: 0,57 file/s, không lỗi quota; zip ~40 KB nên cổ chai là trễ mỗi file của API Drive qua NAT VMware, 16 luồng → 2,3 file/s (laptop cùng thư mục ~6 file/s). Kiểm thật cô lập 53 s: mỗi máy ~4,5 s vì kết nối bị chặn phải chờ hết timeout 3 s, 12 máy lần lượt.
+**Kết luận / bài học:** việc chờ mạng / timeout thì chạy song song là đủ, không cần đổi công cụ. Mã LLM sinh ~10 % lỗi build (thiếu include, gọi hàm không viết, ARM gcc 7.3 khắt khe hơn) → build.sh bỏ qua, ghi số.
+**Câu hỏi mở:** sinh thêm tới ~3.000/chip không (thời gian chạy sandbox tăng theo); có dùng GPT-4.1-mini để khớp bài báo không.
+
+## 2026-10-24 — Bật chạy mẫu thật; lành tính + thật chung hay tách; toolchain ARM cũ crash vì locale (Quang)
+
+**Bối cảnh:** chuẩn bị chạy mẫu thật từ Drive cùng lành tính tự build.
+**Vấn đề / quyết định:** Quang yêu cầu bật `SAMPLE_RUN_APPROVED=yes` (trước đó luật là chỉ bật khi Sab/GVHD đồng ý). Menu Chạy có 2 chế độ: chung 1 lượt (`--with-benign`, nhanh) và tách riêng (lành tính có kết quả trước, dừng / bật lại worker rồi mới chạy mẫu thật). Mỗi mẫu vẫn chạy trên image giải nén mới (`analysis.py` giải nén `image.zip` mỗi lần), nên "làm sạch" ở chế độ 2 là làm sạch worker / mạng giữa 2 lượt, không phải đĩa máy IoT.
+**Đã thử:** build lành tính lần đầu trong Ubuntu: mọi file ARM lỗi `loadlocale.c Assertion ... Internal error` do `as` của SDK OpenWrt 18.06 (glibc cũ) đọc locale của Ubuntu mới; 3 nguồn `llm-prompted` thiếu `#include <sys/time.h>` lỗi trên cả 4 chip.
+**Kết luận / bài học:** toolchain cũ thì chạy với `LC_ALL=C`. Heredoc của Git Bash qua công cụ làm hỏng `\` và `${`, nên script vá ghi bằng file chứ không bằng heredoc.
+**Câu hỏi mở:** sửa 3 nguồn LLM lỗi (thêm include) hay giữ nguyên để đúng "mã do LLM sinh"? Cần GVHD xác nhận đã cho phép chạy mẫu thật.
+
 ## 2026-10-24 — Card NAT để lab tự cắm / rút; `tar --unlink-first` là nguyên nhân đồng bộ code luôn "lỗi" (Quang)
 
 **Bối cảnh:** Ubuntu cần Internet lúc cài gói và kéo mẫu từ Drive, nhưng yêu cầu lab là cả máy không ra Internet khi chạy mẫu; trước đây phải vào VMware bỏ "Connected" bằng tay.
