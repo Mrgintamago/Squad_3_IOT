@@ -9,7 +9,7 @@ git; ELF, log, kết quả chạy thì không (ở `~/sandbox_var/`).
 bash emu/sandbox/benign/toolchains.sh                      # 1 lần: SDK OpenWrt 4 chip (ghim SHA-256)
 python3 emu/sandbox/benign/generate.py prompts --model gpt-4.1-mini --n 20
 python3 emu/sandbox/benign/generate.py fill --model gpt-4.1-mini --cmd 'llm -m gpt-4.1-mini'
-bash emu/sandbox/benign/build.sh emu/sandbox/benign/src/gpt-4.1-mini
+bash emu/sandbox/benign/build.sh        # mọi thư mục con của src/ (hoặc 1 thư mục: build.sh <thư mục>); thiếu toolchain thì tự tải
 sandbox run --benign --chips-parallel   # cô lập; thêm --inetsim → mạng giả
 sandbox convert --all                   # nhãn Benign lấy từ ~/sandbox_var/benign/build/manifest.tsv
 ```
