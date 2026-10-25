@@ -887,11 +887,11 @@ function CmdStop {
             Rsh "sandbox stop --force" | Out-Null
         }
     }
-    switch ($script:Mode) {
-        "vmware" { Say "PS> vmrun -T ws stop `"$($script:VmxPath)`" soft"; & $script:Vmrun -T ws stop $script:VmxPath soft }
-        "virtualbox" { Say "PS> VBoxManage controlvm `"$($script:VboxName)`" acpipowerbutton"; & $script:VBoxM controlvm $script:VboxName acpipowerbutton }
-        default { if (AskYN "Tắt máy Ubuntu (sudo poweroff)?" "n") { Rsh "sudo poweroff" | Out-Null } }
-    }
+    # VmPowerOff chờ máy tắt hẳn (tối đa 2 phút, quá thì hỏi tắt cứng) rồi báo: trước chỉ gửi lệnh tắt, không báo gì
+    # nên trông như kẹt
+    if ($script:Mode -in "vmware", "virtualbox") {
+        if (VmPowerOff) { Ok "Đã tắt máy Ubuntu. Bật lại: .\lab.ps1 (menu mục 2 hoặc 8)" } else { Warn "Máy Ubuntu chưa tắt" }
+    } elseif (AskYN "Tắt máy Ubuntu (sudo poweroff)?" "n") { Rsh "sudo poweroff" | Out-Null; Ok "Đã gửi lệnh tắt máy Ubuntu" }
 }
 function NeedSsh {
     LoadConf
@@ -999,7 +999,7 @@ function PushDrive([string[]]$xs) {
         if ((@(& ssh @a 2>$null) | ForEach-Object { $_.Trim() }) -notcontains "gdrive:") { Die "Đã chép nhưng Ubuntu vẫn không thấy remote gdrive (rclone trong Ubuntu quá cũ? rclone version)" }
         Ok "Đã chép remote gdrive của rclone sang Ubuntu"
     }
-    Sb ("drive " + (SafeArgs (@($link) + $rest))) | Out-Null
+    if ((Sb ("drive " + (SafeArgs (@($link) + $rest)))) -ne 0) { Die "kéo mẫu từ Drive lỗi / bị ngắt (xem dòng trên); chạy lại thì tải tiếp phần còn thiếu" }
 }
 function CmdPull {
     NeedSsh
@@ -1009,6 +1009,8 @@ function CmdPull {
     # network.pcap chứa cả lượt máy IoT tải mẫu về qua HTTP (như CIC) → -NoPcap nếu không muốn có bản mẫu trong pcap
     $ex = if ($NoPcap) { "--exclude='*.pcap' " } else { "" }
     # Gói thành 1 file trong Ubuntu rồi scp về: không đưa dữ liệu nhị phân qua ống dẫn của PowerShell 5.1 (làm hỏng byte)
+    # convert trước (log → bảng cửa sổ features/) để 1 lần kéo có đủ bảng của lượt vừa chạy; lỗi thì vẫn kéo log thô
+    if ((Rsh "sandbox convert --all") -ne 0) { Warn "sandbox convert lỗi: vẫn kéo log thô, chạy lại convert sau" }
     $remote = "/tmp/sandbox_pull_$(Get-Date -Format 'yyyyMMddHHmmss').tar.gz"
     $tarFile = Join-Path $dst "pull.tar.gz"
     Say "PS> ssh $(Target) `"tar -C '$var' -czf $remote ${ex}features runs logs`"; scp $(Target):$remote .; tar -xzf pull.tar.gz"
@@ -1021,7 +1023,11 @@ function CmdPull {
     $a = (SshArgs) + @((Target), "rm -f $remote")
     & ssh @a
     if ($rc -ne 0) { Die "scp lỗi" }
-    tar -xzf $tarFile -C $dst
+    # tar của Windows (System32): mở lab từ Git Bash thì "tar" là GNU tar, hiểu D:\... là máy xa → lỗi mà trước không báo
+    $tarExe = Join-Path $env:SystemRoot "System32\tar.exe"
+    if (-not (Test-Path $tarExe)) { $tarExe = "tar" }
+    & $tarExe -xzf $tarFile -C $dst
+    if ($LASTEXITCODE -ne 0) { Die "Giải nén lỗi; file nén vẫn giữ ở $tarFile" }
     Remove-Item $tarFile
     Say "Đã chép về $dst (không có samples/, data/). Muốn lên git: chép phần cần vào outputs\results\sandbox\ rồi commit."
 }
@@ -1100,23 +1106,30 @@ function AskStr([string]$q, [string]$def, [string]$re = "") {
 }
 
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
-# AskPlan: hỏi chạy gì / chip / mạng / realtime → @{ what = run|selftest; args; benign; desc }. DoRun: chạy, trả mã thoát
+# AskPlan: hỏi chạy gì / chip / mạng / realtime → @{ what = run|split|selftest; args; desc }. DoRun: chạy, trả mã thoát
+# run = lành tính tự build + mẫu thật chung 1 lượt (--with-benign); split = lành tính trước, xong làm sạch rồi mẫu thật
 function AskPlan([string]$what) {
     LoadConf
     $names = @("ARM", "MIPS", "MIPSEL", "x86"); $args2 = @()
-    if (-not $what) {
-        $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Mẫu trong hàng đợi (đã gửi vào Ubuntu)",
-            "Chương trình lành tính tự build (benign/build.sh, đúng sha256 trong manifest)",
+    if ($what -ne "selftest") {
+        $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Lành tính tự build + mẫu thật trong hàng đợi, chạy chung 1 lượt",
+            "Tách riêng: lành tính trước, có kết quả thì làm sạch máy (dừng / bật lại worker) rồi chạy mẫu thật",
             "Chạy thử lành tính (busybox của image, để kiểm môi trường)")
-        $what = if ($w -eq 3) { "selftest" } else { "run" }
-        if ($w -eq 2) { $args2 += "--benign" }
+        $what = @("run", "split", "selftest")[$w - 1]
+        if ($w -eq 1) { $args2 += "--with-benign" }
     }
-    $first = if ($what -eq "run") { "Cả 4 chip (lần lượt từng chip, như CIC)" } else { "Cả 4 chip (cùng lúc)" }
+    $first = if ($what -ne "selftest") { "Cả 4 chip (lần lượt từng chip, như CIC)" } else { "Cả 4 chip (cùng lúc)" }
     $c = Choose "Bước 2/4 · Chip nào?" 1 (@($first) + $names)
     if ($c -eq 1) { $chipsTxt = "cả 4 chip" } else { $args2 += $Chips[$c - 2]; $chipsTxt = $names[$c - 2] }
-    $n = Choose "Bước 3/4 · Mạng cho máy IoT?" 1 @("Cô lập: máy IoT gửi gói ra nhưng không ai trả lời (mặc định)",
-        "Mạng giả INetSim: có trả lời DNS/HTTP/IRC giả (kết quả để riêng, không trộn với cô lập)")
-    if ($n -eq 2) { $args2 += "--inetsim"; $netTxt = "mạng giả INetSim" } else { $netTxt = "cô lập" }
+    $limTxt = ""
+    if ($what -ne "selftest") {
+        $l = Choose "Bước 3/4 · Bao nhiêu mẫu?" 1 @("Thử nhanh: 5 lành tính + 5 mẫu thật mỗi chip (~1 giờ cả 4 chip)", "10 + 10 mỗi chip (~2 giờ cả 4 chip)", "20 + 20 mỗi chip (~4 giờ cả 4 chip)", "Hết (lành tính ~290/chip + cả hàng đợi mẫu thật: nhiều ngày)")
+        $lim = @(5, 10, 20, 0)[$l - 1]
+        if ($lim) { $args2 += @("--limit", "$lim"); $limTxt = " · $lim + $lim mẫu/chip" }
+    }
+    # Mạng: luôn INetSim (Quang chốt 25/10). CIC cho máy IoT ra Internet; cô lập làm pcap ít hơn dataset 2–10 lần.
+    # Muốn cô lập thì gọi thẳng sandbox run (không --inetsim)
+    $args2 += "--inetsim"; $netTxt = "mạng giả INetSim"
     # realtime ghi live/events.jsonl trong Ubuntu (+ luồng NDJSON tới RT_EDGE nếu đặt trong sandbox.conf)
     $rt = Choose "Bước 4/4 · Theo dõi realtime?" 1 @("Không",
         "Có, bằng forwarder có sẵn trong máy IoT (busybox tail | nc): trễ thấp, thêm 4 tiến trình + lưu lượng TCP; kết quả để riêng",
@@ -1124,15 +1137,34 @@ function AskPlan([string]$what) {
     $rtTxt = "không"
     if ($rt -eq 2) { $args2 += @("--realtime", "agent"); $rtTxt = "forwarder trong máy" }
     elseif ($rt -eq 3) { $args2 += "--realtime"; $rtTxt = "đọc RAM" }
-    $kindTxt = if ($what -eq "selftest") { "chạy thử lành tính (busybox)" } elseif ($args2 -contains "--benign") { "lành tính tự build" } else { "mẫu trong hàng đợi" }
-    $desc = "$kindTxt · $chipsTxt · $netTxt · realtime $rtTxt"
+    $kindTxt = @{ run = "lành tính + mẫu thật chung 1 lượt"; split = "lành tính rồi mẫu thật (tách riêng)"; selftest = "chạy thử lành tính (busybox)" }[$what]
+    $desc = "$kindTxt · $chipsTxt$limTxt · $netTxt · realtime $rtTxt"
     Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host $desc
-    return @{ what = $what; args = $args2; benign = ($args2 -contains "--benign"); desc = $desc }
+    return @{ what = $what; args = $args2; desc = $desc }
 }
+# EnsureBenign: Ubuntu chưa build lành tính (benign/build.sh) thì hỏi rồi build; lần đầu tải toolchain OpenWrt nên cắm NAT tạm
+function EnsureBenign {
+    if (RemoteOk 'test -s $(sandbox path var)/benign/build/manifest.tsv') { return $true }
+    Warn "Ubuntu chưa build chương trình lành tính (benign/build.sh)"
+    NatCard on
+    try { return (Fix "tải toolchain OpenWrt 4 chip (lần đầu, vài trăm MB) rồi build mọi nguồn benign/src trong Ubuntu" @("BuildBenign")) }
+    finally { NatCard off }
+}
+function BuildBenign { if ((Rsh ". /etc/iot-sandbox.conf && bash `$SBX_REPO/emu/sandbox/benign/build.sh") -ne 0) { Die "build lành tính lỗi (xem dòng trên)" } }
 function DoRun($p) {
+    if ($p.what -ne "selftest" -and -not (EnsureBenign)) { Warn "Chưa có bản lành tính: không chạy"; return 1 }
     NatCard off
-    if ($p.what -eq "run") { return @(Sb ("run --max-parallel $($script:MaxParallel) " + (SafeArgs $p.args)))[-1] }
-    return @(Sb ("selftest " + (SafeArgs $p.args)))[-1]
+    if ($p.what -eq "selftest") { return @(Sb ("selftest " + (SafeArgs $p.args)))[-1] }
+    $run = "run --max-parallel $($script:MaxParallel) "
+    if ($p.what -eq "run") { return @(Sb ($run + (SafeArgs $p.args)))[-1] }
+    Step "Lượt 1/2 · lành tính tự build"
+    $r1 = @(Sb ($run + (SafeArgs (@("--benign") + $p.args))))[-1]
+    Step "Làm sạch: dừng rồi bật lại worker máy IoT"
+    if ((Sb "stop") -ne 0 -or (Sb "start") -ne 0) { Warn "Làm sạch lỗi: không chạy mẫu thật"; return 1 }
+    Step "Lượt 2/2 · mẫu thật trong hàng đợi"
+    $r2 = @(Sb ($run + (SafeArgs $p.args)))[-1]
+    if ($r1 -ne 0) { return $r1 }
+    return $r2
 }
 function WizRun([string]$what) {
     Title "Chạy"
@@ -1174,6 +1206,7 @@ function BoardOf([string]$c) {
     switch ($c) {
         { $_ -in "doctor", "check", "hyperv-restore", "install", "prepare" } { return "prepare" }
         "push" { return "push" } { $_ -in "pull", "convert" } { return "pull" } { $_ -in "start", "stop" } { return "start" }
+        "live" { return "live" }
         { $_ -in "run", "selftest" } { return "plan" } default { return "run" }
     }
 }
@@ -1231,20 +1264,28 @@ function Split([string]$cmd) {
 }
 # e2e: chạy hết 1 lượt, không phải điền gì. Màn 1 tự sửa / cài thứ còn thiếu (Ensure). Chọn chạy gì TRƯỚC khi gửi mẫu:
 # lành tính / selftest thì không kéo mẫu từ Drive. Mỗi màn bắt lỗi: Thử lại / Sửa (Chuẩn bị) rồi thử lại / Bỏ qua / Dừng
-function CmdE2e {
+# CmdE2e [màn bắt đầu]: e2e 3 = làm lại từ màn 3, dùng bài chạy đã chọn ở màn 2 lần trước ($PlanFile)
+$PlanFile = Join-Path $env:TEMP "lab_plan.json"
+function CmdE2e([int]$from = 1) {
     try { $Host.UI.RawUI.WindowTitle = "Các bước" } catch { }
     Title "Chạy hết 1 lượt"
     $script:Plan = $null
+    if ($from -gt 2) {
+        try { $j = Get-Content $PlanFile -Raw -Encoding UTF8 | ConvertFrom-Json; $script:Plan = @{ what = $j.what; args = @($j.args | Where-Object { $_ }); desc = $j.desc } }
+        catch { Warn "Chưa có bài chạy đã chọn ($PlanFile): làm từ màn 2"; $from = 2 }
+        if ($script:Plan) { Info "Làm lại từ màn $from, bài chạy lần trước: $($script:Plan.desc)" }
+    }
     $stages = @(
         @{ t = "Chuẩn bị: máy ảo, SSH, cài / sửa sandbox"; b = "prepare"; s = { Ensure } },
         @{ t = "Chọn bài chạy"; b = "plan"; s = {
                 $script:Plan = $null; $p = AskPlan ""
-                if ($p.what -eq "run" -and -not $p.benign -and "$(Sbq 'conf get SAMPLE_RUN_APPROVED')" -notmatch '=yes') {
-                    Die "Mẫu thật chưa được phép chạy (SAMPLE_RUN_APPROVED khác yes, chỉ đổi khi GVHD đồng ý): chọn Thử lại rồi chọn lành tính / selftest" }
-                $script:Plan = $p } },
+                if ($p.what -ne "selftest" -and "$(Sbq 'conf get SAMPLE_RUN_APPROVED')" -notmatch '=yes') {
+                    Die "Mẫu thật chưa được phép chạy (SAMPLE_RUN_APPROVED khác yes, chỉ đổi khi GVHD đồng ý): chọn Thử lại rồi chọn selftest" }
+                $script:Plan = $p
+                try { [IO.File]::WriteAllText($PlanFile, ($p | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch { } } },
         @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = {
                 if (-not $script:Plan) { Die "chưa chọn bài chạy (màn 2)" }
-                if ($script:Plan.what -ne "run" -or $script:Plan.benign) { $script:Skip = $true; Info "Chạy lành tính: không cần gửi mẫu"; return }
+                if ($script:Plan.what -eq "selftest") { $script:Skip = $true; Info "Chạy thử lành tính: không cần gửi mẫu"; return }
                 CmdPushDrive @() } },
         @{ t = "Bật worker máy IoT"; b = "start"; s = { CmdStart } },
         @{ t = "Chạy"; b = "run"; s = {
@@ -1254,7 +1295,7 @@ function CmdE2e {
         @{ t = "Lấy kết quả về laptop"; b = "pull"; s = { CmdPull } }
     )
     $rows = @(); $n = $stages.Count
-    for ($k = 0; $k -lt $n; $k++) {
+    for ($k = [Math]::Max(0, [Math]::Min($from, $n) - 1); $k -lt $n; $k++) {
         $st = $stages[$k]; $tries = 0; $t0 = Get-Date
         while ($true) {
             StageHead ($k + 1) $n $st.t; SetBoard $st.b $(if ($st.b -eq "run" -and $script:Plan) { $script:Plan.desc } else { "" })
@@ -1273,6 +1314,8 @@ function CmdE2e {
     }
     Score $rows
     if (AskYN "Tắt sandbox?" "n") { CmdStop }
+    SetBoard "home"
+    Info "Xong lượt. Kết quả ở PULL_DIR; chạy tiếp: .\lab.ps1 (menu) hoặc .\lab.ps1 e2e"
 }
 function WizConsole {
     $c = Choose "Máy IoT nào?" 1 @("ARM", "MIPS", "MIPSEL", "x86", "Máy khác (gõ tên, vd arm-2)")
@@ -1281,9 +1324,35 @@ function WizConsole {
 }
 function WizWatch {
     Title "Theo dõi"
-    switch (Choose "Xem gì?" 1 @("Bảng trạng thái các máy IoT (tự làm mới)", "Console 1 máy IoT", "Realtime các mẫu đang chạy (strace / pcap)")) {
-        1 { Sb "watch" | Out-Null } 2 { WizConsole } 3 { Sb "realtime --follow" | Out-Null }
+    switch (Choose "Xem gì?" 1 @("Bảng trạng thái các máy IoT (tự làm mới)", "Console 1 máy IoT", "Realtime các mẫu đang chạy (strace / pcap)",
+            "Kết quả realtime về laptop: mô hình E9 chấm từng mẫu, báo động ngay khi có (mở TRƯỚC khi chạy mẫu)",
+            "Dữ liệu realtime đổ về laptop, chưa chấm (xem luồng strace / sar / pcap tới tay)")) {
+        1 { Sb "watch" | Out-Null } 2 { WizConsole } 3 { Sb "realtime --follow" | Out-Null } 4 { CmdLive $false } 5 { CmdLive $true }
     }
+}
+# CmdLive: kết quả realtime về laptop. Ubuntu đẩy luồng NDJSON (RT_EDGE=127.0.0.1:9900 trong sandbox.conf) qua đường hầm
+# SSH ngược tới laptop; laptop chạy src/realtime/live.py: chấm bằng mô hình E9 của Tâm, hoặc -raw chỉ in dữ liệu tới tay.
+# Chấm ở laptop chứ không ở Ubuntu: Ubuntu 4 vCPU đã bị máy IoT chiếm, laptop rảnh; đường hầm chỉ thêm vài ms.
+# Mở trước khi chạy mẫu (lượt bắt đầu trước khi mở thì bỏ, không ghép nửa lượt). Ctrl-C để dừng, đường hầm tự đóng.
+function CmdLive([bool]$raw) {
+    NeedSsh
+    if (-not (Get-Command python -ErrorAction SilentlyContinue)) { Die "Cần Python trên laptop (src/requirements.txt)" }
+    if (-not $raw) {
+        & python -c "import lightgbm, xgboost, duckdb" 2>$null
+        if ($LASTEXITCODE -ne 0 -and -not (Fix "cài thư viện để nạp mô hình (bản ghim trong src/requirements.txt)" @("python -m pip install lightgbm==4.7.0 xgboost==3.4.1 duckdb==1.5.6"))) {
+            Die "Thiếu lightgbm / xgboost / duckdb trên laptop"
+        }
+    }
+    if ("$(Sbq 'conf get RT_EDGE')" -notmatch '=127\.0\.0\.1:9900') {
+        Sbq "conf set RT_EDGE=127.0.0.1:9900" | Out-Null
+        Info "Đặt RT_EDGE=127.0.0.1:9900 trong sandbox.conf của Ubuntu"
+    }
+    $a = (SshArgs) + @("-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-N", "-R", "9900:127.0.0.1:9900", (Target))
+    $tun = Start-Process ssh -ArgumentList $a -NoNewWindow -PassThru
+    $env:PYTHONIOENCODING = "utf-8"
+    SetBoard "live"                       # bảng phải: màn REALTIME (đọc outputs/results/realtime/live_status.json)
+    try { & python (Join-Path $RepoDir "src\realtime\live.py") --listen 127.0.0.1:9900 @(if ($raw) { "--raw" }) }
+    finally { if (-not $tun.HasExited) { Stop-Process -Id $tun.Id -Force -ErrorAction SilentlyContinue } }
 }
 function WizPrepare {
     Title "Chuẩn bị"
@@ -1311,8 +1380,8 @@ $MenuTree = @(
     @("1", "prepare", "Chuẩn bị", "kiểm & sửa laptop, máy ảo, SSH; Ubuntu chưa có sandbox thì chép repo và cài"),
     @("2", "start", "Bật sandbox", "bật máy Ubuntu, đồng bộ code của laptop, bật worker máy IoT"),
     @("3", "push", "Gửi mẫu", "Ubuntu tự lấy hết zip mới trong thư mục Google Drive (không có link: gửi SAMPLES_DIR)"),
-    @("4", "run-any", "Chạy", "hàng đợi / lành tính tự build / selftest → chip → mạng → realtime"),
-    @("5", "watch-any", "Theo dõi", "bảng trạng thái / console 1 máy IoT / realtime"),
+    @("4", "run-any", "Chạy", "lành + thật chung / tách riêng / selftest → chip → mạng → realtime"),
+    @("5", "watch-any", "Theo dõi", "bảng trạng thái / console 1 máy IoT / realtime / kết quả realtime về laptop"),
     @("6", "pull", "Lấy kết quả", "features, runs, logs về laptop (PULL_DIR)"),
     @("7", "stop", "Tắt sandbox", "dừng worker rồi tắt máy Ubuntu"),
     @("8", "e2e", "Chạy hết 1 lượt", "Windows Terminal chia đôi: trái các bước (thiếu gì tự cài / sửa, hỏng thì hỏi thử lại), phải bảng realtime")
@@ -1358,7 +1427,7 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
     if ($ChipsParallel) { $flags += "--chips-parallel" }
     $all = @(@($a) + @($rest) | Where-Object { $_ })
     # lệnh có chạy bước (hỏi / chạy lâu): bảng theo dõi realtime bên cạnh. Tham số lạ (dấu cách, ngoặc) thì không chạy lại
-    if ($c -in "menu", "e2e", "doctor", "start", "push", "run", "selftest", "pull", "stop", "convert", "check", "hyperv-restore") {
+    if ($c -in "menu", "e2e", "doctor", "start", "push", "run", "selftest", "pull", "stop", "convert", "check", "hyperv-restore", "live") {
         $cl = (@($c) + $all | ForEach-Object { if ($_ -match '^[A-Za-z0-9=_.:/@\-]+$') { $_ } else { "'" + ($_ -replace "'", "''") + "'" } }) -join " "
         if (-not (Split $cl)) { return }
     }
@@ -1385,6 +1454,7 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
             Sb "console $a" | Out-Null
         }
         "realtime" { if ($all.Count -eq 0) { Sb "realtime --follow" | Out-Null } else { Sb ("realtime " + (SafeArgs $all)) | Out-Null } }
+        "live" { CmdLive ($all -contains "raw") }
         "check" { NeedSsh; SbxCheck (SafeArgs $all) | Out-Null }
         "net" { Sb ("net " + (SafeArgs $all)) | Out-Null }
         "conf" { Sb ("conf " + (SafeArgs $all)) | Out-Null }
@@ -1397,7 +1467,7 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
             if ($xs.Count -gt 0 -and -not $xs[0].StartsWith("--") -and (Test-Path $xs[0])) { CmdPush $xs[0] } else { CmdPushDrive $xs }
         }
         "pull" { CmdPull }
-        "e2e" { CmdE2e }
+        "e2e" { CmdE2e $(if ("$a" -match '^[1-6]$') { [int]$a } else { 1 }) }
         "board" { Board }
         "menu" { Menu }
         "help" { ShowHelp }
