@@ -21,6 +21,7 @@ import json
 import os
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -116,25 +117,33 @@ def cmd_fill(a):
     if a.limit:
         todo = todo[:a.limit]
     ok = bad = 0
-    for pid in todo:
+
+    def ask(pid):
         prompt = open(os.path.join(d, pid + ".prompt.txt"), encoding="utf-8").read()
         try:
-            r = subprocess.run(a.cmd, shell=True, input=prompt, capture_output=True, text=True, timeout=a.timeout)
+            return pid, subprocess.run(a.cmd, shell=True, input=prompt, capture_output=True, text=True,
+                                       encoding="utf-8", timeout=a.timeout)
         except subprocess.TimeoutExpired:
-            print(f"{pid}: quá {a.timeout} s"); bad += 1
-            continue
-        open(os.path.join(d, pid + ".raw.txt"), "w", encoding="utf-8").write(r.stdout)
-        code = extract_c(r.stdout) if r.returncode == 0 else None
-        info = meta["programs"].setdefault(pid, {})
-        info.update(generated=now(), returncode=r.returncode)
-        if code is None:
-            info["status"] = "no_code"
-            print(f"{pid}: không lấy được mã C (mã thoát {r.returncode}) — xem {pid}.raw.txt"); bad += 1
-            continue
-        open(os.path.join(d, pid + ".c"), "w", encoding="utf-8").write(code)
-        info.update(status="ok", src_sha256=sha(code))
-        ok += 1
-        save_meta(a.model, meta)
+            return pid, None
+
+    # --jobs N: N lệnh cùng lúc (mô hình qua mạng chủ yếu là chờ); ghi file / meta ở luồng chính
+    with ThreadPoolExecutor(max(1, a.jobs)) as ex:
+        for pid, r in ex.map(ask, todo):
+            if r is None:
+                print(f"{pid}: quá {a.timeout} s"); bad += 1
+                continue
+            open(os.path.join(d, pid + ".raw.txt"), "w", encoding="utf-8").write(r.stdout)
+            code = extract_c(r.stdout) if r.returncode == 0 else None
+            info = meta["programs"].setdefault(pid, {})
+            info.update(generated=now(), returncode=r.returncode)
+            if code is None:
+                info["status"] = "no_code"
+                print(f"{pid}: không lấy được mã C (mã thoát {r.returncode}) — xem {pid}.raw.txt"); bad += 1
+                continue
+            open(os.path.join(d, pid + ".c"), "w", encoding="utf-8").write(code)
+            info.update(status="ok", src_sha256=sha(code))
+            ok += 1
+            save_meta(a.model, meta)
     save_meta(a.model, meta)
     print(f"{ok} chương trình mới, {bad} lỗi → {d}")
 
@@ -182,6 +191,7 @@ def main(argv=None):
     p.add_argument("--cmd", required=True, help="lệnh shell: prompt vào stdin, câu trả lời ra stdout")
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--timeout", type=int, default=300)
+    p.add_argument("--jobs", type=int, default=1, help="số lệnh chạy cùng lúc")
     p.set_defaults(fn=cmd_fill)
     p = sp.add_parser("add", help="nhập nguồn có sẵn")
     p.add_argument("--model", required=True, help="ai/cái gì viết (vd llm-handwritten)")
