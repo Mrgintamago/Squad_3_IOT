@@ -1,0 +1,6 @@
+# Mọi file văn bản checkout ra LF (kể cả máy Windows có core.autocrlf=true): script đồng bộ / chép sang Ubuntu
+# không mang CRLF làm hỏng bash / python. Riêng file chỉ chạy trên Windows giữ CRLF.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf

@@ -1,11 +1,12 @@
 """
 Tra các hash MalwareBazaar không có (mb_status=hash_not_found trong outputs/results/mb_lookup.csv)
-trên các nguồn khác: MalShare, URLhaus, YARAify, VirusShare, Hybrid Analysis. Kết quả gộp thẳng vào mb_lookup.csv.
+trên các nguồn khác: MalShare, URLhaus, YARAify, VirusShare, Hybrid Analysis, Triage (tria.ge). Kết quả gộp thẳng vào
+mb_lookup.csv.
 CHỈ TRA THÔNG TIN THEO HASH, KHÔNG TẢI FILE MẪU.
 
 Key lấy từ biến môi trường hoặc file .env ở thư mục gốc:
     MALSHARE_API_KEY, MB_AUTH_KEY (dùng cho URLhaus và YARAify), VIRUSSHARE_API_KEY,
-    HYBRID_ANALYSIS_API_KEY
+    HYBRID_ANALYSIS_API_KEY, TRIAGE_API_KEY (tria.ge → Account → API key; gửi dạng Authorization: Bearer)
 
 Cách chạy (mỗi nguồn một lệnh, ngắt giữa chừng chạy lại được, --limit N để thử):
     python src/sample_sources.py malshare     # hashlookup hàng loạt, rồi details cho hash trúng
@@ -13,6 +14,7 @@ Cách chạy (mỗi nguồn một lệnh, ngắt giữa chừng chạy lại đ�
     python src/sample_sources.py yaraify      # 1 request/hash, ~1 giờ
     python src/sample_sources.py hybrid       # Hybrid Analysis, giới hạn 2.000 request/giờ, ~3,2 giờ cho 6.000 hash
     python src/sample_sources.py virusshare   # 4 request/phút, chỉ tra hash chưa thấy ở MB/MalShare/URLhaus/YARAify
+    python src/sample_sources.py triage       # tria.ge search sha256:<hash>, chỉ tra hash chưa có mẫu ở nguồn nào
     python src/sample_sources.py merge        # gộp kết quả vào outputs/results/mb_lookup.csv
     --skip-unknown (yaraify, hybrid, virusshare): không tra hash họ Unknown, cột pending của chúng vẫn ghi nguồn chưa tra
 
@@ -81,11 +83,14 @@ YF_API = "https://yaraify-api.abuse.ch/api/v1/"
 YF_PAGE = "https://yaraify.abuse.ch/sample/{}/"
 HA_API = "https://www.hybrid-analysis.com/api/v2/overview/{}"
 HA_PAGE = "https://www.hybrid-analysis.com/sample/{}"
+# Triage (tria.ge, Recorded Future): search theo sha256 trả các lần nộp (data[].id); tải bằng /samples/<id>/sample
+TG_API = "https://tria.ge/api/v0/search"
+TG_PAGE = "https://tria.ge/s?q=sha256%3A{}"
 VS_API = "https://virusshare.com/apiv2/quick"
 VS_PAGE = "https://virusshare.com/file?{}"
 
 RARE_FAMILIES = ["Tsunami", "Agent", "Rudedevil", "Gafgyt", "Generic", "DarkNexus"]
-SOURCES = ["mb", "malshare", "urlhaus", "yaraify", "virusshare", "hybrid"]  # cũng là thứ tự ưu tiên link
+SOURCES = ["mb", "malshare", "urlhaus", "yaraify", "virusshare", "hybrid", "triage"]  # cũng là thứ tự ưu tiên link
 ADDED_COLS = ["any_found", "source", "url", "found_in", "pending"]
 
 
@@ -133,7 +138,7 @@ def append(source, rec):
 
 
 FOUND_KEYS = {"malshare": "ms_found", "urlhaus": "uh_found", "yaraify": "yf_found",
-              "virusshare": "vs_found", "hybrid": "ha_found"}
+              "virusshare": "vs_found", "hybrid": "ha_found", "triage": "tg_found"}
 
 
 def found_anywhere():
@@ -269,14 +274,14 @@ def run_malshare(args):
 # ---------------------------------------------------------------- URLhaus
 
 def run_abusech(args, name, source, prefix, request, parse, key_name="MB_AUTH_KEY", key_header="Auth-Key",
-                skip_found=True):
+                skip_found=True, key_prefix=""):
     """Tra từng hash, 1 request/hash (URLhaus, YARAify dùng key MB_AUTH_KEY; Hybrid Analysis key riêng).
     skip_found: bỏ qua hash đã có mẫu ở nguồn khác (chỉ tìm link cho hash còn thiếu)."""
     key = load_key(key_name)
     session = requests.Session()
     session.headers["User-Agent"] = "squad3-iot-hash-check"
     if key:
-        session.headers[key_header] = key
+        session.headers[key_header] = key_prefix + key
     else:
         print(f"Không thấy {key_name}, thử gọi không key (chỉ chạy được nếu proxy tự gắn key).")
 
@@ -384,6 +389,26 @@ def parse_hybrid(h, body):
         "ha_submitted_at": body.get("submitted_at") or "", "ha_multiscan": body.get("multiscan_result"),
         "ha_reports": len(body.get("reports") or []),
     }
+
+
+def parse_triage(h, body):
+    """search?query=sha256:<h>: data = các lần nộp mẫu có hash này (mỗi phần tử có id); rỗng = Triage không có."""
+    data = body.get("data") if isinstance(body, dict) else None
+    if data is None:
+        raise ValueError(f"Triage trả nội dung lạ: {str(body)[:120]}")
+    if not data:
+        return {"tg_status": "not_found", "tg_found": 0, "tg_url": ""}
+    first = data[0]
+    return {"tg_status": "ok", "tg_found": 1, "tg_url": TG_PAGE.format(h), "tg_id": first.get("id") or "",
+            "tg_ids": [d.get("id") for d in data if d.get("id")][:10], "tg_count": len(data),
+            "tg_filename": first.get("filename") or "", "tg_tags": first.get("tags") or [],
+            "tg_submitted": first.get("submitted") or ""}
+
+
+def run_triage(args):
+    run_abusech(args, "Triage", "triage", "tg",
+                lambda s, h: s.get(TG_API, params={"query": f"sha256:{h}"}, timeout=60), parse_triage,
+                key_name="TRIAGE_API_KEY", key_header="Authorization", key_prefix="Bearer ")
 
 
 def run_hybrid(args):
@@ -501,7 +526,8 @@ def run_virusshare(args):
 def source_flags():
     """Bảng found theo từng nguồn cho hash MB không có: 1 có, 0 không, NaN chưa tra."""
     rows = {}
-    for src, prefix in [("malshare", "ms"), ("urlhaus", "uh"), ("yaraify", "yf"), ("virusshare", "vs"), ("hybrid", "ha")]:
+    for src, prefix in [("malshare", "ms"), ("urlhaus", "uh"), ("yaraify", "yf"), ("virusshare", "vs"), ("hybrid", "ha"),
+                        ("triage", "tg")]:
         for h, r in load_cache(src).items():
             found = r.get(f"{prefix}_found")
             if src == "malshare" and r.get("ms_indexed") == 1 and "ms_status" not in r:
@@ -524,7 +550,7 @@ def run_merge(args):
     flags.loc[~nf, SOURCES[1:]] = pd.NA  # hash MB đã có thì không tra nguồn khác
 
     pages = {"mb": MB_PAGE, "malshare": MS_PAGE, "urlhaus": UH_PAGE, "yaraify": YF_PAGE, "virusshare": VS_PAGE,
-             "hybrid": HA_PAGE}
+             "hybrid": HA_PAGE, "triage": TG_PAGE}
     found_in, source, url, pending = [], [], [], []
     for h, is_nf, row in zip(mb["Hash"], nf, flags.itertuples(index=False)):
         f = dict(zip(SOURCES, row))
@@ -537,7 +563,7 @@ def run_merge(args):
             # MalShare, URLhaus tra hết; YARAify, Hybrid Analysis, VirusShare chỉ tra hash chưa có link
             todo = [s for s in ["malshare", "urlhaus"] if pd.isna(f[s])]
             if not hit:
-                todo += [s for s in ["yaraify", "hybrid", "virusshare"] if pd.isna(f[s])]
+                todo += [s for s in ["yaraify", "hybrid", "virusshare", "triage"] if pd.isna(f[s])]
         pending.append(";".join(todo))
     mb["any_found"] = [int(bool(x)) for x in found_in]
     mb["source"], mb["url"], mb["found_in"], mb["pending"] = source, url, found_in, pending
@@ -559,7 +585,7 @@ def run_merge(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("source", choices=["malshare", "urlhaus", "yaraify", "hybrid", "virusshare", "merge"])
+    ap.add_argument("source", choices=["malshare", "urlhaus", "yaraify", "hybrid", "virusshare", "triage", "merge"])
     ap.add_argument("--limit", type=int, default=None, help="chỉ tra N hash chưa có trong cache")
     ap.add_argument("--sleep", type=float, default=None,
                     help="giây giữa 2 request (mặc định: malshare 1, urlhaus/yaraify 0.3, hybrid 1.85, virusshare 16)")
@@ -571,11 +597,11 @@ def main():
     args = ap.parse_args()
     if args.sleep is None:
         args.sleep = {"malshare": 1.0, "urlhaus": 0.3, "yaraify": 0.3, "hybrid": 1.85,
-                      "virusshare": 16.0}.get(args.source, 0)
+                      "virusshare": 16.0, "triage": 1.0}.get(args.source, 0)
     if args.source == "virusshare" and args.sleep < 15:
         sys.exit("VirusShare cần nghỉ >= 15s giữa 2 request.")
     {"malshare": run_malshare, "urlhaus": run_urlhaus, "yaraify": run_yaraify, "hybrid": run_hybrid,
-     "virusshare": run_virusshare, "merge": run_merge}[args.source](args)
+     "virusshare": run_virusshare, "triage": run_triage, "merge": run_merge}[args.source](args)
 
 
 if __name__ == "__main__":

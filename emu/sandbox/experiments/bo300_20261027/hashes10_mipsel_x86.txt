@@ -1,0 +1,22 @@
+# Bộ thử 10 hash / chip cho MIPSEL, x86 (27/10): lấy từ hashes300.txt, giữ mọi họ hiếm có trong bộ 300 (DarkNexus 2, Gafgyt 1) + 7 Mirai đầu theo sha — như hashes10.txt của ARM / MIPS
+# Bộ 300 (nguồn ứng viên: có trong dataset đủ 3 nguồn, có mẫu trên Ubuntu) CHƯA được duyệt; file này chỉ dùng cho lượt thử.
+mipsel 0fc7b4f4e7468b5e47113640e4b45d7eaa8f6e8fe2083bac4316d3a3feed927a  # DarkNexus
+mipsel 15b68002be679eabbbb79a92ffed875d65336beb8eb066e819977cc4019d9e6b  # DarkNexus
+mipsel 456f05db6783f9f5b24b9f427fda49441affe500bc2befb11ecb0e2c13b94009  # Gafgyt
+mipsel 001b26c16bdc642bd958d1de96908370246462c6f0334258f69dad14c531b945  # Mirai
+mipsel 004e1515bfe0ac81d286b3172dec9e2159e13613fdcecb34f01aa0c40d7cf823  # Mirai
+mipsel 010b2fc8e3bb28126e26ae3950b229e4efdaa3911cf2da0df8cca1a2503cacf7  # Mirai
+mipsel 01477b6a8f74b321c7b3191ab81e0d1560db1c6dcf4f6a80eeacde1817cc7683  # Mirai
+mipsel 0199a9ee0110d1a9a9b831a041474878b94dc52138d23aa3a0f09f88efe3fcfe  # Mirai
+mipsel 01b46f5899ada2ac99f0e93f2401eea5988fd3fa2caad31b2fa56124a33ab8eb  # Mirai
+mipsel 01b8771c40ba97f08c33d5313d5fb1e6db3b0a7c331bc27039e79ccd44e2b843  # Mirai
+x86 12da7aac18b2a6cf3f1cec92cc21616087faaf5a469b3985d08bed24ee65a296  # DarkNexus
+x86 18f5029b9ba3c95dce3fed6b6a7672598cbda89e5291e7869ba407b7f51c1931  # DarkNexus
+x86 585014ced765a6632cd3ff845187e4c46d58955728e0ccd55952993500aa1642  # Gafgyt
+x86 0004a523cee728ac7cf4ef6365b4140d4c3a4c4d2a737aff5b3d2330c28a6ef7  # Mirai
+x86 005d6aabb8a032a71d2960e01ef413260fc07c666dbcb488c16f352b4efbc193  # Mirai
+x86 008e3bc3313514008c8ce7ad31c420140957efdfee69e5681dce89b55a4db9c4  # Mirai
+x86 00b151ff78a492b5eae0c8d3c769857f171f8424cf36c3b2505f7d7889109599  # Mirai
+x86 0149afea6a6ff5334c45e136e19a9c93d247205cac615e2cf3c473cc3ac424c1  # Mirai
+x86 015d3f9dc23e066ed5c43cf979dd28c8837354bde77dd4b463030a0d5e7c72f3  # Mirai
+x86 01ff685ca7dbdf59bb18a70f33cea6c3bbc20a38afb16e1a8def26dec3a18ffd  # Mirai

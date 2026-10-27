@@ -17,6 +17,281 @@
 
 ---
 
+## 2026-10-27 — Đợt 1 cả 4 chip: bớt trả lời không phải lúc nào cũng tốt hơn (Quang)
+
+**Bối cảnh:** Lần đầu chạy MIPSEL / x86 (tỉ lệ responder suy theo MIPS / ARM), rồi đợt 1: mỗi chip 1 thay đổi theo chỗ lệch lớn nhất.
+**Vấn đề / quyết định:** x86 lần đầu chỉ ~½ dataset ở mọi hash dù máy chủ bận 39 %, steal 0 → thử 1 máy: strace KS-D 0,040 → 0,017 — máy IoT x86 (QEMU TCG 1 luồng) chậm là nguyên nhân chính, nhưng vẫn thiếu ~25–40 %. ARM bớt SYN-ACK (2 → 0,5 %) và MIPSEL bớt RST (4,8 → 1,5 %): `recvfrom` khớp dataset hơn, nhưng ARM bớt phiên Telnet nên làm ít việc hẳn (strace −39 %), MIPSEL cờ RST / ACK tụt dưới dataset. Giữ mặc định repo, đợt 2 thử giá trị giữa.
+**Đã thử:** Ước lượng dung lượng 7 MB / lượt → 21 GB cho hàng đợi là sai: lấy trung bình gộp cả lượt có realtime; lượt Phần I chỉ ~3 MB → ~9 GB.
+**Kết luận / bài học:** Mỗi chỉ số nhận (`recvfrom`, cờ RST / ACK, lượng việc) kéo theo hướng khác nhau — không chỉnh theo 1 chỉ số; xem cả 3 bảng KS-D trước khi chọn. Tốc độ máy IoT phải hiệu chỉnh theo chip (x86 khác MIPS / ARM).
+**Câu hỏi mở:** x86 1 máy vẫn thiếu ~30 % — CPU máy chủ CIC nhanh hơn từng nhân? Có cách nào bù (vd `-icount`, giảm tải khác) mà không đổi lệnh QEMU của CIC?
+
+---
+
+## 2026-10-27 — Nhiễu chạy lại ±20 %: K″ "đẹp" một phần do may (Quang)
+
+**Bối cảnh:** Chạy lại 2 lần cấu hình chốt (ARM K‴, MIPS K″) để có nhiễu chạy lại trước khi so số máy / tinh chỉnh tiếp.
+**Vấn đề / quyết định:** Cùng cấu hình, cùng 9 hash MIPS: `sendto` 21,8k / 13,8k / 17,3k (dataset 20,4k). K″ lần đầu là lần cao nhất — kết luận "MIPS khớp `sendto`" phải sửa thành "trung bình ~86 % dataset, dao động ±20 %". MIPS 2 máy (K‴) nằm trong khoảng đó → chưa nói được 2 hay 3 máy tốt hơn. Theo KS-D: strace lệch dataset ≈ nhiễu chạy lại (khớp); pcap 4–5 lần, sar ~2 lần (còn sửa được ở phía mạng).
+**Đã thử:** Lệnh kiểm `sandbox check | grep -E "a|b"` gửi qua PowerShell → dấu nháy kép bị nuốt, `|` thành dấu nối lệnh bên Ubuntu, `tshark` chạy như lệnh riêng và bắt gói card `ens160` vài giây (tự dừng khi SSH đóng; xoá file tạm). Lệnh ssh có `|` / nháy lồng nhau → chạy bằng Bash tool, không qua PowerShell.
+**Kết luận / bài học:** 1 lần chạy / cấu hình trên 10 hash chỉ đủ cho thay đổi lớn (K → K″); tinh chỉnh nhỏ phải có ≥ 2 lần chạy và nhiều hash (bộ 300). Báo kết quả theo khoảng, không theo 1 lần đẹp nhất.
+**Câu hỏi mở:** Nhiễu chạy lại có nhỏ đi khi 75 hash / chip không, hay phải lặp mỗi cấu hình 2–3 lần?
+
+---
+
+## 2026-10-27 — Số máy MIPS: 1 lượt / cấu hình chưa đủ để kết luận (Quang)
+
+**Bối cảnh:** K‴ chạy MIPS 2 máy với đúng cấu hình responder K″ (3 máy), để xem ít máy có cho nhiều syscall hơn như lượt A (1 máy > 3 máy).
+**Vấn đề / quyết định:** Ngược lại: 2 máy cho `sendto` thấp hơn 3 máy ở cả 6 hash còn hoạt động (6–39 %), dù máy chủ nhẹ hơn (bận 16–26 % vs 23–38 %, steal 0). Bỏ hash hay phá máy `ed6baf48` không đổi kết luận. Không chốt số máy từ lượt này.
+**Đã thử:** Kiểm tải máy chủ từng lượt (`host_during`), so từng hash, bỏ hash lỗi — không cái nào giải thích được.
+**Kết luận / bài học:** Mức nhiễu giữa 2 lần chạy cùng cấu hình (Mirai quét IP ngẫu nhiên → trúng đích có / không trả lời khác nhau) chưa đo, mà có vẻ ~15–30 % — lớn hơn tác động mình đang tìm. Nhiễu nền của dist.py (dataset vs dataset, khác hash) không thay được nhiễu "chạy lại cùng hash". Phải đo nhiễu lặp lại trước, rồi mới so số máy, và so trên nhiều hash (bộ 300).
+**Câu hỏi mở:** Chạy lại cùng cấu hình mấy lần là đủ? CIC có chạy mỗi hash nhiều lần không (dataset mỗi hash 1 lượt)?
+
+---
+
+## 2026-10-27 — Audit cuối ngày: so A với K đã đổi 2 thứ mà không biết (Quang)
+
+**Bối cảnh:** Tranh thủ lúc chờ K‴, audit mọi thứ đã chạy trong ngày.
+**Vấn đề / quyết định:** Bảng audit theo cấu hình từng đợt cho thấy tshark đổi 4.2.2 → 3.6.2 giữa A (11:00) và K (12:30) — lúc cài tshark 3.6 mình định "gộp vào lượt kiểm sau responder" rồi quên rằng như vậy K đổi cả tshark lẫn responder. Hash MIPS `ed6baf48` (Generic) phá máy IoT 5/7 lần, làm cụt strace của đợt chứa nó.
+**Đã thử:** —
+**Kết luận / bài học:** Mỗi đợt phải in ra cấu hình đầy đủ (QEMU, tshark, mạng + thông số, số máy) và so cấu hình hai đợt trước khi kết luận "đổi 1 thứ" — `audit_day.py` làm việc này. Hash hay hỏng log nên loại khỏi bộ so sánh nhỏ (10 hash / chip: 1 hash cụt là 10 % dữ liệu).
+**Câu hỏi mở:** Có cần chạy A′ (A + tshark 3.6) để chứng minh tshark không ảnh hưởng không, hay ghi giới hạn là đủ?
+
+---
+
+## 2026-10-27 — Rà tái lập: 3 lỗi âm thầm; DNS mới là thứ kìm máy quét (Quang)
+
+**Bối cảnh:** Sau K″, rà lại mọi thứ đã làm trong lúc chạy để bảo đảm lặp lại được.
+**Vấn đề / quyết định:** (1) `provenance.repo_commit` của mọi lượt ghi `94c0d66` — repo git cũ trên Ubuntu, vì lab đồng bộ bằng `git archive` không đẩy `.git` → không lượt nào biết đã chạy code nào. Sửa: lab giữ commit `git stash create` ở `refs/sync/*`, ghi `.sync_rev`, `run.json` đọc vào `code_sync`. (2) `_hash_tree` (`worker_code_sha256`) gọi `sorted(os.walk())` nên `dirs[:]` không cắt được `__pycache__` → băm cả `.pyc`, mã băm khác theo máy. (3) `dist.py` cố định seed nhưng duyệt họ theo thứ tự `Counter` dựng từ set chuỗi — Python đổi thứ tự set chuỗi theo tiến trình (`-I` bỏ PYTHONHASHSEED) → bộ nền mỗi lần một khác. Phát hiện nhờ chạy lại K′ từ index đã lưu: cột sandbox giống hệt, cột nền khác.
+**Đã thử:** Lần đầu băm commit sync trên laptop không khớp Ubuntu ở `cli` / `convert` — tưởng file thừa, hoá ra lỗi (2). Sed / heredoc làm hỏng ký tự thoát thêm 2 lần → chuyển hẳn sang Write / Edit.
+**Kết luận / bài học:** "Lặp lại được" phải kiểm bằng cách chạy lại thật và so (diff), không chỉ lưu thông số: cả 3 lỗi đều không báo gì. Seed cố định chưa đủ — mọi thứ duyệt trước khi bốc ngẫu nhiên phải có thứ tự sắp xếp. K″: trả DNS đủ thì MIPS `sendto` về đúng dataset (23,7k vs 23,0k) — bỏ DNS (giả "Internet chập chờn") làm mã độc chờ timeout, kìm cả máy quét.
+**Câu hỏi mở:** dataset MIPS có pcap RST / ACK 9 % mà `recvfrom` chỉ 256 — RST đó do máy IoT gửi đi chứ không phải nhận về? Cần tách chiều gói trong pcap dataset (chưa làm).
+
+---
+
+## 2026-10-27 — Responder trả lời quá tay; CRLF sửa tận gốc (Quang)
+
+**Bối cảnh:** Sau A/B QEMU, lệch còn lại là phía nhận mạng (CIC ra Internet thật). Thử responder giả trả lời trong gateway, hiệu chỉnh từ bộ đếm sar của dataset.
+**Vấn đề / quyết định:** sar dataset cho thấy MIPS nhận ≈ gửi (rx/tx 0,7–1) → đặt ~57 % đích trả lời RST / SYN-ACK. Kết quả K xấu hơn cả không trả lời: scanner Mirai đọc mọi gói về bằng raw `recvfrom` (2.170 vs dataset 256), bận xử lý nên gửi ít hẳn (`sendto` 8,5k vs 23k), strace vốn khớp thì lệch.
+**Đã thử:** `statistic` mỗi gói → SYN gửi lại bị chọn lại, tỉ lệ sai → đổi u32 theo IP đích. Kéo features lần đầu lỗi vì danh sách do Python Windows ghi CRLF → `tar` không thấy file; gốc chung với lỗi scp: `core.autocrlf=true` cấp hệ thống, repo không có `.gitattributes`.
+**Kết luận / bài học:** Bộ đếm gói nhận ở card (sar) gồm cả gói không phải trả lời cho mã độc → không dùng để hiệu chỉnh tỉ lệ trả lời; số đo gần hành vi nhất là syscall nhận (`recvfrom`) + cờ pcap. KS-D không cho hướng lệch → luôn kèm bảng trung bình (huong.py). Thêm phía nhận ảnh hưởng ngược lên phía gửi (máy giả lập chậm), nên chỉnh từng chút một. CRLF: chặn bằng `.gitattributes` (eol=lf) thay vì nhớ né scp.
+**Cập nhật K′:** hiệu chỉnh theo `recvfrom` thì MIPS khớp ngay (320 vs 256) và pcap tốt hơn hẳn — xác nhận số đo đúng là syscall nhận. Nhưng `sendto` vẫn còn một nửa dù trả lời TCP rất ít → yếu tố khác của responder (nghi bỏ DNS 72 %) cũng kìm máy quét. Bài học: mỗi lần chỉ đổi 1 thông số, vì K đổi cùng lúc TCP + DNS + TTL nên giờ phải tách ra đo lại.
+**Câu hỏi mở:** CIC nhận ~22 gói/s (MIPS) mà mã độc chỉ đọc ~2 gói/s — đó là gì (ICMP, rác Internet vào IP công cộng, broadcast LAN)? Có cần giả không, hay chỉ cần đúng `recvfrom`?
+
+---
+
+## 2026-10-27 — QEMU 6.2 như CIC: ảnh hưởng nhỏ; KS-D cần nền cố định (Quang)
+
+**Bối cảnh:** Grilling gộp đề xuất; đưa "Ubuntu / QEMU giống dataset" lên ưu tiên 1. CIC chạy QEMU trong container `ubuntu:22.04`, nên giống CIC = userland 22.04, không phải cài lại VM.
+**Vấn đề / quyết định:** Dựng `/opt/jammy` bằng debootstrap, QEMU 6.2 chạy qua patchelf + lệnh bọc (worker chạy user thường nên không chroot). A/B cùng 20 hash: 6.2 vs 8.2 lệch rất nhỏ (sar MIPS tốt hơn ~13–15 %); giữ 6.2 vì giống CIC mà không tốn hiệu năng. Lệch chính vẫn là phía nhận mạng → responder (k).
+**Đã thử:** patchelf trỏ `/opt/jammy/lib64/ld-linux-x86-64.so.2` → segfault, vì đó là liên kết tuyệt đối về ld.so 24.04 (glibc 2.39 + libc 2.35). Lần đầu `dist.py` bốc bộ nền ngẫu nhiên riêng cho từng nhóm → 2 nhóm A/B so với 2 nền khác nhau, danh sách "lệch nặng" nhảy lung tung; cố định seed theo chip + bộ hash thì ổn. Heredoc lại làm mất `\` trong `
+` (lần 2).
+**Kết luận / bài học:** Trong rootfs khác bản, mọi liên kết tuyệt đối trỏ ra hệ chủ — kiểm `LD_TRACE_LOADED_OBJECTS`. So A/B bằng nhiễu nền thì nền phải giống hệt cho cả hai nhánh. Patch file Python có `
+` → dùng Edit, không heredoc.
+**Câu hỏi mở:** sar MIPS `proc` / `cswch` / `paging.fault` vẫn lệch quá nền — do tải máy CIC hay do lưu lượng nhận (ngắt)? Xem lại sau responder.
+
+---
+
+## 2026-10-27 — REA cho dịch ngược mẫu IoT: được ARM / x86, không được MIPS (Quang)
+
+**Bối cảnh:** Cần biết mẫu ra mạng thế nào (C2, DNS, cổng quét) trước khi thiết kế responder giả Internet; thử REA (MCP / CLI dịch ngược cho agent).
+**Vấn đề / quyết định:** Chạy REA trong Ubuntu (mẫu không ra khỏi lab), chỉ phân tích tĩnh trên bản sao rồi xoá. Khoá REA 6.4.0 (bản ≥ 2 tuần; repo có số sao / fork bất thường).
+**Đã thử:** REA trên mẫu UPX chỉ thấy 2 hàm → phải `upx -d` trước. MIPS / MIPSEL: adapter Ghidra của REA chỉ nhận MIPS32R2, mẫu IoT là MIPS-I → lỗi `architecture_unsupported`, biến `REA_GHIDRA_LANGUAGE_ID` không qua được; `inspect-binary-layout` cần pwntools. Dùng `strings` cho MIPS. DarkNexus nén lạ, chưa gỡ được.
+**Kết luận / bài học:** Mã độc IoT nén UPX nhiều (11/33) → bước gỡ nén là bắt buộc. Kết quả tĩnh khớp pcap động (cổng 23 / 2323 / 37215, C2 6969…) và giải thích phần thiếu của sar: C2 là IP ghi cứng, DNS 8.8.8.8 — ở CIC chúng gặp Internet thật.
+**Câu hỏi mở:** Có cần Ghidra headless trực tiếp cho MIPS (đọc code, không chỉ chuỗi) không? Gỡ lớp nén DarkNexus?
+
+---
+
+## 2026-10-27 — Dataset CIC có Internet thật; pcap thiếu là thiếu gói trả lời (Quang)
+
+**Bối cảnh:** Sau R1–R3, strace đã khớp nhưng pcap vẫn chỉ ~1/3 số cửa sổ. Thử đọc ngược dataset để biết mạng của CIC.
+**Vấn đề / quyết định:** Bảng sar của dataset có bộ đếm mạng trong kernel máy IoT. Gói gửi của mình đã bằng dataset; khác hẳn ở gói nhận: MIPS CIC nhận ~1.500 gói (tường lửa OpenWrt bỏ gần hết), có ICMP time exceeded và TTL 56–63 — chỉ có khi đi qua router thật. Kết luận: máy IoT của CIC ra Internet thật, máy thật trả lời lượt quét.
+**Đã thử:** Trước đó nghi INetSim / im lặng / cô lập hay DHCP / ICMP thiếu (đề xuất a, d). Không cái nào bù được phía nhận vì nó đến từ Internet.
+**Kết luận / bài học:** Đọc bộ đếm trong sar trước khi đoán từ pcap: sar đo trong kernel máy IoT, tách được gửi / nhận / bị bỏ. Ràng buộc cô lập của mình nghĩa là pcap sẽ không bao giờ khớp hẳn nếu không giả lập phía trả lời.
+**Câu hỏi mở:** Có giả lập "Internet trả lời" (trả SYN-ACK / RST / ICMP theo tỉ lệ đo từ dataset, vẫn cô lập) không, hay chấp nhận lệch pcap và ghi vào báo cáo? Hỏi GVHD: dataset có rò Internet thì mô hình học từ pcap có còn đúng với môi trường cô lập không?
+
+---
+
+## 2026-10-27 — R1–R3: lệch strace do INetSim và do tải, không do mẫu (Quang)
+
+**Bối cảnh:** So dataset cho thấy sandbox lệch (thiếu `sendto`, RST / ACK nhiều, MIPS ít syscall). Thử 10 hash / chip thay vì chạy hết.
+**Vấn đề / quyết định:** Mạng im lặng và cô lập cho kết quả strace gần trùng dataset (cosine p10 0,99), INetSim thì không → Phần I nên bỏ INetSim. MIPS cần ít máy song song: 1 máy mới đủ số syscall (3 máy còn 0,83, 4 máy 0,30).
+**Đã thử:** Giả thuyết (c) "MIPS ít syscall vì mẫu ít việc" sai — cùng mẫu, cùng mạng, bớt máy là số syscall lên đủ. R1 đổi cả mạng lẫn số máy ARM nên chưa tách được phần nào do cái nào.
+**Kết luận / bài học:** Mỗi lượt thử nên đổi 1 thứ; 10 hash đã đủ thấy xu hướng rõ (tốn ~1 h thay vì cả đêm). Chạy MIPS 1 máy đắt gấp ~3 lần thời gian.
+**Câu hỏi mở:** Chốt mạng im lặng hay cô lập cho Phần I (10 hash ARM không phân biệt được)? MIPS 1 hay 2 máy? pcap vẫn chỉ ~1/3 số cửa sổ và dataset có 5–9 % gói RST / ACK — CIC có gì trả lời mẫu? sar MIPS CIC rớt dòng (88) nhưng syscall bằng lượt 1 máy của mình — vì sao?
+
+---
+
+## 2026-10-26 — Triage gần như không thêm mẫu (Quang)
+
+**Bối cảnh:** Tìm thêm nguồn tải cho các hash dataset chưa có mẫu ở MB / MalShare / URLhaus / YARAify / VirusShare / Hybrid Analysis.
+**Vấn đề / quyết định:** Tra 3.738 hash còn thiếu (bỏ Unknown theo D12) trên tria.ge chỉ ra 3 (~0,08 %). Hash nào Triage có thì hầu như đã có ở nguồn khác (Triage nhận nhiều mẫu từ MB). Giữ nguồn trong code nhưng không trông vào nó nữa.
+**Đã thử:** Gọi API bằng `urllib` (User-Agent mặc định) thì Cloudflare chặn `403 error code: 1010` dù key đúng; `requests` với UA riêng thì qua. 0/20 lúc thử đầu là thật, không phải lỗi parse (đã kiểm bằng hash chắc chắn có).
+**Kết luận / bài học:** Nguồn nào cũng phải thử bằng 1 hash chắc chắn có trước khi tin kết quả "not_found" hàng loạt. Hash thiếu còn lại (~5.400) nhiều khả năng không còn nguồn công khai.
+**Câu hỏi mở:** Có cần thử thêm nguồn trả phí / xin trực tiếp nhóm CIC không, hay chấp nhận 5.195 / 10.596 hash có mẫu?
+
+---
+
+## 2026-10-27 — Terminal cài, dashboard chạy; báo hỏng giả khi đang chạy (Quang)
+
+**Bối cảnh:** Lab (terminal) và dashboard lệch nhau: e2e mở dashboard nhưng terminal vẫn hỏi chạy gì; lựa chọn mạng khác nhau, thiếu mạng im lặng / bộ hash cố định; tab Sửa lỗi báo đỏ mục realtime ở Phần I và không có nút sửa.
+**Vấn đề / quyết định:** Chốt: terminal lo cài / kiểm / gửi mẫu / bật worker, dashboard lo chọn chạy + chạy + theo dõi + kiểm / sửa phía Ubuntu. Lựa chọn chạy giống nhau ở cả hai nơi. Sửa trên dashboard chỉ là `sandbox check -y` trong Ubuntu, khoá khi đang chạy; phía laptop vẫn `lab doctor`.
+**Đã thử:** `sandbox check` lúc đang có lượt báo "kiểm thật cô lập KHÔNG đạt" — thật ra 350 mục đạt, chỉ 2 máy đang chạy mẫu bị bỏ qua và bị tính là hỏng. Ô Tiến độ Phần I trống vì chỉ theo tmux `sbxrun` mà script thí nghiệm dùng tên khác. Dấu venv "hỏng" chỉ vì danh sách gói phụ đổi; gói đủ (pip `--no-index --dry-run`).
+**Kết luận / bài học:** "Bỏ qua" khác "hỏng": máy bận đã được kiểm trước lượt của nó. Lượt chạy thí nghiệm cũng phải đi qua đúng tên phiên / đường mà dashboard theo dõi. Sửa script Python bằng heredoc phải tránh `\\`: công cụ làm mất 1 dấu, `\a` thành ký tự BEL trong lab.ps1 (đã bắt và sửa).
+**Câu hỏi mở:** Có cần nút "Kéo kết quả về" (lab pull) trên dashboard không?
+
+---
+
+## 2026-10-27 — Chuẩn bị thử 10 mẫu: bỏ DHCP, pcap ít vì mẫu gửi ít (Quang)
+
+**Bối cảnh:** Muốn ít lượt chạy thử, ~10 mẫu / lượt. Gom đề xuất thành R1–R3, mỗi lượt đổi 1 yếu tố.
+**Vấn đề / quyết định:** Bỏ đề xuất DHCP: máy IoT đặt IP tĩnh (`analysis.py`), bên CIC nối bridge Docker không có máy chủ DHCP → DHCP của CIC cũng không ai trả lời. pcap ít cửa sổ không phải do bắt gói bị cắt (đủ ~118 s) mà do mẫu gửi ít gói (ARM ~1/5, MIPS ~1/3 dataset) → nghi do cách mạng trả lời, R1 (mạng im lặng) thử đúng điểm này.
+**Đã thử:** Đặt `SLOTS_X86` không ăn: `load_conf` dùng regex `[A-Z_]+` bỏ qua khoá có chữ số. Kiểm từng chip sau khi đặt mới thấy.
+**Kết luận / bài học:** Kiểm tiền đề của đề xuất bằng code / cấu hình thật của CIC trước khi làm (DHCP). Thêm khoá cấu hình mới thì kiểm giá trị đọc ra cho đủ các chip, không chỉ 1.
+**Câu hỏi mở:** 10 mẫu chỉ thấy khác biệt lớn; sar ARM rớt dòng (~11 %) cần thêm phân bố số dòng / steal để kết luận.
+
+---
+
+## 2026-10-27 — ARM rớt dòng sar là do máy IoT thiếu CPU, hạ tầng khác CIC (Quang)
+
+**Bối cảnh:** Thấy ARM hay bị ngắt giữa / không có sar, khác dataset; muốn hạ tầng giống CIC.
+**Vấn đề / quyết định:** Số liệu không cho thấy ARM bị ngắt nhiều (thiếu sar hẳn 2,5 % ≈ dataset 2 %). Cái khác thật: dataset ARM không có hash nào 100–118 dòng sar, sandbox ARM 11–37 % (nặng nhất khi có realtime / 4 vCPU) → sar trễ nhịp vì máy IoT thiếu CPU. Hạ tầng còn khác CIC: Ubuntu 24.04 / QEMU 8.2.2 / tshark 4.2.2 (CIC 22.04 / 6.2 / 3.6), 4 máy / 25 s cho mọi chip (CIC ARM 2 máy / 60 s, chip khác 3 / ~25 s). Tài liệu đối chiếu đã ghi "dùng Ubuntu 22.04" nhưng triển khai thành 24.04.
+**Đã thử:** Chỉ phân tích, chưa đổi gì; đề xuất (f)–(j) chưa chọn.
+**Kết luận / bài học:** "Dấu vân tay" hiệu năng của dataset (số dòng sar theo chip) là thước đo hạ tầng tốt: ARM / x86 phải đủ 119–120 dòng, MIPS / MIPSEL thiếu ~22 dòng. Quyết định trong tài liệu thiết kế phải được kiểm lại khi triển khai.
+**Câu hỏi mở:** QEMU 6.2 vs 8.2 lệch bao nhiêu syscall / 120 s? Có cần cả tshark 3.6 không?
+
+---
+
+## 2026-10-27 — Gỡ hẳn chức năng chạy lành tính tự build (Quang)
+
+**Bối cảnh:** Mục tiêu hiện tại là pipeline ra dữ liệu mẫu thật gần dataset nhất; lành tính tự build (LLM viết, build chéo 4 chip) đã tạm dừng từ 26/10 nhưng code, lệnh, dữ liệu vẫn còn.
+**Vấn đề / quyết định:** Gỡ hẳn chức năng (code, lệnh, dashboard, tài liệu sandbox, dữ liệu trên Ubuntu). Giữ lớp `Benign` của dataset / mô hình (`src/offline`, nhãn dataset): đó là nhãn huấn luyện, không phải chức năng sandbox. Giữ worklog / journal / README thí nghiệm cũ làm lịch sử. Đồng thời bỏ 200 lượt mẫu thật của các đợt hỏng / quá tải khỏi tập dữ liệu.
+**Đã thử:** Xoá hẳn dữ liệu trên Ubuntu bị chặn (không đảo ngược được) → chuyển sang `_xoa_20261027/` và `runs_bo/`, dựng lại `features/` từ features từng lượt (không cần convert lại). Đồng bộ code bằng lab không xoá file đã bỏ trên Ubuntu → phải dọn bản sót `emu/sandbox/benign`.
+**Kết luận / bài học:** Bỏ dữ liệu thì chuyển sang thư mục bỏ trước, xoá sau khi người dùng xem. `rebuild` không dọn tập cũ: muốn bỏ tập thì phải dọn `features/` rồi gộp lại. Đồng bộ lab chỉ thêm / ghi đè, không xoá.
+**Câu hỏi mở:** Nếu sau này cần lành tính cho huấn luyện lại (Phần II), lấy từ đâu khi đã bỏ bản tự build? `experiments/part1_clean_20261026/run_part1.sh` / `pick_set.py` còn gọi `--benign` (lịch sử, không chạy lại được).
+
+---
+
+## 2026-10-26 — So mọi đợt với dataset: cô lập gần hơn INetSim, còn lệch tốc độ chip (Quang)
+
+**Bối cảnh:** Bỏ chạy lành tính; cần biết pipeline ra đã gần dataset chưa. So 752 lượt mẫu thật, 12 đợt, cùng hash.
+**Vấn đề / quyết định:** Đợt cô lập (25/10 sáng) khớp dataset nhất về phân bố syscall và cờ pcap; mọi đợt INetSim lệch theo cùng một kiểu (RST / ACK nhiều, `socket` / `connect` lặp, thiếu `sendto`). Củng cố hướng gateway im lặng. Có 3 lệch không do mạng: pcap ít cửa sổ, strace MIPS / MIPSEL / x86 ít syscall, sar MIPS dataset ít dòng.
+**Đã thử:** Script so đọc cả row group strace của dataset (~1 triệu dòng × 123 cột) → laptop hết RAM khi máy ảo giữ 12 GB. Sửa: đọc cột Hash trước, bỏ row group không cần, đọc theo nhóm cột vừa ngân sách RAM dò lúc chạy, RAM thấp thì chờ / dừng. Không cần bật máy ảo để so (dữ liệu kéo về laptop). Suýt convert lại toàn bộ trên Ubuntu trong khi features từng lượt đã có sẵn.
+**Kết luận / bài học:** Xử lý file lớn trên laptop phải có giới hạn RAM theo RAM trống thật, không theo kích thước lô cố định. Dùng kết quả có sẵn trước khi chạy lại. Các đợt khác bộ hash nên so giữa đợt chỉ là xu hướng; muốn chốt phải chạy cùng bộ hash (45 ARM) ở cô lập / silent / INetSim.
+**Câu hỏi mở:** Vì sao pcap ít cửa sổ cả khi cô lập? MIPS / MIPSEL / x86 chậm hơn CIC (KVM vs TCG lồng)? CIC chạy sar MIPS khác khoảng lấy mẫu?
+
+---
+
+## 2026-10-26 — Gateway "im lặng" thay vì INetSim trả lời mọi thứ (Quang)
+
+**Bối cảnh:** So 45 hash ARM: pcap dataset 79 % SYN / 3 % RST, sandbox 52 % SYN / 22 % RST / 47 % ACK. "Internet thật" của CIC phần lớn là mẫu quét Telnet ra ngoài và không ai trả lời; sandbox thì INetSim dummy nhận mọi cổng (SYN-ACK) và ICMP được DNAT về .1.
+**Vấn đề / quyết định:** Thêm chế độ `--silent`, vẫn cô lập hoàn toàn (không lên cloud, không Internet thật): chỉ DNS + cổng dịch vụ INetSim (21, 25, 80, 110, 443, 6667; UDP 69, 123) được trả lời; gói khác không nat nên không tới tiến trình nào, kernel bỏ (ip_forward=0, FORWARD DROP). Gói tới thẳng .1 (tên miền giải ra .1) cũng chỉ vào được đúng các cổng đó, cổng khác DROP chứ không RST. Tách tập convert `silent+…` để không trộn với `inetsim+…` (D7).
+**Đã thử:** Thử bằng máy dò netns gắn br0: Telnet / cổng lạ / ping đều timeout, tcpdump không thấy RST nào, HTTP / HTTPS / DNS có trả lời.
+**Kết luận / bài học:** DROP "miễn phí" nhờ gateway là ngõ cụt sẵn: chỉ cần bỏ luật REDIRECT dummy, không cần thêm luật chặn mới, nên không mở thêm đường ra nào.
+**Câu hỏi mở:** DHCP (dataset 10 %) và ICMP unreachable (2,7 %) chưa giả; chờ kết quả 45 hash ARM rồi mới quyết có cần không. C2 Telnet trên tên miền (giải ra .1, cổng 23) giờ cũng im lặng — đúng với C2 chết nhưng sai nếu C2 của dataset còn sống.
+
+---
+
+## 2026-10-26 — Bộ sạch Phần I so với dataset: lệch chủ yếu ở mạng (Quang)
+
+**Bối cảnh:** Kiểm dữ liệu ra đã "y hệt dataset" chưa. So 45 hash ARM (cùng hash có trong dataset) sau khi chạy với INetSim, 8 vCPU, 4 máy, không realtime.
+**Vấn đề / quyết định:** Định dạng đã khớp hoàn toàn (cột, thứ tự cột, cửa sổ, sar 119 dòng). Nội dung lệch ở chỗ mẫu cần mạng: pcap chỉ ~20 % số cửa sổ, nhiều RST / ACK (INetSim / gateway trả RST cổng lạ), thiếu UDP / DHCP / ICMP; strace 12/45 hash ít hơn một nửa syscall (dataset nhiều `sendto`, tức C2 thật trả lời rồi mẫu gửi tiếp / tấn công; sandbox kẹt vòng `socket` / `connect`). CPU máy IoT trong sar bận hơn (usr 3 vs 1 %).
+**Đã thử:** Lúc đầu so ra 0 hash chung vì tên thư mục lượt có hậu tố giờ `_YYYYMMDDhhmmss`; parquet dataset đọc cả file thì hết bộ nhớ Arrow → đọc có `filters` theo hash.
+**Kết luận / bài học:** Phần cứng / QEMU / sar đã đủ gần (sar khớp, 24/45 hash strace trùng số cửa sổ). Khoảng cách còn lại là mạng: không có Internet thật thì không ra được pcap / strace của pha "C2 trả lời". Muốn gần hơn phải giả C2 / mạng sát hơn (DHCP, ICMP, trả lời TCP thay vì RST), không phải chỉnh phần cứng.
+**Câu hỏi mở:** Có được phép giả C2 (phát lại phản hồi C2 từ pcap dataset) không, hay chấp nhận lệch mạng và ghi vào báo cáo? So tiếp MIPS / MIPSEL / x86 khi chạy xong.
+
+---
+
+## 2026-10-26 — Phần I / Phần II, bỏ lành tính, chỉ chạy mẫu thật (Quang)
+
+**Bối cảnh:** Sau tối ưu phần cứng + audit, cần dữ liệu sạch để đưa Tâm.
+**Vấn đề / quyết định:**
+- Chia **Phần I** (chạy ra dữ liệu y dataset gốc, ưu tiên, chưa đưa vào mô hình) và **Phần II** (realtime + E9, làm sau). Phần I chạy KHÔNG realtime: bộ đọc realtime ăn 40–75 % 1 vCPU / máy, gần ngang QEMU.
+- Mạng chuẩn Phần I = INetSim (CIC ra Internet thật, nhóm không được); cô lập chỉ để đối chiếu. Bộ sạch ban đầu 360 hash × 2 mạng (~9,5 h) → bỏ cô lập → rồi bỏ luôn lành tính: chỉ chạy mẫu thật (180 bộ cố định theo tỉ lệ họ dataset, rồi cả hàng đợi).
+- Bỏ chạy lành tính khỏi lab / dashboard (lệnh `sandbox run --benign` vẫn còn).
+**Kết luận / bài học:** Mục tiêu "gần dataset nhất" quyết định cấu hình: không realtime, 4 máy không quá tải, tách tập theo phần cứng / realtime để không trộn. Lành tính tự build là câu hỏi khác (domain lành tính), để sau.
+**Câu hỏi mở:** Khi cần lành tính cho huấn luyện lại (Phần II), dùng lành tính LLM đã chạy (một phần) hay chạy bổ sung cùng cấu hình?
+
+---
+
+## 2026-10-26 — Tối ưu phần cứng: chi phí theo từng chip, đừng kết luận từ 1 lần nhìn (Quang)
+
+**Bối cảnh:** Chọn số máy IoT / chip cho đợt dài (~3.000 mẫu) trên máy ảo 8 vCPU / 12 GB.
+**Vấn đề / quyết định:**
+- Số đo "110 % 1 vCPU mỗi máy" (25/10) đo lúc 4 vCPU bị chiếm hết → QEMU bị giành CPU, đo thấp. Đo lại lúc 8 vCPU: QEMU muốn gần trọn 1 nhân (trung vị 95–99 %), mỗi máy 141–163 % tuỳ chip; bộ đọc realtime ARM ăn hơn cả QEMU; RAM bộ đọc ≈ RAM máy IoT (MIPSEL / x86 512 MB → ~640 MB). Ghi theo chip, công thức lấy chip nặng nhất.
+- 18:00 thấy x86 rảnh 1–5 % → mình báo "x86 quá tải, hạ 3 máy". Tính cả đợt thì x86 rảnh trung bình 17–27 %; chip nào cũng có lúc về 0 % (dồn tải ngắn). Giữ 4 máy cho mọi chip.
+- 3 / 4 / 5 máy mỗi cấu hình lấy mẫu khác nhau → thời gian 1 lượt phụ thuộc mẫu hơn số máy; `RUN_GAP` 25 s không thấy khác (giữ vì giống nhịp CIC 24–27 s).
+- scp file từ thư mục làm việc Windows (CRLF do git autocrlf) làm `sandbox_env.sh` chết ở `set -o pipefail`.
+**Kết luận / bài học:** Chỉ số quá tải lấy trung bình cả đợt + hàng đợi CPU, không lấy 1 lần `top`. So cấu hình thì cố định bộ hash, không thì chỉ so được CPU / trễ, không so thời gian lượt. Code sang Ubuntu luôn qua đồng bộ của lab.
+**Câu hỏi mở:** Dồn tải ngắn (rảnh 0 %, hàng đợi 12–31) có làm sar / strace lệch không? Muốn biết phải so số dòng sar / syscall của cùng hash chạy 3 vs 4 máy.
+
+---
+
+## 2026-10-26 — Thông số máy phải tính động, không ngưỡng cố định (Quang)
+
+**Bối cảnh:** Chuẩn bị nâng máy ảo; doctor đề xuất trần 4 vCPU / 8 GB và "≥ 7,6 GB → 4 máy, ≥ 5,6 GB → 2 máy", trong khi laptop 16 luồng / 28 GB.
+**Vấn đề / quyết định:** Mọi thứ dựa trên thông số, IP, cần dò tìm đều phải tính động, cả script liên đới. Đổi sang: hằng số chỉ là **số đo** có ngày (CPU / RAM mỗi máy IoT lúc chạy mẫu, gồm bộ đọc realtime mà ngưỡng cũ quên tính), số máy cho phép = min((vCPU − 1) × 100 / 110, (MemTotal − nền) / 1172); RAM laptop tự dùng đo lúc chạy thay `WINDOWS_RESERVE=4096`; dải Host-only mới chọn dải chưa trùng. IP máy ảo / card NAT / user vốn đã dò động (`FindIp`, `VmMacs`, `UserCandidates`).
+**Kết luận / bài học:** Ngưỡng cũ cho 4 vCPU chạy 3 máy, công thức từ số đo nói 2 — khớp với việc CPU đầy (rảnh 6 %) ở đợt 3 máy. Ngưỡng cố định giấu đi chi phí mới (bộ đọc realtime ~40 % mỗi máy).
+**Câu hỏi mở:** Số đo CPU đo lúc QEMU bị giành CPU nên có thể thấp hơn nhu cầu thật; sau khi lên 8 vCPU nên đo lại. D13 (tối đa 3 máy, theo đợt từng chip) cần nhóm cập nhật nếu chạy > 3 máy. Mặc định `MAX_PARALLEL` khi chưa có conf (lib.sh 4, sandbox.py 4) vẫn là số cố định, `sandbox check` sửa lại theo máy.
+
+---
+
+## 2026-10-26 — Đường realtime về laptop: giữ đường hầm ssh, tự nối lại; nâng máy ảo (Quang)
+
+**Bối cảnh:** Đường hầm `ssh -R 9900` chết 3 lần trong 1 ngày (Ubuntu tải nặng, máy ảo khởi động lại), phải mở tay; CPU Ubuntu đầy (4 vCPU).
+**Vấn đề / quyết định:**
+- Đã đề xuất A: Ubuntu gửi thẳng `192.168.252.1:9900` (bỏ đường hầm). Kiểm lại: route có, máy IoT không chạm được laptop (netns riêng, `ip_forward=0`, gateway DROP / REDIRECT tại chỗ), nhưng phải mở luật tường lửa và laptop còn Tailscale (Private) + Radmin VPN → sai phạm vi luật là lộ cổng. Thấy nhiều rủi ro → **chọn giữ đường hầm, dashboard chạy nó trong vòng tự nối lại**; bên gửi đã có hàng đợi 20.000 bản tin + thử lại 2 s (~8 phút / máy) nên đứt vài giây không mất bản tin.
+- Rủi ro thật nằm ở dashboard, có ở mọi hướng: chuỗi strace do mã độc tạo → chỉ hiện bằng `textContent` (không `innerHTML`); dashboard ở 127.0.0.1 có nút chạy mẫu thật → mọi lệnh cần token + kiểm Origin / Host (chống trang web lạ gọi lén).
+- Nâng máy ảo 4 → 8 vCPU, 8 → 12 GB (laptop Ryzen 7 5800H 16 luồng, 28 GB): QEMU giả lập ARM/MIPS bằng phần mềm nên ăn CPU thuần. Làm sau đợt đo ngắn, rồi đo lại để chọn số máy (>3 máy là đổi D13).
+**Kết luận / bài học:** Khi so 2 hướng, tách rủi ro "của đường truyền" khỏi rủi ro "của chỗ hiển thị"; phần sau phải chặn dù chọn hướng nào.
+**Câu hỏi mở:** Có chạy 4–5 máy IoT sau khi nâng không (D13).
+
+---
+
+## 2026-10-26 — Lab chuyển sang dashboard web Minecraft (Quang)
+
+**Bối cảnh:** lab.ps1 + tmux chia ô hay vỡ (ô bước bị bó, phím mũi tên in rác, đóng cửa sổ là dừng chạy), khó cho người khác dùng.
+**Vấn đề / quyết định:** (grilling) Ban đầu tính exe, đổi sang dashboard web localhost cho dễ tiếp cận. Chạy trên laptop (chỉ laptop bật được VMware / NAT, bộ nhận realtime + E9 ở đây), Python FastAPI + HTML/JS thuần, SSE, chỉ 127.0.0.1. `lab.ps1` giữ bước 1 (cài trong terminal) rồi tự mở dashboard; doctor / sửa về sau trên dashboard, y/N vẫn bấm tay, mẫu thật xác nhận lần 2, mạng chưa cô lập thì khoá nút. Lượt chạy trong tmux nên đóng trình duyệt không dừng. Phong cách thuần Minecraft nhưng tự vẽ (canvas sinh texture), không dùng tài sản Mojang. Mẫu giao diện tĩnh trước, duyệt rồi mới nối.
+**Đã thử:** Press Start 2P không có dấu tiếng Việt → chỉ dùng cho logo chữ không dấu, còn lại VT323.
+**Kết luận / bài học:** Gỡ Wazuh bị kẹt ở script `prerm` của wazuh-manager vì đã xoá `/var/ossec` trước khi purge xong → lần sau purge trước, xoá thư mục sau.
+**Câu hỏi mở:** Font cần tải về repo để chạy khi cô lập (mẫu đang dùng Google Fonts). Dashboard thay hẳn lab.ps1 lúc nào.
+
+---
+
+## 2026-10-26 — Đọc kết quả đợt INetSim: bộ đọc realtime ăn 1/3 CPU, hai đợt khác bộ hash (Quang)
+
+**Bối cảnh:** Trả lời câu hỏi phần cứng (A1–A7) và dữ liệu (B1–B3) sau đợt INetSim 25–26/10 (`emu/sandbox/experiments/dot_inetsim_20261025/`).
+**Vấn đề / quyết định:**
+- Bật `pidstat` theo tiến trình trước đợt mới thấy: QEMU 186 %, bộ đọc realtime 120 % (thang 400 %), ARM thì bộ đọc còn hơn QEMU. Không có pidstat thì chỉ biết "CPU đầy", không biết nên giảm máy hay tối ưu bộ đọc.
+- Đếm lại mới thấy **x86 chưa chạy lành tính nào** trong đợt này; trước đó mình đọc "worker x86 dừng" thành "x86 xong 45" nên tưởng x86 đã xong.
+- Đợt INetSim và đợt đêm **không chung hash nào**: hàng đợi lấy mẫu chưa chạy. ARM đêm toàn ngoài Mirai, ARM INetSim 39 Mirai → mọi so sánh "có mạng / không mạng" lẫn với đổi mẫu.
+- `sar.out` hỏng đi theo mẫu: hash có `in_sar = 0` trong `hash_list.csv` (CIC cũng mất sar) hỏng 4/11 lượt, hash `in_sar = 1` chỉ 5/463. Nhãn Unknown thì đi với `in_strace = 0` (2.647/2.647), không phải `in_sar`.
+- HGB của sklearn trên máy này báo "window shape cannot be larger…" — thật ra do giá trị vô cực trong đặc trưng gộp; thay inf → NaN rồi dùng RandomForest.
+**Kết luận / bài học:** Báo số đếm thì đếm từ run.json theo chip × loại × trạng thái, đừng suy từ trạng thái worker. So điều kiện chạy (mạng, realtime) phải cố định bộ hash, không thì kết quả là của bộ mẫu. AUC lành/độc ~1 chưa chắc là hành vi: lành và thật chạy khác giờ, khác tải máy.
+**Câu hỏi mở:** Giảm CPU bộ đọc (quét 1 s, hay tắt realtime khi thu offline) tăng được bao nhiêu lượt/giờ? Chạy 4 máy có hết RAM không (đã swap ở 3 máy)? Cần đợt đo ngắn 2/3/4 máy × realtime bật/tắt.
+
+---
+
+## 2026-10-26 — Chạy lại đợt hỏng: "bỏ bài đã chạy" không phải "chạy bù" (Quang)
+
+**Bối cảnh:** Chạy lại đợt 20:41 sau khi `sandbox run` chết 22:26 (MIPSEL lành còn thiếu ~24).
+**Vấn đề / quyết định:**
+- Tưởng lab sẽ "chạy nốt MIPSEL" — sai: `--benign --limit 45` bỏ 148 bài đã đạt rồi lấy 45 bài **mới** mỗi chip (kho lành còn nhiều) → thêm 180 lành, chậm mẫu thật ~3 h. Chọn dừng (Ctrl+C), chạy mẫu thật trước, bù lành MIPSEL sau bằng `--limit 24` chỉ chip đó.
+- `sandbox run --realtime mipsel` lỗi tham số (mã 2): `--realtime` có `nargs="?"` nên nuốt từ đứng sau làm giá trị (chỉ nhận ram / agent). Menu lab đặt chip trước nên không dính; lệnh `lab.ps1 run -Realtime <chip>` thì dính → đã đổi thứ tự.
+- `pkill -f "[v]mstat 1 2 | tail -1"` qua ssh: `|` trong mẫu là phép "hoặc" của regex → khớp luôn shell ssh của chính lệnh (exit 255). Lần này vô hại (cũng là thứ cần tắt).
+**Kết luận / bài học:** Muốn bù chỗ thiếu thì đếm thiếu bao nhiêu rồi `--limit <thiếu> <chip>`, đừng chạy lại cả kế hoạch. Mã lỗi cuối lab sau Ctrl+C phản ánh lượt bị dừng, phải xem `Xong: N đạt, M lỗi/huỷ` từng lượt.
+**Câu hỏi mở:** Có nên cho `sandbox run --benign` hiểu `--limit` là "tổng N bài đạt cùng điều kiện mỗi chip" (tự bù) không? Hiện chưa sửa, dùng tay được.
+
+---
+
+## 2026-10-25 — Lab báo hỏng giữa đợt nhưng Ubuntu vẫn chạy: ssh keepalive rớt khi máy tải nặng (Quang)
+
+**Bối cảnh:** Đợt thu dữ liệu 20:41 chế độ tách (lành → làm sạch → thật). 22:10 lab báo "Làm sạch lỗi: không chạy mẫu thật".
+**Vấn đề / quyết định:** Ubuntu tải 15 (3 QEMU + 3 bộ đọc realtime, CPU 0 % rảnh), ssh không trả keepalive trong 45 s (`ServerAliveInterval=15`, `ServerAliveCountMax` mặc định 3) → ssh của lab thoát, lab tưởng lượt lành đã xong. `sandbox run --benign` trong Ubuntu vẫn sống (MIPSEL còn ~36 mẫu), nên `sandbox stop` từ chối ("đang chạy mẫu, chờ xong hoặc --force") → lab bỏ lượt mẫu thật. Chọn: nâng `ServerAliveCountMax=40` (chịu 10 phút im lặng) thay vì bỏ keepalive hẳn.
+**Đã thử:** Chỉ nâng keepalive là chưa đủ: 22:26 `sandbox run` chết luôn (không dòng lỗi, bộ đọc realtime chết cùng lúc), nhiều khả năng Ubuntu dọn phiên ssh chết từ 22:10 và SIGHUP mọi thứ trong terminal của phiên (sudo log ghi TTY=pts/0). Chưa có dòng log chứng minh trực tiếp.
+**Kết luận / bài học:** Lab coi "ssh thoát" là "lệnh xong" — sai khi kết nối rớt. Lệnh chạy hàng giờ không được gắn vào terminal của ssh: giờ lab chạy trong tmux `sbxrun` rồi gắn vào xem, rớt thì gắn lại, mã thoát lấy từ file. Hệ quả: đóng cửa sổ lab không còn dừng `sandbox run` (muốn dừng: Ctrl+C trong màn tmux hoặc `sandbox stop --force`).
+**Câu hỏi mở:** Nếu Ubuntu khởi động lại giữa đợt thì tmux cũng mất — chưa xử lý (chưa gặp).
+
+---
+
 ## 2026-10-25 — Thay hash chưa có link bằng mẫu "họ hàng": Mirai được, ngoài Mirai không (Quang)
 
 **Bối cảnh:** 5.404/10.596 hash mã độc chưa có link tải. Hỏi: lấy mẫu liên quan (relation trên các web) thay vào thì kết quả / dataset có lệch nhiều không.
@@ -47,8 +322,8 @@
 
 ## 2026-10-25 — Bộ đọc realtime RAM giành CPU của máy IoT; đợt đêm 360/360 (Quang)
 
-**Bối cảnh:** chuẩn bị đợt chạy dài, Quang hỏi vì sao realtime đọc RAM lại trễ hơn forwarder.
-**Vấn đề / quyết định:** đo thấy 3 bộ đọc RAM ăn ~100 % CPU mỗi cái, QEMU chỉ còn 9–27 % → máy IoT chạy chậm, tức "không đụng gì trong máy" nhưng vẫn làm lệch dữ liệu. Profile: đọc `/proc/<pid>/mem` 0,36 s + dò strace 0,18 s mỗi giây. Đổi sang `process_vm_readv` (nhanh ~10 lần) + chỉ đọc / dò trang vừa bị ghi (soft-dirty) + `nice 19`. Giữ cách đọc RAM (không đổi gì trong máy) thay vì forwarder (nhanh hơn nhưng lệch sar, phải tập riêng): Quang chốt "nhanh mà dữ liệu bằng hoặc hơn thì áp dụng". Mẫu thật xếp ngoài Mirai trước theo đề xuất phiên slave1.
+**Bối cảnh:** chuẩn bị đợt chạy dài, cần biết vì sao realtime đọc RAM lại trễ hơn forwarder.
+**Vấn đề / quyết định:** đo thấy 3 bộ đọc RAM ăn ~100 % CPU mỗi cái, QEMU chỉ còn 9–27 % → máy IoT chạy chậm, tức "không đụng gì trong máy" nhưng vẫn làm lệch dữ liệu. Profile: đọc `/proc/<pid>/mem` 0,36 s + dò strace 0,18 s mỗi giây. Đổi sang `process_vm_readv` (nhanh ~10 lần) + chỉ đọc / dò trang vừa bị ghi (soft-dirty) + `nice 19`. Giữ cách đọc RAM (không đổi gì trong máy) thay vì forwarder (nhanh hơn nhưng lệch sar, phải tập riêng): chốt "nhanh mà dữ liệu bằng hoặc hơn thì áp dụng". Mẫu thật xếp ngoài Mirai trước theo đề xuất phiên slave1.
 **Đã thử:** `nice 19` làm bộ đọc chậm khi mẫu nặng CPU → `sandbox` giết bộ đọc sau 30 s, 17/180 lượt mẫu thật mất summary (dữ liệu chính vẫn đủ); sửa: bắt SIGTERM ghi summary. Đóng cửa sổ lab là dừng `sandbox run` (chạy qua `ssh -t`).
 **Kết luận / bài học:** công cụ đo cũng tốn tài nguyên của chính thứ đang đo: phải xem `top` lúc chạy thật chứ không chỉ đo trễ. Đợt đêm 360/360 đạt, 0 phá máy, trễ strace thật ~1 s sau khi trừ lệch đồng hồ.
 **Câu hỏi mở:** cho `sandbox run` chạy trong Ubuntu tách khỏi cửa sổ lab (tmux / nohup) để đóng nhầm không mất lượt; sar ARM vẫn trễ 12–19 s (định dạng sar cũ của image ARM); nâng máy ảo lên 8 vCPU (phương án C) chưa làm, cần Tâm đồng ý vì thay D13.
@@ -72,7 +347,7 @@
 ## 2026-10-24 — Bật chạy mẫu thật; lành tính + thật chung hay tách; toolchain ARM cũ crash vì locale (Quang)
 
 **Bối cảnh:** chuẩn bị chạy mẫu thật từ Drive cùng lành tính tự build.
-**Vấn đề / quyết định:** Quang yêu cầu bật `SAMPLE_RUN_APPROVED=yes` (trước đó luật là chỉ bật khi Sab/GVHD đồng ý). Menu Chạy có 2 chế độ: chung 1 lượt (`--with-benign`, nhanh) và tách riêng (lành tính có kết quả trước, dừng / bật lại worker rồi mới chạy mẫu thật). Mỗi mẫu vẫn chạy trên image giải nén mới (`analysis.py` giải nén `image.zip` mỗi lần), nên "làm sạch" ở chế độ 2 là làm sạch worker / mạng giữa 2 lượt, không phải đĩa máy IoT.
+**Vấn đề / quyết định:** Bật `SAMPLE_RUN_APPROVED=yes` (trước đó luật là chỉ bật khi Sab/GVHD đồng ý). Menu Chạy có 2 chế độ: chung 1 lượt (`--with-benign`, nhanh) và tách riêng (lành tính có kết quả trước, dừng / bật lại worker rồi mới chạy mẫu thật). Mỗi mẫu vẫn chạy trên image giải nén mới (`analysis.py` giải nén `image.zip` mỗi lần), nên "làm sạch" ở chế độ 2 là làm sạch worker / mạng giữa 2 lượt, không phải đĩa máy IoT.
 **Đã thử:** build lành tính lần đầu trong Ubuntu: mọi file ARM lỗi `loadlocale.c Assertion ... Internal error` do `as` của SDK OpenWrt 18.06 (glibc cũ) đọc locale của Ubuntu mới; 3 nguồn `llm-prompted` thiếu `#include <sys/time.h>` lỗi trên cả 4 chip.
 **Kết luận / bài học:** toolchain cũ thì chạy với `LC_ALL=C`. Heredoc của Git Bash qua công cụ làm hỏng `\` và `${`, nên script vá ghi bằng file chứ không bằng heredoc.
 **Câu hỏi mở:** sửa 3 nguồn LLM lỗi (thêm include) hay giữ nguyên để đúng "mã do LLM sinh"? Cần GVHD xác nhận đã cho phép chạy mẫu thật.
@@ -116,7 +391,7 @@
 **Vấn đề / quyết định:** Máy có Windows Hello PIN + Enhanced Sign-in Security: khoá PIN nằm trong VBS. Khởi động lại không có hypervisor → PIN hỏng, Windows đòi internet tạo PIN mới, không đăng nhập được; phải vào WinRE đặt lại `hypervisorlaunchtype auto` và registry offline. Quyết định: tắt Hyper-V là **tuỳ chọn** (VMware 17 chạy được trên Hyper-V, chỉ chậm hơn), doctor chỉ LƯU Ý; chỉ tắt khi người dùng tự gỡ Windows Hello + `-ConfirmHelloRemoved` + ESS đã tắt; sao lưu trước, treo BitLocker, có `hyperv-restore` và hướng dẫn WinRE.
 **Đã thử:** Cảnh báo cũ ghi "PIN vẫn dùng được" mà không kiểm; script không đọc ESS / BitLocker, không sao lưu, không có đường quay lại. Sau khi sửa tay trong WinRE còn lệch: khoá gõ sai `HypervisorEnforcedCodeIntegirity` (tạo khoá mới), `EnableVirtualizationBasedSecurity` vẫn 0 — README ghi chú gõ đúng chính tả và kiểm `Select\Current`.
 **Kết luận / bài học:** Lệnh đổi cấu hình khởi động / bảo mật của Windows phải: kiểm phụ thuộc (Windows Hello ESS, BitLocker, Credential Guard, policy) trước, sao lưu giá trị cũ, có lệnh quay lại, và mặc định KHÔNG làm. Thử khô bằng hàm giả thay vì chạy thật. Không viết cảnh báo về hậu quả mình chưa kiểm.
-**Câu hỏi mở:** Có cần tắt Hyper-V không: đo thử 1 lượt mẫu với Hyper-V bật vs tắt (trên máy không dùng Windows Hello) để biết độ lệch số đo. Máy Quang hiện `Scenarios\WindowsHello`=0, HVCI thật =0, VBS=0 — chưa đặt lại.
+**Câu hỏi mở:** Có cần tắt Hyper-V không: đo thử 1 lượt mẫu với Hyper-V bật vs tắt (trên máy không dùng Windows Hello) để biết độ lệch số đo. Laptop hiện `Scenarios\WindowsHello`=0, HVCI thật =0, VBS=0 — chưa đặt lại.
 
 ## 2026-10-24 — `$false.Count` = 1: lab tưởng máy ảo đã tắt vẫn đang chạy (Quang)
 
@@ -295,7 +570,7 @@
 
 **Bối cảnh:** REVIEW kiến trúc chỉ ra tiền xử lý viết 3 lần, 3 bản khác nhau; muốn xuất mô hình sang C thì C phải tạo đúng vector đặc trưng như Python.
 **Vấn đề / quyết định:** Chỉ fit (mean điền NaN, lọc NZV, danh sách nhãn) trên train trong `preprocess.fit_transform`, kết quả là `contract` dạng dict → lưu `outputs/models/feature_contract.json` để C đọc. `data_loader` không điền NaN nữa. Đổi tên cache thành `tabular_raw_*` để không dùng nhầm cache cũ đã rò rỉ. LSTM: chia theo Hash rồi mới fit `StandardScaler`.
-**Đã thử:** Lần đầu sửa xong thì user yêu cầu roll back để xem lại, sau đó làm lại y hệt.
+**Đã thử:** Lần đầu sửa xong thì roll back để xem lại, sau đó làm lại y hệt.
 **Kết luận / bài học:** Hold-out cây trước đây dùng mean toàn bộ dữ liệu rồi `fillna(0)` → số liệu cũ hơi lạc quan; khi chạy lại, kết quả có thể giảm nhẹ, đó là số đúng hơn chứ không phải lỗi.
 **Quyết định thêm:** Đã thử chạy lại `train_tree_models.py` rồi dừng giữa chừng (lúc đang đọc STRACE, chưa ghi file nào): dự án đang ở mức nghiên cứu, chưa train lại.
 **Câu hỏi mở:** Chưa chạy lại pipeline trên dữ liệu thật, số liệu cũ (nếu có) vẫn là số bị rò rỉ. Scaler của LSTM chưa vào contract — cần khi xuất LSTM. Test "C và Python cùng nhãn" chưa viết.
