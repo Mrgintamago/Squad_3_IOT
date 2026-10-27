@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Dashboard web của lab (laptop, 127.0.0.1): giao diện dashboard/index.html, dữ liệu lấy động mỗi 2 s.
+
+  python emu/sandbox/dashboard/app.py [--port 8765] [--no-browser] [--local]
+  --local: chạy ngay trong Ubuntu (lab.sh dashboard tại chỗ): lệnh chạy tại máy, không ssh; xem từ máy khác bằng
+           ssh -L 8765:127.0.0.1:8765 <user>@<Ubuntu> (dashboard vẫn chỉ nghe 127.0.0.1)
+
+Nguồn dữ liệu (chỉ đọc, giống lab_board.py):
+  - Ubuntu qua 1 lệnh ssh / vòng: `sandbox status --json` (máy IoT, hàng đợi, kiểm cô lập), sandbox.conf, CPU / RAM / ổ,
+    route mặc định (card NAT cắm hay rút), cổng 9900 (đường hầm realtime), tmux sbxrun, đuôi log sandbox.
+  - Laptop: vmrun list (máy ảo bật?), outputs/results/realtime/live_status.json (bộ nhận realtime + mô hình E9).
+Nút điều khiển: POST /api/run (soạn lệnh sandbox từ danh sách trắng, chạy trong tmux sbxrun như lab.ps1 SbRun) và
+POST /api/stop (Ctrl+C vào tmux sbxrun). Mỗi POST phải có token sinh lúc khởi động (nhúng vào trang) + Origin đúng
+http://127.0.0.1:<cổng>; máy chủ chỉ nghe 127.0.0.1 và từ chối Host lạ (chống DNS rebinding / trang web lạ gọi lén).
+Không chạy khi Ubuntu còn route ra Internet hoặc kiểm cô lập chưa ĐẠT, hoặc đang có lượt khác. Mọi chuỗi từ sandbox
+(có thể do mã độc tạo) được trình duyệt hiện bằng chữ thuần.
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import threading
+import time
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOST_DIR = os.path.dirname(HERE)
+LIVE_STATUS = os.path.join(HOST_DIR, "..", "..", "outputs", "results", "realtime", "live_status.json")
+NO_WIN = 0x08000000 if os.name == "nt" else 0
+# Hỏi Ubuntu mỗi UBUNTU_S (đo 26/10: 1 lần hỏi tốn ~0,35 s CPU Ubuntu, hỏi 2 s/lần ≈ 17 % 1 vCPU, giành CPU của máy IoT);
+# phần realtime / cảnh báo đọc file trên laptop (không tốn gì của Ubuntu) mỗi POLL_S
+POLL_S = 1.5
+UBUNTU_S = 5.0
+
+# 1 lệnh trong Ubuntu, mỗi phần in 1 dòng KHOÁ=giá trị (J= là JSON của sandbox status)
+REMOTE = r""". /etc/iot-sandbox.conf 2>/dev/null
+echo J=$(sandbox status --json 2>/dev/null)
+for c in arm mips mipsel x86; do echo Q_$c=$(ls $SBX_VAR/samples/queue/$c 2>/dev/null | wc -l); done
+sed -n 's/^\(RT_INTERVAL\|SLOTS_[A-Z0-9_]*\|MAX_PARALLEL\|ANALYSIS_DURATION\|RUN_GAP[A-Z0-9_]*\)="\{0,1\}\([^"]*\)"\{0,1\}.*/C_\1=\2/p' $SBX_VAR/sandbox.conf
+f=$(ls -t $SBX_VAR/logs/setup_check_*.log 2>/dev/null | head -1)
+[ -n "$f" ] && { echo CHKT=$(date -r "$f" '+%d/%m %H:%M'); awk '/==== Hệ điều hành/{n="";b=""} /\[HỎNG\]/{sub(/^.*\[HỎNG\] */,"");b=b "CHKX=" $0 "\n"} /mục còn hỏng/{match($0,/[0-9]+ mục/);n=substr($0,RSTART,RLENGTH-4)} /Đạt hết/{n=0} END{if(n!="")print "CHKN=" n; printf "%s",b}' "$f"; }
+echo CPU=$(vmstat 1 2 | tail -1 | awk '{print $13+$14}')
+echo NCPU=$(nproc)
+echo MEM=$(free -m | awk '/^Mem:/{print $2" "$3}')
+echo DISK=$(df -Pm ~ | awk 'NR==2{print $2" "$3}')
+echo ROUTE=$(ip route show default 2>/dev/null | head -1)
+echo TUN=$(ss -ltn 2>/dev/null | grep -c '127.0.0.1:9900')
+tmux has-session -t sbxrun 2>/dev/null && echo RUN=1
+tmux has-session -t sbxfix 2>/dev/null && echo FIX=1
+tail -n 40 $SBX_VAR/logs/sandbox_$(date +%Y%m%d).log 2>/dev/null | sed 's/^/L=/'"""
+
+# Phần I: tiến độ + chất lượng lượt chạy (part1_feed.py), gửi kèm lệnh ssh (thư mục dashboard/ không đồng bộ sang Ubuntu)
+REMOTE += "\necho P=$(python3 - <<'PYEOF'\n" + open(os.path.join(HERE, "part1_feed.py"), encoding="utf-8").read() + "\nPYEOF\n)"
+
+STATE = {"at": 0, "vm": None, "ssh": False}
+TOKEN = secrets.token_urlsafe(24)
+LOCAL = False                     # --local: đang chạy trong chính Ubuntu sandbox
+CHIPS = ("arm", "mips", "mipsel", "x86")
+LOCK = threading.Lock()
+
+
+def read_conf():
+    c = {}
+    try:
+        with open(os.path.join(HOST_DIR, "lab.conf"), encoding="utf-8-sig") as f:
+            for line in f:
+                m = re.match(r"\s*([A-Za-z0-9_]+)=([^#]*)", line)
+                if m:
+                    c[m.group(1)] = m.group(2).strip().strip('"')
+    except OSError:
+        pass
+    return c
+
+
+def vmrun_path():
+    p = shutil.which("vmrun")
+    for d in (os.environ.get("ProgramFiles(x86)", ""), os.environ.get("ProgramFiles", "")):
+        q = os.path.join(d, "VMware", "VMware Workstation", "vmrun.exe")
+        if not p and d and os.path.isfile(q):
+            p = q
+    return p
+
+
+def live_status():
+    """Bộ nhận realtime trên laptop: các lượt gần nhất + cảnh báo; 'fresh' nếu file mới ghi < 10 s"""
+    try:
+        st = os.stat(LIVE_STATUS)
+        d = json.load(open(LIVE_STATUS, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"fresh": False, "runs": []}
+    runs = []
+    for r in d.get("runs", [])[-40:]:
+        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "t", "ended", "alarms", "n", "gaps", "last")})
+    return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est")}
+
+
+def ssh_cmd(cmd, timeout=20):
+    if LOCAL:
+        return subprocess.run(["bash", "-c", cmd], capture_output=True, timeout=timeout)
+    c = read_conf()
+    key = c.get("SSH_KEY") or os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519")
+    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "-o", "StrictHostKeyChecking=accept-new",
+                           "-i", key, f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}", cmd],
+                          capture_output=True, timeout=timeout, creationflags=NO_WIN)
+
+
+def hash_sets():
+    """Bộ hash cố định (experiments/<thư mục>/hashes*.txt, phải git add để lab đồng bộ sang Ubuntu): tên → số hash / chip.
+    Danh sách trắng cho --only: dashboard chỉ nhận đúng các tên này."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(HOST_DIR, "experiments", "*", "hashes*.txt"))):
+        n = {}
+        for line in open(p, encoding="utf-8"):
+            w = line.split("#")[0].split()
+            if w and re.fullmatch(r"[0-9a-fA-F]{64}", w[-1]):
+                c = w[0] if len(w) > 1 and w[0] in CHIPS else "?"
+                n[c] = n.get(c, 0) + 1
+        out[os.path.basename(os.path.dirname(p)) + "/" + os.path.basename(p)] = n
+    return out
+
+
+NETS = {"silent": " --silent", "inetsim": " --inetsim", "isolated": ""}   # im lặng (chuẩn): DNS + HTTP + responder (net/responder.conf), gói khác DROP
+
+
+def run_command(body):
+    """Soạn lệnh từ danh sách trắng (không ghép chuỗi người dùng gõ). Trả (lệnh, lỗi)."""
+    kind = body.get("kind")
+    chips = [c for c in CHIPS if c in (body.get("chips") or [])]
+    hs = body.get("set") or ""
+    try:
+        n = int(body.get("limit", 0))
+    except (TypeError, ValueError):
+        n = 0
+    # chỉ mẫu thật (Phần I) hoặc chạy thử; mẫu thật: N mẫu đầu hàng đợi hoặc 1 bộ hash cố định
+    if kind not in ("real", "selftest") or not chips or body.get("net", "silent") not in NETS \
+            or (hs and hs not in hash_sets()) or (not hs and not 1 <= n <= 5000):
+        return None, "tham số không hợp lệ"
+    with LOCK:
+        mp = int((STATE.get("conf") or {}).get("MAX_PARALLEL") or 1)
+    ch = " ".join(chips)                                   # tên chip đứng TRƯỚC cờ (--realtime nhận 1 giá trị tuỳ chọn)
+    # Phần I (mặc định): thu dữ liệu như dataset, KHÔNG realtime (bộ đọc ăn CPU, làm máy IoT chậm); Phần II: realtime.
+    flags = NETS[body.get("net", "silent")] + (" --realtime" if str(body.get("part")) == "2" else "")
+    if kind == "selftest":
+        return f"sandbox selftest {ch}{flags}", None
+    pick = f'--only "$SBX_REPO/emu/sandbox/experiments/{hs}"' if hs else f"--limit {n}"
+    return f". /etc/iot-sandbox.conf; sandbox run {ch} --max-parallel {mp} {pick}{flags}", None
+
+
+def act_run(body):
+    with LOCK:
+        s = dict(STATE)
+    if not s.get("ssh"):
+        return 409, "chưa SSH được Ubuntu"
+    if s.get("internet_route") is not False:
+        return 409, "Ubuntu đang có route ra Internet (card NAT cắm): không chạy"
+    if not any("cô lập: ĐẠT" in x for x in s.get("footer") or []):
+        return 409, "kiểm thật cô lập chưa ĐẠT"
+    if s.get("running"):
+        return 409, "đang có lượt khác trong tmux sbxrun"
+    cmd, err = run_command(body)
+    if err:
+        return 400, err
+    tm = (f"rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun '{cmd}; rc=$?; echo $rc > ~/.sbx_run.rc; echo; "
+          f"echo [lượt chạy xong, mã $rc]; sleep 5' \\; set status off \\; set mouse on")
+    r = ssh_cmd(tm)
+    return (200, cmd) if r.returncode == 0 else (500, r.stderr.decode("utf-8", "replace")[-300:])
+
+
+def act_check(fix):
+    """Nút Kiểm lại / Sửa: `sandbox check` (chỉ kiểm) hoặc `sandbox check -y` (tự sửa mục hỏng) trong tmux sbxfix của
+    Ubuntu; kết quả đọc lại từ logs/setup_check_*.log (ô "sandbox check"). Sửa có thể dựng lại mạng / worker nên không
+    cho sửa khi đang có lượt chạy. Việc phía laptop (máy ảo, SSH, card NAT) vẫn phải .\\lab.ps1 doctor."""
+    with LOCK:
+        s = dict(STATE)
+    if not s.get("ssh"):
+        return 409, "chưa SSH được Ubuntu (sửa phía laptop: .\\lab.ps1 doctor)"
+    if s.get("fixing"):
+        return 409, "đang kiểm / sửa (tmux sbxfix)"
+    if fix and s.get("running"):
+        return 409, "đang có lượt chạy trong tmux sbxrun: chờ xong rồi mới sửa"
+    cmd = "sandbox check -y" if fix else "sandbox check"
+    r = ssh_cmd(f"tmux new-session -d -s sbxfix '{cmd} </dev/null; sleep 3'")
+    return (200, cmd + ": đang chạy, ô sandbox check tự cập nhật khi xong") if r.returncode == 0 \
+        else (500, r.stderr.decode("utf-8", "replace")[-300:])
+
+
+def act_stop():
+    r = ssh_cmd("tmux has-session -t sbxrun 2>/dev/null && tmux send-keys -t sbxrun C-c && echo SENT")
+    return (200, "đã gửi Ctrl+C: worker dọn mẫu dở (tối đa 120 s)") if b"SENT" in r.stdout else (409, "không có lượt nào đang chạy")
+
+
+def fetch_once(vmrun, ubuntu=True):
+    """ubuntu=False: chỉ làm mới phần realtime (file trên laptop), giữ nguyên số liệu Ubuntu lần trước"""
+    if not ubuntu:
+        lv = live_status()
+        with LOCK:
+            STATE["live"] = lv
+            STATE["at"] = time.time()
+        return
+    c = read_conf()
+    target = f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}"
+    key = c.get("SSH_KEY") or os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519")
+    vm = None
+    if LOCAL:
+        r = ssh_cmd(REMOTE)
+        s = {"at": time.time(), "vm": True, "ssh": True, "target": "(chạy tại chỗ)", "lab_max_parallel": None, "sets": hash_sets()}
+        parse(r.stdout.decode("utf-8", "replace").splitlines(), s)
+        s["live"] = live_status()
+        with LOCK:
+            STATE.clear()
+            STATE.update(s)
+        return
+    if vmrun and c.get("VMX_PATH"):
+        try:
+            out = subprocess.run([vmrun, "list"], capture_output=True, text=True, timeout=5, creationflags=NO_WIN).stdout
+            vm = c["VMX_PATH"].lower() in out.lower()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    s = {"at": time.time(), "vm": vm, "ssh": False, "target": target, "lab_max_parallel": c.get("MAX_PARALLEL"), "sets": hash_sets()}
+    if vm is not False:
+        try:
+            r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "-o", "StrictHostKeyChecking=accept-new",
+                                "-i", key, target, REMOTE], capture_output=True, timeout=20, creationflags=NO_WIN)
+            s["ssh"] = r.returncode != 255
+            parse(r.stdout.decode("utf-8", "replace").splitlines(), s)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    s["live"] = live_status()
+    with LOCK:
+        STATE.clear()
+        STATE.update(s)
+
+
+def parse(lines, s):
+    s["log"], s["queue"], s["conf"] = [], {}, {}
+    s["check"] = {"n": None, "at": None, "bad": []}       # sandbox check gần nhất (logs/setup_check_*.log)
+    for x in lines:
+        k, _, v = x.partition("=")
+        if k == "J":
+            try:
+                j = json.loads(v)
+                s["machines"], s["footer"] = j.get("states", []), j.get("footer", [])
+            except ValueError:
+                pass
+        elif k.startswith("Q_"):
+            s["queue"][k[2:]] = int(v or 0)
+        elif k.startswith("C_"):
+            s["conf"][k[2:]] = v
+        elif k == "CPU":
+            s["cpu_pct"] = int(v or 0)
+        elif k == "NCPU":
+            s["ncpu"] = int(v or 0)
+        elif k == "MEM" and v:
+            s["mem_total"], s["mem_used"] = map(int, v.split())
+        elif k == "DISK" and v:
+            s["disk_total"], s["disk_used"] = map(int, v.split())
+        elif k == "ROUTE":
+            s["internet_route"] = bool(v.strip())     # có route mặc định = card NAT đang cắm
+        elif k == "TUN":
+            s["tunnel"] = (v or "0") != "0"
+        elif k == "RUN":
+            s["running"] = True
+        elif k == "FIX":
+            s["fixing"] = True
+        elif k == "CHKT":
+            s["check"]["at"] = v
+        elif k == "CHKN":
+            s["check"]["n"] = int(v.split()[0] or 0)
+        elif k == "CHKX":
+            s["check"]["bad"].append(v)
+        elif k == "L":
+            s["log"].append(v)
+        elif k == "P":
+            try:
+                s["part1"] = json.loads(v)
+            except ValueError:
+                pass
+
+
+def fetch_loop():
+    vmrun = vmrun_path()
+    last = 0.0
+    while True:
+        try:
+            now = time.time()
+            fetch_once(vmrun, ubuntu=now - last >= UBUNTU_S)
+            if now - last >= UBUNTU_S:
+                last = now
+        except Exception as e:          # vòng lấy dữ liệu không được chết
+            with LOCK:
+                STATE["error"] = f"{type(e).__name__}: {e}"[:200]
+        time.sleep(POLL_S)
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _host_ok(self):
+        port = self.server.server_address[1]
+        return self.headers.get("Host", "") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def do_GET(self):
+        if not self._host_ok():
+            self.send_error(403, "Forbidden host"); return
+        if self.path in ("/", "/index.html"):
+            body = open(os.path.join(HERE, "index.html"), "rb").read().replace(b"__LAB_TOKEN__", TOKEN.encode())
+            self._send(200, "text/html; charset=utf-8", body)
+        elif self.path == "/api/state":
+            with LOCK:
+                body = json.dumps(STATE, ensure_ascii=False).encode()
+            self._send(200, "application/json; charset=utf-8", body)
+        elif self.path == "/api/events":            # SSE: đẩy trạng thái mỗi POLL_S
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                last = 0
+                while True:
+                    with LOCK:
+                        at, body = STATE.get("at", 0), json.dumps(STATE, ensure_ascii=False)
+                    if at != last:
+                        self.wfile.write(f"data: {body}\n\n".encode()); self.wfile.flush(); last = at
+                    time.sleep(0.5)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                return
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        port = self.server.server_address[1]
+        if not self._host_ok() or self.headers.get("Origin") != f"http://127.0.0.1:{port}"                 or not secrets.compare_digest(self.headers.get("X-Lab-Token", ""), TOKEN):
+            self.send_error(403, "Forbidden"); return
+        try:
+            body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}")
+        except ValueError:
+            body = {}
+        if self.path == "/api/run":
+            code, msg = act_run(body)
+        elif self.path == "/api/stop":
+            code, msg = act_stop()
+        elif self.path in ("/api/check", "/api/fix"):
+            code, msg = act_check(self.path == "/api/fix")
+        else:
+            self.send_error(404); return
+        self._send(code, "application/json; charset=utf-8", json.dumps({"ok": code == 200, "msg": msg}, ensure_ascii=False).encode())
+
+    def _send(self, code, ctype, body):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--local", action="store_true", help="chạy trong Ubuntu sandbox: lệnh tại chỗ, không ssh")
+    a = ap.parse_args()
+    global LOCAL
+    LOCAL = a.local
+    threading.Thread(target=fetch_loop, daemon=True).start()
+    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    srv.daemon_threads = True
+    url = f"http://127.0.0.1:{a.port}/"
+    print(f"Dashboard: {url}  (Ctrl+C để tắt)", flush=True)
+    if not a.no_browser:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

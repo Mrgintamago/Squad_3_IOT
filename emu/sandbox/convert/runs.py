@@ -6,14 +6,15 @@ Luật bỏ lượt hỏng của bài báo CIC (tr. 8, mục 3.4.1), áp dụng 
 Lý do bỏ ghi vào run.json (khoá "convert"), không xoá log.
 
 Nhãn (cột Hash, MalwareFamily, Arch như dataset): Hash = SHA-256 file mẫu; MalwareFamily lấy từ
-outputs/results/hash_list.csv, file lành tính tự build (benign/build.sh → manifest.tsv) và selftest (busybox của
-image) là "Benign", không biết thì "Unknown" (src/ bỏ Unknown). Arch = tên chip chữ thường như dataset.
+outputs/results/hash_list.csv, selftest (busybox của image) là "Benign", không biết thì "Unknown" (src/ bỏ Unknown).
+Arch = tên chip chữ thường như dataset.
 
-Tập (không trộn, mỗi tập 1 thư mục): lượt sạch (cô lập, không forwarder trong máy, mẫu thật) → features/<chip>/;
-lượt khác → features/_<tập>/<chip>/ với tập ghép từ: inetsim (mạng giả), agent (forwarder trong máy), selftest, bench.
+Tập (không trộn, mỗi tập 1 thư mục): features/_<tập>/<chip>/ với tập ghép từ: inetsim / silent (mạng giả), agent
+(forwarder trong máy), rt (đọc realtime), selftest + nhóm phần cứng hw<vCPU>x<số máy>.
 """
 import csv
 import glob
+import hashlib
 import json
 import os
 import re
@@ -61,11 +62,7 @@ def bad_reason(run):
 _labels = None
 
 
-PAPER_MODEL = "gpt-4.1-mini"     # mô hình bài báo dùng sinh lành tính; mô hình khác → tập riêng (subset)
-_models = {}
-
-
-def label_of(sha, kind, var):
+def label_of(sha, kind):
     global _labels
     if _labels is None:
         _labels = {}
@@ -73,22 +70,34 @@ def label_of(sha, kind, var):
         if os.path.isfile(p):
             for r in csv.DictReader(open(p)):
                 _labels[r["Hash"]] = r["MalwareFamily"]
-        for m in glob.glob(os.path.join(var, "benign", "*", "manifest.tsv")):
-            for r in csv.DictReader(open(m), delimiter="\t"):
-                _labels.setdefault(r["sha256"], r.get("label") or "Benign")
-                if r.get("model"):
-                    _models[r["sha256"]] = r["model"]
     if sha in _labels:
         return _labels[sha]
-    return "Benign" if kind in ("selftest", "bench") else "Unknown"
+    return "Benign" if kind == "selftest" else "Unknown"
 
 
 def subset(info):
-    model = _models.get(info.get("sha256"))
-    parts = [f"model-{model}"] if model and model != PAPER_MODEL else []
-    parts += [p for p, on in (("inetsim", info.get("fake_net")), ("agent", info.get("rt_agent")),
-                             ("selftest", info.get("kind") == "selftest"), ("bench", info.get("kind") == "bench")) if on]
-    return "+".join(parts)
+    net = "silent" if (info.get("fake_net") or {}).get("silent") else "inetsim"
+    # responder (giả Internet trả lời) + QEMU khác 8.2 cũ: tách tập, kẻo lượt khác điều kiện gộp chung một bảng (27/10).
+    # resp-<6 hex của thông số chip đó> để mỗi lần đổi tỉ lệ là một tập; q62 = QEMU 6.2 (như CIC). Tập cũ giữ tên.
+    resp = (((info.get("fake_net") or {}).get("redirect") or {}).get("responder") or {}).get(info.get("chip"))
+    if resp:
+        net += "+resp-" + hashlib.sha256(resp.encode()).hexdigest()[:6]
+    qv = re.search(r"version (\d+)\.(\d+)", " ".join((info.get("provenance") or {}).get("qemu") or []))
+    if qv and qv.groups() != ("8", "2"):
+        net += f"+q{qv.group(1)}{qv.group(2)}"
+    parts = [p for p, on in ((net, info.get("fake_net")), ("agent", info.get("rt_agent")),
+                             ("rt", info.get("realtime") and not info.get("rt_agent")),
+                             ("selftest", info.get("kind") == "selftest")) if on]
+    return "+".join(parts + [hw_group(info)])
+
+
+def hw_group(info):
+    """Nhóm phần cứng lúc chạy, tách tập (D7): máy chủ quá tải làm máy IoT chạy chậm, lệch số syscall / sar trong 120 s.
+    hw<vCPU>x<số máy IoT cùng chip>, lấy từ run.json (provenance.vcpu, dispatch.slots của chip), vd hw4x3, hw8x4."""
+    vcpu = (info.get("provenance") or {}).get("vcpu") or "?"
+    d = info.get("dispatch") or {}
+    n = len((d.get("slots") or {}).get(info.get("chip")) or []) or d.get("max_parallel") or "?"
+    return f"hw{vcpu}x{n}"
 
 
 def _table(rows, sch, extra):
@@ -110,13 +119,12 @@ def convert_run(run, var, tools):
     """Chuyển 1 lượt. Trả về dict tóm tắt (cũng ghi vào run.json["convert"])."""
     info = json.load(open(os.path.join(run, "run.json")))
     chip, sha = info["chip"], info["sha256"]
-    label_of(sha, info.get("kind"), var)          # nạp nhãn + mô hình trước khi chọn tập
     out = {"subset": subset(info)}
     reason = bad_reason(run)
     if reason or info.get("status") not in ("done", None):
         out["skipped"] = reason or f"status {info.get('status')}"
     else:
-        lab = {cfg.COL_HASH: sha, cfg.COL_LABEL: label_of(sha, info.get("kind"), var), cfg.COL_ARCH: chip}
+        lab = {cfg.COL_HASH: sha, cfg.COL_LABEL: label_of(sha, info.get("kind")), cfg.COL_ARCH: chip}
         out["label"] = lab[cfg.COL_LABEL]
         fdir = os.path.join(run, "features")
         os.makedirs(fdir, exist_ok=True)
@@ -130,16 +138,25 @@ def convert_run(run, var, tools):
         out["strace"] = {"syscalls": len(names), "windows": len(rows), "unknown": dict(unknown.most_common())}
         # sar
         sch = schema(chip, "sar")
-        recs, ver = sar_table.records(os.path.join(run, "sar.out"), tools)
-        names_s = {f.name for f in sch}
-        extra_cols = sorted({k for r in recs for k in r} - names_s)
-        missing_cols = sorted(names_s - {k for r in recs for k in r} - set(lab))
-        corr = None
-        if info.get("rt_agent"):
-            corr = sar_agent_correction(recs, run, info, chip)
-        pq.write_table(_table(recs, sch, lab), os.path.join(fdir, "sar.parquet"))
-        out["sar"] = {"sysstat": ver, "rows": len(recs), "extra_cols": extra_cols, "missing_cols": missing_cols,
-                      "agent_correction": corr}
+        try:
+            recs, ver = sar_table.records(os.path.join(run, "sar.out"), tools)
+        except ValueError as e:
+            # sar.out hỏng (thường trang cuối toàn byte 0): giữ strace / pcap, lượt này thiếu nguồn sar như hash
+            # in_sar = 0 của dataset gốc; xoá sar.parquet cũ nếu có để không gộp nhầm
+            recs = None
+            out["sar"] = {"error": str(e)[:200], "rows": 0, "extra_cols": [], "missing_cols": []}
+            if os.path.isfile(os.path.join(fdir, "sar.parquet")):
+                os.remove(os.path.join(fdir, "sar.parquet"))
+        if recs is not None:
+            names_s = {f.name for f in sch}
+            extra_cols = sorted({k for r in recs for k in r} - names_s)
+            missing_cols = sorted(names_s - {k for r in recs for k in r} - set(lab))
+            corr = None
+            if info.get("rt_agent"):
+                corr = sar_agent_correction(recs, run, info, chip)
+            pq.write_table(_table(recs, sch, lab), os.path.join(fdir, "sar.parquet"))
+            out["sar"] = {"sysstat": ver, "rows": len(recs), "extra_cols": extra_cols, "missing_cols": missing_cols,
+                          "agent_correction": corr}
         # pcap
         sch = schema(chip, "pcap")
         skip = None
@@ -149,9 +166,27 @@ def convert_run(run, var, tools):
         win, skipped = pcap_windows.windows_of(os.path.join(run, "network.pcap"), skip)
         pq.write_table(_table(win, sch, lab), os.path.join(fdir, "pcap.parquet"))
         out["pcap"] = {"windows": len(win), "agent_packets_removed": skipped}
+        out["quality"] = quality(chip, out, info)
     info["convert"] = out
     json.dump(info, open(os.path.join(run, "run.json"), "w"), ensure_ascii=False, indent=1)
     return out
+
+
+# Dấu vân tay hiệu năng của dataset: ARM / x86 gần như mọi hash đủ 119–120 dòng sar, không hash nào 100–118 dòng
+# (MIPS / MIPSEL thì thiếu ~22 dòng là bình thường). Lượt ARM / x86 thiếu dòng = máy IoT thiếu CPU → nên chạy lại.
+SAR_FULL = {"arm": 119, "x86": 119}
+STEAL_MAX = 5.0   # % steal trong lượt (Windows chiếm CPU của máy ảo) quá mức này thì lượt không ổn định
+
+
+def quality(chip, out, info):
+    """Danh sách cờ chất lượng (rỗng = đạt). Chỉ đánh dấu, không bỏ lượt: compare / người dùng tự lọc."""
+    flags = []
+    rows = (out.get("sar") or {}).get("rows") or 0
+    if chip in SAR_FULL and rows < SAR_FULL[chip]:
+        flags.append(f"sar_thieu_dong:{rows}")
+    if (info.get("host_during") or {}).get("steal_pct", 0) > STEAL_MAX:
+        flags.append(f"steal:{info['host_during']['steal_pct']}")
+    return flags
 
 
 def sar_ip(chip, info):
@@ -178,8 +213,7 @@ def latest_runs(var):
             info = json.load(open(rj))
         except (OSError, ValueError):
             continue
-        label_of(info.get("sha256"), info.get("kind"), var)
-        key = (info.get("chip"), info.get("sha256"), subset(info))
+        key =(info.get("chip"), info.get("sha256"), subset(info))
         if key not in best or info.get("finished", "") >= best[key][1]:
             best[key] = (run, info.get("finished", ""))
     return [v[0] for v in best.values()]
@@ -191,8 +225,7 @@ def rebuild(var):
     for run in latest_runs(var):
         info = json.load(open(os.path.join(run, "run.json")))
         c = info.get("convert") or {}
-        if c.get("skipped") or not all(os.path.isfile(os.path.join(run, "features", f"{x}.parquet"))
-                                       for x in ("strace", "sar", "pcap")):
+        if c.get("skipped") or not os.path.isfile(os.path.join(run, "features", "strace.parquet")):
             continue
         sub = c.get("subset", "")
         groups.setdefault((sub, info["chip"]), []).append(run)
@@ -200,8 +233,10 @@ def rebuild(var):
     for (sub, chip), runs in sorted(groups.items()):
         d = os.path.join(var, "features", chip) if not sub else os.path.join(var, "features", "_" + sub, chip)
         os.makedirs(d, exist_ok=True)
-        for src in ("strace", "sar", "pcap"):
-            tabs = [pq.read_table(os.path.join(r, "features", src + ".parquet")) for r in sorted(runs)]
-            pq.write_table(pa.concat_tables(tabs), os.path.join(d, src + ".parquet"))
+        for src in ("strace", "sar", "pcap"):           # mỗi nguồn gộp các lượt CÓ nguồn đó (lượt sar hỏng vẫn có strace / pcap)
+            tabs = [pq.read_table(f) for f in (os.path.join(r, "features", src + ".parquet") for r in sorted(runs))
+                    if os.path.isfile(f)]
+            if tabs:
+                pq.write_table(pa.concat_tables(tabs), os.path.join(d, src + ".parquet"))
         written.append((d, len(runs)))
     return written

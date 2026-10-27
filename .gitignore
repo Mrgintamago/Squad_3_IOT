@@ -57,3 +57,4 @@ outputs/cache/
 # Kết quả chấm / trạng thái của bộ nhận realtime khi chạy (src/realtime/live.py), không lên git
 outputs/results/realtime/live_*.jsonl
 outputs/results/realtime/live_status.json
+outputs/results/realtime/live_console.*

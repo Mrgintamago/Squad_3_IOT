@@ -20,7 +20,6 @@ param(
     [switch]$Inetsim,
     [switch]$Realtime,
     [switch]$Agent,
-    [switch]$Benign,
     [switch]$ChipsParallel,
     [switch]$Follow,
     [switch]$Test,
@@ -150,7 +149,7 @@ function PI([string]$k) { return [int]$Prof[$k] }
 
 function Target { return "$($script:VmUser)@$($script:VmIp)" }
 # accept-new: lần đầu tự nhận host key của Ubuntu (mạng Host-only riêng); về sau key đổi thì vẫn báo lỗi như thường
-function SshArgs { $a = @("-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "StrictHostKeyChecking=accept-new"); if (Test-Path $script:SshKey) { $a += @("-i", $script:SshKey) }; return $a }
+function SshArgs { $a = @("-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=40", "-o", "StrictHostKeyChecking=accept-new"); if (Test-Path $script:SshKey) { $a += @("-i", $script:SshKey) }; return $a }
 function RemoteOk([string]$cmd) {
     if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) { return $false }
     $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), $cmd); & ssh @a 2>$null | Out-Null
@@ -398,8 +397,76 @@ function UpgradeVm([int]$c, [int]$m) {
     if ($was) {
         Say "  Bật lại máy Ubuntu..."
         if ($script:Mode -eq "vmware") { & $script:Vmrun -T ws start $script:VmxPath nogui } else { & $script:VBoxM startvm $script:VboxName --type headless }
+        NatCard off                       # máy vừa bật lại có card NAT cắm sẵn (.vmx startConnected): rút ngay
     }
     return $true
+}
+# FreeSubnet: dải 192.168.N.0/24 chưa trùng mạng nào laptop đang có (dò lúc gọi), để tạo card Host-only mới
+function FreeSubnet {
+    $used = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { ($_.IPAddress -split '\.')[0..2] -join '.' })
+    foreach ($n in 56..254) { if ($used -notcontains "192.168.$n") { return "192.168.$n.0" } }
+    return $null
+}
+# IotFit: số máy IoT chạy mẫu cùng lúc được trên Ubuntu $cpu vCPU / $memMB MB (MemTotal), tính từ số đo trong
+# setup/ram_profile.conf (CPU và RAM mỗi máy lúc chạy mẫu, gồm cả bộ đọc realtime), không dùng ngưỡng cố định
+# Tính riêng từng chip (chip nặng nhất quyết định): cpu / ram / n là số nhỏ nhất qua 4 chip, cpu1 / ram1 của chip nặng nhất,
+# per: "ARM 4 · MIPS 4 · ..." để in
+function IotFit([int]$cpu, [int]$memMB) {
+    $r = @{ cpu = 999; ram = 999; n = 999; cpu1 = 0; ram1 = 0; per = @() }
+    foreach ($c in "ARM", "MIPS", "MIPSEL", "X86") {
+        $c1 = (PI "CPU_QEMU_PCT_$c") + (PI "CPU_READER_PCT_$c") + (PI "CPU_EXTRA_PCT")
+        $r1 = (PI "QEMU_RSS_$c") + (PI "PER_CHIP_EXTRA") + (PI "RT_READER_RSS_$c") + (PI "INETSIM_RSS")
+        $bc = [Math]::Max(1, [int][Math]::Floor(($cpu - (PI "CPU_RESERVE")) * 100 / $c1))
+        $br = [Math]::Max(1, [int][Math]::Floor(($memMB - (PI "UBUNTU_BASE")) / $r1))
+        $r.cpu = [Math]::Min($r.cpu, $bc); $r.ram = [Math]::Min($r.ram, $br); $r.n = [Math]::Min($r.n, [Math]::Min($bc, $br))
+        $r.cpu1 = [Math]::Max($r.cpu1, $c1); $r.ram1 = [Math]::Max($r.ram1, $r1); $r.per += "$c $([Math]::Min($bc, $br))"
+    }
+    $r.per = $r.per -join " · "
+    return $r
+}
+# HostUsedMB: RAM laptop đang dùng, không tính máy ảo Ubuntu (đo lúc gọi; máy ảo đang bật thì trừ RAM đã cấp cho nó)
+function HostUsedMB([int]$vmmem) {
+    $os = Get-CimInstance Win32_OperatingSystem
+    $used = [int](($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1024)
+    if ($vmmem -gt 0 -and (VmRunning)) { $used -= $vmmem }
+    return [Math]::Max(0, $used)
+}
+# VmSizePick: cho chọn cấu hình máy Ubuntu trong sức laptop thật: vCPU 4 / 8 (không quá nửa số luồng laptop), RAM giữ /
+# +4 / +8 GB (chừa phần laptop đang tự dùng + HOST_HEADROOM). Mỗi mục kèm số máy IoT chạy được (IotFit). $true nếu đã đổi
+function VmSizePick([int]$threads, [int]$mem, [int]$vcpus, [int]$vmmem) {
+    $maxCpu = [Math]::Max(1, [int][Math]::Floor($threads / 2))
+    $hostUsed = HostUsedMB $vmmem
+    $maxMem = $mem - $hostUsed - (PI "HOST_HEADROOM")
+    Say "  Laptop $threads luồng / $mem MB, đang tự dùng $hostUsed MB (không tính máy ảo) → máy ảo tối đa $maxCpu vCPU / $maxMem MB"
+    $cpus = @(@($vcpus, 4, 8) | Where-Object { $_ -ge $vcpus -and $_ -le [Math]::Max($vcpus, $maxCpu) } | Sort-Object -Unique)
+    $mems = @(@($vmmem, ($vmmem + 4096), ($vmmem + 8192)) | Where-Object { $_ -eq $vmmem -or $_ -le $maxMem } | Sort-Object -Unique)
+    $opts = @(); $vals = @()
+    foreach ($c in $cpus) {
+        foreach ($m in $mems) {
+            $f = IotFit $c ($m - 200)              # MemTotal ≈ RAM cấp − ~200 MB kernel giữ
+            $keep = ($c -eq $vcpus -and $m -eq $vmmem)
+            $opts += "$c vCPU / $([Math]::Round($m / 1024, 1)) GB → chạy được ~$($f.n) máy IoT (CPU cho $($f.cpu), RAM cho $($f.ram))$(if ($keep) { '  · giữ nguyên' })"
+            $vals += , @($c, $m)
+        }
+    }
+    if ($opts.Count -le 1) { Ok "máy ảo $vcpus vCPU / $vmmem MB đã ở mức laptop cho phép"; return $false }
+    $i = Pick "Cấu hình máy ảo Ubuntu (đổi thì tắt máy ảo, sửa, bật lại)" $opts 1
+    if ($i -le 1) { return $false }
+    # đang có lượt chạy trong tmux (sbxrun / đợt đo) thì không tắt máy giữa chừng
+    if (SshOk) {
+        if (RemoteOk "tmux has-session -t sbxrun 2>/dev/null || tmux has-session -t sbxtest 2>/dev/null") {
+            Warn "Ubuntu đang có lượt chạy trong tmux: không tắt máy ảo. Chờ xong rồi chạy lại: .\lab.ps1 vm"; return $false }
+    }
+    return (UpgradeVm $vals[$i - 1][0] $vals[$i - 1][1])
+}
+function CmdVm {
+    LoadConf; DetectVirt; AutoVm | Out-Null
+    $threads = (@(Get-CimInstance Win32_Processor) | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum
+    $mem = [int]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
+    $shape = VmShape
+    if ($shape[1] -le 0) { Die "Không đọc được cấu hình máy ảo (VMX_PATH / VBOX_NAME trong lab.conf): chạy .\lab.ps1 doctor" }
+    Say "  Máy ảo Ubuntu đang $($shape[0]) vCPU / $($shape[1]) MB"
+    VmSizePick $threads $mem $shape[0] $shape[1] | Out-Null
 }
 # GuestVar: biến guestinfo.sbx.<tên> mà Ubuntu ghi lúc khởi động (setup/guestinfo.sh): đọc được không cần mật khẩu,
 # chỉ khi VMware Tools (open-vm-tools) đang chạy trong máy
@@ -596,6 +663,15 @@ function SyncCode {
     # 2026-10-24: file đang mở thành "(deleted)"). Không --unlink-first: cờ đó xoá cả thư mục đã có → lỗi, mã thoát 2
     if ($ok) { $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "tar -xf /tmp/lab_sync.tar -C '$rrepo'; r=`$?; rm -f /tmp/lab_sync.tar; exit `$r"); & ssh @a; $ok = $LASTEXITCODE -eq 0 }
     Remove-Item $tar -ErrorAction SilentlyContinue
+    # Lặp lại được: giữ commit đã gửi (stash create không có ref thì git gc xoá) ở refs/sync/<giờ> trên laptop, ghi mã
+    # của nó vào .sync_rev bên Ubuntu → run.json provenance.code_sync (git -C repo checkout <sync> = đúng code đã chạy)
+    if ($ok) {
+        $head = (& git -C $RepoDir rev-parse HEAD).Trim(); $sync = (& git -C $RepoDir rev-parse $rev).Trim()
+        $at = Get-Date -Format "yyyy-MM-ddTHH:mm:ss"
+        if ($sync -ne $head) { & git -C $RepoDir update-ref "refs/sync/$(Get-Date -Format yyyyMMdd-HHmmss)" $sync }
+        $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "printf 'head=%s\nsync=%s\nat=%s\n' $head $sync $at > '$rrepo/.sync_rev'")
+        & ssh @a; $ok = $LASTEXITCODE -eq 0
+    }
     if ($ok) { Info "Đã đồng bộ code sandbox của laptop sang Ubuntu ($rrepo)" } else { Warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ" }
 }
 
@@ -647,24 +723,17 @@ function Doctor {
     $threads = ($cpu | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum
     $cs = Get-CimInstance Win32_ComputerSystem
     $mem = [int]($cs.TotalPhysicalMemory / 1MB)
-    $allowed = 4
+    $allowed = 99                      # số máy IoT cho phép: tính từ máy thật ở dưới (IotFit), không đặt trần
     if ($cores -ge (PI "VCPU_MIN")) { Ok "CPU $cores nhân / $threads luồng" }
-    else { Warn "CPU chỉ $cores nhân (cần ≥ $(PI 'VCPU_MIN')): mỗi máy IoT QEMU chiếm gần trọn 1 nhân. Đề nghị chạy ít máy IoT cùng lúc."; $allowed = 2 }
+    else { Warn "CPU chỉ $cores nhân (cần ≥ $(PI 'VCPU_MIN')): mỗi máy IoT QEMU chiếm gần trọn 1 nhân. Đề nghị chạy ít máy IoT cùng lúc." }
     if ($mem -ge (PI "LAPTOP_RAM_MIN")) { Ok "RAM laptop $mem MB" }
-    else { Warn "RAM laptop $mem MB (< 16 GB): Windows chiếm khoảng $(PI 'WINDOWS_RESERVE') MB, cấp 8 GB cho VMware sẽ làm laptop chậm hoặc dùng swap." }
+    else { Warn "RAM laptop $mem MB (< 16 GB): cấp 8 GB cho máy ảo sẽ làm laptop chậm hoặc dùng swap." }
     AutoVm | Out-Null
     $shape = VmShape; $vcpus = $shape[0]; $vmmem = $shape[1]
-    if ($vmmem -gt 0) { Say "  Máy ảo Ubuntu ($($script:VmxPath)$($script:VboxName)): $vmmem MB RAM, $vcpus vCPU" }
-    # Đề xuất cấu hình (DECISIONS D13: 4 vCPU, 8 GB) trong sức laptop: chừa ≥ nửa số luồng và WINDOWS_RESERVE + 2 GB
-    # RAM cho Windows; không bao giờ đề xuất thấp hơn mức đang có
-    $tCpu = [Math]::Max($vcpus, [Math]::Min(4, [Math]::Max(1, [int][Math]::Floor($threads / 2))))
-    $tMem = [Math]::Max($vmmem, [Math]::Min(8192, $mem - (PI "WINDOWS_RESERVE") - 2048))
-    $tMem = [int]([Math]::Floor($tMem / 4) * 4)          # VMware: memsize là bội số 4 MB
-    if ($vmmem -gt 0 -and ($tCpu -gt $vcpus -or $tMem -gt $vmmem)) {
-        Warn "Máy ảo Ubuntu đang $vcpus vCPU / $vmmem MB; đề xuất $tCpu vCPU / $tMem MB (laptop $threads luồng / $mem MB)"
-        if (AskYN "  Nâng máy ảo lên $tCpu vCPU / $tMem MB? (đang chạy thì tắt mềm, sửa xong bật lại)" "y") {
-            if (UpgradeVm $tCpu $tMem) { $vcpus = $tCpu; $vmmem = $tMem }
-        }
+    if ($vmmem -gt 0) {
+        Say "  Máy ảo Ubuntu ($($script:VmxPath)$($script:VboxName)): $vmmem MB RAM, $vcpus vCPU"
+        # đề xuất theo laptop thật (số luồng, RAM laptop đang tự dùng), không bao giờ thấp hơn mức đang có
+        if (VmSizePick $threads $mem $vcpus $vmmem) { $shape = VmShape; $vcpus = $shape[0]; $vmmem = $shape[1] }
     }
     $vmTotal = 0
     if (SshOk) {
@@ -672,22 +741,22 @@ function Doctor {
         $out = @(& ssh @a 2>$null)
         if ($out.Count -ge 2) { $vmTotal = [int]$out[0]; $vcpus = [int]$out[1]; Say "  Ubuntu báo: MemTotal $vmTotal MB, $vcpus vCPU (đo qua SSH)" }
     }
-    if ($vmTotal -gt 0) {
-        if ($vmTotal -lt (PI "RAM_OK_TWO")) { $allowed = 1 } elseif ($vmTotal -lt (PI "RAM_OK_ALL")) { $allowed = [Math]::Min($allowed, 2) }
-    } elseif ($vmmem -gt 0) {
-        if ($vmmem -lt 6144) { $allowed = 1 } elseif ($vmmem -lt 8192) { $allowed = [Math]::Min($allowed, 2) }
+    # số máy IoT cùng lúc: tính từ máy thật (MemTotal / nproc đo qua SSH, chưa SSH được thì RAM cấp − ~200 MB)
+    $memU = if ($vmTotal -gt 0) { $vmTotal } elseif ($vmmem -gt 0) { $vmmem - 200 } else { 0 }
+    if ($memU -gt 0 -and $vcpus -gt 0) {
+        $fit = IotFit $vcpus $memU
+        $lc = if ($Prof["CPU_PCT_SRC"] -eq "measured") { "đo $($Prof['CPU_PCT_AT'])" } else { "ƯỚC LƯỢNG" }
+        $lb = if ($Prof["UBUNTU_BASE_SRC"] -eq "measured") { "đo thật" } else { "Ubuntu nền ƯỚC LƯỢNG" }
+        Say "  Mỗi máy IoT chạy mẫu tốn tới ~$($fit.cpu1) % 1 vCPU, ~$($fit.ram1) MB tuỳ chip (QEMU + tshark + worker + bộ đọc realtime + INetSim; $lc, $lb)."
+        Say "  $vcpus vCPU (chừa $(PI 'CPU_RESERVE') cho Ubuntu), $memU MB RAM → theo chip: $($fit.per) máy."
+        $allowed = [Math]::Min($allowed, $fit.n)
+        Ok "Đề nghị tối đa $allowed máy IoT cùng lúc (theo đợt từng chip thì mỗi đợt còn bị chặn bởi SLOTS_PER_CHIP)"
     }
-    $q = @((PI "QEMU_RSS_ARM"), (PI "QEMU_RSS_MIPS"), (PI "QEMU_RSS_MIPSEL"), (PI "QEMU_RSS_X86")) | Sort-Object -Descending
-    $base = PI "UBUNTU_BASE"; $ex = PI "PER_CHIP_EXTRA"
-    $need1 = $base + $q[0] + $ex; $need2 = $need1 + $q[1] + $ex; $need4 = $need2 + $q[2] + $q[3] + 2 * $ex
-    $lq = if ($Prof["QEMU_RSS_SRC"] -eq "measured") { "đo thật $($Prof['QEMU_RSS_AT'])" } else { "ƯỚC LƯỢNG" }
-    $lb = if ($Prof["UBUNTU_BASE_SRC"] -eq "measured") { "đo thật" } else { "ƯỚC LƯỢNG" }
-    Say "  RAM Ubuntu cần khoảng: 1 máy IoT $need1 MB, 2 máy $need2 MB, 4 máy $need4 MB (QEMU: $lq; Ubuntu + worker: $lb; lúc chạy mẫu có thể cao hơn)."
-    Say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1; và không quá số vCPU − $(PI 'CPU_RESERVE') (chừa cho Ubuntu + realtime)."
-    if ($vcpus -gt 0) { $allowed = [Math]::Min($allowed, [Math]::Max(1, $vcpus - (PI "CPU_RESERVE"))) }
-    if ($allowed -lt 4) { Warn "Đề nghị chạy tối đa $allowed máy IoT cùng lúc." } else { Ok "đủ RAM và CPU cho 4 máy IoT cùng lúc" }
-    if ($vcpus -gt 0 -and $vcpus -lt (PI "VCPU_MIN")) { Warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(PI 'VCPU_MIN')): máy IoT chạy chậm, số đo lệch dataset. Tăng ở VM Settings → Processors." }
-    if ($vmmem -gt 0 -and ($vmmem + (PI "WINDOWS_RESERVE")) -gt $mem) { Warn "Máy ảo $vmmem MB + Windows ~$(PI 'WINDOWS_RESERVE') MB > RAM laptop $mem MB: sẽ dùng swap." }
+    if ($vcpus -gt 0 -and $vcpus -lt (PI "VCPU_MIN")) { Warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(PI 'VCPU_MIN')): máy IoT chạy chậm, số đo lệch dataset. Tăng bằng: .\lab.ps1 vm" }
+    if ($vmmem -gt 0) {
+        $hostUsed = HostUsedMB $vmmem
+        if (($vmmem + $hostUsed) -gt $mem) { Warn "Máy ảo $vmmem MB + laptop đang tự dùng $hostUsed MB > RAM laptop $mem MB: sẽ dùng swap." }
+    }
     if ($script:MaxParallel -gt $allowed) {
         Bad "lab.conf MAX_PARALLEL=$($script:MaxParallel) lớn hơn mức đề nghị $allowed"
         if (Fix "ghi MAX_PARALLEL=$allowed vào lab.conf (lab run sẽ tôn trọng)" @("SetConf MAX_PARALLEL $allowed")) { $script:Fails-- }
@@ -759,12 +828,13 @@ function Doctor {
             Bad "Không có card Host-only VMnet1"
             if ($script:Vnetlib) {
                 $vl = $script:Vnetlib
-                $cmds = @("& '$vl' -- add adapter vmnet1", "& '$vl' -- set vnet vmnet1 addr 192.168.56.0", "& '$vl' -- set vnet vmnet1 mask 255.255.255.0", "& '$vl' -- update adapter vmnet1", "& '$vl' -- update dhcp vmnet1")
-                if (Fix "thử tạo VMnet1 Host-only 192.168.56.0/24 bằng vnetlib (không chắc chạy trên mọi bản VMware)" $cmds -Admin) {
+                $sn = FreeSubnet
+                $cmds = @("& '$vl' -- add adapter vmnet1", "& '$vl' -- set vnet vmnet1 addr $sn", "& '$vl' -- set vnet vmnet1 mask 255.255.255.0", "& '$vl' -- update adapter vmnet1", "& '$vl' -- update dhcp vmnet1")
+                if (Fix "thử tạo VMnet1 Host-only $sn/24 (dải chưa trùng mạng nào của laptop) bằng vnetlib (không chắc chạy trên mọi bản VMware)" $cmds -Admin) {
                     if (Get-NetAdapter -IncludeHidden | Where-Object { $_.Name -like "*VMnet1" }) { Ok "đã có VMnet1"; $script:Fails-- }
                 }
             }
-            Info "    Làm tay: VMware → Edit → Virtual Network Editor → Change Settings → Add Network → VMnet1 → Host-only, Subnet 192.168.56.0. Rồi VM Settings → Network Adapter → Custom: VMnet1."
+            Info "    Làm tay: VMware → Edit → Virtual Network Editor → Change Settings → Add Network → VMnet1 → Host-only, Subnet $(FreeSubnet) (chưa trùng mạng nào của laptop). Rồi VM Settings → Network Adapter → Custom: VMnet1."
         }
     } elseif ($script:Mode -eq "virtualbox") {
         $ifs = & $script:VBoxM list hostonlyifs 2>$null | Select-String "^Name:"
@@ -853,7 +923,12 @@ function StartVm {
             if ((Get-Date) -gt $end) { Die "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: .\lab.ps1 doctor" }
             if ((Get-Date) -gt $next) {
                 if (FindIp) { break }
-                if ((PortOpen @($script:VmIp)).Count -gt 0) { Die "Ubuntu đã bật ở $($script:VmIp) nhưng laptop chưa có khoá SSH vào đó: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần" }
+                # cổng 22 mở chưa có nghĩa là thiếu khoá: sshd vừa khởi động có thể chưa nhận đăng nhập. Chỉ dừng khi
+                # ssh trả lời rõ "Permission denied" (khoá bị từ chối); còn lại chờ tiếp tới hết 3 phút
+                if ((PortOpen @($script:VmIp)).Count -gt 0) {
+                    $a2 = (SshArgs) + @("-o", "BatchMode=yes", (Target), "true")
+                    if ("$(& ssh @a2 2>&1)" -match 'Permission denied') { Die "Ubuntu đã bật ở $($script:VmIp) nhưng không nhận khoá SSH của laptop: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần" }
+                }
                 $next = (Get-Date).AddSeconds(15)
             }
             Start-Sleep 3
@@ -1038,6 +1113,31 @@ function SafeArgs([string[]]$xs) {
 }
 # Sb: có màn hình (bảng, console, sudo). Sbq: không màn hình, trả về các dòng output (đọc cài đặt trong Ubuntu)
 function Sb([string]$cmd) { NeedSsh; return (Rsh "sandbox $cmd") }
+function RemoteOut([string]$c) {
+    $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), $c); $o = @(& ssh @a 2>$null)
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return (($o -join "").Trim())
+}
+# SbRun: lệnh dài (run / selftest) chạy trong tmux "sbxrun" của Ubuntu rồi gắn vào xem: rớt ssh không giết lệnh
+# (25/10: ssh rớt lúc Ubuntu tải 15 → sandbox run chết theo phiên), lab gắn lại tới khi xong; mã thoát ở ~/.sbx_run.rc
+function SbRun([string]$cmd) {
+    NeedSsh
+    $has = 'tmux has-session -t sbxrun 2>/dev/null && echo on || echo off'
+    if ((RemoteOut $has) -eq "on") { Warn "Ubuntu đang có lượt chạy dở (tmux sbxrun): gắn vào xem tiếp, không chạy lệnh mới" }
+    elseif (-not (RemoteOk "rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun 'sandbox $cmd; rc=`$?; echo `$rc > ~/.sbx_run.rc; echo; echo [lượt chạy xong, mã `$rc]; sleep 5' \; set status off \; set mouse on")) {
+        Warn "Không mở được tmux trong Ubuntu"; return 1
+    }
+    while ($true) {
+        Rsh "tmux attach -t sbxrun" | Out-Null
+        $s = RemoteOut $has
+        if ($s -eq "off") { break }
+        if ($s -eq "on") { Warn "Rời màn tmux nhưng lượt chạy vẫn tiếp trong Ubuntu: gắn lại" }
+        else { Warn "Mất kết nối Ubuntu, thử lại sau 10 s (lượt chạy vẫn tiếp trong Ubuntu)"; Start-Sleep 10 }
+    }
+    $rc = RemoteOut 'cat ~/.sbx_run.rc 2>/dev/null'
+    if ($rc -match '^\d+$') { return [int]$rc }
+    return 1
+}
 function Sbq([string]$cmd) {
     NeedSsh
     $a = (SshArgs) + @("-o", "BatchMode=yes", (Target), "sandbox $cmd")
@@ -1106,65 +1206,42 @@ function AskStr([string]$q, [string]$def, [string]$re = "") {
 }
 
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
-# AskPlan: hỏi chạy gì / chip / mạng / realtime → @{ what = run|split|selftest; args; desc }. DoRun: chạy, trả mã thoát
-# run = lành tính tự build + mẫu thật chung 1 lượt (--with-benign); split = lành tính trước, xong làm sạch rồi mẫu thật
+# AskPlan: hỏi chạy gì / chip / số mẫu / realtime → @{ what = real|selftest; args; desc }. DoRun: chạy, trả mã thoát. Chỉ chạy mẫu thật (Phần I: thu dữ liệu như dataset) hoặc chạy thử busybox
 function AskPlan([string]$what) {
     LoadConf
     $names = @("ARM", "MIPS", "MIPSEL", "x86"); $args2 = @()
     if ($what -ne "selftest") {
-        $w = Choose "Bước 1/4 · Chạy gì?" 1 @("Lành tính tự build + mẫu thật trong hàng đợi, chạy chung 1 lượt",
-            "Tách riêng: lành tính trước, có kết quả thì làm sạch máy (dừng / bật lại worker) rồi chạy mẫu thật",
-            "Chạy thử lành tính (busybox của image, để kiểm môi trường)")
-        $what = @("run", "split", "selftest")[$w - 1]
-        if ($w -eq 1) { $args2 += "--with-benign" }
+        $w = Choose "Bước 1/5 · Chạy gì?" 1 @("Mẫu thật trong hàng đợi (Phần I: thu dữ liệu như dataset)",
+            "Chạy thử (busybox của image, để kiểm môi trường)")
+        $what = @("real", "selftest")[$w - 1]
     }
     $first = if ($what -ne "selftest") { "Cả 4 chip (lần lượt từng chip, như CIC)" } else { "Cả 4 chip (cùng lúc)" }
-    $c = Choose "Bước 2/4 · Chip nào?" 1 (@($first) + $names)
+    $c = Choose "Bước 2/5 · Chip nào?" 1 (@($first) + $names)
     if ($c -eq 1) { $chipsTxt = "cả 4 chip" } else { $args2 += $Chips[$c - 2]; $chipsTxt = $names[$c - 2] }
     $limTxt = ""
     if ($what -ne "selftest") {
-        $l = Choose "Bước 3/4 · Bao nhiêu mẫu?" 1 @("Thử nhanh: 5 lành tính + 5 mẫu thật mỗi chip (~1 giờ cả 4 chip)", "10 + 10 mỗi chip (~2 giờ cả 4 chip)", "20 + 20 mỗi chip (~4 giờ cả 4 chip)", "Hết (lành tính ~290/chip + cả hàng đợi mẫu thật: nhiều ngày)")
+        $l = Choose "Bước 3/5 · Bao nhiêu mẫu?" 1 @("Thử nhanh: 5 mẫu thật mỗi chip", "10 mỗi chip", "20 mỗi chip", "Hết hàng đợi")
         $lim = @(5, 10, 20, 0)[$l - 1]
-        if ($lim) { $args2 += @("--limit", "$lim"); $limTxt = " · $lim + $lim mẫu/chip" }
+        if ($lim) { $args2 += @("--limit", "$lim"); $limTxt = " · $lim mẫu/chip" }
     }
-    # Mạng: luôn INetSim (Quang chốt 25/10). CIC cho máy IoT ra Internet; cô lập làm pcap ít hơn dataset 2–10 lần.
-    # Muốn cô lập thì gọi thẳng sandbox run (không --inetsim)
-    $args2 += "--inetsim"; $netTxt = "mạng giả INetSim"
-    # realtime ghi live/events.jsonl trong Ubuntu (+ luồng NDJSON tới RT_EDGE nếu đặt trong sandbox.conf)
-    $rt = Choose "Bước 4/4 · Theo dõi realtime?" 1 @("Không",
-        "Có, bằng forwarder có sẵn trong máy IoT (busybox tail | nc): trễ thấp, thêm 4 tiến trình + lưu lượng TCP; kết quả để riêng",
-        "Có, đọc RAM máy IoT từ ngoài (trễ < 1 s, không đổi gì trong máy)")
+    # Mạng: cùng 3 lựa chọn với dashboard. Chuẩn Phần I (27/10) = im lặng + responder giả Internet trả lời (net/responder.conf:
+    # RST / SYN-ACK / ICMP unreachable theo tỉ lệ đo từ dataset, DNS trả đủ); INetSim lệch strace → chỉ để đối chiếu
+    $nt = Choose "Bước 4/5 · Mạng?" 1 @("Im lặng + giả Internet trả lời (chuẩn Phần I)", "INetSim (đối chiếu, bản cũ)", "Cô lập (đối chiếu)")
+    if ($nt -eq 1) { $args2 += "--silent" } elseif ($nt -eq 2) { $args2 += "--inetsim" }
+    $netTxt = @("mạng im lặng + responder", "mạng giả INetSim", "cô lập")[$nt - 1]
+    # Phần I KHÔNG realtime: bộ đọc realtime ăn 40–75 % 1 vCPU mỗi máy, máy IoT chạy chậm, lệch dataset
+    $rt = Choose "Bước 5/5 · Realtime?" 1 @("Không (Phần I: như dataset)", "Có, đọc RAM máy IoT từ ngoài (Phần II)")
     $rtTxt = "không"
-    if ($rt -eq 2) { $args2 += @("--realtime", "agent"); $rtTxt = "forwarder trong máy" }
-    elseif ($rt -eq 3) { $args2 += "--realtime"; $rtTxt = "đọc RAM" }
-    $kindTxt = @{ run = "lành tính + mẫu thật chung 1 lượt"; split = "lành tính rồi mẫu thật (tách riêng)"; selftest = "chạy thử lành tính (busybox)" }[$what]
+    if ($rt -eq 2) { $args2 += "--realtime"; $rtTxt = "đọc RAM" }
+    $kindTxt = @{ real = "mẫu thật"; selftest = "chạy thử (busybox)" }[$what]
     $desc = "$kindTxt · $chipsTxt$limTxt · $netTxt · realtime $rtTxt"
     Write-Host ""; Write-Host "  Sẽ chạy: " -ForegroundColor White -NoNewline; Write-Host $desc
     return @{ what = $what; args = $args2; desc = $desc }
 }
-# EnsureBenign: Ubuntu chưa build lành tính (benign/build.sh) thì hỏi rồi build; lần đầu tải toolchain OpenWrt nên cắm NAT tạm
-function EnsureBenign {
-    if (RemoteOk 'test -s $(sandbox path var)/benign/build/manifest.tsv') { return $true }
-    Warn "Ubuntu chưa build chương trình lành tính (benign/build.sh)"
-    NatCard on
-    try { return (Fix "tải toolchain OpenWrt 4 chip (lần đầu, vài trăm MB) rồi build mọi nguồn benign/src trong Ubuntu" @("BuildBenign")) }
-    finally { NatCard off }
-}
-function BuildBenign { if ((Rsh ". /etc/iot-sandbox.conf && bash `$SBX_REPO/emu/sandbox/benign/build.sh") -ne 0) { Die "build lành tính lỗi (xem dòng trên)" } }
 function DoRun($p) {
-    if ($p.what -ne "selftest" -and -not (EnsureBenign)) { Warn "Chưa có bản lành tính: không chạy"; return 1 }
     NatCard off
-    if ($p.what -eq "selftest") { return @(Sb ("selftest " + (SafeArgs $p.args)))[-1] }
-    $run = "run --max-parallel $($script:MaxParallel) "
-    if ($p.what -eq "run") { return @(Sb ($run + (SafeArgs $p.args)))[-1] }
-    Step "Lượt 1/2 · lành tính tự build"
-    $r1 = @(Sb ($run + (SafeArgs (@("--benign") + $p.args))))[-1]
-    Step "Làm sạch: dừng rồi bật lại worker máy IoT"
-    if ((Sb "stop") -ne 0 -or (Sb "start") -ne 0) { Warn "Làm sạch lỗi: không chạy mẫu thật"; return 1 }
-    Step "Lượt 2/2 · mẫu thật trong hàng đợi"
-    $r2 = @(Sb ($run + (SafeArgs $p.args)))[-1]
-    if ($r1 -ne 0) { return $r1 }
-    return $r2
+    if ($p.what -eq "selftest") { return @(SbRun ("selftest " + (SafeArgs $p.args)))[-1] }
+    return @(SbRun ("run --max-parallel $($script:MaxParallel) " + (SafeArgs $p.args)))[-1]
 }
 function WizRun([string]$what) {
     Title "Chạy"
@@ -1241,7 +1318,9 @@ function WtProfiles {
 # Split: cả phiên lab chạy trong Windows Terminal chia đôi: trái = lệnh / menu (mọi bước), phải = Board. Đang trong
 # Windows Terminal thì tách pane ngay cửa sổ này (true: chạy tiếp ở đây); cửa sổ PowerShell thường thì mở cửa sổ Windows
 # Terminal mới chạy lại đúng lệnh này với -InPane (false: cửa sổ này xong việc). Không có wt / đã là pane: chạy không
-# bảng. split-pane chuyển bàn phím sang pane mới (bảng) → move-focus left trả về bên trái, không thì câu hỏi không nhận phím.
+# bảng. Bảng ở TRÊN, các bước ở DƯỚI (bảng có đủ chiều ngang, không bị cắt cột): split-pane -H tạo bảng ở dưới, swap-pane
+# up đưa bảng lên trên, move-focus down trả bàn phím về pane các bước (không thì câu hỏi không nhận phím). Tỉ lệ 2:1: pane
+# mới (bảng) tạo 1/3 ở dưới, swap-pane đổi nội dung chứ không đổi cỡ → bảng lên trên giữ 2/3.
 function Split([string]$cmd) {
     if ($InPane -or $script:Split) { return $true }
     if (-not (Get-Command wt -ErrorAction SilentlyContinue)) { Warn "Không có Windows Terminal (wt): chạy không có bảng theo dõi bên cạnh (xem ở cửa sổ khác: .\lab.ps1 watch)"; return $true }
@@ -1253,29 +1332,38 @@ function Split([string]$cmd) {
     }
     WtProfiles
     $me = Join-Path $HostDir "lab.ps1"
-    $board = "split-pane -V --size 0.5 -p `"$WtBoard`" --title `"Bảng theo dõi`" powershell -NoProfile -ExecutionPolicy Bypass -File `"$me`" board"
+    $board = "split-pane -H --size 0.33 -p `"$WtBoard`" --title `"Bảng theo dõi`" powershell -NoProfile -ExecutionPolicy Bypass -File `"$me`" board ; swap-pane up"
     $script:Split = $true
-    if ($env:WT_SESSION) { Start-Process wt -ArgumentList "-w 0 $board ; move-focus left"; return $true }
+    if ($env:WT_SESSION) { Start-Process wt -ArgumentList "-w 0 $board ; move-focus down"; return $true }
     # chạy lại đúng lệnh: tham số vị trí + các cờ đã gõ (switch), thêm -InPane
     $sw = ($script:Bound.Keys | Where-Object { $script:Bound[$_] -is [Management.Automation.SwitchParameter] -and $script:Bound[$_] } | ForEach-Object { "-$_" }) -join " "
-    Start-Process wt -ArgumentList "-w new -p `"$WtSteps`" --title `"Các bước`" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File `"$me`" $cmd -InPane $sw ; $board ; move-focus left"
+    Start-Process wt -ArgumentList "-w new -p `"$WtSteps`" --title `"Các bước`" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File `"$me`" $cmd -InPane $sw ; $board ; move-focus down"
     Say "Đã mở cửa sổ Windows Terminal: trái chạy các bước, phải bảng theo dõi realtime (Alt+←/→ đổi bên)."
     return $false
 }
 # e2e: chạy hết 1 lượt, không phải điền gì. Màn 1 tự sửa / cài thứ còn thiếu (Ensure). Chọn chạy gì TRƯỚC khi gửi mẫu:
-# lành tính / selftest thì không kéo mẫu từ Drive. Mỗi màn bắt lỗi: Thử lại / Sửa (Chuẩn bị) rồi thử lại / Bỏ qua / Dừng
+# selftest thì không kéo mẫu từ Drive. Mỗi màn bắt lỗi: Thử lại / Sửa (Chuẩn bị) rồi thử lại / Bỏ qua / Dừng
 # CmdE2e [màn bắt đầu]: e2e 3 = làm lại từ màn 3, dùng bài chạy đã chọn ở màn 2 lần trước ($PlanFile)
 $PlanFile = Join-Path $env:TEMP "lab_plan.json"
 function CmdE2e([int]$from = 1) {
     try { $Host.UI.RawUI.WindowTitle = "Các bước" } catch { }
     Title "Chạy hết 1 lượt"
     $script:Plan = $null
-    if ($from -gt 2) {
+    if ($from -gt 2 -and -not (DashOk)) {
         try { $j = Get-Content $PlanFile -Raw -Encoding UTF8 | ConvertFrom-Json; $script:Plan = @{ what = $j.what; args = @($j.args | Where-Object { $_ }); desc = $j.desc } }
         catch { Warn "Chưa có bài chạy đã chọn ($PlanFile): làm từ màn 2"; $from = 2 }
         if ($script:Plan) { Info "Làm lại từ màn $from, bài chạy lần trước: $($script:Plan.desc)" }
     }
-    $stages = @(
+    $dash = DashOk
+    if ($dash) {
+        # Terminal cài / kiểm / gửi mẫu / bật worker; chọn chạy, chạy, theo dõi ở dashboard (27/10)
+        $stages = @(
+            @{ t = "Chuẩn bị: máy ảo, SSH, cài / sửa sandbox"; b = "prepare"; s = { Ensure } },
+            @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = { CmdPushDrive @() } },
+            @{ t = "Bật worker máy IoT"; b = "start"; s = { CmdStart } },
+            @{ t = "Mở dashboard: chọn chạy, chạy, theo dõi ở đó"; b = "home"; s = { StartDashboard } })
+        $from = [Math]::Min($from, 3)
+    } else { $stages = @(
         @{ t = "Chuẩn bị: máy ảo, SSH, cài / sửa sandbox"; b = "prepare"; s = { Ensure } },
         @{ t = "Chọn bài chạy"; b = "plan"; s = {
                 $script:Plan = $null; $p = AskPlan ""
@@ -1285,7 +1373,7 @@ function CmdE2e([int]$from = 1) {
                 try { [IO.File]::WriteAllText($PlanFile, ($p | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch { } } },
         @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = {
                 if (-not $script:Plan) { Die "chưa chọn bài chạy (màn 2)" }
-                if ($script:Plan.what -eq "selftest") { $script:Skip = $true; Info "Chạy thử lành tính: không cần gửi mẫu"; return }
+                if ($script:Plan.what -eq "selftest") { $script:Skip = $true; Info "Chạy thử busybox: không cần gửi mẫu"; return }
                 CmdPushDrive @() } },
         @{ t = "Bật worker máy IoT"; b = "start"; s = { CmdStart } },
         @{ t = "Chạy"; b = "run"; s = {
@@ -1293,7 +1381,7 @@ function CmdE2e([int]$from = 1) {
                 Say "  $($script:Plan.desc)"
                 if ((DoRun $script:Plan) -ne 0) { Die "lượt chạy có mục hỏng / bị huỷ / chưa được phép (xem dòng trên)" } } },
         @{ t = "Lấy kết quả về laptop"; b = "pull"; s = { CmdPull } }
-    )
+    ) }
     $rows = @(); $n = $stages.Count
     for ($k = [Math]::Max(0, [Math]::Min($from, $n) - 1); $k -lt $n; $k++) {
         $st = $stages[$k]; $tries = 0; $t0 = Get-Date
@@ -1313,6 +1401,10 @@ function CmdE2e([int]$from = 1) {
         $rows += @{ t = $st.t; st = $res; s = [int]((Get-Date) - $t0).TotalSeconds }
     }
     Score $rows
+    if ($dash) {
+        Info "Chọn chạy trên dashboard http://127.0.0.1:8765 (tab Chạy mẫu). Xong thì kéo kết quả: .\lab.ps1 pull"
+        return
+    }
     if (AskYN "Tắt sandbox?" "n") { CmdStop }
     SetBoard "home"
     Info "Xong lượt. Kết quả ở PULL_DIR; chạy tiếp: .\lab.ps1 (menu) hoặc .\lab.ps1 e2e"
@@ -1347,12 +1439,34 @@ function CmdLive([bool]$raw) {
         Sbq "conf set RT_EDGE=127.0.0.1:9900" | Out-Null
         Info "Đặt RT_EDGE=127.0.0.1:9900 trong sandbox.conf của Ubuntu"
     }
-    $a = (SshArgs) + @("-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-N", "-R", "9900:127.0.0.1:9900", (Target))
-    $tun = Start-Process ssh -ArgumentList $a -NoNewWindow -PassThru
+    $tun = TunnelUp
     $env:PYTHONIOENCODING = "utf-8"
     SetBoard "live"                       # bảng phải: màn REALTIME (đọc outputs/results/realtime/live_status.json)
     try { & python (Join-Path $RepoDir "src\realtime\live.py") --listen 127.0.0.1:9900 @(if ($raw) { "--raw" }) }
-    finally { if (-not $tun.HasExited) { Stop-Process -Id $tun.Id -Force -ErrorAction SilentlyContinue } }
+    finally { TunnelDown $tun }
+}
+# TunnelUp: đường hầm ssh -R 9900 (Ubuntu → laptop) chạy trong vòng lặp ẩn: rớt (Ubuntu tải nặng, máy ảo khởi động lại,
+# laptop ngủ) thì 2 s sau tự mở lại, không cần mở tay. Bên gửi trên Ubuntu giữ hàng đợi 20.000 bản tin và thử lại mỗi 2 s
+# (cli/edge_ndjson.py) nên đứt vài giây không mất bản tin. Không mở cổng nào trên laptop (đã cân nhắc gửi thẳng tới IP
+# Host-only của laptop: phải mở tường lửa, laptop còn Tailscale / VPN → bỏ, journal 2026-10-26)
+function TunnelUp {
+    $a = (SshArgs) + @("-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-N", "-R", "9900:127.0.0.1:9900", (Target))
+    $argStr = ($a | ForEach-Object { if ($_ -match "[\s']") { "'" + ($_ -replace "'", "''") + "'" } else { $_ } }) -join " "
+    $loop = "while (`$true) { & '$((Get-Command ssh).Source)' $argStr; Start-Sleep 2 }"
+    Info "Đường hầm realtime: tự nối lại khi rớt (ssh -R 9900)"
+    return (Start-Process powershell -ArgumentList @("-NoProfile", "-Command", $loop) -WindowStyle Hidden -PassThru)
+}
+# TunnelDown: dừng vòng lặp lẫn tiến trình ssh con của nó
+function TunnelDown($p) { if ($p -and -not $p.HasExited) { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null } }
+# StartDashboard: sau bước 1 (cài / kiểm xong trong terminal) mở dashboard web ở 127.0.0.1 để chọn chạy, giám sát, sửa.
+# Dashboard thật (emu/sandbox/dashboard/app.py) chưa có: chỉ báo, không mở bản mẫu dữ liệu giả
+# DashOk: có dashboard thật (app.py) + Python trên laptop → e2e giao phần chọn / chạy cho dashboard
+function DashOk { (Test-Path (Join-Path $HostDir "dashboard\app.py")) -and [bool](Get-Command python -ErrorAction SilentlyContinue) }
+function StartDashboard {
+    $app = Join-Path $HostDir "dashboard\app.py"
+    if (-not (Test-Path $app)) { Info "Dashboard web chưa có (đang làm, bản mẫu: dashboard\prototype_ui.html): tiếp tục trong terminal"; return }
+    $p = Start-Process python -ArgumentList @("`"$app`"") -WindowStyle Hidden -PassThru
+    Info "Dashboard: tiến trình $($p.Id), mở trình duyệt khi máy chủ sẵn sàng"
 }
 function WizPrepare {
     Title "Chuẩn bị"
@@ -1380,11 +1494,11 @@ $MenuTree = @(
     @("1", "prepare", "Chuẩn bị", "kiểm & sửa laptop, máy ảo, SSH; Ubuntu chưa có sandbox thì chép repo và cài"),
     @("2", "start", "Bật sandbox", "bật máy Ubuntu, đồng bộ code của laptop, bật worker máy IoT"),
     @("3", "push", "Gửi mẫu", "Ubuntu tự lấy hết zip mới trong thư mục Google Drive (không có link: gửi SAMPLES_DIR)"),
-    @("4", "run-any", "Chạy", "lành + thật chung / tách riêng / selftest → chip → mạng → realtime"),
+    @("4", "run-any", "Chạy", "mẫu thật / selftest → chip → mạng → realtime"),
     @("5", "watch-any", "Theo dõi", "bảng trạng thái / console 1 máy IoT / realtime / kết quả realtime về laptop"),
     @("6", "pull", "Lấy kết quả", "features, runs, logs về laptop (PULL_DIR)"),
     @("7", "stop", "Tắt sandbox", "dừng worker rồi tắt máy Ubuntu"),
-    @("8", "e2e", "Chạy hết 1 lượt", "Windows Terminal chia đôi: trái các bước (thiếu gì tự cài / sửa, hỏng thì hỏi thử lại), phải bảng realtime")
+    @("8", "e2e", "Chạy hết 1 lượt", "cài / kiểm → gửi mẫu → bật worker ở terminal (thiếu gì tự cài / sửa), rồi mở dashboard để chọn chạy và theo dõi")
 )
 function ShowTree { foreach ($m in $MenuTree) { Write-Host "    $($m[0])  " -ForegroundColor Green -NoNewline; Write-Host $m[2].PadRight(18) -NoNewline; Write-Host $m[3] -ForegroundColor DarkGray } }
 function Menu {
@@ -1411,19 +1525,19 @@ function ShowHelp {
     ShowTree
     Write-Host ""
     Write-Host "  Lệnh tắt (không kèm gì là hỏi như menu): " -ForegroundColor White -NoNewline
-    Write-Host "e2e · doctor · start · push · run · selftest · watch · console · realtime · convert · pull · stop"
+    Write-Host "e2e · doctor · vm · start · push · run · selftest · watch · console · realtime · convert · pull · stop"
     Write-Host "  push [link] [--limit N]: Ubuntu tự lấy hết zip mới trong thư mục Google Drive (GDRIVE_FOLDER); push <file|thư mục>: chép từ laptop"
+    Write-Host "  vm: đổi vCPU / RAM máy Ubuntu trong sức laptop (4 / 8 vCPU, RAM giữ / +4 / +8 GB), kèm số máy IoT chạy được"
     Write-Host "  doctor -ConfirmHelloRemoved: tắt Hyper-V/VBS (tuỳ chọn) sau khi đã tự gỡ Windows Hello; hyperv-restore: đặt lại như cũ"
     Write-Host "  -Yes: tự trả lời mặc định mọi câu hỏi (chạy không có người)" -ForegroundColor DarkGray
 }
 
 function Main([string]$c, [string]$a, [string[]]$rest) {
-    # cờ -Inetsim / -Realtime / -Agent / -Benign / -ChipsParallel chỉ dành cho script tự động; người dùng chọn trong câu hỏi
+    # cờ -Inetsim / -Realtime / -Agent / -ChipsParallel chỉ dành cho script tự động; người dùng chọn trong câu hỏi
     $flags = @()
     if ($Inetsim) { $flags += "--inetsim" }
     if ($Realtime -or $Agent) { $flags += "--realtime" }
     if ($Agent) { $flags += "agent" }              # -Agent: forwarder trong máy IoT (như lab.sh run --realtime agent)
-    if ($Benign) { $flags += "--benign" }
     if ($ChipsParallel) { $flags += "--chips-parallel" }
     $all = @(@($a) + @($rest) | Where-Object { $_ })
     # lệnh có chạy bước (hỏi / chạy lâu): bảng theo dõi realtime bên cạnh. Tham số lạ (dấu cách, ngoặc) thì không chạy lại
@@ -1434,6 +1548,8 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
     if ($c -notin "board", "help", "menu") { SetBoard (BoardOf $c) }   # bảng bên phải đổi sang màn của bước này
     switch ($c) {
         "doctor" { Doctor }
+        "vm" { CmdVm }
+        "dashboard" { StartDashboard }
         "hyperv-restore" { HyperVRestore }
         "start" { CmdStart }
         "stop" { CmdStop }
@@ -1445,8 +1561,8 @@ function Main([string]$c, [string]$a, [string[]]$rest) {
             if ($all.Count -eq 0 -and $flags.Count -eq 0) { WizRun $c; break }
             if ($c -eq "run") {
                 foreach ($x in $all) { if ($Chips -notcontains $x) { Die "Chip không hợp lệ: $x (arm, mips, mipsel, x86)" } }
-                LoadConf; Sb ("run --max-parallel $($script:MaxParallel) " + (SafeArgs ($flags + $all))) | Out-Null
-            } else { Sb ("selftest " + (SafeArgs ($flags + $all))) | Out-Null }
+                LoadConf; SbRun ("run --max-parallel $($script:MaxParallel) " + (SafeArgs ($all + $flags))) | Out-Null
+            } else { SbRun ("selftest " + (SafeArgs ($all + $flags))) | Out-Null }
         }
         "console" {
             if (-not $a) { WizConsole; break }

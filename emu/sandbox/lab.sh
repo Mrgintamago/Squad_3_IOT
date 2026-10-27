@@ -72,7 +72,7 @@ SSH_OPTS=()
 ssh_opts() {
   # accept-new: lần đầu tự nhận host key của Ubuntu (mạng Host-only riêng), về sau đổi key thì vẫn báo lỗi như thường.
   # Không có dòng này thì lệnh không tương tác (BatchMode) bị chặn ở câu hỏi "yes/no" và lab start chờ mãi.
-  SSH_OPTS=(-o ConnectTimeout=5 -o ServerAliveInterval=15 -o StrictHostKeyChecking=accept-new)
+  SSH_OPTS=(-o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o StrictHostKeyChecking=accept-new)
   if [ -f "$SSH_KEY" ]; then SSH_OPTS+=(-i "$SSH_KEY"); fi
 }
 target() { echo "$VM_USER@$VM_IP"; }
@@ -108,58 +108,41 @@ doctor() {
   say "${C_B}lab doctor${C_0} (lab.conf: $CONF, nhật ký: $LOG)"
 
   step "CPU, RAM, ổ đĩa của laptop"
-  local cores threads mem vcpus=0 vmmem=0 allowed=4
+  local cores threads mem vcpus=0 vmmem=0 allowed=99
   threads="$(nproc)"
   cores="$(lscpu -p=core,socket 2>/dev/null | grep -v '^#' | sort -u | wc -l)"; [ "$cores" -gt 0 ] || cores=$threads
   mem="$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo)"
   if [ "$cores" -ge "$(prof VCPU_MIN)" ]; then ok "CPU $cores nhân / $threads luồng"
-  else warn "CPU chỉ $cores nhân (cần ≥ $(prof VCPU_MIN)): mỗi máy IoT QEMU chiếm gần trọn 1 nhân. Đề nghị chạy ít máy IoT cùng lúc."; allowed=2; fi
+  else warn "CPU chỉ $cores nhân (cần ≥ $(prof VCPU_MIN)): mỗi máy IoT QEMU chiếm gần trọn 1 nhân. Đề nghị chạy ít máy IoT cùng lúc."; fi
   if [ "$mem" -ge "$(prof LAPTOP_RAM_MIN)" ]; then ok "RAM laptop $mem MB"
-  else warn "RAM laptop $mem MB (< 16 GB): hệ điều hành laptop tự chiếm khoảng $(prof WINDOWS_RESERVE) MB, cấp 8 GB cho máy ảo sẽ làm laptop chậm hoặc dùng swap."; fi
+  else warn "RAM laptop $mem MB (< 16 GB): cấp 8 GB cho máy ảo sẽ làm laptop chậm hoặc dùng swap."; fi
   auto_vm || true
   read -r vcpus vmmem <<< "$(vm_shape)"
   if [ "${vmmem:-0}" -gt 0 ]; then
     say "  Máy ảo Ubuntu ($VMX_PATH$VBOX_NAME): $vmmem MB RAM, $vcpus vCPU"
-    # Đề xuất cấu hình (DECISIONS D13: 4 vCPU, 8 GB) trong sức laptop: chừa ≥ nửa số luồng và WINDOWS_RESERVE + 2 GB
-    # RAM cho hệ điều hành laptop; không bao giờ đề xuất thấp hơn mức đang có
-    local tc tm
-    tc=$((threads / 2)); [ $tc -ge 1 ] || tc=1; [ $tc -le 4 ] || tc=4; [ $tc -ge "$vcpus" ] || tc=$vcpus
-    tm=$((mem - $(prof WINDOWS_RESERVE) - 2048)); [ $tm -le 8192 ] || tm=8192; [ $tm -ge "$vmmem" ] || tm=$vmmem
-    tm=$((tm / 4 * 4))
-    if [ $tc -gt "$vcpus" ] || [ $tm -gt "$vmmem" ]; then
-      warn "Máy ảo Ubuntu đang $vcpus vCPU / $vmmem MB; đề xuất $tc vCPU / $tm MB (laptop $threads luồng / $mem MB)"
-      ask_yn "  Nâng máy ảo lên $tc vCPU / $tm MB? (đang chạy thì tắt mềm, sửa xong bật lại)" y \
-        && upgrade_vm "$tc" "$tm" && { vcpus=$tc; vmmem=$tm; }
-    fi
+    # đề xuất theo laptop thật (số luồng, RAM laptop đang tự dùng), không bao giờ thấp hơn mức đang có
+    vm_size_pick "$threads" "$mem" "$vcpus" "$vmmem" && read -r vcpus vmmem <<< "$(vm_shape)"
   fi
   local vmtotal=""
   ssh_ok && vmtotal="$(ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "awk '/^MemTotal:/{print int(\$2/1024)}' /proc/meminfo; nproc" 2>/dev/null | tr '\n' ' ')"
   local v_mem v_cpu
   read -r v_mem v_cpu <<< "${vmtotal:-}"
   [ -n "${v_cpu:-}" ] && vcpus="$v_cpu"
-  if [ -n "${v_mem:-}" ]; then
-    say "  Ubuntu báo: MemTotal $v_mem MB, $v_cpu vCPU (đo qua SSH)"
-    if [ "$v_mem" -ge "$(prof RAM_OK_ALL)" ]; then :; elif [ "$v_mem" -ge "$(prof RAM_OK_TWO)" ]; then allowed=$((allowed < 2 ? allowed : 2)); else allowed=1; fi
-  elif [ "${vmmem:-0}" -gt 0 ]; then
-    if [ "$vmmem" -ge 8192 ]; then :; elif [ "$vmmem" -ge 6144 ]; then allowed=$((allowed < 2 ? allowed : 2)); else allowed=1; fi
+  [ -n "${v_mem:-}" ] && say "  Ubuntu báo: MemTotal $v_mem MB, $v_cpu vCPU (đo qua SSH)"
+  # số máy IoT cùng lúc: tính từ máy thật (MemTotal / nproc đo qua SSH, chưa SSH được thì RAM cấp − ~200 MB)
+  local memu="${v_mem:-}"; [ -n "$memu" ] || { [ "${vmmem:-0}" -gt 0 ] && memu=$((vmmem - 200)); }
+  if [ -n "${memu:-}" ] && [ "${vcpus:-0}" -gt 0 ]; then
+    local fit bc br cpu1 ram1
+    read -r fit bc br cpu1 ram1 <<< "$(iot_fit "$vcpus" "$memu")"
+    say "  Mỗi máy IoT chạy mẫu tốn ~$cpu1 % 1 vCPU, ~$ram1 MB (QEMU + tshark + worker + bộ đọc realtime + INetSim; đo $(prof CPU_PCT_AT))."
+    say "  $vcpus vCPU (chừa $(prof CPU_RESERVE) cho Ubuntu) → $bc máy; $memu MB RAM → $br máy."
+    [ "$fit" -lt "$allowed" ] && allowed=$fit
+    ok "Đề nghị tối đa $allowed máy IoT cùng lúc (theo đợt từng chip thì mỗi đợt còn bị chặn bởi SLOTS_PER_CHIP)"
   fi
-  local need4 need2 need1 lbl
-  need4=$(( $(prof UBUNTU_BASE) + 4 * $(prof PER_CHIP_EXTRA) + $(prof QEMU_RSS_ARM) + $(prof QEMU_RSS_MIPS) + $(prof QEMU_RSS_MIPSEL) + $(prof QEMU_RSS_X86) ))
-  need1=$(( $(prof UBUNTU_BASE) + $(prof PER_CHIP_EXTRA) + $(prof QEMU_RSS_MIPSEL) ))
-  need2=$(( need1 + $(prof PER_CHIP_EXTRA) + $(prof QEMU_RSS_MIPS) ))
-  lbl="QEMU: $( [ "$(prof QEMU_RSS_SRC)" = measured ] && echo "đo thật $(prof QEMU_RSS_AT)" || echo "ƯỚC LƯỢNG")"
-  lbl="$lbl; Ubuntu + worker: $( [ "$(prof UBUNTU_BASE_SRC)" = measured ] && echo "đo thật" || echo "ƯỚC LƯỢNG")"
-  say "  RAM Ubuntu cần khoảng: 1 máy IoT $need1 MB, 2 máy $need2 MB, 4 máy $need4 MB ($lbl; lúc chạy mẫu có thể cao hơn)."
-  say "  Ngưỡng: Ubuntu ≥ 8 GB → 4 máy; 6–8 GB → tối đa 2; < 6 GB → 1; và không quá số vCPU − $(prof CPU_RESERVE) (chừa cho Ubuntu + realtime)."
-  if [ "${vcpus:-0}" -gt 0 ]; then
-    local by_cpu=$((vcpus - $(prof CPU_RESERVE))); [ "$by_cpu" -ge 1 ] || by_cpu=1
-    [ "$by_cpu" -lt "$allowed" ] && allowed=$by_cpu
-  fi
-  if [ "$allowed" -lt 4 ]; then warn "Đề nghị chạy tối đa $allowed máy IoT cùng lúc."
-  else ok "đủ RAM và CPU cho 4 máy IoT cùng lúc"; fi
-  [ "${vcpus:-0}" -gt 0 ] && [ "$vcpus" -lt "$(prof VCPU_MIN)" ] && warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(prof VCPU_MIN)): máy IoT chạy chậm, số đo lệch dataset. Tăng ở VM Settings → Processors."
-  if [ "${vmmem:-0}" -gt 0 ] && [ $((vmmem + $(prof WINDOWS_RESERVE))) -gt "$mem" ]; then
-    warn "Máy ảo $vmmem MB + laptop cần ~$(prof WINDOWS_RESERVE) MB > RAM laptop $mem MB: sẽ dùng swap."
+  [ "${vcpus:-0}" -gt 0 ] && [ "$vcpus" -lt "$(prof VCPU_MIN)" ] && warn "Máy ảo chỉ có $vcpus vCPU (cần ≥ $(prof VCPU_MIN)): máy IoT chạy chậm, số đo lệch dataset. Tăng bằng: lab.sh vm"
+  if [ "${vmmem:-0}" -gt 0 ]; then
+    local used; used=$(host_used_mb "$vmmem")
+    [ $((vmmem + used)) -gt "$mem" ] && warn "Máy ảo $vmmem MB + laptop đang tự dùng $used MB > RAM laptop $mem MB: sẽ dùng swap."
   fi
   if [ "$MAX_PARALLEL" -gt "$allowed" ]; then
     bad "lab.conf MAX_PARALLEL=$MAX_PARALLEL lớn hơn mức đề nghị $allowed"
@@ -208,13 +191,14 @@ doctor() {
         if command -v vmware-networks >/dev/null; then
           fix "bật lại mạng ảo của VMware" "sudo vmware-networks --start" && ip link show vmnet1 >/dev/null 2>&1 && { ok "đã có vmnet1"; FAILS=$((FAILS - 1)); }
         fi
-        ip link show vmnet1 >/dev/null 2>&1 || info "    Làm tay: sudo vmware-netcfg → Add Network → vmnet1 → Host-only, bỏ 'Connect a host virtual adapter' KHÔNG chọn; Subnet ví dụ 192.168.56.0/24. Rồi VM Settings → Network Adapter → Custom: vmnet1."
+        ip link show vmnet1 >/dev/null 2>&1 || info "    Làm tay: sudo vmware-netcfg → Add Network → vmnet1 → Host-only, bỏ 'Connect a host virtual adapter' KHÔNG chọn; Subnet $(free_subnet).0/24 (chưa trùng mạng nào của máy này). Rồi VM Settings → Network Adapter → Custom: vmnet1."
       fi ;;
     virtualbox)
       if "$VBOXM" list hostonlyifs 2>/dev/null | grep -q '^Name:'; then ok "VirtualBox Host-only: $("$VBOXM" list hostonlyifs | sed -n 's/^Name: *//p' | tr '\n' ' ')"
       else
         bad "VirtualBox chưa có card Host-only"
-        fix "tạo card Host-only 192.168.56.1/24" "'$VBOXM' hostonlyif create" "'$VBOXM' hostonlyif ipconfig vboxnet0 --ip 192.168.56.1 --netmask 255.255.255.0" && FAILS=$((FAILS - 1))
+        local sn; sn="$(free_subnet)"
+        fix "tạo card Host-only $sn.1/24 (dải chưa trùng mạng nào của máy này)" "'$VBOXM' hostonlyif create" "'$VBOXM' hostonlyif ipconfig vboxnet0 --ip $sn.1 --netmask 255.255.255.0" && FAILS=$((FAILS - 1))
       fi ;;
   esac
   if [ -n "$VM_IP" ]; then
@@ -286,8 +270,10 @@ start_vm() {
       [ $SECONDS -lt $end ] || { start_fail "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: lab.sh doctor"; return 1; }
       if [ $SECONDS -ge $next ]; then
         find_ip && break
+        # cổng 22 mở chưa có nghĩa là thiếu khoá (sshd vừa khởi động chưa nhận đăng nhập): chỉ dừng khi bị từ chối khoá rõ ràng
         timeout 1 bash -c "exec 3<>/dev/tcp/$VM_IP/22" 2>/dev/null \
-          && { start_fail "Ubuntu đã bật ở $VM_IP nhưng laptop chưa có khoá SSH vào đó: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần"; return 1; }
+          && ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" true 2>&1 | grep -q 'Permission denied' \
+          && { start_fail "Ubuntu đã bật ở $VM_IP nhưng không nhận khoá SSH của máy này: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần"; return 1; }
         next=$((SECONDS + 15))
       fi
       sleep 3
@@ -407,6 +393,58 @@ vm_poweroff() {
   esac
   sleep 3; ! vm_running
 }
+# free_subnet: dải 192.168.N (không kèm .0) chưa trùng mạng nào của máy này (dò lúc gọi), để tạo card Host-only mới
+free_subnet() {
+  local used n; used="$(ip -4 -o addr 2>/dev/null | awk '{split($4, a, "."); print a[1] "." a[2] "." a[3]}')"
+  for n in $(seq 56 254); do grep -qx "192.168.$n" <<< "$used" || { echo "192.168.$n"; return 0; }; done
+  return 1
+}
+# iot_fit <vCPU> <MemTotal MB> → "n theo_cpu theo_ram cpu1 ram1": số máy IoT chạy mẫu cùng lúc được, tính từ số đo trong
+# setup/ram_profile.conf (CPU và RAM mỗi máy lúc chạy mẫu, gồm bộ đọc realtime), không dùng ngưỡng cố định
+# Tính riêng từng chip, chip nặng nhất quyết định: in "n theo_cpu theo_ram cpu1_max ram1_max"
+iot_fit() {
+  local c="$1" m="$2" ch c1 r1 bc br n=999 mc=999 mr=999 xc=0 xr=0
+  for ch in ARM MIPS MIPSEL X86; do
+    c1=$(( $(prof CPU_QEMU_PCT_$ch) + $(prof CPU_READER_PCT_$ch) + $(prof CPU_EXTRA_PCT) ))
+    r1=$(( $(prof QEMU_RSS_$ch) + $(prof PER_CHIP_EXTRA) + $(prof RT_READER_RSS_$ch) + $(prof INETSIM_RSS) ))
+    bc=$(( (c - $(prof CPU_RESERVE)) * 100 / c1 )); [ $bc -ge 1 ] || bc=1
+    br=$(( (m - $(prof UBUNTU_BASE)) / r1 )); [ $br -ge 1 ] || br=1
+    [ $bc -lt $mc ] && mc=$bc; [ $br -lt $mr ] && mr=$br; [ $c1 -gt $xc ] && xc=$c1; [ $r1 -gt $xr ] && xr=$r1
+  done
+  n=$(( mc < mr ? mc : mr ))
+  echo "$n $mc $mr $xc $xr"
+}
+# host_used_mb <RAM máy ảo MB>: RAM laptop đang dùng, không tính máy ảo Ubuntu (đo lúc gọi)
+host_used_mb() {
+  local u; u=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int((t-a)/1024)}' /proc/meminfo)
+  [ "${1:-0}" -gt 0 ] && vm_running && u=$((u - $1))
+  [ $u -ge 0 ] || u=0; echo $u
+}
+# vm_size_pick <luồng laptop> <RAM laptop MB> <vCPU> <RAM máy ảo MB>: cho chọn cấu hình máy Ubuntu trong sức laptop thật:
+# vCPU 4 / 8 (không quá nửa số luồng), RAM giữ / +4 / +8 GB (chừa phần laptop đang tự dùng + HOST_HEADROOM). 0 nếu đã đổi
+vm_size_pick() {
+  local th="$1" mem="$2" vc="$3" vm="$4" maxc maxm used c m f opts=() vals=() keep
+  maxc=$((th / 2)); [ $maxc -ge 1 ] || maxc=1; [ $maxc -ge "$vc" ] || maxc=$vc
+  used=$(host_used_mb "$vm"); maxm=$((mem - used - $(prof HOST_HEADROOM)))
+  say "  Laptop $th luồng / $mem MB, đang tự dùng $used MB (không tính máy ảo) → máy ảo tối đa $maxc vCPU / $maxm MB"
+  for c in $(printf '%s\n' "$vc" 4 8 | sort -nu); do
+    [ "$c" -ge "$vc" ] && [ "$c" -le "$maxc" ] || continue
+    for m in $(printf '%s\n' "$vm" $((vm + 4096)) $((vm + 8192)) | sort -nu); do
+      [ "$m" = "$vm" ] || [ "$m" -le "$maxm" ] || continue
+      read -r f _ <<< "$(iot_fit "$c" $((m - 200)))"
+      keep=""; [ "$c" = "$vc" ] && [ "$m" = "$vm" ] && keep="  · giữ nguyên"
+      opts+=("$c vCPU / $((m / 1024)) GB → chạy được ~$f máy IoT$keep"); vals+=("$c $m")
+    done
+  done
+  [ ${#opts[@]} -gt 1 ] || { ok "máy ảo $vc vCPU / $vm MB đã ở mức laptop cho phép"; return 1; }
+  pick "Cấu hình máy ảo Ubuntu (đổi thì tắt máy ảo, sửa, bật lại)" 1 "${opts[@]}"
+  [ "$CHOICE" -gt 1 ] || return 1
+  if ssh_ok && ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "tmux has-session -t sbxrun 2>/dev/null || tmux has-session -t sbxtest 2>/dev/null" 2>/dev/null; then
+    warn "Ubuntu đang có lượt chạy trong tmux: không tắt máy ảo. Chờ xong rồi chạy lại: lab.sh vm"; return 1
+  fi
+  read -r c m <<< "${vals[$((CHOICE - 1))]}"
+  upgrade_vm "$c" "$m"
+}
 # upgrade_vm <vCPU> <RAM MB>: tắt máy nếu đang chạy, đặt cấu hình, rồi bật lại nếu trước đó đang chạy
 upgrade_vm() {
   local c="$1" m="$2" was=0
@@ -425,6 +463,7 @@ upgrade_vm() {
       vmware) "$VMRUN" -T ws start "$VMX_PATH" nogui ;;
       virtualbox) "$VBOXM" startvm "$VBOX_NAME" --type headless ;;
     esac
+    nat_card off                # máy vừa bật lại có card NAT cắm sẵn: rút ngay
   fi
 }
 # guest_var <tên>: guestinfo.sbx.<tên> mà Ubuntu ghi lúc khởi động (setup/guestinfo.sh); đọc không cần mật khẩu, chỉ
@@ -546,8 +585,14 @@ sync_code() {
   # 2026-10-24: file đang mở thành "(deleted)"). Không --unlink-first: cờ đó xoá cả thư mục đã có → lỗi, mã thoát 2
   git -C "$REPO_DIR" -c core.autocrlf=false archive --format=tar "${rev:-HEAD}" emu/sandbox outputs/results/hash_list.csv \
     | ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "tar -xf - -C '$rrepo'" \
+    || { warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ"; return 0; }
+  # Lặp lại được: giữ commit đã gửi ở refs/sync/<giờ> (stash create không có ref thì git gc xoá), ghi mã vào .sync_rev
+  # bên Ubuntu → run.json provenance.code_sync (git checkout <sync> = đúng code đã chạy)
+  local head sync; head="$(git -C "$REPO_DIR" rev-parse HEAD)"; sync="$(git -C "$REPO_DIR" rev-parse "${rev:-HEAD}")"
+  [ "$sync" = "$head" ] || git -C "$REPO_DIR" update-ref "refs/sync/$(date +%Y%m%d-%H%M%S)" "$sync"
+  ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "printf 'head=%s\nsync=%s\nat=%s\n' $head $sync $(date +%FT%T) > '$rrepo/.sync_rev'" \
     && info "Đã đồng bộ code sandbox của laptop sang Ubuntu ($rrepo)" \
-    || warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ"
+    || warn "Đồng bộ code xong nhưng ghi .sync_rev lỗi: run.json sẽ thiếu code_sync"
 }
 in_repo() { local d; d="$(cd "$1" 2>/dev/null && pwd -P)" || return 1; case "$d/" in "$(cd "$REPO_DIR" && pwd -P)/"*) return 0 ;; esac; return 1; }
 remote_path() {   # đường dẫn trong Ubuntu (thư mục dữ liệu đổi được lúc cài): var | inbox
@@ -651,6 +696,34 @@ sb() {
   if [ "$WHERE" = here ]; then sandbox_here "$@"
   else need_ssh; rsh "sandbox $(printf '%q ' "$@")"; fi
 }
+# sb_run <lệnh sandbox...>: lệnh dài (run / selftest). Trên laptop chạy trong tmux "sbxrun" của Ubuntu rồi gắn vào xem:
+# rớt ssh không giết lệnh (25/10: ssh rớt lúc Ubuntu tải 15 → sandbox run chết theo phiên), gắn lại tới khi xong;
+# mã thoát ở ~/.sbx_run.rc
+sb_run() {
+  detect_where
+  [ "$WHERE" = here ] && { sandbox_here "$@"; return; }
+  need_ssh
+  local q=(ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)") s rc
+  local has='tmux has-session -t sbxrun 2>/dev/null && echo on || echo off'
+  if [ "$("${q[@]}" "$has" 2>/dev/null | tr -d '\r')" = on ]; then
+    warn "Ubuntu đang có lượt chạy dở (tmux sbxrun): gắn vào xem tiếp, không chạy lệnh mới"
+  else
+    "${q[@]}" "rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun 'sandbox $(printf '%q ' "$@"); rc=\$?; echo \$rc > ~/.sbx_run.rc; echo; echo [lượt chạy xong, mã \$rc]; sleep 5' \\; set status off \\; set mouse on" \
+      || { warn "Không mở được tmux trong Ubuntu"; return 1; }
+  fi
+  while :; do
+    rsh "tmux attach -t sbxrun" || true
+    s=$("${q[@]}" "$has" 2>/dev/null | tr -d '\r')
+    case "$s" in
+      off) break ;;
+      on) warn "Rời màn tmux nhưng lượt chạy vẫn tiếp trong Ubuntu: gắn lại" ;;
+      *) warn "Mất kết nối Ubuntu, thử lại sau 10 s (lượt chạy vẫn tiếp trong Ubuntu)"; sleep 10 ;;
+    esac
+  done
+  rc=$("${q[@]}" 'cat ~/.sbx_run.rc 2>/dev/null' | tr -d '\r')
+  [[ "$rc" =~ ^[0-9]+$ ]] && return "$rc"
+  return 1
+}
 # sbq: như sb nhưng không cần màn hình, để đọc kết quả (cài đặt trong Ubuntu)
 sbq() {
   detect_where
@@ -741,9 +814,10 @@ split_session() {
   python3 -c 'import rich' 2>/dev/null || { warn "Cài rich xong vẫn không import được: tạm chạy không có bảng"; return 0; }
   local board="python3 '$HOST_DIR/lab_board.py'"
   export LAB_IN_PANE=1
-  if [ -n "${TMUX:-}" ]; then tmux split-window -h -p 50 "$board" \; select-pane -L; return 0; fi
+  # bảng ở TRÊN (-v -b: pane mới nằm trên, 2/3), các bước ở dưới giữ bàn phím
+  if [ -n "${TMUX:-}" ]; then tmux split-window -v -b -p 67 "$board" \; select-pane -D; return 0; fi
   local me; me="$(printf '%q ' bash "$HOST_DIR/lab.sh" "$@")"; [ $YES = 1 ] && me+=" -y"
-  tmux new-session -s "lab$$" "LAB_IN_PANE=1 $me; read -r -p '(Enter để đóng) ' _" \; split-window -h -p 50 "$board" \; select-pane -L
+  tmux new-session -s "lab$$" "LAB_IN_PANE=1 $me; read -r -p '(Enter để đóng) ' _" \; split-window -v -b -p 67 "$board" \; select-pane -D
   return 1
 }
 
@@ -800,75 +874,45 @@ ask() {
   done
 }
 # ---------------------------------------------------------------- chạy: hỏi lần lượt
-# ask_plan [run|selftest]: hỏi chạy gì / chip / mạng / realtime → PLAN_WHAT (run|split|selftest), PLAN_ARGS, PLAN_DESC.
-# run = lành tính tự build + mẫu thật chung 1 lượt (--with-benign); split = lành tính trước, xong làm sạch rồi mẫu thật
+# ask_plan [run|selftest]: hỏi chạy gì / chip / số mẫu / realtime → PLAN_WHAT (real|selftest), PLAN_ARGS, PLAN_DESC.
+# Chỉ chạy mẫu thật (Phần I: thu dữ liệu như dataset) hoặc chạy thử busybox
 PLAN_WHAT=""; PLAN_ARGS=(); PLAN_DESC=""
 ask_plan() {
   local what="${1:-}" args=() chips_txt net_txt rt_txt kind_txt names=(ARM MIPS MIPSEL x86)
   load_conf; ssh_opts; detect_where
   if [ "$what" != selftest ]; then
-    choose "Bước 1/4 · Chạy gì?" 1 "Lành tính tự build + mẫu thật trong hàng đợi, chạy chung 1 lượt" \
-      "Tách riêng: lành tính trước, có kết quả thì làm sạch máy (dừng / bật lại worker) rồi chạy mẫu thật" \
-      "Chạy thử lành tính (busybox của image, để kiểm môi trường)"
-    case "$CHOICE" in 1) what=run; args+=(--with-benign) ;; 2) what=split ;; *) what=selftest ;; esac
+    choose "Bước 1/5 · Chạy gì?" 1 "Mẫu thật trong hàng đợi (Phần I: thu dữ liệu như dataset)" \
+      "Chạy thử (busybox của image, để kiểm môi trường)"
+    case "$CHOICE" in 1) what=real ;; *) what=selftest ;; esac
   fi
-  case "$what" in
-    run) kind_txt="lành tính + mẫu thật chung 1 lượt" ;; split) kind_txt="lành tính rồi mẫu thật (tách riêng)" ;;
-    *) kind_txt="chạy thử lành tính (busybox)" ;;
-  esac
+  case "$what" in real|run) what=real; kind_txt="mẫu thật" ;; *) kind_txt="chạy thử (busybox)" ;; esac
   if [ "$what" != selftest ]; then
-    choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (lần lượt từng chip, như CIC)" "${names[@]}"
+    choose "Bước 2/5 · Chip nào?" 1 "Cả 4 chip (lần lượt từng chip, như CIC)" "${names[@]}"
   else
-    choose "Bước 2/4 · Chip nào?" 1 "Cả 4 chip (cùng lúc)" "${names[@]}"
+    choose "Bước 2/5 · Chip nào?" 1 "Cả 4 chip (cùng lúc)" "${names[@]}"
   fi
   if [ "$CHOICE" = 1 ]; then chips_txt="cả 4 chip"; else args+=("${CHIPS[$((CHOICE - 2))]}"); chips_txt="${names[$((CHOICE - 2))]}"; fi
   local lim=0 lim_txt=""
   if [ "$what" != selftest ]; then
-    choose "Bước 3/4 · Bao nhiêu mẫu?" 1 "Thử nhanh: 5 lành tính + 5 mẫu thật mỗi chip (~1 giờ cả 4 chip)" "10 + 10 mỗi chip (~2 giờ cả 4 chip)" "20 + 20 mỗi chip (~4 giờ cả 4 chip)" "Hết (lành tính ~290/chip + cả hàng đợi mẫu thật: nhiều ngày)"
+    choose "Bước 3/5 · Bao nhiêu mẫu?" 1 "Thử nhanh: 5 mẫu thật mỗi chip" "10 mỗi chip" "20 mỗi chip" "Hết hàng đợi"
     case "$CHOICE" in 1) lim=5 ;; 2) lim=10 ;; 3) lim=20 ;; esac
-    [ $lim = 0 ] || { args+=(--limit "$lim"); lim_txt=" · $lim + $lim mẫu/chip"; }
+    [ $lim = 0 ] || { args+=(--limit "$lim"); lim_txt=" · $lim mẫu/chip"; }
   fi
-  # Mạng: luôn INetSim (Quang chốt 25/10). CIC cho máy IoT ra Internet; cô lập làm pcap ít hơn dataset 2–10 lần.
-  # Muốn cô lập thì gọi thẳng sandbox run (không --inetsim)
-  args+=(--inetsim); net_txt="mạng giả INetSim"
-  # realtime ghi live/events.jsonl trong Ubuntu (+ luồng NDJSON tới RT_EDGE nếu đặt trong sandbox.conf)
-  choose "Bước 4/4 · Theo dõi realtime?" 1 "Không"     "Có, bằng forwarder có sẵn trong máy IoT (busybox tail | nc): trễ thấp, thêm 4 tiến trình + lưu lượng TCP; kết quả để riêng"     "Có, đọc RAM máy IoT từ ngoài (trễ < 1 s, không đổi gì trong máy)"
-  case "$CHOICE" in
-    1) rt_txt="không" ;;
-    2) args+=(--realtime agent); rt_txt="forwarder trong máy" ;;
-    *) args+=(--realtime); rt_txt="đọc RAM" ;;
-  esac
+  # Mạng: cùng 3 lựa chọn với dashboard. Chuẩn Phần I (27/10) = im lặng + responder giả Internet trả lời (net/responder.conf:
+  # RST / SYN-ACK / ICMP unreachable theo tỉ lệ đo từ dataset, DNS trả đủ); INetSim lệch strace → chỉ để đối chiếu
+  choose "Bước 4/5 · Mạng?" 1 "Im lặng + giả Internet trả lời (chuẩn Phần I)" "INetSim (đối chiếu, bản cũ)" "Cô lập (đối chiếu)"
+  case "$CHOICE" in 1) args+=(--silent); net_txt="mạng im lặng + responder" ;; 2) args+=(--inetsim); net_txt="mạng giả INetSim" ;; *) net_txt="cô lập" ;; esac
+  # Phần I KHÔNG realtime: bộ đọc realtime ăn 40–75 % 1 vCPU mỗi máy, máy IoT chạy chậm, lệch dataset
+  choose "Bước 5/5 · Realtime?" 1 "Không (Phần I: như dataset)" "Có, đọc RAM máy IoT từ ngoài (Phần II)"
+  case "$CHOICE" in 1) rt_txt="không" ;; *) args+=(--realtime); rt_txt="đọc RAM" ;; esac
   PLAN_WHAT="$what"; PLAN_ARGS=("${args[@]}"); PLAN_DESC="$kind_txt · $chips_txt$lim_txt · $net_txt · realtime $rt_txt"
   printf '\n  %sSẽ chạy:%s %s\n' "$C_B" "$C_0" "$PLAN_DESC"
 }
-# ensure_benign: chưa build lành tính (benign/build.sh) thì hỏi rồi build; lần đầu tải toolchain OpenWrt nên cắm NAT tạm
-ensure_benign() {
-  local chk='test -s "$(sandbox path var)/benign/build/manifest.tsv"' rc=0
-  local build='. /etc/iot-sandbox.conf && bash "$SBX_REPO/emu/sandbox/benign/build.sh"'
-  local d="tải toolchain OpenWrt 4 chip (lần đầu, vài trăm MB) rồi build mọi nguồn benign/src trong Ubuntu"
-  if [ "$WHERE" = here ]; then bash -c "$chk" && return 0
-  else ssh -n "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "$chk" 2>/dev/null && return 0; fi
-  warn "Ubuntu chưa build chương trình lành tính (benign/build.sh)"
-  if [ "$WHERE" = here ]; then fix "$d" "bash -c '$build'" || rc=1
-  else nat_card on; fix "$d" "rsh '$build'" || rc=1; nat_card off; fi
-  return $rc
-}
 do_run() {
-  local run=(run) r1 r2
-  [ "$PLAN_WHAT" = selftest ] || ensure_benign || { warn "Chưa có bản lành tính: không chạy"; return 1; }
+  local run=(run)
   [ "$WHERE" = laptop ] && { nat_card off; run+=(--max-parallel "$MAX_PARALLEL"); }
-  case "$PLAN_WHAT" in
-    selftest) sb selftest "${PLAN_ARGS[@]}"; return ;;
-    run) sb "${run[@]}" "${PLAN_ARGS[@]}"; return ;;
-  esac
-  step "Lượt 1/2 · lành tính tự build"
-  r1=0; sb "${run[@]}" --benign "${PLAN_ARGS[@]}" || r1=$?   # || : e2e chạy màn trong set -e
-  step "Làm sạch: dừng rồi bật lại worker máy IoT"
-  { sb stop && sb start; } || { warn "Làm sạch lỗi: không chạy mẫu thật"; return 1; }
-  step "Lượt 2/2 · mẫu thật trong hàng đợi"
-  r2=0; sb "${run[@]}" "${PLAN_ARGS[@]}" || r2=$?
-  [ $r1 = 0 ] || return $r1
-  return $r2
+  if [ "$PLAN_WHAT" = selftest ]; then sb_run selftest "${PLAN_ARGS[@]}"; return; fi
+  sb_run "${run[@]}" "${PLAN_ARGS[@]}"
 }
 wiz_run() {   # wiz_run [run|selftest]: không ghi thì hỏi
   title "Chạy"
@@ -891,7 +935,7 @@ e2e_plan() {
 }
 e2e_push() {
   plan_load || die "chưa chọn bài chạy (màn 2)"
-  if [ "$PLAN_WHAT" = selftest ]; then touch "$PLAN_FILE.skip"; info "Chạy thử lành tính: không cần gửi mẫu"; return 0; fi
+  if [ "$PLAN_WHAT" = selftest ]; then touch "$PLAN_FILE.skip"; info "Chạy thử busybox: không cần gửi mẫu"; return 0; fi
   cmd_push_drive
 }
 e2e_run() { plan_load || die "chưa chọn bài chạy (màn 2)"; say "  $PLAN_DESC"; do_run || die "lượt chạy có mục hỏng / bị huỷ / chưa được phép (xem dòng trên)"; }
@@ -899,12 +943,50 @@ stage_head() {
   local bar="" j; for ((j = 1; j <= $2; j++)); do if [ "$j" -le "$1" ]; then bar+="■"; else bar+="□"; fi; done
   printf '\n  %s╓─ MÀN %s/%s  [%s]%s  %s\n' "$C_B" "$1" "$2" "$bar" "$C_0" "$3"; _log "==== MÀN $1/$2 $3"
 }
+# start_dashboard: dashboard web 127.0.0.1:8765 (emu/sandbox/dashboard/app.py). Laptop: chạy nền, tự mở trình duyệt.
+# Trong Ubuntu (WHERE=here): --local (lệnh tại chỗ), xem từ máy khác bằng ssh -L 8765:127.0.0.1:8765
+# dash_ok: có dashboard thật (app.py) + python → e2e giao phần chọn / chạy cho dashboard
+dash_ok() { [ -f "$HOST_DIR/dashboard/app.py" ] && { command -v python3 || command -v python; } >/dev/null; }
+start_dashboard() {
+  detect_where
+  local app="$HOST_DIR/dashboard/app.py" py; py="$(command -v python3 || command -v python)"
+  [ -f "$app" ] || { info "Dashboard web chưa có: tiếp tục trong terminal"; return 0; }
+  [ -n "$py" ] || { warn "Cần python3 để chạy dashboard"; return 0; }
+  if [ "$WHERE" = here ]; then
+    nohup "$py" "$app" --local --no-browser > "$HOST_DIR/dashboard.log" 2>&1 &
+    info "Dashboard (tại chỗ): http://127.0.0.1:8765 · từ máy khác: ssh -L 8765:127.0.0.1:8765 $(id -un)@<IP Ubuntu>"
+  else
+    nohup "$py" "$app" > "$HOST_DIR/dashboard.log" 2>&1 &
+    info "Dashboard: http://127.0.0.1:8765 (tiến trình $!, nhật ký dashboard.log)"
+  fi
+}
+# cmd_live: kết quả realtime về máy này (Phần II). Ubuntu đẩy NDJSON tới RT_EDGE=127.0.0.1:9900 qua đường hầm ssh -R chạy
+# trong vòng lặp (rớt thì 2 s sau tự mở lại; bên gửi giữ hàng đợi 20.000 bản tin); máy này chạy src/realtime/live.py
+cmd_live() {
+  laptop_only live "kết quả realtime về laptop"
+  need_ssh
+  local py raw=(); py="$(command -v python3 || command -v python)"; [ -n "$py" ] || die "Cần python3 (src/requirements.txt)"
+  [ "${1:-}" = raw ] && raw=(--raw)
+  sbq conf get RT_EDGE | grep -q '=127\.0\.0\.1:9900' || { sbq conf set RT_EDGE=127.0.0.1:9900 >/dev/null; info "Đặt RT_EDGE=127.0.0.1:9900 trong sandbox.conf của Ubuntu"; }
+  ( while true; do ssh "${SSH_OPTS[@]}" -o BatchMode=yes -o ExitOnForwardFailure=yes -N -R 9900:127.0.0.1:9900 "$(target)"; sleep 2; done ) &
+  local tun=$!
+  trap 'kill $tun 2>/dev/null; pkill -P $tun 2>/dev/null' EXIT
+  info "Đường hầm realtime: tự nối lại khi rớt (ssh -R 9900)"
+  set_board live
+  PYTHONIOENCODING=utf-8 "$py" "$REPO_DIR/src/realtime/live.py" --listen 127.0.0.1:9900 "${raw[@]}"
+}
 cmd_e2e() {
   laptop_only e2e "lab push rồi lab run"
   title "Chạy hết 1 lượt"
   PLAN_FILE="$(mktemp)"; rm -f "$PLAN_FILE.skip"
   local names=("Chuẩn bị: máy ảo, SSH, cài / sửa sandbox" "Chọn bài chạy" "Gửi mẫu vào Ubuntu (Google Drive)" "Bật worker máy IoT" "Chạy" "Lấy kết quả về laptop")
-  local boards=(prepare plan push start run pull) fns=(ensure e2e_plan e2e_push cmd_start e2e_run cmd_pull)
+  local boards=(prepare plan push start run pull) fns=(ensure e2e_plan e2e_push cmd_start e2e_run cmd_pull) dash=0
+  if dash_ok; then
+    # Terminal cài / kiểm / gửi mẫu / bật worker; chọn chạy, chạy, theo dõi ở dashboard (27/10)
+    dash=1
+    names=("Chuẩn bị: máy ảo, SSH, cài / sửa sandbox" "Gửi mẫu vào Ubuntu (Google Drive)" "Bật worker máy IoT" "Mở dashboard: chọn chạy, chạy, theo dõi ở đó")
+    boards=(prepare push start home) fns=(ensure cmd_push_drive cmd_start start_dashboard)
+  fi
   local n=${#names[@]} k rc res tries t0 rows=() row name
   for ((k = 0; k < n; k++)); do
     name="${names[$k]}"; tries=0; t0=$SECONDS
@@ -931,6 +1013,7 @@ cmd_e2e() {
     case "$res" in ĐẠT) c="$C_OK" ;; HỎNG) c="$C_BAD" ;; *) c="$C_DIM" ;; esac
     printf '  ║ %s%s%s %s %s s\n' "$c" "$(pad "[$res]" 7)" "$C_0" "$(pad "$name" 46)" "$t0"; _log "KẾT QUẢ [$res] $name $t0 s"
   done
+  if [ $dash = 1 ]; then info "Chọn chạy trên dashboard http://127.0.0.1:8765 (tab Chạy mẫu). Xong thì kéo kết quả: lab.sh pull"; return 0; fi
   if ask_yn "Tắt sandbox?" n; then cmd_stop; fi
   set_board home
   info "Xong lượt. Kết quả ở PULL_DIR; chạy tiếp: lab.sh (menu) hoặc lab.sh e2e"
@@ -980,11 +1063,11 @@ MENU=(
   "1|prepare|Chuẩn bị (kiểm & sửa môi trường)||"
   "2|start|Bật sandbox||"
   "3|push|Gửi mẫu vào Ubuntu (lấy hết từ thư mục Google Drive)||"
-  "4|run-any|Chạy|Lành + thật chung 1 lượt / tách riêng / chạy thử;rồi hỏi: chip → mạng → realtime|"
+  "4|run-any|Chạy|Mẫu thật / chạy thử;rồi hỏi: chip → mạng → realtime|"
   "5|watch-any|Theo dõi|Bảng trạng thái;Console 1 máy IoT;Realtime|"
   "6|pull|Lấy kết quả về laptop||laptop"
   "7|stop|Tắt sandbox||"
-  "8|e2e|Chạy hết 1 lượt|chuẩn bị → chọn bài → gửi mẫu → bật worker → chạy → kéo về; thiếu gì tự cài, hỏng thì hỏi|laptop"
+  "8|e2e|Chạy hết 1 lượt|cài / kiểm → gửi mẫu → bật worker, rồi mở dashboard để chọn chạy (không có dashboard: chọn + chạy + kéo về ở đây)|laptop"
 )
 show_tree() {
   local e n cmd name subs only i b k
@@ -1033,7 +1116,7 @@ show_help() {
   banner
   printf '\n  Gõ %slab%s (không kèm gì) để mở menu, đi lần lượt từ 1 tới 7, hoặc 8 để chạy hết 1 lượt:\n\n' "$C_B" "$C_0"
   show_tree
-  printf '\n  %sLệnh tắt (không kèm gì là hỏi như menu):%s lab e2e · lab doctor · lab start · lab push\n' "$C_B" "$C_0"
+  printf '\n  %sLệnh tắt (không kèm gì là hỏi như menu):%s lab e2e · lab doctor · lab vm · lab dashboard · lab live · lab start · lab push\n' "$C_B" "$C_0"
   printf '  · lab push [link] [--limit N]: Ubuntu tự lấy hết zip mới trong thư mục Google Drive (GDRIVE_FOLDER)\n'
   printf '  · lab push <file|thư mục>: chép mẫu trên laptop sang\n'
   printf '  · lab run · lab selftest · lab watch · lab console · lab realtime · lab convert · lab pull · lab stop\n'
@@ -1050,6 +1133,10 @@ main() {
   [[ " board help -h --help menu " == *" $c "* ]] || set_board "$(board_of "$c")"
   case "$c" in
     doctor) if [ "$WHERE" = here ]; then bash "$HOST_DIR/setup/sandbox_env.sh" check "$@"; else doctor; fi ;;
+    vm) laptop_only vm "đổi vCPU / RAM máy ảo làm trên máy chủ (laptop)"; load_conf; detect_virt; auto_vm || true
+        read -r _vc _vm <<< "$(vm_shape)"; [ "${_vm:-0}" -gt 0 ] || die "Không đọc được cấu hình máy ảo (VMX_PATH / VBOX_NAME trong lab.conf): lab.sh doctor"
+        say "  Máy ảo Ubuntu đang $_vc vCPU / $_vm MB"
+        vm_size_pick "$(nproc)" "$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo)" "$_vc" "$_vm" || true ;;
     hyperv-restore) say "hyperv-restore chỉ có trên Windows (Hyper-V/VBS): .\lab.ps1 hyperv-restore" ;;
     start) if [ "$WHERE" = here ]; then sb start "$@"; else cmd_start; fi ;;
     stop) if [ "$WHERE" = here ]; then sb stop "$@"; else cmd_stop "$@"; fi ;;
@@ -1063,7 +1150,7 @@ main() {
     run|selftest)
       # không kèm gì: hỏi từng bước. Kèm tham số (script tự động): chuyển thẳng cho sandbox
       if [ $# -eq 0 ]; then wiz_run "$c"
-      elif [ "$c" = run ] && [ "$WHERE" = laptop ]; then load_conf; sb run --max-parallel "$MAX_PARALLEL" "$@"
+      elif [ "$c" = run ] && [ "$WHERE" = laptop ]; then load_conf; sb_run run --max-parallel "$MAX_PARALLEL" "$@"
       else sb "$c" "$@"; fi ;;
     console) if [ $# -eq 0 ]; then wiz_console; else
                [[ "$1" =~ ^(arm|mips|mipsel|x86)(-([1-9]|10))?$ ]] || die "Máy không hợp lệ: $1 (vd arm, arm-2)"
@@ -1075,6 +1162,8 @@ main() {
           if [ -n "${1:-}" ] && [ -e "$1" ]; then laptop_only push "chép mẫu thẳng vào $(sbq path inbox), rồi: lab run"; cmd_push "$@"
           else cmd_push_drive "$@"; fi ;;
     e2e) cmd_e2e ;;
+    dashboard) start_dashboard ;;
+    live) cmd_live "$@" ;;
     pull) laptop_only pull "kết quả nằm ở $(sbq path var)/runs"; cmd_pull "$@" ;;
     menu) menu ;;
     -h|--help|help) show_help ;;
