@@ -87,7 +87,7 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
 | Điểm | Vì sao quan trọng | Gợi ý |
 |---|---|---|
-| **Chỉ có mã độc**, không có lành tính | Không đo được báo nhầm (false positive) trên dữ liệu sandbox | Đánh giá trên sandbox = tỉ lệ phát hiện mã độc; FP vẫn dùng lớp Benign của dataset |
+| **Phần I (từ 27/10) chỉ chạy mã độc** | Lượt mới không đo được báo nhầm. Lành tính tự build chạy 25–26/10 (cô lập, INetSim): **E9 báo động 100 %** (180/180, 20/20) → báo sai; features còn ở `outputs/results/sandbox/20261027/lanh_tinh/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
 | **Họ hiếm gần như im lặng** (Gafgyt, DarkNexus, Agent… ~4 % dataset) | Các họ này chỉ quét khi C2 ra lệnh; ở CIC C2 còn sống, ở sandbox không có C2 → vài cửa sổ pcap UDP lúc khởi động, ít syscall, trông như lành tính dù nhãn là mã độc | Báo kết quả tách theo họ; đừng kết luận mô hình kém nếu chỉ trượt ở họ hiếm |
 | **Mẫu "chết"** cả ở dataset lẫn sandbox (ARM 42 % hash dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace) | Không có hành vi để phát hiện; giống dataset nên giữ | Cân nhắc lọc như khi làm với dataset |
 | **ARM rất ít syscall** (trung vị ~34 cửa sổ strace / mẫu, dataset cũng vậy) | Đúng như dataset, không phải lỗi sandbox | — |
