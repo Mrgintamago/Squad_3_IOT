@@ -44,6 +44,20 @@ Mọi tầm, cấu hình tốt nhất từng chip (ARM chốt K‴, MIPS K⁗, M
   83–85 %. Ở ARM, pcap tăng từ 94 % lên 97 %. Đoán họ bằng malfam thì gần như không đổi.
 - x86 3 máy (sar 69 %, pcap 71 %) kém hơn 1 máy (84–91 %, 75–80 %).
 
+### Bộ 160 (28/10, 40 hash / chip phân tầng, cấu hình tốt nhất mỗi chip)
+
+`cham_e9_bo160.md`, `cham_e9_bo160_mirai.md` (+ `cham_e9_chi_tiet_bo160*.csv`); khung giờ ở cuối `lan_cham.txt`.
+
+| Mọi tầm (tầm cuối) | strace | sar | pcap |
+|---|---|---|---|
+| malfam cùng họ | 99–100 % | 95–97 % | 94–97 % |
+| mirai gọi Mirai, sandbox (38 hash Mirai / chip) | 100 % | 86–100 % (92–100 %) | 80–88 % (97–100 %) |
+| mirai gọi Mirai, dataset | 100 % | 100 % | 91–100 % (92–100 %) |
+
+- Ở tầm cuối (kết luận cả lượt) sandbox gọi Mirai 92–100 % như dataset. pcap ở tầm giữa vẫn thấp nhất (x86 80 %, ARM 88 %).
+- malfam cao hơn bộ 10 hash vì bộ 160 có 38 / 40 hash Mirai (họ đa số), không phải vì sandbox khớp hơn.
+- Theo phần tập chia (mirai, mọi tầm): hash test 92–97 %, val 82–98 %, train 91–97 % → không phải chỉ nhận ra hash đã thấy lúc train.
+
 ## Giới hạn
 
 - malfam: "100 % mã độc" là đúng hiển nhiên do thiết kế, không phải kết quả. Chỉ dùng malfam để so họ.

@@ -72,6 +72,31 @@ lớn hơn, phân tầng (`bo300_20261027/`, chờ duyệt), không chỉnh ti�
 Mô hình E9 chấm cả đợt 2 (`cham_mo_hinh_20261027/`): malfam đoán cùng họ như các lần trước (malfam không có lớp Benign
 nên không đo được "nhận ra mã độc"); mirai gọi Mirai trên sandbox strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %).
 
+## 2e. Bộ 160 (28/10 00:32–04:34, 40 hash / chip phân tầng, cấu hình tốt nhất mỗi chip)
+
+Hash: `bo300_20261027/hashes160.txt` (`pick_con.py`: tỉ lệ họ như bộ 300 — Mirai 38, DarkNexus 1, họ còn lại 1 / chip).
+Cấu hình: ARM K‴ (SYN-ACK 2 %), MIPS K⁗ (ICMP 5 %), MIPSEL RST 3 %, x86 ICMP 15 % 1 máy. 160 / 160 đạt.
+Số đầy đủ: `responder_20261027/bang_so_bo160.md`, `dist_bo160.md`, `huong_bo160.md` (`index_bo160.jsonl` để phân tích lại).
+
+| Chip | KS-D strace / sar / pcap, 40 hash | Cùng hash với đợt 2: bộ 160 vs đợt 2 | Còn lệch (sandbox / dataset) |
+|---|---|---|---|
+| ARM | 0,119 / 0,112 / 0,178 — bỏ `043794c7`: **0,030 / 0,108 / 0,185** | 0,030 / 0,133 / 0,198 vs K‴ 0,030 / 0,114 / 0,179 | ACK 21,7 / 6,4 %, `recvfrom` +135 % |
+| MIPS | 0,035 / 0,243 / 0,194 | 0,048 / 0,276 / 0,197 vs 0,053 / 0,272 / 0,195 | gói nhận sar −93 %, RST 3,3 / 6,7 %, ICMP 3,3 / 6,0 % |
+| MIPSEL | 0,024 / 0,265 / 0,198 | 0,021 / 0,274 / 0,189 vs 0,017 / 0,246 / 0,192 | gói nhận sar −93 %, ICMP 2,5 / 6,5 %, RST 3,1 / 8,0 % |
+| x86 (1 máy) | **0,013** / 0,205 / 0,202 | 0,024 / 0,295 / 0,235 vs 0,014 / 0,303 / 0,233 | gói nhận sar −87 %, cửa sổ pcap −61 % |
+
+- Trên hash chung, mọi chênh với đợt 2 nằm trong nhiễu chạy lại → cấu hình tốt nhất mỗi chip lặp lại được trên bộ lớn hơn.
+- ARM `043794c7` (Mirai): 78.115 cửa sổ strace, dataset 4.996 (gấp 15,6), `close` phình theo; 1 lượt duy nhất, chưa biết lặp
+  lại không. Các hash ARM khác 0,3–1,1 lần dataset.
+- Lệch lớn nhất còn lại giống nhau ở cả 4 chip: sar gói nhận (MIPS dataset 17,5 gói/s, sandbox 1,2) và số cửa sổ pcap
+  (−40 … −61 %), trong khi `recvfrom` lại cao hơn dataset. Dataset nhận nhiều gói mà không phải trả lời TCP cho máy IoT
+  (đã ghi ở K′) → chỉnh tỉ lệ responder không lấp được khoảng này.
+- Ứng viên lượt sau (mỗi chip 1 thứ): MIPSEL ICMP 5 → 12 % (như MIPS đợt 1); ARM SYN-ACK 2 → 1 % trên bộ 160 (ACK cao gấp
+  3,4 dataset); MIPS, x86 giữ nguyên.
+
+Mô hình E9 (`cham_mo_hinh_20261027/cham_e9_bo160*.md`): mirai gọi Mirai ở tầm cuối 92–100 % (dataset 92–100 %), mọi tầm
+strace 100 %, sar 86–100 %, pcap 80–88 % (dataset 91–100 %); hash test 92–97 %.
+
 ## 3. Số đầy đủ từng lần chạy
 
 ### ARM

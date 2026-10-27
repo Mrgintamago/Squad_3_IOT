@@ -17,6 +17,22 @@
 
 ---
 
+## 2026-10-28 — Bộ 160 xác nhận cấu hình mỗi chip; khung giờ phải theo `started`, không theo tên thư mục lượt (Quang)
+
+**Bối cảnh:** Đợt 2 đã chạm nhiễu của 10 hash → chạy 40 hash / chip phân tầng (tỉ lệ họ như bộ 300) bằng cấu hình tốt nhất
+mỗi chip, phải xong trước 5h30 nên thêm `--until 04:35` (thứ tự chip cố định ARM → MIPS → MIPSEL → x86, x86 chạy cuối).
+**Vấn đề / quyết định:** Khung giờ lần chạy ghi lần đầu theo giờ trong tên thư mục lượt → mất 3 lượt đầu MIPS / MIPSEL và
+1 lượt x86 (37 / 37 / 39 hash). Tên thư mục mang giờ **kết thúc**, còn chọn lượt theo `started` → đặt khung theo `started`
+trong `index.jsonl`, chạy lại xuất / bảng so / chấm. ARM strace KS-D 0,119 do 1 hash (`043794c7`, 78 nghìn cửa sổ vs 5
+nghìn): KS-D gộp bị 1 hash phình kéo cả bộ → luôn xem số cửa sổ từng hash trước khi kết luận cấu hình tệ đi.
+**Đã thử:** —
+**Kết luận / bài học:** Trên hash chung với đợt 2, bộ 160 ra số trong nhiễu → cấu hình mỗi chip lặp lại được. Lệch lớn
+còn lại (sar gói nhận −87 … −93 %, cửa sổ pcap −40 … −61 %) có ở mọi chip và không do tỉ lệ responder (`recvfrom` đã thừa).
+**Câu hỏi mở:** `043794c7` phình strace là ngẫu nhiên hay lặp lại? Gói nhận của dataset (17 gói/s ở MIPS) đến từ đâu nếu
+không phải trả lời TCP — có cần nguồn lưu lượng nền (broadcast / quét từ ngoài vào) không?
+
+---
+
 ## 2026-10-28 — "100 % mã độc" của malfam là hiển nhiên; đợt 2 đã chạm mức nhiễu của 10 hash (Quang)
 
 **Bối cảnh:** Chấm sandbox bằng E9 để biết mô hình có nhận ra dữ liệu sandbox không; đợt 2 thử giá trị giữa cho ARM / MIPSEL, thêm ICMP cho x86.
