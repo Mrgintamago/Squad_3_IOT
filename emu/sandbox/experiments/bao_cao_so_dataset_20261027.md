@@ -55,6 +55,23 @@ Rút ra: x86 chậm là do tốc độ máy IoT (1 máy giúp rõ, chưa đủ).
 mã độc làm ít việc đi hoặc cờ RST / ACK tụt dưới dataset → giá trị nằm giữa (ARM SYN-ACK ~1 %, MIPSEL RST ~3 %). MIPS ICMP
 12 % đúng hướng. Mặc định repo giữ cấu hình chốt trước đợt 1 cho tới khi chạy lại xác nhận.
 
+## 2d. Đợt 2 (22:47–23:50, cả 4 chip, mỗi chip 1 thay đổi)
+
+| Chip | Thay đổi | KS-D strace / sar / pcap trước → sau | Được | Mất |
+|---|---|---|---|---|
+| ARM | SYN-ACK 0,5 % → 1 % | 0,031 / 0,174 / 0,198 → 0,030 / 0,122 / 0,198 | So với đợt 1: strace cửa sổ −39 → −7 %, sar trở lại. So với K‴ (2 %): ACK 18,5 → 11,3 % (dataset 8,1), `recvfrom` +214 → +135 % | pcap 0,198, cao hơn khoảng lặp lại của K‴ (0,175–0,186); gói nhận −71 % (K‴ −51 … −58 %); mô hình mirai gọi Mirai trên pcap 92 % (K‴ 97 %) |
+| MIPS | Chạy lại y nguyên đợt 1 (ICMP 12 %) | 0,054 / 0,290 / 0,201 → 0,053 / 0,272 / 0,195 | Lặp lại được: ICMP 5,1–5,5 % (dataset 7,3), pcap 0,195–0,201 (K⁗ 0,212) | strace cửa sổ −17 … −20 % ở cả 2 lần (K⁗ −1 %). Mọi chênh với K⁗ đều nằm trong nhiễu chạy lại MIPS (0,030 / 0,137 / 0,053) |
+| MIPSEL | RST 1,5 % → 3 % | 0,027 / 0,261 / 0,185 → **0,017** / 0,246 / 0,192 | strace tốt nhất MIPSEL; RST 3,1 %, ACK 4,2 % (dataset 5,2 / 5,1); `recvfrom` +248 % (nằm giữa +469 và +175) | — |
+| x86 (1 máy) | ICMP 2 % → 15 % | 0,017 / 0,296 / 0,260 → **0,014** / 0,303 / **0,233** | ICMP 0,8 → 4,9 % (dataset 11,1); pcap tốt nhất x86 | Mô hình mirai: pcap 80 → 75 %, sar 84 → 91 % (7 hash, chênh 1 hash) |
+
+Rút ra: ARM giữ SYN-ACK 2 % (K‴), vì 1 % làm cờ ACK khớp hơn nhưng pcap và mức mô hình nhận Mirai tụt. MIPS ICMP 12 %
+so với 5 % chưa phân định được: mọi chênh đều trong nhiễu. MIPSEL RST 3 % và x86 ICMP 15 % là ứng viên tốt (x86 ICMP vẫn
+chỉ bằng ½ dataset). Mặc định repo chưa đổi. Mọi khác biệt giờ cỡ nhiễu của 10 hash, nên bước sau là xác nhận trên bộ
+lớn hơn, phân tầng (`bo300_20261027/`, chờ duyệt), không chỉnh tiếp trên 10 hash.
+
+Mô hình E9 chấm cả đợt 2 (`cham_mo_hinh_20261027/`): malfam đoán cùng họ như các lần trước (malfam không có lớp Benign
+nên không đo được "nhận ra mã độc"); mirai gọi Mirai trên sandbox strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %).
+
 ## 3. Số đầy đủ từng lần chạy
 
 ### ARM
@@ -73,6 +90,7 @@ KS-D TB (0 = trùng dataset):
 | 8 | Lặp 1 | Chạy lại y nguyên K‴ | 10 | 0.029 | 0.108 | 0.175 |
 | 9 | Lặp 2 | Chạy lại y nguyên K‴ | 10 | 0.032 | 0.117 | 0.176 |
 | 10 | Đợt 1 | SYN-ACK 2 % → 0,5 % đích | 10 | 0.031 | 0.174 | 0.198 |
+| 11 | Đợt 2 | SYN-ACK 0,5 % → 1 % đích (giữa 2 % và 0,5 %) | 10 | 0.030 | 0.122 | 0.198 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
@@ -88,6 +106,7 @@ Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / da
 | 8 | Lặp 1 | -7 % | -24 % | +264 % | -53 % | -16 % | +1 % | -33 % | 5.0 / 5.2 | 19.6 / 8.1 | 3.0 / 4.6 |
 | 9 | Lặp 2 | +3 % | -15 % | +286 % | -51 % | -7 % | +8 % | -26 % | 5.3 / 5.2 | 18.8 / 8.1 | 2.8 / 4.6 |
 | 10 | Đợt 1 | -39 % | -54 % | -4 % | -85 % | -51 % | -35 % | -65 % | 4.0 / 5.2 | 7.3 / 8.1 | 3.7 / 4.6 |
+| 11 | Đợt 2 | -7 % | -24 % | +135 % | -71 % | -21 % | -9 % | -41 % | 4.6 / 5.2 | 11.3 / 8.1 | 3.6 / 4.6 |
 
 ### MIPS
 
@@ -106,6 +125,10 @@ KS-D TB (0 = trùng dataset):
 | 9 | Lặp 2 | Chạy lại y nguyên K″ | 10 | 0.037 | 0.232 | 0.242 |
 | 10 | K⁗ | ICMP unreachable 0,3 % → 5 % đích | 10 | 0.028 | 0.245 | 0.212 |
 | 11 | Đợt 1 | ICMP unreachable 5 % → 12 % đích | 10 | 0.054 | 0.290 | 0.201 |
+| 12 | A (1 máy) | QEMU 6.2, 1 máy (đối chiếu số máy) | 10 | 0.026 | 0.236 | 0.284 |
+| 13 | K (1 máy) | Như K, 1 máy | 10 | 0.113 | 0.342 | 0.297 |
+| 14 | K′ (1 máy) | Như K′, 1 máy | 10 | 0.091 | 0.337 | 0.230 |
+| 15 | Đợt 2 | Chạy lại y nguyên Đợt 1 (ICMP 12 %) để đo nhiễu | 10 | 0.053 | 0.272 | 0.195 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
@@ -122,6 +145,10 @@ Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / da
 | 9 | Lặp 2 | -5 % | -14 % | +297 % | -96 % | -36 % | -32 % | -58 % | 3.1 / 9.3 | 3.8 / 9.1 | 0.1 / 7.3 |
 | 10 | K⁗ | -1 % | -7 % | +327 % | -94 % | -35 % | -29 % | -55 % | 3.1 / 9.3 | 3.8 / 9.1 | 2.9 / 7.3 |
 | 11 | Đợt 1 | -20 % | -27 % | +177 % | -94 % | -55 % | -45 % | -67 % | 3.2 / 9.3 | 3.3 / 9.1 | 5.5 / 7.3 |
+| 12 | A (1 máy) | -1 % | -1 % | -66 % | -98 % | -34 % | -33 % | -57 % | 0.0 / 9.3 | 0.0 / 9.1 | 0.0 / 7.3 |
+| 13 | K (1 máy) | -44 % | -63 % | +748 % | -89 % | -74 % | -60 % | -76 % | 27.8 / 9.3 | 29.2 / 9.1 | 0.1 / 7.3 |
+| 14 | K′ (1 máy) | -40 % | -49 % | +25 % | -98 % | -61 % | -56 % | -74 % | 3.0 / 9.3 | 3.2 / 9.1 | 0.2 / 7.3 |
+| 15 | Đợt 2 | -17 % | -25 % | +117 % | -93 % | -45 % | -40 % | -61 % | 2.9 / 9.3 | 3.4 / 9.1 | 5.1 / 7.3 |
 
 ### MIPSEL
 
@@ -131,6 +158,7 @@ KS-D TB (0 = trùng dataset):
 |---|---|---|---|---|---|---|
 | 1 | Lần 1 (theo MIPS) | Lần đầu: im lặng + responder RST 4,8 %, SYN-ACK 0,2 %, ICMP 5 %; 3 máy / 25 s | 10 | 0.024 | 0.237 | 0.192 |
 | 2 | Đợt 1 | RST 4,8 % → 1,5 % đích | 10 | 0.027 | 0.261 | 0.185 |
+| 3 | Đợt 2 | RST 1,5 % → 3 % đích (giữa 4,8 % và 1,5 %) | 10 | 0.017 | 0.246 | 0.192 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
@@ -138,6 +166,7 @@ Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / da
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Lần 1 (theo MIPS) | -19 % | -9 % | +469 % | -94 % | -45 % | -51 % | -21 % | 4.6 / 5.2 | 6.2 / 5.1 | 1.5 / 4.2 |
 | 2 | Đợt 1 | -35 % | -20 % | +175 % | -95 % | -52 % | -57 % | -30 % | 1.6 / 5.2 | 2.5 / 5.1 | 1.4 / 4.2 |
+| 3 | Đợt 2 | -28 % | -21 % | +248 % | -95 % | -48 % | -54 % | -21 % | 3.1 / 5.2 | 4.2 / 5.1 | 1.3 / 4.2 |
 
 ### X86
 
@@ -147,6 +176,7 @@ KS-D TB (0 = trùng dataset):
 |---|---|---|---|---|---|---|
 | 1 | Lần 1 (theo ARM) | Lần đầu: im lặng + responder RST 5 %, SYN-ACK 2 %, ICMP 2 %; 3 máy / 25 s | 10 | 0.040 | 0.336 | 0.253 |
 | 2 | Đợt 1 | 1 máy thay 3 (tỉ lệ responder giữ nguyên) | 10 | 0.017 | 0.296 | 0.260 |
+| 3 | Đợt 2 | ICMP unreachable 2 % → 15 % đích, 1 máy | 10 | 0.014 | 0.303 | 0.233 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
@@ -154,3 +184,4 @@ Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / da
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Lần 1 (theo ARM) | -32 % | -55 % | -18 % | -88 % | -33 % | -27 % | -67 % | 13.8 / 15.5 | 19.2 / 15.2 | 0.6 / 11.1 |
 | 2 | Đợt 1 | -25 % | -40 % | +24 % | -87 % | -24 % | -31 % | -60 % | 15.3 / 15.5 | 19.5 / 15.2 | 0.8 / 11.1 |
+| 3 | Đợt 2 | -23 % | -45 % | +20 % | -85 % | -29 % | -27 % | -61 % | 14.3 / 15.5 | 19.2 / 15.2 | 4.9 / 11.1 |

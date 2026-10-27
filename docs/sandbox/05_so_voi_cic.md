@@ -88,9 +88,15 @@ KS-D trung bình strace / sar / pcap (càng nhỏ càng giống):
 
 ## 4b. Mô hình chấm sandbox như dataset không (27/10, `experiments/cham_mo_hinh_20261027/`)
 
-Mô hình E9 coi là mã độc ở **100 % lần chấm** trên sandbox, như dataset (4 chip, 3 nguồn). Đoán **cùng họ** với dataset:
-strace 93–100 %, sar 71–85 %, pcap 71–90 %. Lần chưa có responder cho kết quả gần như lần chốt → với 10 hash / chip,
-chỉnh phía mạng chưa đổi kết luận mô hình; chỗ lệch phân phối còn lại (sar / pcap) thể hiện ở việc đoán họ.
+Hai mô hình của E9, chấm cùng hash ở sandbox và dataset:
+
+- `malfam` (đoán họ; **không có lớp Benign**, nên luôn gọi là mã độc → chỉ so họ): đoán **cùng họ** với dataset strace
+  93–100 %, sar 71–85 %, pcap 71–91 %.
+- `mirai` (Benign / Mirai, 7 hash Mirai / chip): sandbox gọi là Mirai strace 100 %, sar 84–100 %, pcap 75–97 % (dataset
+  97–100 %). Responder nâng MIPS sar 80 → 93–96 %, pcap 78 → 83–85 % so với lúc chưa có.
+
+Chỗ lệch phân phối còn lại (sar / pcap, nhất là MIPS và x86) thể hiện đúng ở hai nguồn đó. Chưa đo báo nhầm lành tính
+(lần chấm này chỉ có mã độc).
 
 ## 5. Còn làm
 

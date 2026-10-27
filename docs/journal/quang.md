@@ -17,6 +17,16 @@
 
 ---
 
+## 2026-10-28 — "100 % mã độc" của malfam là hiển nhiên; đợt 2 đã chạm mức nhiễu của 10 hash (Quang)
+
+**Bối cảnh:** Chấm sandbox bằng E9 để biết mô hình có nhận ra dữ liệu sandbox không; đợt 2 thử giá trị giữa cho ARM / MIPSEL, thêm ICMP cho x86.
+**Vấn đề / quyết định:** `cham_e9.py` mặc định dùng `bundle_malfam.pkl`, mà malfam train chỉ trên dòng mã độc (`src/offline/data.py`: `fam != BENIGN`) → chỉ có 4 lớp Mirai / DarkNexus / Gafgyt / Generic, đầu vào nào cũng bị gọi là mã độc. Câu "E9 coi là mã độc 100 % lần chấm" đã ghi ở 03 / 05 / README là đúng hiển nhiên, không chứng minh gì. Đã sửa: malfam chỉ báo "cùng họ"; thêm `--task mirai` (Benign / Mirai) chấm 7 hash Mirai / chip → strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %); responder nâng MIPS sar 80 → 93–96 %.
+**Đã thử:** Đợt 2 — ARM SYN-ACK 1 %: cờ ACK gần dataset hơn nhưng pcap KS-D và tỉ lệ mirai nhận Mirai trên pcap tụt → giữ 2 %. MIPS chạy lại ICMP 12 %: lặp lại được, nhưng mọi chênh với 5 % đều trong nhiễu chạy lại. MIPSEL RST 3 %, x86 ICMP 15 %: tốt nhất mỗi chip nhưng chỉ 1 lần chạy.
+**Kết luận / bài học:** Trước khi viết kết luận từ một mô hình, kiểm tập lớp nó được train — chỉ số "đúng 100 %" là dấu hiệu nên nghi. Với 10 hash / chip, chênh giữa các cấu hình giờ đã cỡ nhiễu chạy lại → tiếp tục chỉnh trên 10 hash không còn tách được; cần bộ lớn hơn, phân tầng.
+**Câu hỏi mở:** Báo sai lành tính 25–26/10 (180/180) đo bằng mô hình nào — ghi chép nhắc P(Benign) nên nhiều khả năng là `mirai`, cần xác nhận lại. Duyệt bộ 300 để xác nhận MIPSEL RST 3 % / x86 ICMP 15 %.
+
+---
+
 ## 2026-10-27 — Đợt 1 cả 4 chip: bớt trả lời không phải lúc nào cũng tốt hơn (Quang)
 
 **Bối cảnh:** Lần đầu chạy MIPSEL / x86 (tỉ lệ responder suy theo MIPS / ARM), rồi đợt 1: mỗi chip 1 thay đổi theo chỗ lệch lớn nhất.
