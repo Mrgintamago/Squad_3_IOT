@@ -29,8 +29,8 @@ lệch; im lặng (không ai trả lời) giống dataset hơn, responder giốn
 
 ## 2. Responder: giả "Internet trả lời" mà vẫn cô lập
 
-Luật iptables trong netns gateway của từng máy IoT (`net/sandbox_net.sh`, bật khi chạy `--silent`). Mọi gói trả lời do
-chính gateway sinh ra; `ip_forward=0`, không gói nào rời netns.
+Cơ chế (card mạng, tường lửa iptables, từng loại gói được trả lời thế nào): [`01_kien_truc.md`](01_kien_truc.md) mục 3.
+Ở đây là các thông số và cách hiệu chỉnh.
 
 | Thông số (`net/responder.conf`) | Nghĩa | Hiệu chỉnh theo |
 |---|---|---|
@@ -54,6 +54,8 @@ lớn khác biệt (KS-D, Wasserstein) chứ không p-value; so từng đặc tr
 | `experiments/responder_20261027/lap_lai.py` | **Nhiễu lặp lại**: chạy lại cùng cấu hình, cùng hash lệch nhau bao nhiêu; lệch vs dataset ≤ nhiễu lặp lại thì không còn sửa được bằng cấu hình |
 | `experiments/audit_20261027/audit_day.py` (chạy trong Ubuntu) | Bảng mọi đợt trong 1 ngày theo cấu hình (QEMU, tshark, mạng + thông số, số máy) + lượt có vấn đề — kiểm "mỗi lượt đổi 1 thứ" thật |
 | `experiments/bo300_20261027/eval300.py` | Bộ hash có đại diện dataset không (so với bộ ngẫu nhiên cùng tỉ lệ họ) |
+| `experiments/responder_20261027/bang_so.py` | Bảng so dataset qua mọi lần chạy, cùng 1 cách tính (lần chạy chọn theo khung giờ trong 1 file danh sách) |
+| `experiments/cham_mo_hinh_20261027/cham_e9.py` | **Phép thử theo đúng mục đích:** mô hình E9 của Tâm (train trên dataset) chấm cùng hash ở sandbox và dataset, so kết luận |
 
 Thử cấu hình mới: chỉ đổi 1 thứ mỗi lượt (`audit_day.py` để chắc), chạy trên bộ hash cố định (`sandbox run … --only
 <file> --silent`, script mẫu `experiments/responder_20261027/run_resp.sh`), tỉ lệ responder thử ghi vào
@@ -83,6 +85,12 @@ KS-D trung bình strace / sar / pcap (càng nhỏ càng giống):
 - MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,024 / 0,237 / 0,192 ngay lần đầu; x86 3 máy chỉ ~½ dataset
   (máy IoT x86 chậm), 1 máy: strace 0,040 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
 - Số liệu đầy đủ, nhiễu lặp lại 3 lần chạy: `experiments/responder_20261027/README.md`.
+
+## 4b. Mô hình chấm sandbox như dataset không (27/10, `experiments/cham_mo_hinh_20261027/`)
+
+Mô hình E9 coi là mã độc ở **100 % lần chấm** trên sandbox, như dataset (4 chip, 3 nguồn). Đoán **cùng họ** với dataset:
+strace 93–100 %, sar 71–85 %, pcap 71–90 %. Lần chưa có responder cho kết quả gần như lần chốt → với 10 hash / chip,
+chỉnh phía mạng chưa đổi kết luận mô hình; chỗ lệch phân phối còn lại (sar / pcap) thể hiện ở việc đoán họ.
 
 ## 5. Còn làm
 
