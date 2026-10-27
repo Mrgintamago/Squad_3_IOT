@@ -1,8 +1,8 @@
 # Sandbox IoT: các script hoạt động thế nào, từng bước và vì sao
 
-> Viết theo code ngày 2026-10-26 (nhánh `feature/realtime`). Tổng quan: [`01_kien_truc.md`](01_kien_truc.md); cài đặt:
-> [`02_cai_dat.md`](02_cai_dat.md). Khi sửa script thì sửa mục tương ứng ở đây; bảng "Lỗi thời" ở cuối ghi chỗ tài liệu
-> cũ còn sai.
+> Cho người sửa / gỡ lỗi script (người chỉ dùng thì đọc [`02_cai_dat.md`](02_cai_dat.md)). Kiến trúc và mạng:
+> [`01_kien_truc.md`](01_kien_truc.md). Viết theo code 27/10 (nhánh `feature/realtime`); sửa script thì sửa mục tương
+> ứng ở đây. Người dùng chỉ chạy `lab.ps1` / `lab.sh` không tham số rồi chọn menu; tên lệnh con dưới đây là để tra code.
 
 ## 0. Ai chạy ở đâu
 
@@ -12,12 +12,12 @@
 | `emu/sandbox/dashboard/app.py` + `index.html` | Laptop (hoặc trong Ubuntu `--local`) | Trang web 127.0.0.1:8765: giám sát, nút Bắt đầu / Dừng |
 | `sandbox` (`cli/sandbox.py`) | Ubuntu | Hàng đợi, chạy mẫu, kiểm cô lập, convert, trạng thái |
 | `setup/sandbox_env.sh` | Ubuntu | Cài và `sandbox check` (kiểm + sửa từng mục) |
-| `net/sandbox_net.sh` | Ubuntu (root) | Dựng / kiểm mạng riêng cho từng máy IoT, bật / tắt INetSim |
+| `net/sandbox_net.sh` | Ubuntu (root) | Dựng / kiểm mạng riêng cho từng máy IoT; lúc chạy mẫu bật / tắt mạng giả (dnsmasq, INetSim, responder) |
 | `worker/` (`server.py`, `service/analysis.py`) | Ubuntu, 1 tiến trình / máy IoT | Code CIC (commit 0ce8796): bật QEMU, chạy mẫu trong máy IoT, gom log |
 | `cli/realtime.py`, `cli/edge_ndjson.py` | Ubuntu | (Phần II) đọc log trong RAM QEMU, gửi luồng NDJSON |
 | `src/realtime/live.py` | Laptop | (Phần II) nhận luồng, mô hình E9 chấm |
 
-## 1. `lab.ps1 doctor` — kiểm và sửa môi trường (chạy lại thoải mái)
+## 1. Menu 1 Chuẩn bị (`doctor`) — kiểm và sửa môi trường (chạy lại thoải mái)
 
 | Bước | Làm gì | Vì sao |
 |---|---|---|
@@ -29,7 +29,7 @@
 | SSH | Có OpenSSH; tạo khoá, chép lên Ubuntu (mật khẩu 1 lần) | Mọi lệnh sau chạy không cần mật khẩu |
 | Kiểm trong Ubuntu | Cắm NAT tạm → `sandbox check` → rút NAT | Mục 3 |
 
-## 2. `lab.ps1 start` — bật hệ thống
+## 2. Menu 2 Bật sandbox (`start`)
 
 1. **Bật máy ảo** (`vmrun start … nogui`) nếu đang tắt; chờ SSH tối đa 3 phút. Cổng 22 mở mà SSH chưa nhận đăng nhập thì
    **chờ tiếp** (sshd vừa khởi động); chỉ dừng khi SSH trả lời rõ "Permission denied" (khoá thật sự bị từ chối).
@@ -61,17 +61,16 @@ Không cho đổi khi đang có lượt chạy (tmux `sbxrun`).
 
 ## 4. Mạng cho từng máy IoT (`net/sandbox_net.sh`)
 
-- Mỗi máy (vd `arm-2`) có netns `sbx-arm-2`: `br0` + `tap0` (QEMU), IP worker `.2`, máy IoT `.3`. *Vì sao:* code CIC cố
-  định tên `tap0`; mỗi pcap chỉ có gói của 1 máy; không máy nào thấy máy khác.
-- Gateway `.1` ở netns riêng `sbxg-arm-2`, nối bằng `veth`; **không chuyển tiếp** (`ip_forward=0`), mặc định DROP hết.
-  Ubuntu không có card nào trong các dải này → máy IoT không có đường tới Ubuntu / laptop / Internet.
-- `--silent` (chuẩn): gateway chỉ trả DNS (mọi tên miền → `.1`) và các cổng dịch vụ (HTTP…); cộng **responder** đọc
-  `net/responder.conf` (hoặc `$SBX_VAR/responder.conf`): với một phần đích chọn cố định theo IP, gateway trả RST /
-  SYN-ACK (cổng quét, giữ kết nối 20 s) / ICMP host unreachable, đặt TTL như gói từ Internet; còn lại không ai trả
-  lời. Mọi gói trả lời do gateway sinh, không forward. *Vì sao:* dataset CIC có Internet thật (máy IoT nhận RST /
-  SYN-ACK / ICMP); tỉ lệ hiệu chỉnh từ dataset ([`05_so_voi_cic.md`](05_so_voi_cic.md) mục 2).
-- `--inetsim` (đối chiếu, bản cũ): INetSim + dnsmasq trả lời **mọi** cổng bằng dịch vụ giả — làm lệch strace.
-- Không cờ: cô lập (gói đi ra không ai trả lời).
+Sơ đồ card mạng, thuật ngữ (netns, tap, bridge, veth, iptables = tường lửa của Linux) và cách xử lý từng loại gói:
+[`01_kien_truc.md`](01_kien_truc.md) mục 3. Ở đây chỉ ghi script làm gì:
+
+| Lệnh / hàm | Làm gì |
+|---|---|
+| `sandbox_net.sh up` (`up_chip`, `up_gw`) | Tạo 2 netns mỗi máy, `tap0` + `br0` + cặp veth `eth0` ↔ `gw0`, IP, luật tường lửa cô lập; chạy lúc khởi động (systemd `iot-sandbox-net`) |
+| `sim-up <máy> [--silent \| --inetsim]` (`sim_up_chip`) | Lúc bắt đầu mỗi mẫu: bật dnsmasq + INetSim trong `sbxg-<máy>`, luật REDIRECT; `--silent` thêm responder (`gw_responder`, đọc `net/responder.conf`, hoặc `$SBX_VAR/responder.conf` nếu có) và DROP phần còn lại |
+| `sim-down <máy>` | Lấy log xong: tắt dịch vụ, xoá luật, về cô lập |
+| `verify`, `probe` | Kiểm luật đúng; kiểm thật bằng máy dò đặt ở vị trí máy IoT |
+| `sim-info --silent` | In thông số mạng (gồm responder từng chip) → `run.json` `fake_net` |
 
 ## 5. `sandbox run` — chạy mẫu thật (Phần I)
 
@@ -118,11 +117,12 @@ Ra: `features/_<tập>/<chip>/{strace,sar,pcap}.parquet` — cùng bố cục `d
 
 `provenance` (`code_sync`: commit lab đã gửi — `refs/sync/*` trên laptop — và `code_sha256` của `cli` / `net` /
 `convert`; `repo_commit` là repo git cũ trên Ubuntu, **không** dùng để biết bản code; image / worker hash, QEMU, tshark,
-vCPU, RAM, pip freeze), `fake_net` (mạng; `redirect.responder` = thông số responder theo chip), `dispatch` (chế độ, số máy, gap,
-`rt_interval`), `concurrent_at_start`, `host_at_start` (load, RAM trống lúc bắt đầu), `fake_net`, `realtime`, chất lượng
+vCPU, RAM, pip freeze), `fake_net` (mạng; `redirect.responder` = thông số responder theo chip), `dispatch` (chế độ,
+số máy, gap, `rt_interval`), `concurrent_at_start`, `host_at_start` (load, RAM trống lúc bắt đầu), `host_during` (% bận,
+% steal của máy chủ trong lúc chạy), `realtime`, chất lượng
 (`missing`, `strace_nul_tail_bytes`, `guest_damaged`, `recovered_from_disk`), `convert`.
 
-## 9. `lab.ps1 pull`, `live`, `dashboard`
+## 9. Menu 6 Lấy kết quả (`pull`), dashboard, `live`
 
 - **pull**: `sandbox convert --all` trong Ubuntu → nén `features runs logs` → `scp` về → giải nén bằng `tar` của Windows
   (tar của Git Bash hiểu `D:\` sai). Ra `emu/sandbox/sandbox_pull/<giờ>/` (git bỏ qua).
@@ -148,14 +148,3 @@ vCPU, RAM, pip freeze), `fake_net` (mạng; `redirect.responder` = thông số r
   `provenance.code_sync`; `git checkout <sync>` ra đúng code của lượt đó; `code_sha256` để kiểm.
 - Đổi cấu hình (`responder.conf`, `sandbox.conf`) hay đồng bộ code thì đợi lượt đang chạy xong: worker đọc lại cấu hình
   mạng mỗi mẫu, đổi giữa chừng là một lượt có 2 cấu hình.
-
-## 10. Lỗi thời đã biết trong tài liệu cũ
-
-| Chỗ | Nói | Thực tế (26/10) |
-|---|---|---|
-| `emu/sandbox/README.md` mục 1, 4 | `SLOTS_PER_CHIP` mặc định 3; máy ảo 4 vCPU / 8 GB; tối đa 3 máy (D13) | 4 máy / chip, 8 vCPU / 12 GB, số máy tính theo chip |
-| README mục 4 dòng 6 | `POST_ANALYSIS_WAIT` = 30 s, pha 2 boot lại | 5 s + chờ `SBX_SYNCED`; lấy log từ đĩa (`EXFILTRATE=disk`) |
-| README mục 10.7 | doctor đề xuất 4 vCPU / 8 GB | Đề xuất theo laptop thật (`lab vm`) |
-| README đầu file | "Chưa có `edge/`", trạng thái 22/10 | Phần II chạy được qua `lab live` + `src/realtime/live.py` |
-| `docs/DECISIONS.md` D13 | 1 VM 4 vCPU / 8 GB, tối đa 3 máy | Đã thay bằng D14 (phần cứng tính động, số máy theo chip như CIC) + D15 (QEMU 6.2, mạng im lặng + responder) |
-| README, 01–03 trước 27/10 | INetSim là chuẩn Phần I; QEMU 8.2 | Im lặng + responder; QEMU 6.2 / tshark 3.6 (đã sửa 01–04, README còn vài chỗ) |

@@ -1,14 +1,13 @@
 # emu/sandbox/ — Pipeline 4 thiết bị IoT giả lập + 1 máy biên (làm giống sandbox CIC)
 
-> **Đọc trước (bản cho cả nhóm, cập nhật 2026-10-26):** [`docs/sandbox/01_kien_truc.md`](../../docs/sandbox/01_kien_truc.md)
-> (Phần I tái tạo dataset / Phần II realtime, lý do từng chức năng), [`02_cai_dat.md`](../../docs/sandbox/02_cai_dat.md)
-> (cài đặt, dashboard), [`03_du_lieu_cho_Tam.md`](../../docs/sandbox/03_du_lieu_cho_Tam.md) (dữ liệu cho pipeline mô hình).
-> File này giữ làm tra cứu chi tiết; vài số trong đây (4 vCPU / 3 máy, D13) đã được thay bằng cấu hình mới trong `01_kien_truc.md` mục 5.
+> **Đọc trước (bản cho cả nhóm, cập nhật 27/10):** [`docs/sandbox/01_kien_truc.md`](../../docs/sandbox/01_kien_truc.md)
+> (kiến trúc, mạng của máy IoT), [`02_cai_dat.md`](../../docs/sandbox/02_cai_dat.md) (cài và chạy),
+> [`03_du_lieu_cho_Tam.md`](../../docs/sandbox/03_du_lieu_cho_Tam.md) (dữ liệu cho mô hình), [`04`](../../docs/sandbox/04_cach_hoat_dong.md)
+> (từng script), [`05`](../../docs/sandbox/05_so_voi_cic.md) (so với CIC, cách đo). File này giữ làm tra cứu chi tiết;
+> số liệu cấu hình hiện tại ở `01_kien_truc.md` mục 6.
 
-Trạng thái (2026-10-22): **đã có script dựng môi trường** (`setup/`, `net/`), lệnh `sandbox` (`cli/`:
-start/stop/status/watch/queue/run/selftest/console/tmux/realtime/convert), bộ chuyển log → bảng (`convert/`)
-và **một lệnh duy nhất cho người dùng**: `lab.sh` (Linux, cả laptop lẫn trong Ubuntu) / `lab.ps1`
-(Windows). Chưa có: `edge/`. File này nói
+Gồm: script dựng môi trường (`setup/`, `net/`), lệnh `sandbox` trong Ubuntu (`cli/`), bộ chuyển log → bảng (`convert/`),
+dashboard (`dashboard/`) và **1 script cho người dùng**: `lab.ps1` (Windows) / `lab.sh` (Linux). File này nói
 mỗi thứ nằm ở đâu, làm gì, và những điều **không được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số
 liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng từ đầu: mục 10.
 
@@ -106,8 +105,8 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 | 3 | **Không thêm thiết bị ảo nào** (card mạng, cổng serial, ổ đĩa) | sar ghi tên card theo đúng thứ tự: ARM `lo, eth1, br-lan, eth0`; MIPS/MIPSEL `lo, eth0, hwsim0, br-lan`; x86 `lo, eth0, br-lan`. Thêm card là thêm cột |
 | 4 | Mạng: máy ảo = IP worker + 1, gateway `.1`, DNS `8.8.8.8`, bridge `br0` (không NAT riêng) | `Time_To_Live`, ARP trong pcap |
 | 5 | Chuỗi lệnh trong máy ảo và thứ tự: `cd /` (trừ ARM), `cp curl /tmp/c`, `ifconfig`, tải mẫu, `chmod`, tshark, `sar -o sar.out 1`, `strace -f -tt -T -y -yy -s 2048 -o /strace.log ./exec` | Dùng nguyên `analysis.py` |
-| 6 | Kết thúc pha 1: dừng tshark, `kill -9` strace rồi sar, chờ `POST_ANALYSIS_WAIT` = 30 s, ngắt QEMU bằng SIGINT | Dòng cuối `strace.log` có thể bị cụt, dataset cũng có (vài cột `Call_` cụt tên) |
-| 7 | Pha 2: boot lại, `curl` gửi log lên `server.py` | Dùng nguyên `analysis.py` |
+| 6 | Kết thúc pha 1: dừng tshark, `kill -9` strace rồi sar, ngắt QEMU bằng SIGINT. **Đã đổi có lý do:** trước khi tắt gửi `sync` và chờ dấu `SBX_SYNCED`, `POST_ANALYSIS_WAIT` 30 → 5 s | Tắt khi `sync` chưa xong làm mất đuôi `strace.log` (6/180 lượt); lệnh chạy sau khi đã dừng strace / sar / bắt gói nên không đổi số đo (`worker/CHANGES.md`) |
+| 7 | Lấy log: CIC boot lại pha 2 rồi `curl` gửi lên. **Đã đổi có lý do:** đọc `strace.log` / `sar.out` thẳng từ ổ đĩa ảo (`EXFILTRATE=disk`; `EXFILTRATE=boot` = đúng CIC) | Mẫu phá máy IoT thì pha 2 không gửi được; cùng 2 file, lấy sau khi đã dừng đo |
 | 8 | Không chạy `e2fsck` trên image ở chế độ thu dữ liệu | CIC boot thẳng image có cờ `needs_recovery` |
 | 9 | Mỗi máy ảo 1 mẫu một lúc | File khoá của worker CIC |
 
