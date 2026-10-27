@@ -18,3 +18,4 @@ dpkt==1.9.8
 scapy==2.8.0
 pexpect==4.9.0       # src/realtime/exp_*_qemu.py
 pyzipper>=0.3.6     # src/download_samples.py (zip AES)
+pytest==9.1.1        # chạy test: python -m pytest (cấu hình ở pytest.ini)
