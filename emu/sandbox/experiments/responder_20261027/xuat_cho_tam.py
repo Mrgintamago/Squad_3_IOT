@@ -41,7 +41,7 @@ for chip, lab, a, b, note in runs:
     print(name, len(sel), "hash")
 with open(os.path.join(OUT, "lan_chay.csv"), "a" if os.path.exists(os.path.join(OUT, "lan_chay.csv")) else "w",
           newline="", encoding="utf8") as f:
-    w = csv.DictWriter(f, fieldnames=list(rows[0]))
+    w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")   # mặc định \r\n
     if f.tell() == 0:
         w.writeheader()
     w.writerows(rows)

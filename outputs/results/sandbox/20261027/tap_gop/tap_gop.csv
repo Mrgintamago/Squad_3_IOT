@@ -1,0 +1,48 @@
+tap,chip,luot,loai,tu,den,responder
+_hw8x2,arm,10,sample,2026-10-27T01:47,2026-10-27T01:58,
+_inetsim+hw8x4,arm,45,sample,2026-10-26T20:52,2026-10-26T21:22,
+_inetsim+hw8x4,mips,32,sample,2026-10-26T21:25,2026-10-26T21:47,
+_inetsim+rt+hw4x3,arm,60,sample,2026-10-25T11:46,2026-10-26T10:07,
+_inetsim+rt+hw4x3,mips,75,sample,2026-10-25T10:47,2026-10-26T10:18,
+_inetsim+rt+hw4x3,mipsel,60,sample,2026-10-25T12:11,2026-10-26T10:33,
+_inetsim+rt+hw4x3,x86,60,sample,2026-10-25T12:27,2026-10-26T10:45,
+_inetsim+rt+hw8x4,arm,10,sample,2026-10-26T11:41,2026-10-26T11:47,
+_inetsim+rt+hw8x4,mips,10,sample,2026-10-26T11:50,2026-10-26T11:57,
+_inetsim+rt+hw8x4,mipsel,10,sample,2026-10-26T12:00,2026-10-26T12:07,
+_inetsim+rt+hw8x4,x86,10,sample,2026-10-26T12:10,2026-10-26T12:17,
+_rt+hw4x3,arm,45,sample,2026-10-25T04:59,2026-10-25T05:37,
+_rt+hw4x3,mips,45,sample,2026-10-25T05:39,2026-10-25T06:21,
+_rt+hw4x3,mipsel,45,sample,2026-10-25T06:24,2026-10-25T07:09,
+_rt+hw4x3,x86,45,sample,2026-10-25T07:12,2026-10-25T07:54,
+_rt+selftest+hw4x1,arm,1,selftest,2026-10-25T08:01,2026-10-25T08:01,
+_rt+selftest+hw4x3,arm,1,selftest,2026-10-25T02:04,2026-10-25T02:04,
+_selftest+hw4x1,arm,1,selftest,2026-10-25T01:45,2026-10-25T01:45,
+_selftest+hw4x1,mips,1,selftest,2026-10-25T01:56,2026-10-25T01:56,
+_selftest+hw4x1,mipsel,1,selftest,2026-10-25T01:13,2026-10-25T01:13,
+_selftest+hw4x1,x86,1,selftest,2026-10-25T01:15,2026-10-25T01:15,
+_silent+hw8x1,mips,10,sample,2026-10-27T02:00,2026-10-27T02:24,
+_silent+hw8x2,arm,10,sample,2026-10-27T01:22,2026-10-27T01:33,
+_silent+hw8x3,mips,10,sample,2026-10-27T01:36,2026-10-27T01:44,
+_silent+q62+hw8x1,mips,10,sample,2026-10-27T11:16,2026-10-27T11:40,
+_silent+q62+hw8x2,arm,10,sample,2026-10-27T10:51,2026-10-27T11:02,
+_silent+q62+hw8x3,mips,10,sample,2026-10-27T11:04,2026-10-27T11:13,
+_silent+resp-1ddfae+q62+hw8x2,arm,10,sample,2026-10-27T15:29,2026-10-27T15:40,"dns_drop=0 rst=0.11 synack=0.02 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-32360e+q62+hw8x2,arm,10,sample,2026-10-27T13:57,2026-10-27T14:09,"dns_drop=0 rst=0.11 synack=0.11 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-363645+q62+hw8x2,arm,10,sample,2026-10-27T12:29,2026-10-27T12:41,"dns_drop=0 rst=0.45 synack=0.45 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-443482+q62+hw8x3,mips,10,sample,2026-10-27T18:24,2026-10-27T18:32,"dns_drop=0 rst=0.044 synack=0.002 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-4635c3+q62+hw8x2,arm,30,sample,2026-10-27T16:36,2026-10-27T18:00,"dns_drop=0 rst=0.05 synack=0.02 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-4c97af+q62+hw8x1,mips,10,sample,2026-10-27T12:55,2026-10-27T13:22,"dns_drop=0.72 rst=0.55 synack=0.02 unreach=0.003 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-4c97af+q62+hw8x3,mips,10,sample,2026-10-27T12:43,2026-10-27T12:52,"dns_drop=0.72 rst=0.55 synack=0.02 unreach=0.003 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-6049c2+q62+hw8x3,mipsel,10,sample,2026-10-27T23:12,2026-10-27T23:21,"dns_drop=0 rst=0.03 synack=0.002 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-6d21ff+q62+hw8x1,mips,10,sample,2026-10-27T14:23,2026-10-27T14:50,"dns_drop=0.72 rst=0.044 synack=0.002 unreach=0.003 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-6d21ff+q62+hw8x3,mips,10,sample,2026-10-27T14:12,2026-10-27T14:20,"dns_drop=0.72 rst=0.044 synack=0.002 unreach=0.003 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-7f6013+q62+hw8x3,mipsel,10,sample,2026-10-27T19:12,2026-10-27T19:21,"dns_drop=0 rst=0.048 synack=0.002 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-835db3+q62+hw8x2,mips,10,sample,2026-10-27T16:49,2026-10-27T17:01,"dns_drop=0 rst=0.044 synack=0.002 unreach=0.003 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-835db3+q62+hw8x3,mips,30,sample,2026-10-27T15:43,2026-10-27T18:10,"dns_drop=0 rst=0.044 synack=0.002 unreach=0.003 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-8c5ece+q62+hw8x3,mipsel,10,sample,2026-10-27T20:28,2026-10-27T20:36,"dns_drop=0 rst=0.015 synack=0.002 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-8f234f+q62+hw8x2,arm,10,sample,2026-10-27T20:01,2026-10-27T20:13,"dns_drop=0 rst=0.05 synack=0.005 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-90cbc3+q62+hw8x2,arm,10,sample,2026-10-27T22:47,2026-10-27T22:59,"dns_drop=0 rst=0.05 synack=0.01 unreach=0.05 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-970150+q62+hw8x3,mips,20,sample,2026-10-27T20:16,2026-10-27T23:10,"dns_drop=0 rst=0.044 synack=0.002 unreach=0.12 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-a6b940+q62+hw8x1,x86,10,sample,2026-10-27T20:39,2026-10-27T21:04,"dns_drop=0 rst=0.05 synack=0.02 unreach=0.02 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-a6b940+q62+hw8x3,x86,10,sample,2026-10-27T19:23,2026-10-27T19:32,"dns_drop=0 rst=0.05 synack=0.02 unreach=0.02 retries=5 ttl=48,52,56,60,112,118"
+_silent+resp-ba7666+q62+hw8x1,x86,10,sample,2026-10-27T23:24,2026-10-27T23:49,"dns_drop=0 rst=0.05 synack=0.02 unreach=0.15 retries=5 ttl=48,52,56,60,112,118"

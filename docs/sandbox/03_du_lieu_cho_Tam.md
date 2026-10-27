@@ -77,8 +77,9 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
 ## 5. Kết quả đã thấy (để Tâm biết trước, chưa phải kết luận mô hình)
 
-- **Mô hình E9 chấm thử** (27/10, 40 hash, chỉ để đo, không train): coi là mã độc ở 100 % lần chấm trên sandbox như
-  dataset; đoán cùng họ với dataset: strace 93–100 %, sar 71–85 %, pcap 71–90 % (`emu/sandbox/experiments/cham_mo_hinh_20261027/`).
+- **Mô hình E9 chấm thử** (27/10, 40 hash, chỉ để đo, không train): `malfam` đoán cùng họ với dataset strace 93–100 %,
+  sar 71–85 %, pcap 71–91 % (malfam không có lớp Benign nên không đo được "nhận ra mã độc"); `mirai` gọi đúng Mirai trên
+  sandbox strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %) (`emu/sandbox/experiments/cham_mo_hinh_20261027/`).
 - Chi tiết, số liệu và cách đo: [`05_so_voi_cic.md`](05_so_voi_cic.md). Tóm tắt (27/10, 20 hash ARM + MIPS): syscall
   (strace) đã khớp dataset ở mức nhiễu chạy lại; sar mạng và pcap còn lệch (phía Internet trả lời). INetSim (bản cũ) lệch
   strace nhiều hơn im lặng / cô lập. MIPSEL / x86 chưa hiệu chỉnh.

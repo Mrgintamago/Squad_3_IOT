@@ -7,7 +7,7 @@ chia cửa sổ như `dataset/<chip>/`; nhãn `Hash`, `MalwareFamily`, `Arch`). 
 
 ## 1. Mẫu mã độc: `lan/` (10 hash / chip, cùng hash với dataset)
 
-Hash: `emu/sandbox/experiments/responder_20261027/hashes10_4chip.txt`. Mỗi thư mục = 1 lần chạy (28 lần, 280 lượt), mỗi hash 1 lượt.
+Hash: `emu/sandbox/experiments/responder_20261027/hashes10_4chip.txt`. Mỗi thư mục = 1 lần chạy (32 lần, 320 lượt), mỗi hash 1 lượt.
 Danh sách lượt: `lan_chay.csv` (thư mục, chip, hash, lượt, giờ, tập convert, QEMU); `run.json` từng lượt: `run_json/<chip>/`
 (thông số mạng + responder trong `fake_net`, phần cứng, tải máy chủ, bản code trong `provenance.code_sync`).
 
@@ -23,6 +23,10 @@ Danh sách lượt: `lan_chay.csv` (thư mục, chip, hash, lượt, giờ, tậ
 | `mipsel_dot1` | MIPSEL, RST 1,5 % | Đợt 1: `recvfrom` khớp hơn, cờ RST / ACK tụt |
 | `x86_dot1_1may` | **x86**: RST 5 % · SYN-ACK 2 % · ICMP 2 %; **1 máy** | strace KS-D 0,017 |
 | `x86_lan1_3may` | x86 như trên, 3 máy | Máy IoT x86 chậm: ~½ dataset |
+| `arm_dot2` | ARM, SYN-ACK 1 % | Đợt 2: ACK 11 vs 8 % (K‴ 19 %), pcap KS-D 0,198 (K‴ 0,175–0,186) |
+| `mips_dot2` | MIPS, ICMP 12 % (chạy lại đợt 1) | pcap 0,195 (đợt 1 0,201, K⁗ 0,212) |
+| `mipsel_dot2` | MIPSEL, RST 3 % | strace 0,017 (tốt nhất MIPSEL) |
+| `x86_dot2_1may` | x86, ICMP 15 %, 1 máy | strace 0,014, pcap 0,233 (tốt nhất x86) |
 
 Các lần chạy đối chiếu / trung gian trong ngày (cùng 10 hash ARM / MIPS; thứ tự và kết quả:
 `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`):
@@ -61,12 +65,23 @@ Mirai (`docs/journal/quang.md`, 25–26/10). Câu "không đo được báo nh�
 ## 3. Mô hình chấm sẵn
 
 `emu/sandbox/experiments/cham_mo_hinh_20261027/cham_e9.py` đã chạy E9 trên cùng hash ở dataset và sandbox (các lần chạy
-`arm_K3_lap2`, `mips_K4`, `mipsel_lan1`, `x86_lan1_3may`, `x86_dot1_1may` + đối chứng chưa responder): coi là mã độc
-100 % lần chấm ở cả hai; đoán cùng họ strace 93–100 %, sar 71–85 %, pcap 71–90 %. Từng lần chấm:
-`cham_e9_chi_tiet.csv`. Độ lệch từng cột (KS-D, để xếp hạng theo độ quan trọng): `responder_20261027/dist_*.md`,
+`arm_K3_lap2`, `mips_K4`, `mipsel_lan1`, `x86_lan1_3may`, `x86_dot1_1may`, đợt 2 + đối chứng chưa responder):
+- `malfam` (không có lớp Benign → luôn gọi là mã độc, chỉ so họ): cùng họ strace 93–100 %, sar 71–85 %, pcap 71–91 %.
+- `mirai` (hash Mirai): sandbox gọi là Mirai strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %).
+
+Từng lần chấm: `cham_e9_chi_tiet.csv`, `cham_e9_chi_tiet_mirai.csv`. Độ lệch từng cột (KS-D, để xếp hạng theo độ quan trọng): `responder_20261027/dist_*.md`,
 `lap_lai_*.md`, `bang_so_20261027.md`.
 
 ## 4. Số máy IoT (D13 / D14)
 
 D13 đã được thay bằng D14: số máy theo chip như CIC (ARM 2, chip khác 3), trần tính động. x86 1 máy **đang thử**, chưa
 chốt; xác nhận (đợt 2 + bộ 300 hash) thì ghi quyết định mới.
+
+## 5. Tập gộp trên Ubuntu: `tap_gop/`
+
+Bản sao `~/sandbox_var/features/` (28/10 00:10): mỗi tập `<tên tập>/<chip>/{strace,sar,pcap}.parquet` gộp mọi lượt cùng cấu
+hình, đúng như `sandbox convert` tạo trên Ubuntu (34 tập, 23 MB, 25/10 → 27/10). Tên tập
+`_[silent|inetsim][+resp-<6 hex>][+rt][+q62]+hw<vCPU>x<số máy>`: `resp-<hex>` là mã thông số responder của chip đó,
+`rt` là lượt có bộ đọc realtime, `selftest` là lượt tự kiểm. `tap_gop.csv` liệt kê từng tập theo chip: số lượt, loại
+lượt, khung giờ và thông số responder (đọc từ `run.json`). Thư mục `lan/` ở trên là các lần chạy đã tách theo giờ, nên
+dùng `lan/` khi muốn đúng 1 lần chạy.
