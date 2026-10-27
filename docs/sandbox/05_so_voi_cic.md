@@ -1,0 +1,102 @@
+# Sandbox IoT: chạy giống CIC tới đâu, và đo độ giống thế nào
+
+> Kiến trúc: [`01_kien_truc.md`](01_kien_truc.md) · cài đặt: [`02_cai_dat.md`](02_cai_dat.md) · từng script:
+> [`04_cach_hoat_dong.md`](04_cach_hoat_dong.md). Nguồn về CIC: code sandbox CIC công bố + đọc ngược từ chính dataset
+> (`docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`). Thí nghiệm: `emu/sandbox/experiments/`.
+
+## 1. CIC chạy ra dataset thế nào, nhóm chạy thế nào
+
+Nhãn cột "Nguồn": **[code]** đọc từ code CIC công bố · **[dataset]** đọc ngược từ parquet · **[đo]** nhóm đo / thử.
+
+| Mục | CIC (lúc ghi dataset) | Nhóm (Phần I, từ 27/10) | Giống? |
+|---|---|---|---|
+| Máy chủ | Container `ubuntu:22.04` (`sandbox-worker`, privileged) **[code]** — code công bố 03/2026, **sau** đợt chạy (04–09/2025), nên bản lúc chạy có thể khác; kernel là của máy chủ CIC (không công bố); dataset không để lại dấu vết phiên bản | Ubuntu 24.04 trong VMware (8 vCPU / 12 GB); QEMU / tshark lấy đúng gói của 22.04 (`/opt/jammy`) | gần: cùng bản phần mềm, khác máy vật lý |
+| QEMU | 6.2 (gói 22.04) **[code]**, suy từ Dockerfile | 6.2 `1:6.2+dfsg-2ubuntu6.31` (`setup/jammy_qemu.sh`); A/B với 8.2: strace / pcap gần như không đổi, sar MIPS gần hơn ~13–15 % **[đo]** | ✅ có lẽ (ảnh hưởng nhỏ) |
+| tshark | 3.6 (gói 22.04) **[code]**, suy từ Dockerfile | 3.6.2; chưa A/B trên mẫu thật (selftest cùng số gói; tshark chỉ ghi gói) | ✅ có lẽ |
+| Image, lệnh QEMU, chuỗi lệnh trong máy (worker `analysis.py`) | image CIC, `-M virt-2.9` / `malta`, card mạng CIC **[code]** | giữ nguyên, không sửa | ✅ |
+| Thời gian phân tích | sar ~120 s / mẫu → `ANALYSIS_DURATION` ~110–120 s **[dataset]** (code công bố để 30 s) | 120 s | ✅ |
+| Lấy log | Boot lại pha 2, `curl` gửi lên **[code]** | Đọc thẳng ổ đĩa ảo (cùng file; mẫu phá máy vẫn lấy được) | khác cách, cùng file |
+| Số máy cùng chip, nhịp bắt đầu | ARM trung vị 2 máy, cách 60 s; MIPS / MIPSEL / x86 3 máy, cách 24–27 s; mỗi đợt 1 chip **[dataset]** | `SLOTS_<CHIP>` / `RUN_GAP_<CHIP>`: ARM 2 / 60 s, chip khác 3 / 25 s; theo đợt từng chip | ✅ (đang so lại số máy MIPS) |
+| Mạng | **Internet thật** qua NAT Docker **[code]**; trong dataset: máy IoT nhận RST / SYN-ACK / ICMP unreachable / time exceeded, TTL 56–63 **[dataset: sar `net-tcp`, `net-eicmp`, pcap]** | **Không** cho Internet thật (cô lập hoàn toàn). Giả phía Internet trả lời ở gateway: mạng im lặng + **responder** (DNS trả đủ; RST / SYN-ACK / ICMP unreachable cho một phần đích, tỉ lệ hiệu chỉnh từ dataset; TTL như Internet) | **giả lập** — chỗ lệch lớn nhất còn lại |
+| C2 của mã độc | C2 còn sống ở một phần mẫu → họ hiếm (Gafgyt, DarkNexus, Agent) nhận lệnh rồi quét **[dataset: pcap]** | Không có C2 → họ hiếm gần như im lặng (Mirai không cần C2 để quét) | ❌ ở họ hiếm (~4 % dataset) |
+| Lưu lượng tấn công (flood) | Không thấy trong dataset (0 hash có cửa sổ UDP tốc độ cao) **[dataset]** | Không có | ✅ |
+| Lành tính | Đợt riêng, cách mã độc nhiều tháng (01/2026 vs 04–09/2025) **[dataset]** | Không chạy lành tính (Phần I chỉ mẫu thật) | — |
+| Realtime | Không có | Phần I không realtime (bộ đọc RAM làm chậm máy IoT) | ✅ |
+
+Đã thử và bỏ: **INetSim** (trả lời mọi kết nối bằng dịch vụ giả) — RST / ACK giả quá nhiều, mã độc gửi ít hẳn → strace
+lệch; im lặng (không ai trả lời) giống dataset hơn, responder giống hơn nữa (`experiments/so_dataset_20261026`,
+`responder_20261027`).
+
+## 2. Responder: giả "Internet trả lời" mà vẫn cô lập
+
+Cơ chế (card mạng, tường lửa iptables, từng loại gói được trả lời thế nào): [`01_kien_truc.md`](01_kien_truc.md) mục 3.
+Ở đây là các thông số và cách hiệu chỉnh.
+
+| Thông số (`net/responder.conf`) | Nghĩa | Hiệu chỉnh theo |
+|---|---|---|
+| `rst` / `synack` / `unreach` | Phần **đích** (chọn cố định theo IP đích) trả RST / SYN-ACK (chỉ cổng quét) / ICMP host unreachable; còn lại im lặng | `recvfrom` (strace) + cờ RST / ACK / ICMP (pcap) của dataset — **không** dùng số gói nhận của sar (đa số gói nhận ở CIC không phải trả lời cho mã độc) |
+| `dns_drop` | Xác suất bỏ gói DNS | Để 0: bỏ DNS làm mã độc chờ timeout, gửi ít hẳn |
+| `ttl` | TTL gói trả lời, chọn theo kết nối | TTL dataset (Linux 64 / Windows 128 trừ số chặng) |
+
+`$SBX_VAR/responder.conf` trên Ubuntu (nếu có) ghi đè bản repo — dùng khi thử tỉ lệ mới. Thông số thật của từng lượt
+nằm trong `run.json` → `fake_net.redirect.responder`; tên tập convert có `+resp-<6 ký tự>` riêng cho mỗi bộ tỉ lệ.
+
+## 3. Đo độ giống dataset
+
+Quy tắc: mẫu đại diện vài trăm hash, phân tầng đúng tỉ lệ họ; mỗi lượt thử chỉ đổi 1 thứ; xét độ
+lớn khác biệt (KS-D, Wasserstein) chứ không p-value; so từng đặc trưng, cùng nhãn (mã độc với mã độc).
+
+| Công cụ (laptop, trừ khi ghi khác) | Làm gì |
+|---|---|
+| `experiments/responder_20261027/phan_tich.sh <tmp> [ngày]` | Kéo features các lượt của bộ hash về rồi chạy 3 công cụ dưới; `INDEX=index_x.jsonl` phân tích lại đúng bộ lượt đã lưu, `NHOM=` chỉ tính vài nhóm |
+| `experiments/so_dataset_20261026/dist.py` | KS-D và Wasserstein/σ từng đặc trưng (15 syscall nhiều nhất, sar, pcap) cho từng nhóm lượt, kèm **nhiễu nền** = dataset so với dataset (hash khác, cùng tỉ lệ họ) |
+| `experiments/responder_20261027/huong.py` | Hướng lệch (KS-D không cho biết): tổng syscall / hash, tỉ lệ cờ pcap, gói/s trên card mạng — sandbox vs dataset |
+| `experiments/responder_20261027/lap_lai.py` | **Nhiễu lặp lại**: chạy lại cùng cấu hình, cùng hash lệch nhau bao nhiêu; lệch vs dataset ≤ nhiễu lặp lại thì không còn sửa được bằng cấu hình |
+| `experiments/audit_20261027/audit_day.py` (chạy trong Ubuntu) | Bảng mọi đợt trong 1 ngày theo cấu hình (QEMU, tshark, mạng + thông số, số máy) + lượt có vấn đề — kiểm "mỗi lượt đổi 1 thứ" thật |
+| `experiments/bo300_20261027/eval300.py` | Bộ hash có đại diện dataset không (so với bộ ngẫu nhiên cùng tỉ lệ họ) |
+| `experiments/responder_20261027/bang_so.py` | Bảng so dataset qua mọi lần chạy, cùng 1 cách tính (lần chạy chọn theo khung giờ trong 1 file danh sách) |
+| `experiments/cham_mo_hinh_20261027/cham_e9.py` | **Phép thử theo đúng mục đích:** mô hình E9 của Tâm (train trên dataset) chấm cùng hash ở sandbox và dataset, so kết luận |
+
+Thử cấu hình mới: chỉ đổi 1 thứ mỗi lượt (`audit_day.py` để chắc), chạy trên bộ hash cố định (`sandbox run … --only
+<file> --silent`, script mẫu `experiments/responder_20261027/run_resp.sh`), tỉ lệ responder thử ghi vào
+`~/sandbox_var/responder.conf` trên Ubuntu (ghi đè `emu/sandbox/net/responder.conf`), xong thì `phan_tich.sh`.
+
+Đọc KS-D: 0 = trùng phân phối, 1 = tách hẳn. Một đặc trưng **khớp** khi lệch vs dataset ≤ nhiễu nền (✅); 1–2 lần nhiễu
+⚠️; > 2 lần ❌. Nhiễu nền dataset-vs-dataset không thay được nhiễu lặp lại (cùng hash, chạy lại) — cần cả hai.
+
+## 4. Kết quả tới 27/10 (20 hash: 10 ARM + 10 MIPS)
+
+KS-D trung bình strace / sar / pcap (càng nhỏ càng giống):
+
+| Cấu hình | ARM (2 máy) | MIPS (3 máy) |
+|---|---|---|
+| INetSim, QEMU 8.2 (bản cũ, 26/10) | strace lệch: RST / ACK giả 20 / 52 % cửa sổ | strace 0,30 lần dataset (4 máy) |
+| Im lặng, QEMU 8.2 | 0,017 / 0,145 / 0,295 | 0,062 / 0,345 / 0,262 |
+| Im lặng, QEMU 6.2 | 0,024 / 0,144 / 0,315 | 0,046 / 0,299 / 0,264 |
+| + responder (chốt: ARM K‴, MIPS K″) | 0,030 / 0,119 / 0,186 | 0,018 / 0,244 / 0,248 |
+
+- Nhiễu chạy lại (3 lần cùng cấu hình chốt): KS-D strace / sar / pcap ARM 0,011 / 0,056 / 0,038, MIPS 0,030 / 0,137 /
+  0,053; tổng `sendto` / mẫu dao động ±20 % (MIPS 13,8k – 21,8k, dataset 20,4k cùng 9 hash) — chênh nhỏ hơn mức này giữa 2
+  cấu hình là chưa phân biệt được (vd MIPS 2 máy vs 3 máy).
+- strace (syscall) đã khớp: mọi đặc trưng trong nhiễu nền dataset; MIPS lệch vs dataset 0,039 ≈ 1,3 lần nhiễu chạy lại;
+  `sendto` / `socket` / số cửa sổ ở mức dataset. Báo cáo đầy đủ: `emu/sandbox/experiments/bao_cao_20261027.md`.
+- Còn lệch: pcap (~6 lần nhiễu lặp lại) và sar mạng (~2,4 lần) — phía "Internet trả lời": dataset có ICMP ở ~7 % cửa sổ
+  MIPS (mỗi lượt ~9 gói ICMP: ~6 unreachable, ~1 time exceeded), sandbox ~0,3 % (K⁗ trả ICMP cho 5 % đích: 2,9 %); card mạng ngoài dataset nhận ~22 gói/s.
+- MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,024 / 0,237 / 0,192 ngay lần đầu; x86 3 máy chỉ ~½ dataset
+  (máy IoT x86 chậm), 1 máy: strace 0,040 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
+- Số liệu đầy đủ, nhiễu lặp lại 3 lần chạy: `experiments/responder_20261027/README.md`.
+
+## 4b. Mô hình chấm sandbox như dataset không (27/10, `experiments/cham_mo_hinh_20261027/`)
+
+Mô hình E9 coi là mã độc ở **100 % lần chấm** trên sandbox, như dataset (4 chip, 3 nguồn). Đoán **cùng họ** với dataset:
+strace 93–100 %, sar 71–85 %, pcap 71–90 %. Lần chưa có responder cho kết quả gần như lần chốt → với 10 hash / chip,
+chỉnh phía mạng chưa đổi kết luận mô hình; chỗ lệch phân phối còn lại (sar / pcap) thể hiện ở việc đoán họ.
+
+## 5. Còn làm
+
+1. ✅ K⁗: MIPS ICMP unreachable 0,003 → 0,05 (pcap ICMP 0,2 → 2,9 %, KS-D pcap tốt nhất; mặc định repo đã đổi). Có thể
+   tăng tiếp ~0,12 để chạm 7 %.
+2. So số máy trên bộ 300 hash phân tầng (`experiments/bo300_20261027/`, chờ duyệt).
+3. Thử MIPSEL, x86.
+4. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
+5. Chạy hết hàng đợi khi các bước trên khớp.

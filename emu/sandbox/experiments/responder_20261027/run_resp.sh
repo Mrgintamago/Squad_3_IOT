@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Responder (k): lặp R1 + R3 trên 20 hash, mạng im lặng + responder ($SBX_VAR/responder.conf), QEMU 6.2 + tshark 3.6.
+# QEMU 6.2 bật bằng /opt/jammy-qemu/switch.sh on (lệnh bọc trong /usr/local/bin, không sửa repo). Không realtime.
+#   tmux new -d -s sbxrun 'bash run_resp.sh'          (MIPS1=1 bash run_resp.sh: thêm MIPS 1 máy)
+set -u
+# HASHES=<file --only>: mặc định 10 ARM + 10 MIPS; MIPSEL / x86: experiments/bo300_20261027/hashes10_mipsel_x86.txt
+H=${HASHES:-~/Squad_3_IOC/emu/sandbox/experiments/net_silent_20261026/hashes10.txt}
+L=~/sandbox_var/tmp/resp_$(date +%Y%m%d_%H%M).log
+step() { echo "=== $(date '+%F %T') $*" | tee -a "$L"; }
+qemu-system-arm --version | head -1 | grep -q ' 6\.2\.' || { step "LỖI: chưa bật QEMU 6.2 (switch.sh on)"; exit 1; }
+tshark --version | head -1 | grep -q ' 3\.6\.' || { step "LỖI: chưa bật tshark 3.6 (switch.sh on)"; exit 1; }
+grep -qx 'RESP_ON=1' ~/sandbox_var/responder.conf 2>/dev/null || { step "LỖI: responder chưa bật"; exit 1; }
+# TAM_CONF="SLOTS_X86=1 ...": đặt tạm sandbox.conf cho riêng lượt này (vd số máy 1 chip), thoát kể cả lỗi / Ctrl+C là trả lại
+if [ -n "${TAM_CONF:-}" ]; then
+  old=$(sandbox conf get $(for kv in $TAM_CONF; do printf '%s ' "${kv%%=*}"; done) | tr '\n' ' ')
+  trap 'sandbox conf set $old >/dev/null; step "trả lại sandbox.conf: $old"' EXIT
+  sandbox conf set $TAM_CONF | tee -a "$L"
+fi
+# Ghi đủ để lặp lại: cấu hình responder, bản QEMU / tshark, bản code (commit + file sửa dở + sha256 file chính), sandbox.conf
+step "cấu hình"
+{ grep '^RESP_' ~/sandbox_var/responder.conf; qemu-system-mips --version | head -1; tshark --version | head -1
+  git -C ~/Squad_3_IOC log -1 --format='code: %h %s' 2>/dev/null; git -C ~/Squad_3_IOC status --short -- emu/sandbox 2>/dev/null | head -20
+  sha256sum ~/Squad_3_IOC/emu/sandbox/cli/sandbox.py ~/Squad_3_IOC/emu/sandbox/net/sandbox_net.sh
+  grep -E '^(SLOTS|RUN_GAP|MAX_PARALLEL|ANALYSIS_DURATION)' ~/sandbox_var/sandbox.conf; } >> "$L" 2>&1
+step "K1 (như R1) + responder"
+# MAXP=2: tối đa 2 máy / chip (chạy lần lượt từng chip): ARM vẫn 2, MIPS 3 → 2
+# CHIPS="mips": chỉ chạy chip đổi cấu hình (mặc định arm mips)
+sandbox run ${CHIPS:-arm mips} --only "$H" --silent ${MAXP:+--max-parallel "$MAXP"} 2>&1 | tee -a "$L"
+if [ "${MIPS1:-0}" = 1 ]; then          # MIPS 1 máy (30 phút): chỉ lượt xác nhận cuối, hiệu chỉnh thì bỏ
+  step "K3 (như R3) + responder"
+  sandbox run mips --only "$H" --silent --max-parallel 1 2>&1 | tee -a "$L"
+fi
+step "convert 20 hash"
+nice -n 19 sandbox convert $(awk '!/^#/{print $2}' "$H") >>"$L" 2>&1   # 1 lần gộp bảng cho cả bộ
+step "XONG"

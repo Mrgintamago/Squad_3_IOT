@@ -16,8 +16,8 @@ VIRT=auto
 VMX_PATH=
 VBOX_NAME=
 
-# Số máy IoT chạy cùng lúc (lab doctor đặt theo RAM và số vCPU − 1). `lab run` không vượt quá số này lẫn MAX_PARALLEL
-# trong Ubuntu. VM chuẩn (4 vCPU, 8 GB): 3 (DECISIONS D13).
+# Số máy IoT chạy cùng lúc: lab doctor tính từ máy ảo thật (vCPU, RAM) và số đo CPU / RAM mỗi máy IoT trong
+# setup/ram_profile.conf, rồi ghi vào đây. `lab run` không vượt quá số này lẫn MAX_PARALLEL trong Ubuntu.
 MAX_PARALLEL=3
 
 # Thư mục Google Drive chứa zip mẫu. `lab push` (không kèm gì) để Ubuntu tự lấy hết zip mới trong đây bằng rclone.

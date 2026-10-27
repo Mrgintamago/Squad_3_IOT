@@ -194,6 +194,29 @@ def call_group(name):
     return next((g for g, names in CALL_GROUPS.items() if name in names), "Khác")
 
 
+def live_alerts(d):
+    """Dòng cảnh báo: mẫu đang chạy mà mô hình đã báo động (luật any); nhấp nháy đỏ mỗi 0,5 s."""
+    alerts = []
+    for r in d.get("runs", []):
+        al = r.get("alarms", {}).get("any")
+        if al and not r.get("ended"):
+            blink = "bold white on red" if int(time.time() * 2) % 2 else "bold white on dark_red"
+            kind = {"sample": "mẫu thật"}.get(r.get("kind"), r.get("kind", ""))
+            alerts.append(Text(f" ⚠ CẢNH BÁO  {r.get('chip')} {r.get('sha')} ({kind}): mô hình E9 nghi ngờ mã độc "
+                               f"(họ {al[1]}) từ nguồn {al[2]}, giây {al[0]} sau khi chạy · E9 chưa hiệu chỉnh cho "
+                               f"sandbox, có thể báo nhầm ", style=blink))
+    return alerts or [Text(" ✓ Chưa có cảnh báo ở mẫu đang chạy ", style="bold black on green")]
+
+
+def live_alerts_if_on():
+    """Màn CHẠY / BẬT WORKER: hiện dòng cảnh báo nếu bộ nhận realtime đang chạy (live_status.json mới < 10 s)."""
+    try:
+        d = json.load(open(LIVE_STATUS, encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return live_alerts(d) + [Text()] if time.time() - d.get("updated", 0) < 10 else []
+
+
 def view_live():
     """Màn REALTIME: kết quả chấm sống + audit luồng (đọc live_status.json của bộ nhận trên laptop)."""
     try:
@@ -209,7 +232,8 @@ def view_live():
                          (f"{d.get('connections')}", "green" if d.get("connections") else "yellow"),
                          ("  lệch đồng hồ Ubuntu ≈ ", "grey70"), (f"{skew} ms" if skew is not None else "-", "grey70"))
     t = Table(box=None, padding=(0, 1), header_style="bold cyan", expand=False)
-    for col in ("Chip", "Mẫu", "Loại", "+giây", "strace", "sar", "pcap", "Mất", "Trễ", "Báo động (luật any)", "Đoán", "Trạng thái"):
+    for col in ("Chip", "Mẫu", "Loại", "Tiến độ", "+giây", "strace", "sar", "pcap", "Mất", "Trễ", "Báo động (luật any)", "Đoán",
+                "Trạng thái"):
         t.add_column(col, justify="right" if col in ("+giây", "strace", "sar", "pcap", "Mất", "Trễ") else "left",
                      no_wrap=True)
     for r in d.get("runs", [])[:14]:
@@ -224,8 +248,11 @@ def view_live():
             st = Text(f"im {r['idle_s']:.0f} s", style="yellow")
         else:
             st = Spinner("dots", text=Text(" đang nhận", style="cyan"), style="cyan")
+        done = 120 if r.get("ended") else min(120.0, max(0.0, r.get("t", 0)))
+        bar = ProgressBar(total=120, completed=done, width=14,
+                          complete_style="red" if al else ("green" if r.get("ended") else "cyan"))
         t.add_row(r.get("chip", ""), r.get("sha", ""), r.get("kind", "") + (" · giả" if r.get("fake_net") else ""),
-                  f"{r.get('t', 0):.0f}", str(n.get("strace", 0)), str(n.get("sar", 0)), str(n.get("pcap_window", 0)),
+                  bar, f"{r.get('t', 0):.0f}", str(n.get("strace", 0)), str(n.get("sar", 0)), str(n.get("pcap_window", 0)),
                   Text(str(lost), style="red" if lost else "grey50"),
                   f"{r.get('lag_ms_median_minus_skew', 0)} ms",
                   Text(f"{al[0]} s {al[1]} ({al[2]})", style="bold red") if al else Text("không", style="green"),
@@ -247,7 +274,7 @@ def view_live():
         trace.append(Text("  (chưa có mẫu nào đang chạy)", style="grey50"))
     note = Text("  Trễ = giờ laptop nhận − giờ Ubuntu đọc ra, đã trừ lệch đồng hồ ước. Mất = bản ghi NDJSON nhảy số "
                 "(seq). Kết quả chấm của mô hình E9 (dataset CIC): chưa hiệu chỉnh cho dữ liệu sandbox.", style="grey50")
-    return Group(head, Text(), t, Text(), *trace, Text(), note)
+    return Group(head, Text(), *live_alerts(d), Text(), t, Text(), *trace, Text(), note)
 
 
 def logo_big():
@@ -345,7 +372,7 @@ def view_plan(lines):
         Text("  Chọn ở pane trái: chạy gì → chip → mạng → realtime", style="white"), Text(),
         Text.assemble("  Mẫu thật (hàng đợi): ", ("ĐƯỢC PHÉP" if ok else "CHƯA ĐƯỢC PHÉP", "bold green" if ok else "bold red"),
                       ("" if ok else "  (SAMPLE_RUN_APPROVED=no: chỉ đổi khi GVHD đồng ý)", "grey50")),
-        Text("  Lành tính tự build / selftest: luôn chạy được", style="green"),
+        Text("  Selftest (busybox): luôn chạy được", style="green"),
         Text(f"  Mỗi mẫu chạy {k.get('ANALYSIS_DURATION', '?')} s / pha", style="grey70"), Text(),
         Text("  Hàng đợi theo chip:", style="cyan"), *queue_bars(k))
 
@@ -436,7 +463,7 @@ def render():
     elif mode == "live":
         body = view_live()
     else:
-        body = view_machines(s["lines"], s["conf"], mode, detail)
+        body = Group(*live_alerts_if_on(), view_machines(s["lines"], s["conf"], mode, detail))
     head = [] if mode == "home" else [logo_small()]      # logo to chỉ ở sảnh, màn khác 1 dòng cho đủ chỗ
     return Group(*head, Panel(Group(tabs, status, Text(), body), title=f"[bold]▶ {VIEWS[mode]}[/]", title_align="left",
                               border_style="cyan"))

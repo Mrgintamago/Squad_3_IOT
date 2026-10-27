@@ -15,15 +15,13 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox drive [link] [--limit N]   lấy hết zip mẫu trong thư mục Google Drive (rclone, remote gdrive) vào inbox;
                              chỉ đưa file chưa đưa lần nào (samples/drive_sent.txt). Mặc định GDRIVE_FOLDER trong
                              sandbox.conf, rồi trong .env của repo. lab push gọi lệnh này
-  sandbox run    [--max-parallel N] [--gap S] [--inetsim] [--chips-parallel] [--benign|--with-benign] [--limit N] [--until HH:MM] [chip...]
+  sandbox run    [--max-parallel N] [--gap S] [--inetsim | --silent] [--chips-parallel] [--limit N] [--until HH:MM] [chip...]
                              chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt). Mặc định theo đợt
                              từng chip như CIC: hết chip này mới sang chip khác, mỗi lúc tối đa
                              min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. --gap: tối thiểu S giây giữa hai lần bắt đầu mẫu.
                              --inetsim: bật mạng giả (INetSim + DNS giả) cho máy đang chạy mẫu; mặc định tắt (cô lập)
-                             --benign: thay hàng đợi bằng chương trình lành tính tự build (benign/build/manifest.tsv,
-                             đúng sha256); không cần SAMPLE_RUN_APPROVED vì nguồn nằm trong git, vẫn kiểm cô lập
-                             --with-benign: lành tính tự build + hàng đợi chung 1 lượt (cần SAMPLE_RUN_APPROVED=yes)
-  sandbox selftest [--inetsim] [máy...]   chạy 1 chương trình lành tính (busybox lấy từ chính image) qua analysis.py,
+                             --silent: mạng giả im lặng (chỉ DNS + dịch vụ INetSim trả lời, gói khác DROP)
+  sandbox selftest [--inetsim] [máy...]   chạy busybox lấy từ chính image (không phải mẫu) qua analysis.py,
                              kiểm đủ 4 log. Mặc định máy 1 của 4 chip, chạy song song
   sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
                              hỏi bật 1 máy để thao tác tay
@@ -31,8 +29,9 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
                              Ubuntu), ghi live/events.jsonl (+ luồng NDJSON tới RT_EDGE nếu có)
   (run/selftest --realtime: tự đọc realtime cho mỗi mẫu, lưu vào runs/<chip>/<sha>/live/)
   sandbox net <up|down|verify|probe|status|sim-up|sim-down> [máy...]   = net/sandbox_net.sh
-  sandbox convert <sha256|--all>   log runs/<chip>/<sha>/ → bảng cửa sổ giống dataset ở features/<chip>/ (tập
-                             mạng giả / forwarder trong máy / selftest để riêng features/_<tập>/<chip>/)
+  sandbox convert <sha256…|--all> log runs/<chip>/<sha>/ → bảng cửa sổ giống dataset ở features/_<tập>/<chip>/; tập =
+                             mạng giả / forwarder / realtime / selftest + nhóm phần cứng hw<vCPU>x<số máy>
+                             (vd _inetsim+hw8x4): không trộn lượt chạy trên máy chủ khác cấu hình
   sandbox rtstats [--since T] [--json]   gộp summary realtime các lượt theo chip × loại × điều kiện: mỗi nguồn tới
                              sau mốc chạy mẫu bao lâu, trễ strace, lệch đồng hồ máy IoT (cho pipeline sống của Tâm)
   sandbox conf get KHOÁ... | conf set KHOÁ=GIÁ_TRỊ...   đọc / sửa sandbox.conf (lab dùng cho mục Cài đặt realtime)
@@ -119,10 +118,10 @@ def P(*parts):
 def load_conf():
     conf = {"MAX_PARALLEL": "4", "SLOTS_PER_CHIP": "3", "ANALYSIS_DURATION": "30", "POST_ANALYSIS_WAIT": "5", "EXFILTRATE": "disk",
             "SAMPLE_RUN_APPROVED": "no", "SAMPLE_ZIP_PASSWORD": "infected", "SAMPLE_INBOX": "", "HOSTONLY_IP": "",
-            "RT_EDGE": "", "SKIP_UNKNOWN": "yes"}
+            "RT_EDGE": "", "RT_INTERVAL": "0.5", "RUN_GAP": "25", "SKIP_UNKNOWN": "yes"}
     try:
         for line in open(CONF_PATH):
-            m = re.match(r'^([A-Z_]+)="?([^"\n]*)"?\s*$', line.strip())
+            m = re.match(r'^([A-Z][A-Z0-9_]*)="?([^"\n]*)"?\s*$', line.strip())   # khoá có số: SLOTS_X86
             if m:
                 conf[m.group(1)] = m.group(2)
     except OSError:
@@ -194,6 +193,22 @@ def slots_per_chip(conf):
 
 def slots_of(chip, conf):
     return [slot_name(chip, k) for k in range(1, slots_per_chip(conf) + 1)]
+
+
+# Song song + nhịp bắt đầu theo chip như CIC (cic_sandbox_doi_chieu.md mục 3: ARM trung vị 2 máy, cách 60 s; MIPS /
+# MIPSEL / x86 3 máy, 24–27 s): SLOTS_<CHIP> ≤ SLOTS_PER_CHIP (số netns đã dựng), RUN_GAP_<CHIP>; thiếu thì dùng chung.
+def run_slots(chip, conf):
+    try:
+        return min(max(int(conf.get("SLOTS_" + chip.upper()) or slots_per_chip(conf)), 1), slots_per_chip(conf))
+    except ValueError:
+        return slots_per_chip(conf)
+
+
+def run_gap(chip, conf):
+    try:
+        return int(conf.get("RUN_GAP_" + chip.upper()) or conf.get("RUN_GAP") or 0)
+    except ValueError:
+        return 0
 
 
 def all_slots(conf, chips=None):
@@ -402,6 +417,38 @@ def live_size(s, k):
     if s.get(k) is None and s.get(k + "_live") is not None:
         return "~" + fmt_size(s[k + "_live"])
     return fmt_size(s.get(k))
+
+
+def host_load():
+    """Tải máy chủ lúc gọi: load 1 / 5 phút, số vCPU, RAM còn dùng được (MB). Ghi vào run.json để audit quá tải."""
+    avail = None
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable:"):
+                avail = int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    l1, l5, _ = os.getloadavg()
+    return {"load1": round(l1, 2), "load5": round(l5, 2), "vcpu": os.cpu_count(), "mem_avail_mb": avail, "cpu": cpu_ticks()}
+
+
+def cpu_ticks():
+    """/proc/stat dòng cpu: [tổng, rảnh (idle + iowait), steal]. steal = thời gian VMware không cho máy ảo chạy vì
+    Windows / app khác đang chiếm CPU: cách duy nhất nhìn thấy tải Windows từ trong Ubuntu."""
+    try:
+        v = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+        return [sum(v[:8]), v[3] + v[4], v[7]]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def host_during(start):
+    """% CPU bận và % steal của cả máy chủ từ lúc mẫu bắt đầu tới giờ."""
+    a, b = (start or {}).get("cpu"), cpu_ticks()
+    if not a or not b or b[0] <= a[0]:
+        return None
+    t = b[0] - a[0]
+    return {"busy_pct": round(100 * (t - (b[1] - a[1])) / t, 1), "steal_pct": round(100 * (b[2] - a[2]) / t, 1)}
 
 
 def mem_line():
@@ -874,11 +921,11 @@ def net_sh_quiet(args):
     return r.returncode == 0, out
 
 
-def sim_up(slot):
+def sim_up(slot, silent=False):
     # INetSim 1.3.2 lúc máy bận (3 QEMU + 3 INetSim cùng khởi động) đôi khi dừng ngay khi đọc cấu hình, báo
     # "No such configuration option/parameter '<tên ngẫu nhiên>'" (25/10: 1/5 lượt; máy rảnh 6/6 lên được) → thử lại 1 lần
     for attempt in (1, 2):
-        okk, out = net_sh_quiet(["sim-up", slot])
+        okk, out = net_sh_quiet(["sim-up", slot] + (["--silent"] if silent else []))
         if okk or attempt == 2:
             break
         log(f"{slot}: mạng giả chưa lên, thử lại 1 lần")
@@ -897,8 +944,8 @@ def sim_down(slot, save=None):
     return okk
 
 
-def sim_info():
-    okk, out = net_sh_quiet(["sim-info"])
+def sim_info(silent=False):
+    okk, out = net_sh_quiet(["sim-info"] + (["--silent"] if silent else []))
     try:
         return json.loads(out[-1]) if okk else None
     except (IndexError, ValueError):
@@ -970,14 +1017,14 @@ def agent_down(job):
     return okk
 
 
-def start_reader(slot, sha, mode="ram"):
+def start_reader(slot, sha, mode="ram", interval="0.5"):
     """Chạy realtime.py follow cho 1 mẫu (tiến trình riêng, nhật ký logs/realtime_<máy>.log). realtime.py tự xin quyền
     root bằng sudo không mật khẩu (luật sudoers hẹp do setup cài) để đọc RAM máy IoT; không có thì lùi về đọc đĩa."""
     os.makedirs(P("logs"), exist_ok=True)
     lf = open(P("logs", f"realtime_{slot}.log"), "a")
-    # 0,5 s cho cả ram: bộ đọc RAM giờ chỉ đọc trang vừa bị ghi (ram_read.DirtyReader, ~0,05 s / lần) nên quét dày
-    # không còn giành CPU của QEMU như hồi đọc trọn 128–512 MB mỗi lần (đặt 1 s)
-    extra = ["--interval", "0.5"]
+    # chu kỳ quét RT_INTERVAL (sandbox.conf, mặc định 0,5 s). Đo 2026-10-26: 3 bộ đọc 0,5 s ăn ~120 % / 400 % CPU (ARM 160 %,
+    # hơn cả QEMU) → thử 1 s ở đợt đo ngắn
+    extra = ["--interval", interval]
     # nice 19: bộ đọc không được giành CPU của QEMU (đo 2026-10-25: 3 bộ đọc RAM ~100 % CPU mỗi cái, QEMU còn 9–27 % →
     # máy IoT chạy chậm, lệch dữ liệu). sudo trong realtime.py giữ nguyên mức nice
     return subprocess.Popen(["nice", "-n", "19", sys.executable, RT_PY, "follow", slot, "--sha", sha, "--wait", "30",
@@ -1110,6 +1157,10 @@ def collect(job, status, conf):
             # null = máy IoT chạy đúng chuỗi lệnh CIC; khác null = có forwarder trong máy (tail | nc), tách tập riêng
             "rt_agent": job.get("rt_agent"),
             "concurrent_at_start": job.get("concurrent", []), "dispatch": job.get("dispatch", {}),
+            # tải máy chủ lúc mẫu bắt đầu (provenance chỉ có vCPU / RAM tổng, không cho biết máy chủ đang quá tải hay không)
+            "host_at_start": job.get("host"),
+            # trong suốt lượt: % CPU máy chủ bận, % steal (Windows chiếm CPU) → lọc lượt chạy lúc máy chủ không ổn định
+            "host_during": host_during(job.get("host")),
             "provenance": job.get("provenance", {}),
             # khác null: pha 2 không gửi được (mẫu phá máy IoT), các file này đọc thẳng từ ổ đĩa ảo pha 1 (debugfs)
             "recovered_from_disk": recovered or None,
@@ -1137,8 +1188,10 @@ def _hash_tree(root):
     """SHA-256 gộp của mọi file trong thư mục (bỏ __pycache__), để biết code worker có bị sửa không."""
     import hashlib
     h = hashlib.sha256()
-    for d, dirs, files in sorted(os.walk(root)):
-        dirs[:] = sorted(x for x in dirs if x != "__pycache__")
+    # sorted(os.walk) duyệt hết cây trước nên không cắt nhánh qua dirs[:] được → lọc __pycache__ (.pyc khác theo máy) ở đây
+    for d, _, files in sorted(os.walk(root)):
+        if "__pycache__" in d.split(os.sep):
+            continue
         for f in sorted(files):
             fp = os.path.join(d, f)
             h.update(os.path.relpath(fp, root).encode() + b"\0")
@@ -1164,6 +1217,10 @@ def provenance(chips, conf):
     return {
         "repo_commit": _out(["git", "-C", REPO, "rev-parse", "HEAD"]),
         "repo_dirty_sandbox": dirty.splitlines(),          # sửa chưa commit trong emu/sandbox, emu/cic_images
+        # lab đồng bộ code bằng git archive (không đẩy .git) nên repo_commit ở trên là bản clone cũ; bản code thật =
+        # commit "sync" (git stash create trên laptop, giữ ở refs/sync/*) do lab ghi vào .sync_rev mỗi lần đồng bộ
+        "code_sync": dict(l.split("=", 1) for l in _out(["cat", os.path.join(REPO, ".sync_rev")]).splitlines() if "=" in l),
+        "code_sha256": {d: _hash_tree(os.path.join(SBX_DIR, d)) for d in ("cli", "net", "convert")},
         "worker_code_sha256": _hash_tree(os.path.join(SBX_DIR, "worker")),
         "image_zip_sha256": {ARCH[c]: sha256(os.path.join(IMG_DIR, ARCH[c], "image.zip")) for c in chips},
         "qemu": _out(["qemu-system-arm", "--version"]).splitlines()[:1],
@@ -1176,15 +1233,16 @@ def provenance(chips, conf):
     }
 
 
-def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, realtime=False, deadline=0):
+def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=None, inetsim=False, realtime=False, deadline=0):
     """jobs: [{chip, sha, path, kind, slot?}] → chạy qua worker CIC. plan: {chip: [máy được dùng]}.
     Mỗi máy 1 mẫu một lúc, tổng tối đa max_parallel máy. Job có "slot" chỉ chạy trên đúng máy đó.
     waves: theo đợt từng chip như CIC (docs/.../cic_sandbox_doi_chieu.md): hết chip này mới sang chip khác, trong
     đợt mỗi máy rảnh nhận mẫu kế tiếp. Không waves: các chip chạy song song (selftest).
-    gap: tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu (0: máy rảnh là nhận ngay).
-    inetsim: bật mạng giả cho máy trước khi gửi mẫu, tắt + lưu log khi lấy xong log.
+    gap: {chip: tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu} (0: máy rảnh là nhận ngay).
+    inetsim: bật mạng giả cho máy trước khi gửi mẫu, tắt + lưu log khi lấy xong log; "silent": mạng giả im lặng.
     realtime: mỗi mẫu 1 bộ đọc realtime (cli/realtime.py), kết quả vào runs/<chip>/<sha>/live/."""
     chips = [c for c in CHIPS if c in plan]
+    gap = gap or {}
     pending = {c: [j for j in jobs if j["chip"] == c] for c in chips}
     prov = provenance(chips, conf)
     if prov["repo_dirty_sandbox"]:
@@ -1192,12 +1250,13 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
             + ", ".join(x.split(maxsplit=1)[-1] for x in prov["repo_dirty_sandbox"][:5]))
     fake = None
     if inetsim:
-        fake = sim_info()
+        fake = sim_info(inetsim == "silent")
         if not fake:
             log("LỖI: không đọc được thông tin mạng giả (sandbox_net.sh sim-info). Đã cài inetsim? sandbox check")
             return [("failed", None, {"chip": j["chip"], "sha256": j["sha"], "error": "sim-info lỗi"}) for j in jobs]
     disp = {"mode": "waves" if waves else "chips_parallel", "max_parallel": max_parallel, "gap_s": gap,
-            "slots": {c: plan[c] for c in chips}, "realtime": realtime}
+            "slots": {c: plan[c] for c in chips}, "realtime": realtime,
+            "rt_interval": conf.get("RT_INTERVAL", "0.5") if realtime else None}
     active, results = {}, []          # active: máy → job
     ready, started = set(), set()     # chip đã bật worker; máy (k>1) do lệnh này bật, tắt lại khi xong chip
     last_start = [0.0]
@@ -1239,9 +1298,9 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
     def start_job(s, j):
         c = j["chip"]
         j.update(slot=s, started=datetime.datetime.now().isoformat(timespec="seconds"), t0=time.time(), seen_lock=False,
-                 concurrent=sorted(active, key=slot_key), provenance=prov, dispatch=disp)
+                 concurrent=sorted(active, key=slot_key), provenance=prov, dispatch=disp, host=host_load())
         if inetsim:
-            if not sim_up(s):
+            if not sim_up(s, inetsim == "silent"):
                 sim_down(s)
                 return fail_job(j, "mạng giả không bật được")
             j["fake_net"] = fake
@@ -1269,7 +1328,7 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
         json.dump({"sha": j["sha"], "kind": j["kind"], "started": j["started"], "status": "running",
                    "fake_net": bool(inetsim)}, open(P("run", s + ".json"), "w"))
         if realtime:
-            j["rt_proc"] = start_reader(s, j["sha"], realtime)
+            j["rt_proc"] = start_reader(s, j["sha"], realtime, conf.get("RT_INTERVAL", "0.5"))
         active[s] = j
         last_start[0] = time.time()
         log(f"{s}: bắt đầu {j['sha'][:12]} ({j['kind']}{', mạng giả' if inetsim else ''}), "
@@ -1313,7 +1372,7 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
                 for s in plan[c]:
                     if not pending[c] or len(active) >= max_parallel:
                         break
-                    if gap and time.time() - last_start[0] < gap:
+                    if gap.get(c) and time.time() - last_start[0] < gap[c]:
                         break
                     if s in active or lock_held(s):
                         continue
@@ -1362,14 +1421,13 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=0, inetsim=False, r
 def gate_and_dispatch(jobs, args, conf, waves=True):
     chips = sorted({j["chip"] for j in jobs}, key=CHIPS.index)
     mp = min(int(conf["MAX_PARALLEL"]), args.max_parallel or 99)
-    per_chip = min(slots_per_chip(conf), mp)
     plan = {}
     for c in chips:
         pinned = sorted({j["slot"] for j in jobs if j["chip"] == c and j.get("slot")}, key=slot_key)
         if pinned and all(j.get("slot") for j in jobs if j["chip"] == c):
             plan[c] = pinned
         else:
-            plan[c] = sorted(set(slots_of(c, conf)[:per_chip]) | set(pinned), key=slot_key)
+            plan[c] = sorted(set(slots_of(c, conf)[:min(run_slots(c, conf), mp)]) | set(pinned), key=slot_key)
     slots = [s for c in chips for s in plan[c]]
     if not ensure_net(slots):
         log("LỖI: mạng riêng chưa đúng, không chạy.")
@@ -1385,13 +1443,16 @@ def gate_and_dispatch(jobs, args, conf, waves=True):
         return None
     inetsim = getattr(args, "inetsim", False)
     realtime = getattr(args, "realtime", False)
-    gap = getattr(args, "gap", 0) or 0
+    # --gap không ghi thì lấy RUN_GAP (sandbox.conf, mặc định 25 s): các máy khởi động cùng lúc thì lần chạy đầu mỗi chip
+    # chậm hơn 12–33 s (đo 26/10); CIC bắt đầu 2 mẫu cách nhau trung vị 24–27 s (MIPS / MIPSEL / x86), 60 s (ARM)
+    # RUN_GAP_<CHIP> ghi đè theo chip; --gap ghi đè tất cả
+    gap = {c: getattr(args, "gap", 0) or run_gap(c, conf) for c in chips}
     log(f"Chạy {len(jobs)} mẫu: {'theo đợt từng chip' if waves else 'các chip song song'}, tối đa {mp} máy IoT cùng lúc"
         f" (MAX_PARALLEL={conf['MAX_PARALLEL']}, SLOTS_PER_CHIP={conf['SLOTS_PER_CHIP']}); máy: "
-        + "; ".join(f"{c} {', '.join(plan[c])}" for c in chips)
+        + "; ".join(f"{c} {', '.join(plan[c])}" + (f" cách {gap[c]} s" if gap[c] else "") for c in chips)
         + f"; ANALYSIS_DURATION={conf['ANALYSIS_DURATION']} s"
-        + (f"; cách nhau tối thiểu {gap} s" if gap else "")
-        + ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)")
+        + ({"silent": "; MẠNG GIẢ IM LẶNG (DNS + dịch vụ INetSim, gói khác DROP) bật lúc chạy mẫu"}.get(inetsim)
+           or ("; MẠNG GIẢ (INetSim) bật lúc chạy mẫu" if inetsim else "; cô lập (không mạng giả)"))
         + (f"; đọc realtime ({rt_desc(conf, realtime)})" if realtime else ""))
     return dispatch(jobs, plan, mp, conf, waves=waves, gap=gap, inetsim=inetsim, realtime=realtime,
                     deadline=until_ts(getattr(args, "until", "")))
@@ -1404,74 +1465,53 @@ def rt_desc(conf, mode="ram"):
     return how + ", ghi live/events.jsonl" + (f" + luồng NDJSON tới {conf['RT_EDGE']}" if conf.get("RT_EDGE") else "")
 
 
-def benign_jobs(chips, model=""):
-    """Chương trình lành tính tự build (benign/build.sh): chỉ file có trong manifest.tsv và đúng sha256 ghi ở đó.
-    Nguồn nằm trong git (benign/src/), nên không phải mẫu thật → không cần SAMPLE_RUN_APPROVED; vẫn qua kiểm cô lập."""
-    mf = P("benign", "build", "manifest.tsv")
-    jobs = []
-    if not os.path.isfile(mf):
-        log(f"Chưa có {mf}: chạy benign/build.sh trước")
-        return jobs
-    for r in csv.DictReader(open(mf), delimiter="\t"):
-        if r["chip"] not in chips or (model and r.get("model") != model):
-            continue
-        path = P("benign", "build", r["chip"], r["name"])
-        if not os.path.isfile(path) or sha256(path) != r["sha256"]:
-            log(f"bỏ {r['chip']}/{r['name']}: thiếu file hoặc sha256 khác manifest")
-            continue
-        jobs.append({"chip": r["chip"], "sha": r["sha256"], "path": path, "kind": "benign",
-                     "note": f"benign {r.get('model', '')}/{r['name']}"})
-    # xen kẽ các tập (model): bài 1 của mỗi tập, rồi bài 2... → --limit nhỏ vẫn có đủ tập, không chỉ tập build trước
-    rank, seen = {}, {}
-    for j in jobs:
-        k = (j["chip"], j["note"].split("/")[0])
-        seen[k] = seen.get(k, 0) + 1
-        rank[id(j)] = seen[k]
-    return sorted(jobs, key=lambda j: rank[id(j)])
-
-
-def benign_done(chips, inetsim, agent):
-    """(chip, sha) lành tính đã chạy đạt cùng điều kiện (mạng giả / forwarder). Mẫu thật chạy đạt thì ra khỏi hàng đợi
-    (samples/done/); lành tính lấy lại từ manifest mỗi lần nên phải bỏ bài đã chạy, như CIC chạy mỗi Hash 1 lần."""
+def read_only_list(path):
+    """--only: file mỗi dòng 1 sha256 (có thể kèm chip phía trước, bỏ dòng # và dòng trống) → set sha256"""
     out = set()
-    for c in chips:
-        for f in glob.glob(P("runs", c, "*", "run.json")):
-            try:
-                r = json.load(open(f))
-            except (OSError, ValueError):
-                continue
-            if (r.get("kind") == "benign" and r.get("status") == "done" and bool(r.get("fake_net")) == bool(inetsim)
-                    and bool(r.get("rt_agent")) == bool(agent)):
-                out.add((c, r.get("sha256")))
+    for line in open(path, encoding="utf-8"):
+        for w in line.split("#")[0].split():
+            if re.fullmatch(r"[0-9a-fA-F]{64}", w):
+                out.add(w.lower())
     return out
 
 
 def cmd_run(args):
     conf = load_conf()
-    # --benign: chỉ lành tính tự build; --with-benign: lành tính + mẫu thật trong hàng đợi chung 1 lượt
-    jobs = benign_jobs(args.chips or CHIPS, getattr(args, "benign_model", "")) if args.benign or args.with_benign else []
-    if not args.benign:
-        if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
-            log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
-                "Chỉ đổi sau khi lab/GVHD cho phép. Muốn thử môi trường: sandbox selftest")
-            return 2
-        cmd_queue(args)
+    only = read_only_list(args.only) if getattr(args, "only", "") else None
+    if only is not None:
+        log(f"--only {args.only}: {len(only)} hash (bộ chạy cố định: mẫu đã chạy được đưa lại hàng đợi)")
+    if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
+        log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
+            "Chỉ đổi sau khi lab/GVHD cho phép. Muốn thử môi trường: sandbox selftest")
+        return 2
+    cmd_queue(args)
+    if only is not None:          # mẫu trong bộ cố định đã chạy rồi (samples/done) → đưa lại hàng đợi
+        back = 0
         for c in args.chips or CHIPS:
-            q = P("samples", "queue", c)
-            for h in sorted(os.listdir(q)) if os.path.isdir(q) else []:
-                jobs.append({"chip": c, "sha": h, "path": os.path.join(q, h), "kind": "sample"})
-        if not any(j["kind"] == "sample" for j in jobs):
-            log("Hàng đợi trống. Bỏ mẫu vào " + inbox_dir(conf) + " (lab push từ laptop).")
-        # mẫu ngoài Mirai trước, Mirai sau (đề xuất 2026-10-25, journal/quang.md): họ hiếm ít mẫu (147 so với ~3.400 Mirai)
-        # nên --limit / --until nhỏ vẫn chạy hết họ hiếm trước; sort ổn định nên trong mỗi nhóm giữ thứ tự sha
-        jobs.sort(key=lambda j: j["kind"] == "sample" and family_of(j["sha"])[0] == "Mirai")
-    if any(j["kind"] == "benign" for j in jobs):
-        done = benign_done(args.chips or CHIPS, getattr(args, "inetsim", False), getattr(args, "realtime", None) == "agent")
-        n0 = len(jobs)
-        jobs = [j for j in jobs if j["kind"] != "benign" or (j["chip"], j["sha"]) not in done]
-        if n0 != len(jobs):
-            log(f"Bỏ {n0 - len(jobs)} bài lành tính đã chạy đạt cùng điều kiện (mạng giả / forwarder) trước đó")
-    if args.limit:          # chạy tượng trưng: tối đa N lành tính + N mẫu thật mỗi chip (đầu hàng đợi theo thứ tự sha)
+            os.makedirs(P("samples", "queue", c), exist_ok=True)
+            for h in sorted(only):
+                src, dst = P("samples", "done", c, h), P("samples", "queue", c, h)
+                if os.path.isfile(src) and not os.path.exists(dst):
+                    shutil.move(src, dst)
+                    back += 1
+        if back:
+            log(f"Đưa lại hàng đợi {back} mẫu đã chạy trước đó (thuộc bộ --only)")
+    jobs = []
+    for c in args.chips or CHIPS:
+        q = P("samples", "queue", c)
+        for h in sorted(os.listdir(q)) if os.path.isdir(q) else []:
+            jobs.append({"chip": c, "sha": h, "path": os.path.join(q, h), "kind": "sample"})
+    if not jobs:
+        log("Hàng đợi trống. Bỏ mẫu vào " + inbox_dir(conf) + " (lab push từ laptop).")
+    # mẫu ngoài Mirai trước, Mirai sau (đề xuất 2026-10-25, journal/quang.md): họ hiếm ít mẫu (147 so với ~3.400 Mirai)
+    # nên --limit / --until nhỏ vẫn chạy hết họ hiếm trước; sort ổn định nên trong mỗi nhóm giữ thứ tự sha
+    jobs.sort(key=lambda j: family_of(j["sha"])[0] == "Mirai")
+    if only is not None:
+        jobs = [j for j in jobs if j["sha"].lower() in only]
+        miss = len(only) - len({j["sha"].lower() for j in jobs})
+        if miss:
+            log(f"LƯU Ý: {miss} hash trong --only không có trong hàng đợi / mẫu đã chạy của chip đã chọn")
+    if args.limit:          # chạy tượng trưng: tối đa N mẫu mỗi chip (đầu hàng đợi theo thứ tự sha)
         seen = {}
         keep = []
         for j in jobs:
@@ -1491,7 +1531,7 @@ def cmd_run(args):
 
 
 def busybox_of(chip):
-    """Chương trình lành tính cho selftest: /bin/busybox lấy từ chính image của chip (không phải mẫu của dataset)."""
+    """Chương trình cho selftest: /bin/busybox lấy từ chính image của chip (không phải mẫu của dataset)."""
     out_dir = P("selftest", chip)
     out = os.path.join(out_dir, "busybox")
     if os.path.isfile(out):
@@ -1516,7 +1556,7 @@ def cmd_selftest(args):
         p = busybox_of(c)
         jobs.append({"chip": c, "slot": s, "sha": sha256(p), "path": p, "kind": "selftest",
                      "note": "busybox của image, chạy là ./exec nên chỉ in 'applet not found' rồi thoát"})
-    log("Selftest: chạy busybox lấy từ image (lành tính) qua analysis.py của CIC, kiểm đủ "
+    log("Selftest: chạy busybox lấy từ image qua analysis.py của CIC, kiểm đủ "
         + ", ".join(LOG_FILES) + (" (máy cùng chip chạy lần lượt: cùng 1 file busybox)" if
                                   len({j["chip"] for j in jobs}) < len(jobs) else ""))
     res = gate_and_dispatch(jobs, args, conf, waves=False)
@@ -1582,6 +1622,10 @@ def cmd_realtime(args):
 # giá trị chỉ được chứa ký tự an toàn, kiểm theo mẫu dưới đây.
 CONF_SETTABLE = {
     "RT_EDGE": r"((unix:/[A-Za-z0-9._/-]+)|([A-Za-z0-9.-]+:[0-9]{1,5}))?",
+    "RT_INTERVAL": r"(0\.[1-9][0-9]?|[1-5](\.[0-9])?)",   # giây quét của bộ đọc realtime, 0.1–5.9
+    "RUN_GAP": r"[0-9]{1,3}",                             # giây tối thiểu giữa hai lần bắt đầu mẫu (0 = không chờ)
+    **{f"RUN_GAP_{c.upper()}": r"[0-9]{0,3}" for c in CHIPS},   # theo chip; trống = RUN_GAP
+    **{f"SLOTS_{c.upper()}": r"([1-9]|10)?" for c in CHIPS},   # số máy chạy theo chip; trống = SLOTS_PER_CHIP
 }
 CONF_READABLE = set(CONF_SETTABLE) | {"HOSTONLY_IP", "HOSTONLY_IFACE", "MAX_PARALLEL", "SLOTS_PER_CHIP",
                                       "ANALYSIS_DURATION", "SAMPLE_RUN_APPROVED"}
@@ -1612,9 +1656,10 @@ def cmd_convert(args):
     if args.all:
         targets = conv.latest_runs(VAR)
     else:
-        targets = [r for r in conv.latest_runs(VAR) if os.path.basename(r).startswith(args.sha)]
+        shas = args.sha or [""]               # nhiều hash: convert hết rồi gộp bảng 1 lần (gộp là phần chậm)
+        targets = [r for r in conv.latest_runs(VAR) if any(os.path.basename(r).startswith(h) for h in shas)]
         if not targets:
-            log(f"Không thấy lượt nào của {args.sha} trong {P('runs')}")
+            log(f"Không thấy lượt nào của {' '.join(shas)} trong {P('runs')}")
             return 1
     bad = 0
     for run in sorted(targets):
@@ -1628,9 +1673,10 @@ def cmd_convert(args):
             log(f"  bỏ {os.path.relpath(run, VAR)}: {res['skipped']}")
         else:
             log(f"  {os.path.relpath(run, VAR)}: {res['label']}, strace {res['strace']['windows']} cửa sổ"
-                f" (syscall lạ {sum(res['strace']['unknown'].values())}), sar {res['sar']['rows']} dòng"
-                f" (thiếu {len(res['sar']['missing_cols'])} cột, thừa {len(res['sar']['extra_cols'])}),"
-                f" pcap {res['pcap']['windows']} cửa sổ" + (f" (bỏ {res['pcap']['agent_packets_removed']} gói forwarder)"
+                f" (syscall lạ {sum(res['strace']['unknown'].values())}), "
+                + (f"sar HỎNG ({res['sar']['error'][:80]}), giữ strace / pcap," if res['sar'].get('error') else
+                   f"sar {res['sar']['rows']} dòng (thiếu {len(res['sar']['missing_cols'])} cột, thừa {len(res['sar']['extra_cols'])}),")
+                + f" pcap {res['pcap']['windows']} cửa sổ" + (f" (bỏ {res['pcap']['agent_packets_removed']} gói forwarder)"
                                                            if res['pcap']['agent_packets_removed'] else "")
                 + (f" [tập {res['subset']}]" if res["subset"] else ""))
     for d, n in conv.rebuild(VAR):
@@ -1872,7 +1918,7 @@ MENU = [("Bảng trạng thái (tự làm mới)", ["watch"]), ("Bật worker (m
         ("Chạy hàng đợi (cô lập)", ["run"]), ("Chạy hàng đợi với mạng giả (INetSim)", ["run", "--inetsim"]),
         ("Chạy hàng đợi + đọc realtime", ["run", "--realtime"]),
         ("Realtime: theo dõi mọi máy", ["realtime", "--follow"]),
-        ("Selftest: 1 chương trình lành tính / chip", ["selftest"]), ("Console ARM", ["console", "arm"]),
+        ("Selftest: busybox / chip", ["selftest"]), ("Console ARM", ["console", "arm"]),
         ("Console MIPS", ["console", "mips"]), ("Console MIPSEL", ["console", "mipsel"]),
         ("Console x86", ["console", "x86"]), ("Kiểm môi trường (sandbox check)", ["check"]),
         ("tmux: bảng + 4 console", ["tmux"])]
@@ -1922,13 +1968,13 @@ def main():
     p.add_argument("--max-parallel", type=int, default=0)
     p.add_argument("--password", help="mật khẩu zip cho lần này")
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả (INetSim + DNS giả) lúc chạy mẫu")
-    p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu")
+    p.add_argument("--silent", action="store_true", help="mạng giả im lặng: chỉ DNS + dịch vụ INetSim trả lời, gói khác DROP")
+    p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu (mặc định RUN_GAP trong sandbox.conf)")
     p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
-    p.add_argument("--benign", action="store_true", help="chạy chương trình lành tính tự build (benign/build.sh)")
-    p.add_argument("--with-benign", action="store_true", help="lành tính tự build + mẫu thật trong hàng đợi, chung 1 lượt")
-    p.add_argument("--benign-model", default="", help="chỉ lành tính của 1 nguồn (cột model trong manifest), vd gpt-5.6-luna")
-    p.add_argument("--limit", type=int, default=0, help="tối đa N lành tính + N mẫu thật mỗi chip (chạy thử)")
+    p.add_argument("--limit", type=int, default=0, help="tối đa N mẫu mỗi chip (chạy thử)")
     p.add_argument("--until", default="", help="sau giờ này không bắt đầu mẫu mới (08:45 hoặc 2026-10-25T08:45)")
+    p.add_argument("--only", default="", help="file danh sách sha256: chỉ chạy đúng các hash này (bộ cố định để so điều"
+                                             " kiện / phần cứng); đưa mẫu đã chạy lại hàng đợi")
     p.add_argument("--realtime", nargs="?", const="ram", choices=["ram", "agent"],
                    help="đọc realtime mỗi mẫu: ram (mặc định, đọc RAM máy IoT từ ngoài, không đổi gì trong máy) | agent"
                         " (forwarder có sẵn trong máy: busybox tail | nc, thêm 4 tiến trình + lưu lượng TCP)")
@@ -1936,6 +1982,7 @@ def main():
     p.add_argument("machines", nargs="*", default=[], help="máy: arm, arm-2, ... (mặc định máy 1 của 4 chip)")
     p.add_argument("--max-parallel", type=int, default=0)
     p.add_argument("--inetsim", action="store_true", help="bật mạng giả lúc chạy")
+    p.add_argument("--silent", action="store_true", help="mạng giả im lặng lúc chạy")
     p.add_argument("--realtime", nargs="?", const="ram", choices=["ram", "agent"],
                    help="đọc realtime: ram (mặc định) | agent (forwarder có sẵn trong máy, tail | nc)")
     p = sub.add_parser("realtime")
@@ -1945,7 +1992,7 @@ def main():
     p = sub.add_parser("net")
     p.add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("convert", help="log → bảng cửa sổ giống dataset (features/)")
-    p.add_argument("sha", nargs="?", default="", help="SHA-256 (hoặc phần đầu) của mẫu")
+    p.add_argument("sha", nargs="*", help="SHA-256 (hoặc phần đầu) của mẫu, được nhiều hash")
     p.add_argument("--all", action="store_true", help="mọi lượt trong runs/")
     p = sub.add_parser("rtstats", help="gộp summary realtime theo chip × loại × điều kiện (cho pipeline sống)")
     p.add_argument("--since", default="", help="chỉ lượt bắt đầu từ lúc này (vd 2026-10-24T23:40)")
@@ -1970,6 +2017,8 @@ def main():
         if not hasattr(a, "rest"):
             ap.error("tham số lạ: " + " ".join(extra))
         a.rest = extra + a.rest
+    if getattr(a, "silent", False):
+        a.inetsim = "silent"
     for c in getattr(a, "chips", []) or []:
         if c not in CHIPS:
             ap.error(f"không có chip '{c}' (chọn trong: {', '.join(CHIPS)})")
