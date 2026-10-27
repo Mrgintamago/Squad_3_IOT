@@ -15,6 +15,8 @@ Nguồn và API tải (key lấy từ biến môi trường hoặc file .env ở
     virusshare  GET  virusshare.com/apiv2/download                  VIRUSSHARE_API_KEY, trả zip "infected", 4 request/phút
     hybrid      GET  hybrid-analysis.com/api/v2/overview/<sha256>/sample   HYBRID_ANALYSIS_API_KEY, trả gzip,
                 cần tài khoản đã xác minh (vetted)
+    triage      GET  tria.ge/api/v0/samples/<id>/sample                   TRIAGE_API_KEY (Authorization: Bearer), trả file
+                thô (không nén); <id> lấy từ cache tra của sample_sources.py triage
 Định dạng trả về được nhận theo nội dung (zip có/không mật khẩu, gzip, file thô) nên nguồn đổi kiểu đóng gói vẫn chạy.
 
 Mật khẩu zip đầu ra: --password, hoặc SAMPLE_ZIP_PASSWORD trong .env, mặc định "infected" (khớp SAMPLE_ZIP_PASSWORD
@@ -55,7 +57,7 @@ import zipfile
 import pandas as pd
 import requests
 
-from sample_sources import (MB_LOOKUP, PROJECT_ROOT, RESULTS_DIR, SOURCES, MalShare, load_key,
+from sample_sources import (MB_LOOKUP, PROJECT_ROOT, RESULTS_DIR, SOURCES, MalShare, load_cache, load_key,
                             now_utc)
 
 try:
@@ -71,9 +73,10 @@ UH_DOWNLOAD = "https://urlhaus-api.abuse.ch/v1/download/{}/"
 YF_API = "https://yaraify-api.abuse.ch/api/v1/"
 VS_DOWNLOAD = "https://virusshare.com/apiv2/download"
 HA_DOWNLOAD = "https://www.hybrid-analysis.com/api/v2/overview/{}/sample"
+TG_DOWNLOAD = "https://tria.ge/api/v0/samples/{}/sample"
 
 # giây tối thiểu giữa 2 request cùng nguồn
-SLEEP = {"mb": 1.0, "malshare": 1.0, "urlhaus": 1.0, "yaraify": 1.0, "virusshare": 16.0, "hybrid": 1.85}
+SLEEP = {"mb": 1.0, "malshare": 1.0, "urlhaus": 1.0, "yaraify": 1.0, "virusshare": 16.0, "hybrid": 1.85, "triage": 1.0}
 SOURCE_PASSWORDS = [None, b"infected", b"virus"]  # thử lần lượt khi zip của nguồn có mật khẩu
 
 
@@ -140,7 +143,9 @@ class Downloader:
             "malshare": load_key("MALSHARE_API_KEY"),
             "virusshare": load_key("VIRUSSHARE_API_KEY"),
             "hybrid": load_key("HYBRID_ANALYSIS_API_KEY"),
+            "triage": load_key("TRIAGE_API_KEY"),
         }
+        self.triage_ids = None          # sha256 -> id lần nộp trên Triage (đọc cache tra 1 lần khi cần)
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "squad3-iot-sample-download"
         self.last = {}
@@ -181,6 +186,16 @@ class Downloader:
             return self.session.get(HA_DOWNLOAD.format(sha256), timeout=120,
                                     headers={"api-key": self.keys["hybrid"], "User-Agent": "Falcon Sandbox",
                                              "accept": "application/gzip"})
+        if source == "triage":
+            if not self.keys["triage"]:
+                raise Stop("không thấy TRIAGE_API_KEY")
+            if self.triage_ids is None:
+                self.triage_ids = {h: r.get("tg_id") for h, r in load_cache("triage").items() if r.get("tg_found")}
+            sid = self.triage_ids.get(sha256)
+            if not sid:
+                raise Stop("chưa có id Triage của hash này: chạy python src/sample_sources.py triage trước")
+            return self.session.get(TG_DOWNLOAD.format(sid), timeout=120,
+                                    headers={"Authorization": "Bearer " + self.keys["triage"]})
         raise ValueError(source)
 
     def fetch(self, source, sha256):

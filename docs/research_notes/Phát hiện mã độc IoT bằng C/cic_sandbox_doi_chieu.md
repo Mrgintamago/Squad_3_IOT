@@ -8,6 +8,10 @@ Nguồn: bài báo CIC ([DOI 10.1016/j.is.2026.102722](https://doi.org/10.1016/j
 (đọc toàn bộ 42 file), 4 image trong `emu/cic_images/`, và parquet trong `dataset/`. Ngày: 2026-10-21.
 Ký hiệu như `iot_emulation_kiem_chung.md`: **[đọc từ file]**, **[đọc từ parquet]**, **[đã chạy thử]**, **[chưa kiểm chứng]**.
 
+> **27/10:** cột "Repo nhóm hiện tại" (mục 4) và "Việc cần làm" (mục 7) là trạng thái 21/10, đã làm gần hết. Trạng thái
+> hiện tại (QEMU 6.2 / tshark 3.6, mạng im lặng + responder, số máy theo chip, độ giống dataset):
+> `docs/sandbox/05_so_voi_cic.md`. Mục 2–3 (CIC gồm gì, đọc từ dataset) vẫn đúng.
+
 ## 1. Kết luận ngắn
 
 - Phần **sinh ra dữ liệu** của CIC chỉ nằm trong worker (`sandbox-worker/service/analysis.py` + `run.sh`).

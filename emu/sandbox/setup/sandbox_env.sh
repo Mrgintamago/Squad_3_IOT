@@ -21,7 +21,7 @@ set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 # Không --no-install-recommends: thiếu gói khuyến nghị (seabios, ipxe-qemu) thì QEMU báo "failed to find romfile".
-# openssh-server: laptop điều khiển qua SSH. e2fsprogs (debugfs): lấy busybox trong image làm chương trình lành tính
+# openssh-server: laptop điều khiển qua SSH. e2fsprogs (debugfs): lấy busybox trong image cho selftest
 # cho `sandbox selftest`. Không cần sysstat (sadf chạy trong máy IoT) và uml-utilities (tap0 tạo bằng ip tuntap).
 # p7zip-full: giải nén zip mẫu có mật khẩu kiểu AES (MalwareBazaar); `unzip` chỉ giải được kiểu ZipCrypto cũ.
 # inetsim + dnsmasq-base: mạng giả `sandbox run --inetsim` (net/sandbox_net.sh sim-up). Gói inetsim tự bật
@@ -131,40 +131,27 @@ mem_total_mb() { awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo; }
 mem_avail_mb() { awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo; }
 src_label() { [ "$1" = "measured" ] && echo "đo thật${2:+ $2}" || echo "ƯỚC LƯỢNG, chưa đo"; }
 
-# ram_need n → MB cần cho n máy IoT chạy cùng lúc (n máy tốn RAM nhất)
-ram_need() {
-  local n="$1"
-  printf '%s\n' "$QEMU_RSS_ARM" "$QEMU_RSS_MIPS" "$QEMU_RSS_MIPSEL" "$QEMU_RSS_X86" | sort -rn | head -n "$n" \
-    | awk -v b="$UBUNTU_BASE" -v e="$PER_CHIP_EXTRA" '{s+=$1+e} END{print b+s}'
-}
-
 check_cpu_ram() {
   step "CPU, RAM, ổ đĩa"
   sbx_ram_load
-  local cpus mem
+  local cpus mem c r1 c1 br bc n line=""
   cpus="$(nproc)"; mem="$(mem_total_mb)"
   if [ "$cpus" -ge "$VCPU_MIN" ]; then ok "$cpus vCPU (cần ≥ $VCPU_MIN)"
-  else note "Chỉ có $cpus vCPU, cần ≥ $VCPU_MIN: mỗi QEMU chiếm gần trọn 1 nhân, máy chạy chậm làm số đo lệch dataset. Tăng số vCPU trong VMware (VM Settings → Processors)."; fi
-
-  say "  Bảng RAM (MB):"
-  say "    QEMU mỗi máy IoT: ARM $QEMU_RSS_ARM, MIPS $QEMU_RSS_MIPS, MIPSEL $QEMU_RSS_MIPSEL, x86 $QEMU_RSS_X86  [$(src_label "$QEMU_RSS_SRC" "$QEMU_RSS_AT")]"
-  say "    Ubuntu + Python worker: $UBUNTU_BASE  [$(src_label "$UBUNTU_BASE_SRC" "$UBUNTU_BASE_AT")]"
-  say "    Mỗi chip thêm (tshark + server.py): $PER_CHIP_EXTRA  [$(src_label "$PER_CHIP_EXTRA_SRC" "$PER_CHIP_EXTRA_AT")]"
-  say "    → cần khoảng: 1 máy $(ram_need 1), 2 máy $(ram_need 2), 4 máy $(ram_need 4). Lúc chạy mẫu có thể cao hơn số đo (đo lúc máy IoT đứng yên)."
-  if [ "$mem" -ge "$RAM_OK_ALL" ]; then
-    RAM_ALLOWED=4; ok "RAM Ubuntu $mem MB (≥ $RAM_OK_ALL): chạy được cả 4 máy IoT cùng lúc"
-  elif [ "$mem" -ge "$RAM_OK_TWO" ]; then
-    RAM_ALLOWED=2; note "RAM Ubuntu $mem MB (cần ≥ $RAM_OK_ALL cho 4 máy, tức cấp 8 GB trong VMware): đề nghị chạy tối đa 2 máy IoT một lúc."
-  else
-    RAM_ALLOWED=1; note "RAM Ubuntu chỉ $mem MB (dưới $RAM_OK_TWO): CHỈ chạy 1 máy IoT một lúc. Nên cấp ≥ 8 GB trong VMware (VM Settings → Memory)."
-  fi
-  local by_cpu=$((cpus - ${CPU_RESERVE:-1})); [ "$by_cpu" -ge 1 ] || by_cpu=1
-  if [ "$by_cpu" -lt "$RAM_ALLOWED" ]; then
-    RAM_ALLOWED=$by_cpu
-    note "$cpus vCPU, chừa $CPU_RESERVE nhân cho Ubuntu + realtime (CPU_RESERVE, setup/ram_profile.conf): tối đa $by_cpu máy IoT cùng lúc"
-  fi
+  else note "Chỉ có $cpus vCPU, cần ≥ $VCPU_MIN: mỗi QEMU chiếm gần trọn 1 nhân, máy chạy chậm làm số đo lệch dataset. Tăng số vCPU (từ laptop: lab vm)."; fi
+  say "  Mỗi máy IoT lúc chạy mẫu (QEMU + bộ đọc realtime + tshark/worker + INetSim) [CPU $(src_label "$CPU_PCT_SRC" "$CPU_PCT_AT"); RAM bộ đọc $(src_label "$RT_READER_RSS_SRC" "$RT_READER_RSS_AT"); QEMU $(src_label "$QEMU_RSS_SRC" "$QEMU_RSS_AT"); Ubuntu nền $UBUNTU_BASE MB $(src_label "$UBUNTU_BASE_SRC" "$UBUNTU_BASE_AT")]:"
+  RAM_ALLOWED=999
+  for c in ARM MIPS MIPSEL X86; do
+    local vq="CPU_QEMU_PCT_$c" vr="CPU_READER_PCT_$c" vs="QEMU_RSS_$c" vt="RT_READER_RSS_$c"
+    c1=$(( ${!vq} + ${!vr} + CPU_EXTRA_PCT )); r1=$(( ${!vs} + PER_CHIP_EXTRA + ${!vt} + INETSIM_RSS ))
+    bc=$(( (cpus - ${CPU_RESERVE:-1}) * 100 / c1 )); [ "$bc" -ge 1 ] || bc=1
+    br=$(( (mem - UBUNTU_BASE) / r1 )); [ "$br" -ge 1 ] || br=1
+    n=$(( bc < br ? bc : br )); [ "$n" -lt "$RAM_ALLOWED" ] && RAM_ALLOWED=$n
+    say "    ${c,,}: ~$c1 % 1 vCPU, ~$r1 MB → CPU đủ $bc máy, RAM đủ $br máy"
+    line="$line ${c,,} $n"
+  done
+  ok "Máy này ($cpus vCPU, chừa ${CPU_RESERVE:-1} cho Ubuntu; MemTotal $mem MB): tối đa $RAM_ALLOWED máy IoT cùng lúc (theo chip:$line)"
   local swap; swap="$(awk '/^SwapTotal:/{print int($2/1024)}' /proc/meminfo)"
-  [ "$swap" -gt 0 ] && [ "$RAM_ALLOWED" -lt 4 ] && info "  có $swap MB swap: chạy quá số máy đề nghị sẽ dùng swap, máy IoT chậm, số đo lệch"
+  [ "$swap" -gt 0 ] && info "  có $swap MB swap: chạy quá số máy đề nghị sẽ dùng swap, máy IoT chậm, số đo lệch"
 
   local avail
   avail="$(df -Pm "$SBX_HOME" | awk 'NR==2{print $4}')"
@@ -276,10 +263,31 @@ fix_tshark() {
     "sudo usermod -aG wireshark $SBX_USER"
 }
 
+# QEMU / tshark như worker CIC (container ubuntu:22.04): bản 6.2 / 3.6 dựng riêng ở /opt/jammy (setup/jammy_qemu.sh, ghim
+# đúng gói 27/10), switch.sh đặt liên kết /usr/local/bin (đứng trước /usr/bin trong PATH worker). Máy chủ 24.04 không đổi.
+chk_qemu_cic() {
+  local q t; q="$(qemu-system-arm --version 2>/dev/null | head -1)"; t="$(tshark --version 2>/dev/null | head -1)"
+  [[ "$q" == *" 6.2."* && "$t" == *" 3.6."* ]] && { REASON="QEMU 6.2, tshark 3.6 (Ubuntu 22.04 như CIC)"; return 0; }
+  REASON="đang dùng ${q#QEMU emulator }, ${t%% (*}; CIC dùng QEMU 6.2 + tshark 3.6 (Ubuntu 22.04)"; return 1
+}
+fix_qemu_cic() {
+  if [ -x /opt/jammy-qemu/switch.sh ]; then
+    fix "bật QEMU 6.2 / tshark 3.6 đã dựng" "sudo /opt/jammy-qemu/switch.sh on"
+  else
+    fix "dựng QEMU 6.2 / tshark 3.6 của Ubuntu 22.04 vào /opt/jammy (cần Internet, ~1,8 GB) rồi bật" \
+      "sudo bash $SBX_SETUP_DIR/jammy_qemu.sh" "sudo /opt/jammy-qemu/switch.sh on"
+  fi
+}
+
 venv_stamp() { cat "$SBX_DIR/worker/requirements.txt" <(printf '%s\n' "${PY_EXTRA[@]}") | sha256sum | cut -c1-16; }
 chk_venv() {
   [ -x "$SBX_VENV/bin/python" ] || { REASON="chưa có $SBX_VENV"; return 1; }
-  [ "$(cat "$SBX_VENV/.iot-sandbox-stamp" 2>/dev/null)" = "$(venv_stamp)" ] || { REASON="gói Python chưa khớp worker/requirements.txt"; return 1; }
+  # Dấu khác (vd thêm gói vào PY_EXTRA) chưa chắc là thiếu gói: hỏi pip không cần mạng (--no-index --dry-run, mã 0 = đã
+  # đủ đúng bản). Trước chỉ so dấu → check báo HỎNG mỗi lần đổi danh sách gói dù gói đủ, mà sửa thì cần Internet (27/10)
+  if [ "$(cat "$SBX_VENV/.iot-sandbox-stamp" 2>/dev/null)" != "$(venv_stamp)" ] \
+     && ! "$SBX_VENV/bin/pip" install --no-index --dry-run -q -r "$SBX_DIR/worker/requirements.txt" "${PY_EXTRA[@]}" >/dev/null 2>&1; then
+    REASON="gói Python chưa khớp worker/requirements.txt"; return 1
+  fi
   "$SBX_VENV/bin/python" -c "import pexpect, fastapi, uvicorn, pydantic_settings, multipart, rich" 2>/dev/null \
     || { REASON="import pexpect/fastapi/uvicorn/rich lỗi"; return 1; }
   REASON="$("$SBX_VENV/bin/python" --version), $SBX_VENV"; return 0
@@ -700,6 +708,7 @@ section_packages() {
   item "QEMU" chk_qemu_rom fix_qemu_rom || true
   item "INetSim không tự chạy trên Ubuntu" chk_inetsim_off fix_inetsim_off || true
   item "tshark" chk_tshark fix_tshark || true
+  item "QEMU / tshark như CIC (6.2 / 3.6)" chk_qemu_cic fix_qemu_cic || true
   item "image CIC" chk_images "" || true
   item "sadf ghim bản (đọc realtime sar)" chk_sadf fix_sadf || true
 }

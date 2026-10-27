@@ -8,10 +8,12 @@
 #   sandbox_net.sh down    [slot...]   xoá netns (không có slot: xoá mọi slot đang dùng + dọn bản cũ)
 #   sandbox_net.sh verify  [slot...]   kiểm cấu hình, không đổi gì (-q: chỉ mã thoát)
 #   sandbox_net.sh probe   [slot...]   KIỂM THẬT luật cô lập (máy dò gắn vào br0 ở vị trí máy IoT, thử kết nối)
-#   sandbox_net.sh sim-up  [slot...]   bật mạng giả (INetSim + DNS giả) trong netns gateway của slot
+#   sandbox_net.sh sim-up  [slot...] [--silent]
+#                                      bật mạng giả (INetSim + DNS giả) trong netns gateway của slot; --silent: chỉ
+#                                      DNS + cổng dịch vụ INetSim trả lời, gói khác (Telnet, ICMP, ...) DROP im lặng
 #   sandbox_net.sh sim-down [slot...] [--save THƯ_MỤC]
 #                                      tắt mạng giả, trở lại cô lập; --save chép log INetSim/DNS vào THƯ_MỤC
-#   sandbox_net.sh sim-info            in 1 dòng JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT
+#   sandbox_net.sh sim-info [--silent] in 1 dòng JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT
 #   sandbox_net.sh agent-up | agent-down [slot...]   mở / đóng cổng forwarder có sẵn trong máy IoT (tail | nc)
 #                                      tới bộ thu trên IP worker, chỉ trong lượt chạy bật forwarder
 #   sandbox_net.sh status
@@ -23,7 +25,9 @@
 #                 tap0(QEMU)─┴─ br0 192.168.<n>.2/24 (= worker), máy IoT 192.168.<n>.3, route mặc định qua .1
 #   sbxg-<slot> : gw0 192.168.<n>.1/24  (đầu kia của veth) — "phía Internet". Mặc định DROP hết (cô lập).
 #                 Khi sim-up: chạy INetSim + DNS giả, REDIRECT mọi gói máy IoT gửi ra vào các dịch vụ giả này.
-#   n = SBX_NET[chip] + 4*(k-1), nên subnet không trùng nhau (arm 60, arm-2 64, arm-3 68, ...).
+#                 sim-up --silent: chỉ REDIRECT DNS + cổng dịch vụ INetSim; gói khác không nat, không tới tiến trình
+#                 nào → kernel bỏ (ip_forward=0, FORWARD DROP), như Internet thật nơi phần lớn đích quét không trả lời.
+#   n =SBX_NET[chip] + 4*(k-1), nên subnet không trùng nhau (arm 60, arm-2 64, arm-3 68, ...).
 #
 # Cô lập: máy IoT đi qua gateway .1 là sang netns sbxg, một ngõ cụt — không có route ra Ubuntu, ra mạng thật, hay
 # sang máy IoT khác. Khác bản cũ (gateway .1 nằm trên Ubuntu, chặn bằng luật SBX-ISO ở host): giờ Ubuntu KHÔNG có
@@ -41,6 +45,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 QUIET=0
+SILENT=0
 NS_CHAIN="SBX-VM"      # trong sbx-<slot>: lọc gói vào br0 (tới chính worker)
 BR_CHAIN="SBX-BR"      # trong sbx-<slot>: lọc gói đi QUA br0 (khi kernel có br_netfilter)
 GW_CHAIN="SBX-GW"      # trong sbxg-<slot>: cô lập / cho dịch vụ giả
@@ -71,10 +76,102 @@ legacy_root_rules_down() {
 gw_rules_isolated() {   # gw_rules_isolated <tên mảng lệnh netns>: đóng cổng — không nhận, không nat
   local -n g="$1"
   "${g[@]}" iptables -t nat -F 2>/dev/null || true
+  "${g[@]}" iptables -t raw -F 2>/dev/null || true       # luật responder (thí nghiệm 27/10)
+  "${g[@]}" iptables -t mangle -F 2>/dev/null || true
+  "${g[@]}" iptables -t mangle -X "$RESP_TTL_CHAIN" 2>/dev/null || true
   "${g[@]}" iptables -N "$GW_CHAIN" 2>/dev/null || true
   "${g[@]}" iptables -F "$GW_CHAIN"
   "${g[@]}" iptables -A "$GW_CHAIN" -i lo -j ACCEPT
   "${g[@]}" iptables -A "$GW_CHAIN" -j DROP
+}
+gw_rules_silent() {   # gw_rules_silent <tên mảng lệnh netns>: chỉ DNS + cổng dịch vụ INetSim vào được .1
+  local -n g="$1"
+  "${g[@]}" iptables -A "$GW_CHAIN" -i lo -j ACCEPT
+  "${g[@]}" iptables -A "$GW_CHAIN" -p udp -m udp --dport 53 -j ACCEPT
+  "${g[@]}" iptables -A "$GW_CHAIN" -p tcp -m tcp --dport 53 -j ACCEPT
+  "${g[@]}" iptables -A "$GW_CHAIN" -p tcp -m multiport --dports "$INETSIM_TCP_PORTS" -j ACCEPT
+  "${g[@]}" iptables -A "$GW_CHAIN" -p udp -m multiport --dports "$INETSIM_UDP_PORTS" -j ACCEPT
+  "${g[@]}" iptables -A "$GW_CHAIN" -j DROP
+}
+# Responder (27/10, hiệu chỉnh ở experiments/responder_20261027): giả "Internet trả lời" trên nền mạng im lặng, vì
+# dataset CIC có Internet thật (bộ đếm sar: máy IoT nhận RST / SYN-ACK / ICMP unreachable). Bật khi chạy --silent và file
+# cấu hình có RESP_ON=1 + dòng RESP_<CHIP>="dns_drop=.. rst=.. synack=.. unreach=.. retries=.. ttl=a,b": $SBX_VAR/responder.conf
+# nếu có (chỉnh thử trên máy), không thì mặc định của repo net/responder.conf.
+# Gói trả lời đều do gateway sinh (REDIRECT về cổng của chính nó), không forward, không gói nào rời netns:
+#   SYN → cổng RESP_SINK (có socket nghe) = SYN-ACK, chỉ cổng quét; → RESP_CLOSED (không ai nghe) = RST;
+#   → RESP_UNREACH (REJECT) = ICMP host unreachable; DNS bỏ theo xác suất; TTL theo kết nối lấy ngẫu nhiên trong ttl.
+# ICMP time exceeded không tạo được bằng iptables (dataset ~1 gói / lượt): bỏ.
+RESP_SINK=60001 RESP_CLOSED=60002 RESP_UNREACH=60003 RESP_TTL_CHAIN="SBX-TTL"
+RESP_SCAN_PORTS="22,23,81,2222,2323,5555,7547,8080,8081,8443,37215,52869"
+resp_params() {   # resp_params <chip>: in thông số responder của chip, mã 1 nếu tắt
+  local f="$SBX_VAR/responder.conf" v
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && grep -qx 'RESP_ON=1' "$f" || return 1
+  v="$(sed -n "s/^RESP_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
+  [ -n "$v" ] && echo "$v"
+}
+gw_responder() {   # gw_responder <tên mảng lệnh netns> <slot>: thêm luật responder (trước luật im lặng)
+  local -n g="$1"
+  local c="$2" v kv k gw r i n p
+  v="$(resp_params "$(sbx_slot_chip "$c")")" || return 0
+  gw="$(sbx_gw "$c")"; r="$(sim_run "$c")"
+  local dns_drop=0 rst=0 synack=0 unreach=0 retries=5 ttl=64
+  for kv in $v; do
+    k="${kv%%=*}"
+    case "$k" in dns_drop|rst|synack|unreach|retries|ttl) ;; *) die "responder.conf: khoá lạ '$k'" ;; esac
+    [[ "${kv#*=}" =~ ^[0-9.,]+$ ]] || die "responder.conf: giá trị lạ '$kv'"
+    printf -v "$k" '%s' "${kv#*=}"
+  done
+  "${g[@]}" sysctl -qw net.ipv4.tcp_synack_retries="$retries"
+  [ "$dns_drop" = 0 ] || "${g[@]}" iptables -t raw -A PREROUTING -i gw0 -p udp --dport 53 \
+      -m statistic --mode random --probability "$dns_drop" -j DROP
+  # Chọn theo 10 bit thấp của IP đích (u32), không ngẫu nhiên từng gói: gói bị bỏ không vào conntrack nên SYN gửi lại
+  # sẽ được "tung" lần nữa (thử 27/10: 34/40 thành RST thay vì ~50 %). Cùng đích → luôn cùng kiểu trả lời, như máy thật.
+  # Khoảng trên 0..1023: [0, a) SYN-ACK (cổng quét; cổng khác → RST), [0, a + r) RST, [a + r, a + r + u) ICMP.
+  local a b u
+  a="$(awk -v x="$synack" 'BEGIN { printf "%d", x * 1024 + 0.5 }')"
+  b="$(awk -v x="$synack" -v y="$rst" 'BEGIN { printf "%d", (x + y) * 1024 + 0.5 }')"
+  u="$(awk -v x="$synack" -v y="$rst" -v z="$unreach" 'BEGIN { printf "%d", (x + y + z) * 1024 + 0.5 }')"
+  [ "$u" -le 1024 ] || die "responder.conf: synack + rst + unreach > 1"
+  local nat=("${g[@]}" iptables -t nat -A PREROUTING -i gw0) dst="16&0x3FF="
+  [ "$a" -eq 0 ] || "${nat[@]}" -p tcp --syn -m multiport --dports "$RESP_SCAN_PORTS" \
+      -m u32 --u32 "${dst}0:$((a - 1))" -j REDIRECT --to-ports "$RESP_SINK"
+  [ "$b" -eq 0 ] || "${nat[@]}" -p tcp --syn -m u32 --u32 "${dst}0:$((b - 1))" -j REDIRECT --to-ports "$RESP_CLOSED"
+  if [ "$u" -gt "$b" ]; then
+    "${nat[@]}" -p tcp --syn -m u32 --u32 "${dst}$b:$((u - 1))" -j REDIRECT --to-ports "$RESP_UNREACH"
+    "${nat[@]}" -p udp ! --dport 53 -m u32 --u32 "${dst}$b:$((u - 1))" -j REDIRECT --to-ports "$RESP_UNREACH"
+  fi
+  "${g[@]}" iptables -A "$GW_CHAIN" -p tcp -m tcp --dport "$RESP_SINK" -j ACCEPT
+  "${g[@]}" iptables -A "$GW_CHAIN" -p tcp -m tcp --dport "$RESP_CLOSED" -j ACCEPT    # không ai nghe → kernel trả RST
+  "${g[@]}" iptables -A "$GW_CHAIN" -p tcp -m tcp --dport "$RESP_UNREACH" -j REJECT --reject-with icmp-host-unreachable
+  "${g[@]}" iptables -A "$GW_CHAIN" -p udp -m udp --dport "$RESP_UNREACH" -j REJECT --reject-with icmp-host-unreachable
+  # TTL: mỗi kết nối 1 giá trị (như 1 máy ở xa), chọn đều trong danh sách
+  local -a tl; IFS=, read -ra tl <<< "$ttl"; n=${#tl[@]}
+  "${g[@]}" iptables -t mangle -N "$RESP_TTL_CHAIN" 2>/dev/null || "${g[@]}" iptables -t mangle -F "$RESP_TTL_CHAIN"
+  for i in "${!tl[@]}"; do
+    p="$(awk -v a="$n" -v b="$i" 'BEGIN { printf "%.4f", 1 / (a - b) }')"
+    "${g[@]}" iptables -t mangle -A "$RESP_TTL_CHAIN" -m statistic --mode random --probability "$p" \
+        -j CONNMARK --set-mark "$((i + 1))"
+    "${g[@]}" iptables -t mangle -A "$RESP_TTL_CHAIN" -m connmark --mark "$((i + 1))" -j RETURN
+    "${g[@]}" iptables -t mangle -A POSTROUTING -o gw0 -m connmark --mark "$((i + 1))" -j TTL --ttl-set "${tl[$i]}"
+  done
+  "${g[@]}" iptables -t mangle -A PREROUTING -i gw0 -m conntrack --ctstate NEW -j "$RESP_TTL_CHAIN"
+  # Socket nghe cho SYN-ACK: nhận rồi giữ 20 s, không gửi gì (máy "có mở cổng" nhưng không nói gì)
+  "${g[@]}" setpriv --reuid=inetsim --regid=inetsim --init-groups python3 -c '
+import socket, sys, time
+s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind((sys.argv[1], int(sys.argv[2]))); s.listen(1024); held = []
+while True:
+    c, _ = s.accept(); held.append((time.time(), c))
+    while held and time.time() - held[0][0] > 20: held.pop(0)[1].close()
+' "$gw" "$RESP_SINK" </dev/null >/dev/null 2>&1 &
+  echo $! > "$r/responder.pid"
+  local t=0
+  until "${g[@]}" ss -lnt | grep -q "$gw:$RESP_SINK "; do
+    t=$((t + 1)); [ $t -gt 30 ] && die "$c: responder không nghe được cổng $RESP_SINK"; sleep 0.1
+  done
+  : > "$r/responder"
+  say "  $c: responder BẬT ($v)"
 }
 gw_rules_base() {   # luật luôn có, kể cả lúc mạng giả bật
   local -n g="$1"
@@ -265,6 +362,7 @@ sim_up_chip() {
   rm -rf "$d"
   install -d -o inetsim -g inetsim -m 2770 "$d" "$d/report"
   install -d -m 700 "$r"
+  rm -f "$r/silent"; [ "$SILENT" = 1 ] && : > "$r/silent"
   inetsim_conf "$gw" "$gw" > "$r/inetsim.conf"
 
   local gxs=(ip netns exec "$gns")
@@ -298,13 +396,21 @@ sim_up_chip() {
   "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p tcp --dport 53 -j REDIRECT --to-ports 53
   "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p tcp -m multiport --dports "$INETSIM_TCP_PORTS" -j REDIRECT
   "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p udp -m multiport --dports "$INETSIM_UDP_PORTS" -j REDIRECT
-  "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p tcp -j REDIRECT --to-ports "$INETSIM_DUMMY_PORT"
-  "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p udp -j REDIRECT --to-ports "$INETSIM_DUMMY_PORT"
-  "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p icmp -j DNAT --to-destination "$gw"
-  # Cho gói (đã REDIRECT về .1) vào được dịch vụ giả; vẫn không forward đi đâu.
   "${gxs[@]}" iptables -F "$GW_CHAIN"
-  "${gxs[@]}" iptables -A "$GW_CHAIN" -j ACCEPT
-  say "  $c: mạng giả BẬT (INetSim + DNS giả trên $gw, log $d)"
+  if [ "$SILENT" = 1 ]; then
+    # Không dummy, không DNAT ICMP. Gói tới thẳng .1 (tên miền giải ra .1) cũng chỉ vào được đúng cổng dịch vụ;
+    # cổng khác DROP (không RST) để máy IoT thấy giống đích không ai trả lời.
+    gw_responder gxs "$c"
+    gw_rules_silent gxs
+    say "  $c: mạng giả IM LẶNG BẬT (DNS + dịch vụ INetSim trên $gw, gói khác DROP, log $d)"
+  else
+    "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p tcp -j REDIRECT --to-ports "$INETSIM_DUMMY_PORT"
+    "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p udp -j REDIRECT --to-ports "$INETSIM_DUMMY_PORT"
+    "${gxs[@]}" iptables -t nat -A PREROUTING -i gw0 -p icmp -j DNAT --to-destination "$gw"
+    # Cho gói (đã REDIRECT về .1) vào được dịch vụ giả; vẫn không forward đi đâu.
+    "${gxs[@]}" iptables -A "$GW_CHAIN" -j ACCEPT
+    say "  $c: mạng giả BẬT (INetSim + DNS giả trên $gw, log $d)"
+  fi
 }
 
 sim_down_chip() {   # sim_down_chip <slot> [thư mục lưu log]
@@ -323,7 +429,7 @@ sim_down_chip() {   # sim_down_chip <slot> [thư mục lưu log]
   # chờ INetSim dừng hẳn (ghi report), tối đa 10 s; còn sót tiến trình nào trong netns gateway thì kill -9
   local t=0; while sim_running "$c" && [ $t -lt 50 ]; do sleep 0.2; t=$((t + 1)); done
   ip netns pids "$gns" 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-  rm -f "$r/inetsim.pid" "$r/dnsmasq.pid"
+  rm -f "$r/inetsim.pid" "$r/dnsmasq.pid" "$r/silent" "$r/responder" "$r/responder.pid"
   if [ -n "$save" ] && [ -d "$d" ]; then
     sbx_mkdir "$save"
     cp -r "$d/." "$save/"
@@ -394,8 +500,13 @@ verify_chip() {
   vchk "$c: FORWARD → $BR_CHAIN ở đầu chuỗi" bash -c "$nxs iptables -S FORWARD | sed -n 2p | grep -qx -- '-A FORWARD -j $BR_CHAIN'"
   vchk "$c: $BR_CHAIN chỉ cho qua bridge tới gateway (eth0) + gói trả lời" bash -c "[ \"\$($nxs iptables -S $BR_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $BR_CHAIN -m physdev --physdev-out eth0 --physdev-is-bridged -j ACCEPT|-A $BR_CHAIN -m physdev --physdev-in eth0 --physdev-is-bridged -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT|-A $BR_CHAIN -j DROP|' ]"
   vchk "$c: gateway không tự mở kết nối ($GWO_CHAIN)" bash -c "[ \"\$($gxv iptables -S $GWO_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $GWO_CHAIN -o lo -j ACCEPT|-A $GWO_CHAIN -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT|-A $GWO_CHAIN -j DROP|' ]"
-  if sim_running "$c"; then
-    vchk "$c: mạng giả đang bật: $GW_CHAIN cho vào dịch vụ giả" bash -c "[ \"\$($gxv iptables -S $GW_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $GW_CHAIN -j ACCEPT|' ]"
+  if sim_running "$c" && [ -e "$(sim_run "$c")/silent" ]; then
+    vchk "$c: mạng giả im lặng: $GW_CHAIN kết thúc DROP, không dummy / ICMP nat" bash -c "$gxv iptables -S $GW_CHAIN | tail -n 1 | grep -qx -- '-A $GW_CHAIN -j DROP' && ! $gxv iptables -t nat -S PREROUTING | grep -E -- '--to-ports $INETSIM_DUMMY_PORT\$|-p icmp' >/dev/null"
+    if [ -e "$(sim_run "$c")/responder" ]; then
+      vchk "$c: responder: gateway FORWARD DROP, mọi REDIRECT về cổng của chính gateway" bash -c "$gxv iptables -S FORWARD | head -1 | grep -qx -- '-P FORWARD DROP' && ! $gxv iptables -t nat -S PREROUTING | grep -E -- '-j (DNAT|MASQUERADE|SNAT)' >/dev/null"
+    fi
+  elif sim_running "$c"; then
+    vchk "$c: mạng giả đang bật: $GW_CHAIN cho vào dịch vụ giả"bash -c "[ \"\$($gxv iptables -S $GW_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $GW_CHAIN -j ACCEPT|' ]"
   else
     vchk "$c: gateway cô lập ($GW_CHAIN DROP, không nat)" bash -c "[ \"\$($gxv iptables -S $GW_CHAIN | tail -n +2 | tr '\n' '|')\" = '-A $GW_CHAIN -i lo -j ACCEPT|-A $GW_CHAIN -j DROP|' ] && [ -z \"\$($gxv iptables -t nat -S PREROUTING | tail -n +2)\" ]"
   fi
@@ -428,8 +539,11 @@ probe_chip() {
   local c="$1" ns pns="sbxp-$1" pv="sbxq-$1" gw wip pip n
   ns="$(sbx_ns "$c")"; gw="$(sbx_gw "$c")"; wip="$(sbx_wip "$c")"; n="$(sbx_subnet "$c")"; pip="192.168.$n.250"
   if ! ip netns list | grep -E "^$ns( |$)" >/dev/null; then bad "$c: chưa có netns $ns, không kiểm được"; PROBE_FAIL=1; return; fi
-  if chip_busy "$c"; then warn "$c: đang chạy mẫu, bỏ qua kiểm thật lần này"; PROBE_FAIL=1; return; fi
-  if sim_running "$c"; then warn "$c: mạng giả đang bật, bỏ qua (probe chỉ kiểm lúc cô lập). Tắt: sandbox_net.sh sim-down $c"; PROBE_FAIL=1; return; fi
+  # Máy đang chạy mẫu (mạng giả chỉ bật lúc chạy mẫu): bỏ qua, KHÔNG tính hỏng. sandbox run luôn probe đúng các máy
+  # sắp nhận mẫu lúc chúng rảnh (đã sim-down) trước khi giao mẫu, nên máy đang bận đã được kiểm trước lượt của nó.
+  # Trước đây tính hỏng → `sandbox check` / dashboard báo "kiểm thật KHÔNG đạt" mỗi khi có lượt đang chạy (27/10).
+  if chip_busy "$c"; then warn "$c: đang chạy mẫu, bỏ qua kiểm thật lần này"; return; fi
+  if sim_running "$c"; then warn "$c: mạng giả đang bật, bỏ qua (probe chỉ kiểm lúc cô lập). Tắt: sandbox_net.sh sim-down $c"; return; fi
 
   ip netns del "$pns" 2>/dev/null || true
   ip -n "$ns" link del "$pv" 2>/dev/null || true
@@ -489,7 +603,7 @@ probe_chip() {
 }
 
 # ---------------------------------------------------------------- main
-usage() { sed -n '3,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '3,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 cmd="${1:-status}"; shift || true
 FORCE=0
@@ -500,6 +614,7 @@ sbx_conf_load      # cần SLOTS_PER_CHIP trước khi mở rộng danh sách sl
 while [ $# -gt 0 ]; do
   case "$1" in
     -q) QUIET=1 ;;
+    --silent) SILENT=1 ;;
     --force) FORCE=1 ;;
     --save) SAVE="${2:-}"; [ -n "$SAVE" ] || die "--save cần thư mục"; shift ;;
     -h|--help) usage ;;
@@ -564,9 +679,15 @@ case "$cmd" in
     ;;
   sim-info)   # 1 dòng JSON mô tả mạng giả, sandbox.py ghi vào run.json (fake_net)
     svc="$(inetsim_conf x x | sed -n 's/^start_service //p' | sed 's/.*/"&"/' | paste -sd, - | sed 's/,/, /g')"
-    printf '{"tool": "inetsim+dnsmasq", "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", "tcp_udp_khac": "dummy cổng %s", "icmp": "DNAT về .1"}}\n' \
+    other="\"tcp_udp_khac\": \"dummy cổng $INETSIM_DUMMY_PORT\", \"icmp\": \"DNAT về .1\""
+    [ "$SILENT" = 1 ] && other='"tcp_udp_khac": "DROP (im lặng)", "icmp": "DROP"'
+    if [ "$SILENT" = 1 ] && resp_params arm >/dev/null; then   # responder bật: ghi thông số từng chip
+      other="$other, \"responder\": {$(for ch in "${SBX_CHIPS[@]}"; do printf '"%s": "%s", ' "$ch" "$(resp_params "$ch" || true)"; done | sed 's/, $//')}"
+    fi
+    printf '{"tool": "inetsim+dnsmasq", "silent": %s, "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", %s}}\n' \
+      "$([ "$SILENT" = 1 ] && echo true || echo false)" \
       "$(dpkg-query -W -f='${Version}' inetsim 2>/dev/null)" "$(dpkg-query -W -f='${Version}' dnsmasq-base 2>/dev/null)" \
-      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$INETSIM_DUMMY_PORT"
+      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$other"
     ;;
   status)
     for c in $(sbx_slots); do

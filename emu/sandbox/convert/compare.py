@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""So phân phối bảng tự thu với Benign của dataset: PSI + KS từng cột, từng chip, từng nguồn (strace / sar / pcap).
+"""So phân phối bảng tự thu với dataset (mặc định nhóm mã độc): PSI + KS từng cột, từng chip, từng nguồn (strace / sar / pcap).
 
   python compare.py [--features ~/sandbox_var/features/<tập>] [--chips arm,mips] [--out báo_cáo.md]
 
-Tham chiếu = các dòng MalwareFamily == --label (mặc định Benign) trong dataset/<chip>/<nguồn>.parquet (đường dẫn qua src/config).
+Tham chiếu = các dòng MalwareFamily == --label (mặc định malware = mọi họ trừ Benign / Unknown) trong dataset/<chip>/<nguồn>.parquet (đường dẫn qua src/config).
 So theo DÒNG (cửa sổ / giây), không theo mẫu; tham chiếu lấy mẫu tối đa CAP dòng. Chỉ cột số có ở cả hai bảng.
 PSI: 10 khoảng theo phân vị của tham chiếu (gộp mép trùng), thêm 1 khoảng riêng cho NaN/inf (Rate = inf ở cửa sổ
 1 gói, cột sar thiếu = NaN) → lệch tỉ lệ thiếu cũng được tính. Ngưỡng quen dùng: < 0,1 giống; 0,1–0,25 lệch vừa;
@@ -112,7 +112,7 @@ def run_configs(features_dir, chip):
     return seen
 
 
-def compare(features_dir, chips, top=8, label="Benign"):
+def compare(features_dir, chips, top=8, label="malware"):
     out = [f"# PSI / KS: `{features_dir}` so với {label} của dataset", ""]
     for chip in chips:
         if not os.path.isdir(os.path.join(features_dir, chip)):
@@ -149,8 +149,8 @@ def main():
     ap.add_argument("--features", default=os.path.join(var, "features"))
     ap.add_argument("--chips", default=",".join(CHIPS))
     ap.add_argument("--out")
-    ap.add_argument("--label", default="Benign",
-                    help="nhóm tham chiếu trong dataset: Benign (mặc định), malware (mọi họ trừ Benign/Unknown), Mirai...")
+    ap.add_argument("--label", default="malware",
+                    help="nhóm tham chiếu trong dataset: malware (mặc định, mọi họ trừ Benign/Unknown), Mirai, Benign...")
     a = ap.parse_args()
     rep = compare(a.features, a.chips.split(","), label=a.label)
     print(rep)

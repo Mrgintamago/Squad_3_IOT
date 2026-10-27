@@ -1,0 +1,541 @@
+<!doctype html>
+<!-- PROTOTYPE (vứt đi sau khi duyệt): mẫu giao diện dashboard lab, dữ liệu GIẢ, chưa nối sandbox.
+     Phong cách Minecraft tự vẽ (canvas sinh texture pixel), không dùng ảnh / texture / logo của Mojang.
+     Mở: bấm đúp file này. Phím 1-3 đổi màn (thanh hotbar). -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Sandbox Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ui: #c6c6c6; --ui-hi: #ffffff; --ui-lo: #555555; --ui-edge: #000000;
+  --slot: #8b8b8b; --slot-hi: #ffffff; --slot-lo: #373737;
+  --text: #3f3f3f; --chat: rgba(0,0,0,.55);
+  --green: #55ff55; --yellow: #ffff55; --red: #ff5555; --aqua: #55ffff; --gold: #ffaa00; --gray: #aaaaaa;
+  --xp: #80ff20;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "VT323", monospace; font-size: 22px; color: #fff;
+  background: #1b1b1b; image-rendering: pixelated; overflow-x: hidden;
+}
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -4; image-rendering: pixelated;
+  filter: saturate(1.25) contrast(1.08); }
+#rays { position: fixed; inset: -50%; z-index: -3; pointer-events: none; mix-blend-mode: screen; opacity: .22;
+  background: repeating-conic-gradient(from 0deg at 72% 33%, rgba(255,214,150,.55) 0deg 3deg, transparent 3deg 11deg);
+  -webkit-mask: radial-gradient(circle at 72% 33%, #000 0 8%, transparent 42%); mask: radial-gradient(circle at 72% 33%, #000 0 8%, transparent 42%);
+  animation: rays 90s linear infinite; transform-origin: 72% 33%; }
+@keyframes rays { to { transform: rotate(360deg); } }
+#bloom { position: fixed; inset: 0; z-index: -3; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle at 72% 33%, rgba(255,236,190,.95) 0 2%, rgba(255,190,110,.45) 6%, rgba(255,140,60,.12) 22%, transparent 45%); }
+#vignette { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(10,6,20,.55) 100%),
+              linear-gradient(180deg, rgba(10,10,30,.15), transparent 30%, transparent 70%, rgba(10,6,0,.35)); }
+.mc-shadow { text-shadow: 2px 2px 0 #3f3f3f; }
+h1.logo {
+  font-family: "Press Start 2P", monospace; font-size: 34px; margin: 18px 0 4px; text-align: center; letter-spacing: 2px;
+  color: #f0f0f0; text-shadow: 3px 3px 0 #3a3a3a, 6px 6px 0 #1a1a1a, 0 0 26px rgba(255,190,110,.6);
+}
+.splash { text-align: center; color: var(--yellow); font-size: 24px; text-shadow: 2px 2px 0 #3f3f00;
+  transform: rotate(-4deg); animation: pulse .6s ease-in-out infinite alternate; margin-bottom: 10px; }
+@keyframes pulse { from { transform: rotate(-4deg) scale(1); } to { transform: rotate(-4deg) scale(1.06); } }
+
+main { max-width: 1180px; margin: 0 auto; padding: 0 16px 120px; }
+.screen { display: none; } .screen.on { display: block; }
+
+/* bảng GUI kiểu rương / bàn chế tạo: nền xám, viền sáng trên-trái, tối dưới-phải */
+.panel {
+  background: var(--ui); color: var(--text); padding: 14px 16px 16px; margin: 14px 0;
+  border: 3px solid var(--ui-edge);
+  background: linear-gradient(180deg, #d2d2d2, #bdbdbd);
+  box-shadow: inset 4px 4px 0 var(--ui-hi), inset -4px -4px 0 var(--ui-lo), 0 16px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,200,140,.15);
+}
+.panel h2 { font-family: "VT323", monospace; font-size: 30px; margin: 0 0 8px; color: #404040; font-weight: normal; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; }
+.row > .panel { flex: 1 1 320px; margin: 0; }
+.grid-gap { display: grid; gap: 14px; }
+
+/* ô inventory */
+.slot {
+  background: var(--slot); border: 2px solid; border-color: var(--slot-lo) var(--slot-hi) var(--slot-hi) var(--slot-lo);
+  position: relative;
+}
+.inv { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.machine { height: 146px; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; cursor: pointer; }
+.machine:hover { background: #a0a0a0; }
+.machine .name { font-size: 20px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
+.machine .st { font-size: 18px; text-shadow: 2px 2px 0 #222; }
+.machine .sha { font-size: 16px; color: #e0e0e0; text-shadow: 1px 1px 0 #222; }
+.count { position: absolute; right: 5px; bottom: 2px; font-size: 22px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
+
+/* khối isometric vẽ bằng 3 mặt */
+.block { width: 56px; height: 66px; position: relative; margin: 2px 0 4px; flex: none; }
+.block i { position: absolute; width: 32px; height: 32px; background-size: 32px 32px; image-rendering: pixelated; }
+.block .top { left: 12px; top: 0; transform: rotate(45deg) skew(-15deg,-15deg) scale(.86); transform-origin: center; filter: brightness(1.15); }
+.block .l { left: 0; top: 18px; width: 28px; height: 34px; transform: skewY(26deg); filter: brightness(.82); }
+.block .r { left: 28px; top: 18px; width: 28px; height: 34px; transform: skewY(-26deg); filter: brightness(.62); }
+.block { filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)); }
+.block i::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.42) 100%); }
+.block .top::before { content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(135deg, rgba(255,226,170,.55), transparent 65%); }
+.block.tnt { filter: drop-shadow(0 0 10px rgba(255,80,30,.9)) drop-shadow(0 7px 5px rgba(0,0,0,.5)); }
+.block.gold { filter: drop-shadow(0 0 9px rgba(255,214,80,.75)) drop-shadow(0 7px 5px rgba(0,0,0,.5)); }
+.block.redstone { filter: drop-shadow(0 0 8px rgba(255,40,40,.7)) drop-shadow(0 7px 5px rgba(0,0,0,.5)); }
+.block.diamond { filter: drop-shadow(0 0 8px rgba(80,240,230,.6)) drop-shadow(0 7px 5px rgba(0,0,0,.5)); }
+.block.tnt.blink { animation: tnt .5s steps(1) infinite; }
+@keyframes tnt { 50% { filter: brightness(2.1) saturate(.4) drop-shadow(0 0 22px rgba(255,120,40,1)); } }
+.ticon img { width: 48px; height: 48px; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(120,255,240,.6)); }
+
+/* nút đá */
+.btn {
+  font-family: "VT323", monospace; font-size: 24px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; cursor: pointer;
+  background: #6f6f6f; padding: 6px 18px; min-width: 160px;
+  border: 2px solid #000; box-shadow: inset 2px 2px 0 #aaa, inset -2px -4px 0 #4a4a4a;
+}
+.btn:hover { background: #7e86c4; box-shadow: inset 2px 2px 0 #bcc4ff, inset -2px -4px 0 #4f557f; color: var(--yellow); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { background: #2c2c2c; color: #a0a0a0; box-shadow: none; cursor: not-allowed; }
+.btn.danger:hover { background: #b04040; box-shadow: inset 2px 2px 0 #ff8a8a, inset -2px -4px 0 #6a1f1f; }
+.btn.wide { width: 100%; }
+
+/* thanh XP / tiến độ */
+.xp { height: 14px; background: #1a1a1a; border: 2px solid #000; position: relative; }
+.xp > b { position: absolute; inset: 0 auto 0 0; background: var(--xp); box-shadow: inset 0 -4px 0 #3c8d0d, inset 0 2px 0 #c8ff8f; }
+.xp > span { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); color: var(--xp); font-size: 22px;
+  text-shadow: 2px 2px 0 #000; }
+.bar { height: 12px; background: #1a1a1a; border: 2px solid #000; position: relative; margin: 2px 0 8px; }
+.bar > b { position: absolute; inset: 0 auto 0 0; }
+
+/* khung chat làm log */
+.chat { background: var(--chat); color: #fff; font-size: 20px; height: 230px; overflow-y: auto; padding: 6px 10px;
+  border: 2px solid #000; }
+.chat div { text-shadow: 2px 2px 0 #222; line-height: 1.05; white-space: pre-wrap; }
+
+/* hotbar dưới đáy */
+#hotbar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 0; z-index: 10;
+  background: rgba(0,0,0,.35); border: 3px solid #000; padding: 3px; }
+#hotbar button { width: 82px; height: 74px; background: rgba(139,139,139,.85); border: 2px solid;
+  border-color: #373737 #fff #fff #373737; cursor: pointer; position: relative; color: #fff; font-family: "VT323", monospace;
+  font-size: 18px; text-shadow: 2px 2px 0 #222; padding: 0; }
+#hotbar button canvas { width: 40px; height: 40px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); image-rendering: pixelated; display: block; margin: 4px auto 0; }
+#hotbar button.on { outline: 4px solid #fff; outline-offset: -1px; z-index: 1; box-shadow: 0 0 0 2px #000; }
+#hotbar button em { position: absolute; left: 4px; top: 0; font-style: normal; font-size: 18px; color: var(--yellow); }
+#tooltip { position: fixed; bottom: 104px; left: 50%; transform: translateX(-50%); font-size: 26px; text-shadow: 2px 2px 0 #222;
+  transition: opacity .6s; pointer-events: none; z-index: 10; }
+
+/* toast kiểu "Thành tựu" */
+#toasts { position: fixed; right: 14px; top: 14px; display: grid; gap: 8px; z-index: 20; }
+.toast { width: 330px; background: #212121; border: 3px solid #000; box-shadow: inset 3px 3px 0 #555, inset -3px -3px 0 #111;
+  display: flex; gap: 10px; padding: 8px 10px; animation: slide .35s ease-out; }
+.toast .t { color: var(--yellow); font-size: 20px; } .toast .d { color: #fff; font-size: 20px; }
+.toast.bad .t { color: var(--red); }
+@keyframes slide { from { transform: translateX(120%); } to { transform: none; } }
+
+/* hộp hỏi y/N */
+#modal { position: fixed; inset: 0; background: rgba(16,0,0,.6); display: none; place-items: center; z-index: 30; }
+#modal.on { display: grid; }
+#modal .panel { width: min(560px, 92vw); text-align: center; }
+#modal p { font-size: 24px; color: #303030; margin: 6px 0 14px; }
+#modal .row { justify-content: center; }
+
+/* form chọn kiểu bàn chế tạo */
+.opt { display: flex; align-items: center; gap: 10px; padding: 6px 8px; cursor: pointer; margin-bottom: 6px; }
+.opt.on { outline: 3px solid #fff; }
+.opt .txt { color: #fff; text-shadow: 2px 2px 0 #333; }
+.opt .txt small { display: block; color: #e8e8e8; font-size: 18px; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.chip { height: 86px; display: grid; place-items: center; cursor: pointer; color: #fff; text-shadow: 2px 2px 0 #333; }
+.chip.on { outline: 3px solid var(--green); outline-offset: -3px; }
+.lbl { color: #404040; font-size: 22px; margin: 8px 0 4px; }
+input[type=range] { width: 100%; accent-color: #5a5; }
+.status { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px 22px; align-items: start; }
+@media (max-width: 760px) { .status { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; color: #303030; }
+.kv b { font-weight: normal; color: #1d5d1d; }
+.ok { color: #1f7a1f; } .bad { color: #b02020; } .warn { color: #9a6a00; }
+.rtcard { padding: 10px; margin-bottom: 8px; color: #fff; text-shadow: 2px 2px 0 #333; }
+.rtcard.alarm { animation: alarmbg 1s steps(1) infinite; }
+@keyframes alarmbg { 50% { background: #8a3030; } }
+.src { display: inline-block; min-width: 92px; padding: 0 6px; margin-right: 6px; border: 2px solid #000; }
+.check { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 6px 8px; margin-bottom: 6px; }
+.check .txt { color: #fff; text-shadow: 2px 2px 0 #333; }
+.check .txt small { display: block; font-size: 18px; color: #eee; }
+.check .chat { grid-column: 1 / -1; height: 110px; display: none; }
+.check.open .chat { display: block; }
+.hearts { letter-spacing: 2px; font-size: 22px; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas><div id="rays"></div><div id="bloom"></div><div id="vignette"></div>
+<h1 class="logo">IOT SANDBOX LAB</h1>
+<div class="splash" id="splash">Mạng cô lập: ĐẠT</div>
+
+<main>
+  <!-- ===== 1 OVERVIEW: trạng thái → realtime → máy IoT → hàng đợi + log ===== -->
+  <section class="screen on" id="s1">
+    <div class="panel">
+      <h2>Trạng thái máy chủ</h2>
+      <div class="status">
+        <div class="kv">
+          <span>Máy ảo</span><b id="vm">● đang chạy · 192.168.252.10</b>
+          <span>Card NAT</span><b class="ok">đã rút</b>
+          <span>Kiểm tra cô lập</span><b class="ok">ĐẠT lúc 08:24</b>
+          <span>Realtime → laptop</span><b class="ok">đường hầm thông · 0 rớt</b>
+        </div>
+        <div>
+          <div class="lbl">CPU <span id="cpuv"></span></div><div class="bar"><b id="cpub" style="background:#d33"></b></div>
+          <div class="lbl">RAM <span id="ramv"></span></div><div class="bar"><b id="ramb" style="background:#3a6fd8"></b></div>
+        </div>
+        <div>
+          <div class="lbl">Ổ đĩa 33 / 50 GB</div><div class="bar"><b style="width:66%;background:#a07a3a"></b></div>
+          <div class="lbl">Máy IoT đang bật</div><div class="hearts" id="hearts"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="panel" style="flex:2 1 560px">
+        <h2>Mẫu đang chạy · E9</h2>
+        <div id="rt"></div>
+      </div>
+      <div class="panel">
+        <h2>Cảnh báo &amp; realtime</h2>
+        <div class="kv">
+          <span>Bản tin đã nhận</span><b id="msgs">0</b>
+          <span>Rớt</span><b class="ok">0</b>
+          <span>Độ trễ strace</span><b id="lag">-</b>
+          <span>Quét đọc dữ liệu</span><b>0.5 s</b>
+        </div>
+        <div class="chat" id="log3" style="height:190px;margin-top:10px"></div>
+        <p class="warn" style="margin:8px 0 0">E9 chưa tinh chỉnh cho sandbox: báo nhầm cả mẫu lành tính.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Dàn 12 máy IoT</h2>
+      <div class="inv" id="inv"></div>
+    </div>
+    <div class="row">
+      <div class="panel">
+        <h2>Mẫu chờ chạy</h2>
+        <div class="inv" id="queue"></div>
+      </div>
+      <div class="panel">
+        <h2>Log hoạt động</h2>
+        <div class="chat" id="log1"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2 CHẠY ===== -->
+  <section class="screen" id="s2">
+    <div class="row">
+      <div class="panel" style="flex:1.2 1 420px">
+        <h2>Tạo lượt chạy</h2>
+        <div class="lbl">Loại</div>
+        <div id="kinds"></div>
+        <div class="lbl">Chip</div>
+        <div class="chips" id="chips"></div>
+        <div class="lbl">Số mẫu mỗi chip: <b id="limv">45</b></div>
+        <input type="range" id="lim" min="5" max="200" step="5" value="45">
+        <div class="lbl">Mạng giả: <b>INetSim (luôn bật)</b> · Realtime: <b>đọc từ RAM</b></div>
+      </div>
+      <div class="panel">
+        <h2>Tóm tắt &amp; khởi chạy</h2>
+        <div class="slot" style="padding:14px;color:#fff;text-shadow:2px 2px 0 #333;min-height:150px" id="plan"></div>
+        <div class="lbl">Ước tính: <b id="eta"></b></div>
+        <p style="color:#404040;margin:6px 0 10px">Chạy mẫu thật cần xác nhận lần 2. Chưa cô lập mạng thì nút sẽ khoá.</p>
+        <div class="grid-gap">
+          <button class="btn wide" id="go">Bắt đầu</button>
+          <button class="btn wide danger" id="stopbtn">Dừng lượt đang chạy</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Đang chạy · tmux sbxrun</h2>
+      <div class="xp"><b id="xpb"></b><span id="xpv">0</span></div>
+      <div class="chat" id="log2" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- ===== 3 DOCTOR ===== -->
+  <section class="screen" id="s3">
+    <div class="panel">
+      <h2>Kiểm tra môi trường</h2>
+      <div id="checks"></div>
+      <button class="btn" id="recheck" style="margin-top:6px">Kiểm tra lại tất cả</button>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip"></div>
+<div id="hotbar"></div>
+<div id="toasts"></div>
+<div id="modal"><div class="panel"><h2 id="mt">Xác nhận</h2><p id="mq"></p>
+  <div class="row"><button class="btn" id="my">Có (y)</button><button class="btn danger" id="mn">Không (N)</button></div></div></div>
+
+<script>
+// ---------- texture pixel tự sinh (không dùng ảnh ngoài) ----------
+function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function tex(kind, seed = 7) {
+  const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d"); const r = rnd(seed);
+  const pal = {
+    stone: ["#7d7d7d", "#747474", "#888888", "#6b6b6b", "#929292"],
+    dirt: ["#866043", "#79553a", "#966c4a", "#6c4a30", "#a07450"],
+    grass: ["#5f9f35", "#6ab43c", "#558f2f", "#76c043", "#4c8429"],
+    tnt: ["#db2f1d", "#c4271a", "#e8432e", "#b02015"],
+    obsidian: ["#14101f", "#1d1630", "#0f0b18", "#2a1f45"],
+    gold: ["#f7d53b", "#e8c128", "#fff17a", "#c99a14"],
+    redstone: ["#7d7d7d", "#747474", "#888888", "#b51a1a", "#ff3030"],
+    plank: ["#a4824f", "#9a7848", "#b28d58", "#8a6a3e"],
+    diamond: ["#7d7d7d", "#747474", "#888888", "#5ae6df", "#2fb7b0"],
+    leaf: ["#3b7d1e", "#4a9325", "#2f6a17", "#58a630"],
+  }[kind];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = pal[Math.floor(r() * pal.length)]; g.fillRect(x, y, 1, 1); }
+  if (kind === "plank") { g.fillStyle = "#6d5232"; [3, 7, 11, 15].forEach(y => g.fillRect(0, y, 16, 1)); }
+  if (kind === "tnt") { g.fillStyle = "#e9e9e9"; g.fillRect(0, 5, 16, 6); g.fillStyle = "#222"; g.font = "bold 6px monospace";
+    g.fillText("TNT", 3, 10); }
+  return c;
+}
+function side(kind, seed) {           // mặt bên của khối cỏ: đất + dải cỏ trên
+  const c = tex(kind === "grass" ? "dirt" : kind, seed);
+  if (kind === "grass") { const g = c.getContext("2d"); const t = tex("grass", seed + 3);
+    g.drawImage(t, 0, 0, 16, 3, 0, 0, 16, 3); const r = rnd(seed);
+    for (let x = 0; x < 16; x++) if (r() > .5) g.drawImage(t, x, 3, 1, 2, x, 3, 1, 2); }
+  return c;
+}
+const url = c => `url(${c.toDataURL()})`;
+
+// ---------- vật phẩm pixel 16x16 (tự vẽ) ----------
+const SPR = {
+  pickaxe: ["................", "...kkkkkkk......", "..kCCccccck.....", ".kCckkkkkcck....", ".kckk....kcck...",
+            "..k.......kcck..", "..........kbcck.", ".........kbbkck.", "........kbbk.kk.", ".......kbbk.....",
+            "......kbbk......", ".....kbbk.......", "....kbbk........", "...kbbk.........", "...kkk..........", "................"],
+  compass: ["................", ".....kkkkkk.....", "...kkggggggkk...", "..kggwwwwwwggk..", "..kgwwwwwwrwgk..",
+            ".kgwwwwwwrrwwgk.", ".kgwwwwwrrwwwgk.", ".kgwwwwkkwwwwgk.", ".kgwwwddwwwwwgk.", ".kgwwwdwwwwwwgk.",
+            "..kgwdwwwwwwgk..", "..kggwwwwwwggk..", "...kkggggggkk...", ".....kkkkkk.....", "................", "................"],
+  torch:   ["................", "......yRRy......", ".....yRrrRy.....", ".....RrRRrR.....", "......RrrR......",
+            ".......kk.......", ".......bB.......", ".......bB.......", ".......bB.......", ".......bB.......",
+            ".......bB.......", ".......bB.......", ".......bB.......", ".......bB.......", ".......kk.......", "................"],
+  potion:  ["................", "......kkkk......", "......kttk......", ".......kk.......", "......kwwk......",
+            ".....kwwwwk.....", "....kwwwwwwk....", "...kwppPPppwk...", "...kppPPpppPk...", "..kpppppppppPk..",
+            "..kppPpppppppk..", "..kpppppppPppk..", "...kpppppppPk...", "....kkppppkk....", "......kkkk......", "................"],
+};
+const SPAL = { k: "#1b1b1b", C: "#c9fffb", c: "#36d6cc", b: "#7a5a32", B: "#4f3a1f", g: "#8a8a8a", w: "#e8e8e8",
+               r: "#d23030", d: "#3a3a5a", R: "#ff4a2a", y: "#ffd27a", t: "#b98a55", p: "#e0457a", P: "#ff9ec0" };
+function sprite(name) {
+  const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d");
+  SPR[name].forEach((row, y) => [...row].forEach((ch, x) => { if (SPAL[ch]) { g.fillStyle = SPAL[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+
+// ---------- cảnh nền: hoàng hôn trên đồi cỏ, hồ nước, cây sồi, mây khối ----------
+const SW = 320, SH = 180, sc = document.getElementById("scene"); sc.width = SW; sc.height = SH;
+const sg = sc.getContext("2d"); const R = rnd(4242);
+const noise1 = (n, seed, sm) => { const r = rnd(seed); let a = [...Array(n)].map(r);
+  for (let k = 0; k < sm; k++) a = a.map((v, i) => (a[Math.max(0, i - 1)] + v + a[Math.min(n - 1, i + 1)]) / 3); return a; };
+const far = noise1(SW, 11, 18).map(v => 92 + v * 46 | 0), mid = noise1(SW, 23, 10).map(v => 118 + v * 40 | 0);
+const clouds = [...Array(9)].map(() => ({ x: R() * SW, y: 10 + R() * 34, w: 18 + R() * 36 | 0, h: 4 + (R() * 3 | 0) * 2, v: .04 + R() * .06 }));
+const trees = [34, 78, 132, 251, 290].map(x => ({ x, h: 9 + (R() * 5 | 0) }));
+function drawScene(t) {
+  const sky = sg.createLinearGradient(0, 0, 0, 120);
+  sky.addColorStop(0, "#1b2f6b"); sky.addColorStop(.45, "#5a7fd0"); sky.addColorStop(.8, "#f2a35e"); sky.addColorStop(1, "#ffd59a");
+  sg.fillStyle = sky; sg.fillRect(0, 0, SW, SH);
+  sg.fillStyle = "#fff6d0"; sg.fillRect(224, 52, 14, 14); sg.fillStyle = "#ffe9a8"; sg.fillRect(226, 54, 10, 10);
+  clouds.forEach(c => { const x = ((c.x + t * c.v) % (SW + 60)) - 60;
+    sg.fillStyle = "rgba(255,240,225,.88)"; sg.fillRect(x | 0, c.y | 0, c.w, c.h);
+    sg.fillStyle = "rgba(255,190,150,.55)"; sg.fillRect(x | 0, (c.y + c.h - 2) | 0, c.w, 2); });
+  for (let x = 0; x < SW; x++) { sg.fillStyle = "#6f7fb8"; sg.fillRect(x, far[x] - (far[x] % 3), 1, SH); }
+  const fog = sg.createLinearGradient(0, 85, 0, 140); fog.addColorStop(0, "rgba(255,200,150,.0)"); fog.addColorStop(1, "rgba(255,190,140,.45)");
+  sg.fillStyle = fog; sg.fillRect(0, 85, SW, 60);
+  for (let x = 0; x < SW; x++) { const y = mid[x] - (mid[x] % 2);
+    sg.fillStyle = "#4f8f2f"; sg.fillRect(x, y, 1, 3); sg.fillStyle = "#3d7426"; sg.fillRect(x, y + 3, 1, 1);
+    sg.fillStyle = "#7a5636"; sg.fillRect(x, y + 4, 1, SH); sg.fillStyle = "rgba(0,0,0,.18)"; if ((x >> 2) % 2) sg.fillRect(x, y + 8, 1, SH); }
+  trees.forEach(tr => { const gy = mid[tr.x] - (mid[tr.x] % 2);
+    sg.fillStyle = "#5a3d22"; sg.fillRect(tr.x, gy - tr.h, 2, tr.h);
+    sg.fillStyle = "#2f6a1c"; sg.fillRect(tr.x - 5, gy - tr.h - 6, 12, 7); sg.fillRect(tr.x - 3, gy - tr.h - 9, 8, 3);
+    sg.fillStyle = "#4b9a2a"; sg.fillRect(tr.x - 4, gy - tr.h - 6, 5, 2); sg.fillStyle = "rgba(255,200,120,.35)"; sg.fillRect(tr.x + 3, gy - tr.h - 8, 3, 4); });
+  const wy = 150; sg.fillStyle = "#2c56a8"; sg.fillRect(70, wy, 150, 14);
+  for (let k = 0; k < 14; k++) { const lx = 70 + ((k * 37 + t * .6) % 150); sg.fillStyle = k % 3 ? "rgba(255,210,150,.55)" : "rgba(255,255,255,.6)";
+    sg.fillRect(lx | 0, wy + 2 + (k * 5) % 11, 4 + k % 3, 1); }
+  sg.fillStyle = "rgba(255,230,170,.75)"; sg.fillRect(226, wy + 1, 6, 12);
+  for (let x = 0; x < SW; x++) { const y = 164 + ((x >> 3) % 3 === 0 ? -1 : 0);
+    sg.fillStyle = "#5aa336"; sg.fillRect(x, y, 1, 3); sg.fillStyle = "#6b4a2e"; sg.fillRect(x, y + 3, 1, SH);
+    if (x % 16 === 0) { sg.fillStyle = "rgba(0,0,0,.25)"; sg.fillRect(x, y + 3, 1, SH); } }
+  sg.fillStyle = "rgba(0,0,0,.22)"; for (let y = 167; y < SH; y += 16) sg.fillRect(0, y + 8, SW, 1);
+}
+let st0 = 0; (function loop(ts) { if (ts - st0 > 90) { drawScene(ts / 90); st0 = ts; } requestAnimationFrame(loop); })(0);
+function block(kind, seed = 3, blink = false) {
+  const top = kind === "grass" ? tex("grass", seed) : tex(kind, seed);
+  return `<div class="block ${kind}${blink ? " blink" : ""}"><i class="top" style="background-image:${url(top)}"></i>`
+       + `<i class="l" style="background-image:${url(side(kind, seed + 1))}"></i>`
+       + `<i class="r" style="background-image:${url(side(kind, seed + 2))}"></i></div>`;
+}
+
+// ---------- dữ liệu GIẢ ----------
+const CHIPS = ["arm", "mips", "mipsel", "x86"];
+const ST = { off: ["obsidian", "tắt", "#aaa"], idle: ["stone", "rảnh", "#ddd"], run: ["grass", "đang chạy", "#5f5"],
+             alarm: ["tnt", "CẢNH BÁO", "#f55"], done: ["gold", "xong", "#ff5"] };
+let machines = [];
+CHIPS.forEach(c => ["", "-2", "-3"].forEach(n => machines.push({ name: c + n, chip: c, st: c === "x86" ? "run" : "off", t: 0, sha: "" })));
+const hex = () => [...Array(12)].map(() => "0123456789abcdef"[Math.random() * 16 | 0]).join("");
+machines.filter(m => m.chip === "x86").forEach((m, i) => { m.st = i === 1 ? "alarm" : "run"; m.t = 20 + i * 37; m.sha = hex(); });
+
+function renderInv() {
+  document.getElementById("inv").innerHTML = machines.map((m, i) => {
+    const [k, label, col] = ST[m.st];
+    return `<div class="slot machine" title="${m.name}">${block(k, 5 + i, m.st === "alarm")}
+      <span class="name">${m.name}</span><span class="st" style="color:${col}">${label}${m.st === "run" || m.st === "alarm" ? " " + m.t + "/120s" : ""}</span>
+      <span class="sha">${m.sha}</span></div>`;
+  }).join("");
+}
+const QUEUE = { arm: 1349, mips: 530, mipsel: 562, x86: 666 };
+document.getElementById("queue").innerHTML = CHIPS.map((c, i) =>
+  `<div class="slot machine" style="height:112px">${block(["redstone", "diamond", "plank", "leaf"][i], 40 + i)}
+   <span class="name">${c}</span><span class="count">${QUEUE[c]}</span></div>`).join("");
+
+function bars() {
+  const cpu = 78 + Math.random() * 18, ram = 55 + Math.random() * 25;
+  cpuv.textContent = cpu.toFixed(0) + "%"; cpub.style.width = cpu + "%";
+  ramv.textContent = (ram * 7.9 / 100).toFixed(1) + " / 7.9 GB"; ramb.style.width = ram + "%";
+  hearts.innerHTML = machines.filter(m => m.st !== "off").map(m => `<span style="color:${m.st === "alarm" ? "#f55" : "#e22"}">♥</span>`).join("")
+    + `<span style="color:#555">${"♥".repeat(machines.filter(m => m.st === "off").length)}</span>`;
+}
+
+function say(id, txt, col = "#fff") {
+  const el = document.getElementById(id); const d = document.createElement("div");
+  d.style.color = col; d.textContent = `[${new Date().toTimeString().slice(0, 8)}] ${txt}`; el.appendChild(d); el.scrollTop = 1e9;
+  while (el.children.length > 200) el.firstChild.remove();
+}
+function toast(t, d, bad = false) {
+  const el = document.createElement("div"); el.className = "toast" + (bad ? " bad" : "");
+  el.innerHTML = `<div class="ticon">${bad ? block("tnt", 77, true) : `<img src="${sprite("pickaxe").toDataURL()}">`}</div><div><div class="t">${t}</div><div class="d">${d}</div></div>`;
+  toasts.appendChild(el); setTimeout(() => el.remove(), 5000);
+}
+
+// ---------- realtime giả ----------
+let msgs = 0;
+function renderRT() {
+  const act = machines.filter(m => m.st === "run" || m.st === "alarm");
+  rt.innerHTML = act.length ? act.map(m => {
+    const al = m.st === "alarm";
+    const src = (s, on, t) => `<span class="src" style="background:${on ? "#a33" : "#2f6f2f"}">${s} ${on ? "⚠ " + t + "s" : "✓"}</span>`;
+    return `<div class="slot rtcard ${al ? "alarm" : ""}">
+      <div style="display:flex;justify-content:space-between"><span>${m.name} · ${m.sha} · ${al ? "Mirai" : "lành tính?"}</span><span>${m.t}/120 s</span></div>
+      <div class="xp" style="margin:6px 0 8px"><b style="width:${m.t / 1.2}%"></b></div>
+      ${src("strace", al, 1.5)}${src("sar", al && m.t > 6, 5.6)}${src("pcap", al && m.t > 15, 15.3)}</div>`;
+  }).join("") : `<div style="color:#404040">Không có mẫu nào đang chạy.</div>`;
+  document.getElementById("msgs").textContent = msgs.toLocaleString("vi-VN");
+}
+
+// ---------- tick ----------
+let runPct = 0, running = true;
+setInterval(() => {
+  machines.forEach(m => {
+    if (m.st === "run" || m.st === "alarm") {
+      m.t += 1; msgs += 30 + (Math.random() * 40 | 0);
+      if (m.t === 9 && Math.random() < .5 && m.st === "run") { m.st = "alarm"; say("log3", `${m.name}: E9 báo Mirai từ strace (${m.sha})`, "#f55");
+        toast("Phát hiện mã độc!", `${m.name} · strace → Mirai`, true); }
+      if (m.t >= 120) { say("log1", `${m.name}: XONG ${m.sha} sau ${150 + (Math.random() * 40 | 0)} s`, "#ff5");
+        m.st = "run"; m.t = 0; m.sha = hex(); say("log1", `${m.name}: bắt đầu ${m.sha} (benign, mạng giả)`); }
+    }
+  });
+  if (running) { runPct = Math.min(100, runPct + .4); xpb.style.width = runPct + "%"; xpv.textContent = Math.floor(runPct * .45); }
+  lag.textContent = (1.5 + Math.random()).toFixed(2) + " s";
+  renderInv(); renderRT();
+}, 1000);
+setInterval(bars, 2000); bars();
+// dòng vàng dưới logo: xoay vòng số liệu thật của lab (bản thật lấy từ API), không đùa
+let spi = 0;
+setInterval(() => {
+  const busy = machines.filter(m => m.st === "run" || m.st === "alarm").length, al = machines.filter(m => m.st === "alarm").length;
+  const L = ["Mạng cô lập: ĐẠT", `${busy}/12 máy đang chạy`, al ? `${al} mẫu bị E9 báo mã độc` : "Chưa có cảnh báo",
+             `Còn ${Object.values(QUEUE).reduce((a, b) => a + b, 0).toLocaleString("vi-VN")} mẫu chờ`, "Realtime: 0 bản tin rớt"];
+  splash.textContent = L[spi++ % L.length];
+}, 5000);
+["x86: worker chạy", "Kiểm tra thực tế luật cô lập: ĐẠT", "x86: bắt đầu ddf8e4a4fbac (benign, mạng giả)",
+ "x86-2: bắt đầu 8654dbc882c4 (benign, mạng giả)"].forEach(t => say("log1", t));
+["$ sandbox run x86 --max-parallel 3 --benign --limit 45 --inetsim --realtime", "Chạy 45 mẫu: chia đợt theo chip, tối đa 3 máy"]
+  .forEach(t => say("log2", t, "#aaa"));
+
+// ---------- màn Chạy ----------
+const KINDS = [["split", "Mẫu lành rồi mẫu thật (tách riêng)", "mẫu lành → dọn máy → mẫu thật", "plank"],
+               ["run", "Mẫu lành + thật chung 1 lượt", "chạy chung trong cùng lượt", "leaf"],
+               ["benign", "Chỉ mẫu lành tính", "chương trình do LLM viết, tự build", "grass"],
+               ["selftest", "Chạy thử (busybox)", "kiểm tra môi trường, không chạy mẫu", "stone"]];
+let kind = "split", chips = new Set(CHIPS);
+function renderRun() {
+  kinds.innerHTML = KINDS.map(([k, t, s, b], i) => `<div class="slot opt ${k === kind ? "on" : ""}" data-k="${k}">
+    ${block(b, 60 + i)}<div class="txt">${t}<small>${s}</small></div></div>`).join("");
+  document.getElementById("chips").innerHTML = CHIPS.map((c, i) => `<div class="slot chip ${chips.has(c) ? "on" : ""}" data-c="${c}">
+    ${c}<span class="count">${chips.has(c) ? "✓" : ""}</span></div>`).join("");
+  const n = +lim.value, per = { split: 2, run: 2, benign: 1, selftest: 1 }[kind], tot = n * per * chips.size;
+  limv.textContent = n;
+  plan.innerHTML = `${KINDS.find(k => k[0] === kind)[1]}<br>${[...chips].join(", ") || "(chưa chọn chip)"}<br>${n} mẫu/chip · ${tot} lượt<br>
+    <span style="color:#5ff">sandbox run ${[...chips].join(" ")} --max-parallel 3 ${kind === "benign" ? "--benign " : ""}--limit ${n} --inetsim --realtime</span>`;
+  eta.textContent = `~${(tot * 63 / 3600).toFixed(1)} giờ (57 lượt/giờ, 3 máy)`;
+  go.disabled = !chips.size;
+}
+kinds.onclick = e => { const o = e.target.closest(".opt"); if (o) { kind = o.dataset.k; renderRun(); } };
+document.getElementById("chips").onclick = e => { const o = e.target.closest(".chip"); if (!o) return;
+  chips.has(o.dataset.c) ? chips.delete(o.dataset.c) : chips.add(o.dataset.c); renderRun(); };
+lim.oninput = renderRun;
+function ask(title, q) {
+  return new Promise(res => { mt.textContent = title; mq.textContent = q; modal.classList.add("on");
+    my.onclick = () => { modal.classList.remove("on"); res(true); }; mn.onclick = () => { modal.classList.remove("on"); res(false); }; });
+}
+go.onclick = async () => {
+  if (kind !== "benign" && kind !== "selftest" &&
+      !(await ask("Chạy mẫu thật", "Lượt này chạy mã độc thật trong máy IoT cô lập. SAMPLE_RUN_APPROVED=yes. Chắc chắn chạy?"))) {
+    say("log2", "Đã huỷ: không chạy mẫu thật", "#fa0"); return; }
+  running = true; runPct = 0; say("log2", "Bắt đầu: " + plan.innerText.split("\n")[0], "#5f5");
+  toast("Đã bắt đầu chạy", "tmux sbxrun · đóng trình duyệt vẫn chạy");
+};
+stopbtn.onclick = async () => { if (await ask("Dừng lượt chạy", "Bấm Ctrl+C dừng lượt đang chạy? Mẫu chạy dở sẽ bị huỷ (tối đa 120 s).")) {
+  running = false; say("log2", "Đã yêu cầu dừng, đang chờ worker dọn dẹp...", "#f55"); } };
+
+// ---------- màn Doctor ----------
+const CHECKS = [["SSH vào Ubuntu", "khoá ed25519 · 192.168.252.10", "ok", "stone"],
+                ["Đã rút card NAT", "Ubuntu không ra được Internet", "ok", "obsidian"],
+                ["Worker máy IoT", "arm mips mipsel x86 · systemd", "ok", "grass"],
+                ["INetSim + DNS giả", "1.3.2 · dnsmasq 2.90", "ok", "leaf"],
+                ["sadf 12.7.9", "đọc sar.out như dataset", "ok", "plank"],
+                ["Mẫu lành tính đã build", "manifest.tsv · 4 chip", "ok", "gold"],
+                ["Đường hầm realtime", "ssh -R 9900 → laptop", "bad", "redstone"]];
+function renderChecks() {
+  checks.innerHTML = CHECKS.map(([t, s, st, b], i) => `<div class="slot check" data-i="${i}">
+    ${block(st === "ok" ? b : "tnt", 90 + i, st !== "ok")}<div class="txt">${t}<small>${s}</small></div>
+    <div>${st === "ok" ? `<span style="color:#5f5;text-shadow:2px 2px 0 #222">ĐẠT</span>`
+      : `<button class="btn danger fix" data-i="${i}" style="min-width:110px">Sửa</button>`}</div>
+    <div class="chat" id="ck${i}"></div></div>`).join("");
+}
+checks.onclick = async e => {
+  const b = e.target.closest(".fix"); if (!b) return; const i = +b.dataset.i;
+  if (!(await ask("Sửa · " + CHECKS[i][0], "Mở lại đường hầm ssh -R 9900 về laptop? (y/N)"))) return;
+  const box = b.closest(".check"); box.classList.add("open");
+  const lines = ["$ ssh -N -R 9900:127.0.0.1:9900 wang@192.168.252.10", "đường hầm pid 35160", "Ubuntu: LISTEN 127.0.0.1:9900", "ĐẠT"];
+  lines.forEach((l, k) => setTimeout(() => { say("ck" + i, l, k === 3 ? "#5f5" : "#ddd");
+    if (k === 3) { CHECKS[i][2] = "ok"; setTimeout(() => { renderChecks(); toast("Đã sửa xong!", CHECKS[i][0]); }, 900); } }, 500 * (k + 1)));
+};
+recheck.onclick = () => { CHECKS[6][2] = "bad"; renderChecks(); toast("Đã kiểm tra lại", "6/7 đạt · 1 lỗi", true); };
+
+// ---------- hotbar ----------
+const HB = [["Tổng quan", "compass"], ["Chạy mẫu", "pickaxe"], ["Sửa lỗi", "potion"]];
+hotbar.innerHTML = HB.map(([t, b], i) => `<button data-s="${i + 1}"><em>${i + 1}</em></button>`).join("");
+[...hotbar.children].forEach((btn, i) => { const c = sprite(HB[i][1]); btn.prepend(c); btn.append(HB[i][0]); });
+function go2(n) {
+  document.querySelectorAll(".screen").forEach((s, i) => s.classList.toggle("on", i === n - 1));
+  [...hotbar.children].forEach((b, i) => b.classList.toggle("on", i === n - 1));
+  tooltip.textContent = HB[n - 1][0]; tooltip.style.opacity = 1; clearTimeout(go2.t); go2.t = setTimeout(() => tooltip.style.opacity = 0, 1500);
+}
+hotbar.onclick = e => { const b = e.target.closest("button"); if (b) go2(+b.dataset.s); };
+addEventListener("keydown", e => { if (e.key >= "1" && e.key <= "3" && !modal.classList.contains("on")) go2(+e.key);
+  if (modal.classList.contains("on")) { if (e.key === "y") my.click(); if (e.key === "n" || e.key === "Escape") mn.click(); } });
+
+renderInv(); renderRun(); renderRT(); renderChecks(); go2(+location.hash.slice(1) || 1);
+setTimeout(() => toast("Hoàn thành nhiệm vụ!", "180/180 mẫu thật đạt"), 1200);
+</script>
+</body>
+</html>

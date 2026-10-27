@@ -1,0 +1,322 @@
+# Phân phối từng đặc trưng: sandbox vs dataset cùng hash (KS-D, W/σ) và nhiễu nền dataset
+
+Mỗi ô: `KS-D / W/σ`. **Nền** = trung vị dataset-vs-dataset (hash khác, cùng tỉ lệ họ). Lệch ≤ nền ≈ khớp.
+
+## silent+hw8x2 qemu8.2.2 qemu8.2.2 · 27/10 01:22 · arm · 10 hash
+
+| Bảng | Đặc trưng | sandbox vs dataset | nền | lệch / nền |
+|---|---|---|---|---|
+| strace | Call_readlink | 0.02 / 0.02 | 0.19 / 1.84 | 0.1 ✅ |
+| strace | Call_getppid | 0.01 / 0.02 | 0.11 / 2.31 | 0.1 ✅ |
+| strace | Call_sendto | 0.05 / 0.10 | 0.18 / 0.66 | 0.3 ✅ |
+| strace | Call_read | 0.05 / 0.13 | 0.37 / 0.61 | 0.1 ✅ |
+| strace | Call_gettimeofday | 0.02 / 0.02 | 0.06 / 0.27 | 0.3 ✅ |
+| strace | Call_getdents | 0.01 / 0.02 | 0.11 / 0.27 | 0.1 ✅ |
+| strace | Call_nanosleep | 0.01 / 0.02 | 0.04 / 0.17 | 0.2 ✅ |
+| strace | Call_recvfrom | 0.02 / 0.12 | 0.02 / 0.15 | 1.1 ⚠️ |
+| strace | Call_rt_sigprocmask | 0.00 / 0.01 | 0.04 / 0.29 | 0.1 ✅ |
+| strace | Call_close | 0.02 / 0.07 | 0.24 / 0.75 | 0.1 ✅ |
+| strace | Call_lseek | 0.00 / 0.01 | 0.00 / 0.48 | nan |
+| strace | Call_open | 0.01 / 0.02 | 0.25 / 0.78 | 0.0 ✅ |
+| strace | Call_fcntl64 | 0.02 / 0.10 | 0.02 / 0.16 | 1.0 ✅ |
+| strace | Call_rt_sigaction | 0.00 / 0.02 | 0.03 / 0.16 | 0.1 ✅ |
+| strace | Call_fstat64 | 0.01 / 0.03 | 0.04 / 0.14 | 0.2 ✅ |
+| sar | cpu-load[0].usr | 0.17 / 0.18 | 0.15 / 0.25 | 1.2 ⚠️ |
+| sar | cpu-load[0].sys | 0.16 / 0.09 | 0.17 / 0.31 | 1.0 ✅ |
+| sar | cpu-load[0].idle | 0.13 / 0.02 | 0.18 / 0.29 | 0.7 ✅ |
+| sar | queue.ldavg-1 | 0.12 / 0.13 | 0.18 / 0.33 | 0.7 ✅ |
+| sar | queue.runq-sz | 0.01 / 0.03 | 0.12 / 0.19 | 0.1 ✅ |
+| sar | process-and-context-switch.proc | 0.10 / 0.08 | 0.18 / 0.37 | 0.6 ✅ |
+| sar | process-and-context-switch.cswch | 0.16 / 0.10 | 0.20 / 0.37 | 0.8 ✅ |
+| sar | memory.memused-percent | 0.09 / 0.05 | 0.19 / 0.22 | 0.5 ✅ |
+| sar | paging.fault | 0.00 / nan | 0.00 / nan | nan |
+| sar | network.net-dev[0].rxpck | 0.01 / 0.01 | 0.01 / 0.02 | 1.2 ⚠️ |
+| sar | network.net-dev[0].txpck | 0.01 / 0.01 | 0.01 / 0.02 | 1.2 ⚠️ |
+| sar | network.net-dev[1].rxpck | 0.83 / 0.77 | 0.08 / 0.46 | 10.2 ❌ |
+| sar | network.net-dev[1].txpck | 0.09 / 0.09 | 0.18 / 0.16 | 0.5 ✅ |
+| pcap | Header_Length | 0.44 / 0.59 | 0.08 / 0.26 | 5.4 ❌ |
+| pcap | Protocol Type | 0.07 / 0.25 | 0.04 / 0.16 | 1.8 ⚠️ |
+| pcap | Time_To_Live | 0.29 / 0.47 | 0.06 / 0.22 | 4.8 ❌ |
+| pcap | Rate | 0.33 / inf | 0.24 / inf | 1.4 ⚠️ |
+| pcap | syn_flag_number | 0.54 / 0.79 | 0.06 / 0.13 | 8.9 ❌ |
+| pcap | rst_flag_number | 0.29 / 0.49 | 0.04 / 0.16 | 8.3 ❌ |
+| pcap | ack_flag_number | 0.39 / 0.59 | 0.08 / 0.27 | 5.1 ❌ |
+| pcap | TCP | 0.41 / 0.57 | 0.06 / 0.13 | 6.8 ❌ |
+| pcap | UDP | 0.24 / 0.39 | 0.07 / 0.15 | 3.3 ❌ |
+| pcap | DNS | 0.02 / 0.09 | 0.01 / 0.05 | 3.6 ❌ |
+| pcap | Telnet | 0.29 / 0.25 | 0.12 / 0.24 | 2.4 ❌ |
+| pcap | HTTP | 0.09 / 0.24 | 0.01 / 0.09 | 7.0 ❌ |
+| pcap | ICMP | 0.27 / 0.49 | 0.03 / 0.11 | 8.7 ❌ |
+| pcap | Tot sum | 0.43 / 0.42 | 0.08 / 0.16 | 5.5 ❌ |
+| pcap | AVG | 0.43 / 0.42 | 0.08 / 0.16 | 5.5 ❌ |
+| pcap | Std | 0.42 / 0.51 | 0.08 / 0.21 | 5.2 ❌ |
+| pcap | IAT | 0.34 / 0.58 | 0.24 / 0.16 | 1.4 ⚠️ |
+| pcap | Number | 0.00 / 0.04 | 0.00 / 0.03 | 1.8 ⚠️ |
+
+## silent+hw8x3 qemu8.2.2 qemu8.2.2 · 27/10 01:36 · mips · 10 hash
+
+| Bảng | Đặc trưng | sandbox vs dataset | nền | lệch / nền |
+|---|---|---|---|---|
+| strace | Call_read | 0.10 / 0.16 | 0.48 / 0.96 | 0.2 ✅ |
+| strace | Call_sendto | 0.08 / 0.13 | 0.24 / 0.55 | 0.3 ✅ |
+| strace | Call_getdents64 | 0.05 / 0.13 | 0.13 / 0.33 | 0.4 ✅ |
+| strace | Call_close | 0.11 / 0.27 | 0.43 / 1.27 | 0.3 ✅ |
+| strace | Call_open | 0.10 / 0.26 | 0.42 / 1.19 | 0.2 ✅ |
+| strace | Call_fcntl | 0.05 / 0.11 | 0.09 / 0.26 | 0.5 ✅ |
+| strace | Call_nanosleep | 0.02 / 0.05 | 0.16 / 0.38 | 0.1 ✅ |
+| strace | Call_getppid | 0.11 / 0.27 | 0.19 / 0.50 | 0.6 ✅ |
+| strace | Call_getpid | 0.11 / 0.28 | 0.20 / 0.50 | 0.5 ✅ |
+| strace | Call_fstat | 0.03 / 0.11 | 0.07 / 0.23 | 0.5 ✅ |
+| strace | Call_socket | 0.03 / 0.06 | 0.05 / 0.24 | 0.6 ✅ |
+| strace | Call_connect | 0.03 / 0.07 | 0.04 / 0.26 | 0.7 ✅ |
+| strace | Call_time | 0.02 / 0.06 | 0.09 / 0.24 | 0.2 ✅ |
+| strace | Call_rt_sigprocmask | 0.05 / 0.16 | 0.08 / 0.30 | 0.6 ✅ |
+| strace | Call_rt_sigaction | 0.03 / 0.12 | 0.07 / 0.28 | 0.4 ✅ |
+| sar | cpu-load[0].usr | 0.08 / 0.08 | 0.16 / 0.21 | 0.5 ✅ |
+| sar | cpu-load[0].sys | 0.06 / 0.05 | 0.14 / 0.23 | 0.5 ✅ |
+| sar | cpu-load[0].idle | 0.07 / 0.04 | 0.19 / 0.21 | 0.4 ✅ |
+| sar | queue.ldavg-1 | 0.60 / 0.80 | 0.23 / 0.29 | 2.6 ❌ |
+| sar | queue.runq-sz | 0.08 / 0.18 | 0.06 / 0.10 | 1.3 ⚠️ |
+| sar | process-and-context-switch.proc | 0.53 / 0.54 | 0.20 / 0.26 | 2.7 ❌ |
+| sar | process-and-context-switch.cswch | 0.55 / 0.52 | 0.23 / 0.44 | 2.3 ❌ |
+| sar | memory.memused-percent | 0.51 / 0.50 | 0.19 / 0.38 | 2.7 ❌ |
+| sar | paging.fault | 0.58 / 0.71 | 0.23 / 0.39 | 2.5 ❌ |
+| sar | network.net-dev[0].rxpck | 0.02 / 0.25 | 0.01 / 0.09 | 1.8 ⚠️ |
+| sar | network.net-dev[0].txpck | 0.02 / 0.25 | 0.01 / 0.09 | 1.8 ⚠️ |
+| sar | network.net-dev[1].rxpck | 0.92 / 0.88 | 0.10 / 0.28 | 9.1 ❌ |
+| sar | network.net-dev[1].txpck | 0.47 / 0.61 | 0.20 / 0.37 | 2.4 ❌ |
+| pcap | Header_Length | 0.25 / 0.52 | 0.12 / 0.33 | 2.1 ❌ |
+| pcap | Protocol Type | 0.02 / 0.08 | 0.02 / 0.12 | 1.1 ⚠️ |
+| pcap | Time_To_Live | 0.26 / 0.48 | 0.07 / 0.13 | 3.6 ❌ |
+| pcap | Rate | 0.75 / nan | 0.16 / inf | 4.8 ❌ |
+| pcap | syn_flag_number | 0.32 / 0.60 | 0.13 / 0.26 | 2.5 ❌ |
+| pcap | rst_flag_number | 0.35 / 0.57 | 0.07 / 0.17 | 5.0 ❌ |
+| pcap | ack_flag_number | 0.35 / 0.57 | 0.08 / 0.17 | 4.6 ❌ |
+| pcap | TCP | 0.21 / 0.38 | 0.10 / 0.20 | 2.0 ❌ |
+| pcap | UDP | 0.03 / 0.10 | 0.07 / 0.11 | 0.4 ✅ |
+| pcap | DNS | 0.15 / 0.87 | 0.02 / 0.06 | 7.4 ❌ |
+| pcap | Telnet | 0.24 / 0.42 | 0.17 / 0.30 | 1.4 ⚠️ |
+| pcap | HTTP | 0.11 / 0.29 | 0.06 / 0.20 | 1.9 ⚠️ |
+| pcap | ICMP | 0.36 / 0.59 | 0.06 / 0.13 | 5.7 ❌ |
+| pcap | Tot sum | 0.16 / 0.31 | 0.09 / 0.14 | 1.7 ⚠️ |
+| pcap | AVG | 0.16 / 0.30 | 0.09 / 0.13 | 1.7 ⚠️ |
+| pcap | Std | 0.24 / 0.32 | 0.11 / 0.16 | 2.1 ❌ |
+| pcap | IAT | 0.74 / 1.41 | 0.16 / 0.13 | 4.7 ❌ |
+| pcap | Number | 0.01 / 0.15 | 0.00 / 0.02 | 4.8 ❌ |
+
+## silent+hw8x1 qemu8.2.2 qemu8.2.2 · 27/10 02:00 · mips · 10 hash
+
+| Bảng | Đặc trưng | sandbox vs dataset | nền | lệch / nền |
+|---|---|---|---|---|
+| strace | Call_read | 0.05 / 0.11 | 0.48 / 0.96 | 0.1 ✅ |
+| strace | Call_sendto | 0.06 / 0.07 | 0.24 / 0.55 | 0.2 ✅ |
+| strace | Call_getdents64 | 0.01 / 0.02 | 0.13 / 0.33 | 0.1 ✅ |
+| strace | Call_close | 0.05 / 0.13 | 0.43 / 1.27 | 0.1 ✅ |
+| strace | Call_open | 0.05 / 0.13 | 0.42 / 1.19 | 0.1 ✅ |
+| strace | Call_fcntl | 0.00 / 0.01 | 0.09 / 0.26 | 0.0 ✅ |
+| strace | Call_nanosleep | 0.01 / 0.02 | 0.16 / 0.38 | 0.1 ✅ |
+| strace | Call_getppid | 0.05 / 0.14 | 0.19 / 0.50 | 0.2 ✅ |
+| strace | Call_getpid | 0.05 / 0.14 | 0.20 / 0.50 | 0.2 ✅ |
+| strace | Call_fstat | 0.01 / 0.02 | 0.07 / 0.23 | 0.1 ✅ |
+| strace | Call_socket | 0.01 / 0.01 | 0.05 / 0.24 | 0.1 ✅ |
+| strace | Call_connect | 0.01 / 0.01 | 0.04 / 0.26 | 0.1 ✅ |
+| strace | Call_time | 0.00 / 0.02 | 0.09 / 0.24 | 0.0 ✅ |
+| strace | Call_rt_sigprocmask | 0.02 / 0.07 | 0.08 / 0.30 | 0.2 ✅ |
+| strace | Call_rt_sigaction | 0.01 / 0.04 | 0.07 / 0.28 | 0.1 ✅ |
+| sar | cpu-load[0].usr | 0.08 / 0.06 | 0.16 / 0.21 | 0.5 ✅ |
+| sar | cpu-load[0].sys | 0.04 / 0.04 | 0.14 / 0.23 | 0.3 ✅ |
+| sar | cpu-load[0].idle | 0.06 / 0.02 | 0.19 / 0.21 | 0.3 ✅ |
+| sar | queue.ldavg-1 | 0.20 / 0.29 | 0.23 / 0.29 | 0.9 ✅ |
+| sar | queue.runq-sz | 0.04 / 0.11 | 0.06 / 0.10 | 0.7 ✅ |
+| sar | process-and-context-switch.proc | 0.44 / 0.37 | 0.20 / 0.26 | 2.3 ❌ |
+| sar | process-and-context-switch.cswch | 0.40 / 0.34 | 0.23 / 0.44 | 1.7 ⚠️ |
+| sar | memory.memused-percent | 0.50 / 0.35 | 0.19 / 0.38 | 2.7 ❌ |
+| sar | paging.fault | 0.48 / 0.47 | 0.23 / 0.39 | 2.1 ❌ |
+| sar | network.net-dev[0].rxpck | 0.02 / 0.14 | 0.01 / 0.09 | 2.1 ❌ |
+| sar | network.net-dev[0].txpck | 0.02 / 0.14 | 0.01 / 0.09 | 2.1 ❌ |
+| sar | network.net-dev[1].rxpck | 0.92 / 0.88 | 0.10 / 0.28 | 9.1 ❌ |
+| sar | network.net-dev[1].txpck | 0.37 / 0.39 | 0.20 / 0.37 | 1.9 ⚠️ |
+| pcap | Header_Length | 0.32 / 0.73 | 0.12 / 0.33 | 2.7 ❌ |
+| pcap | Protocol Type | 0.02 / 0.09 | 0.02 / 0.12 | 1.1 ⚠️ |
+| pcap | Time_To_Live | 0.26 / 0.49 | 0.07 / 0.13 | 3.6 ❌ |
+| pcap | Rate | 0.58 / nan | 0.16 / inf | 3.7 ❌ |
+| pcap | syn_flag_number | 0.41 / 0.73 | 0.13 / 0.26 | 3.2 ❌ |
+| pcap | rst_flag_number | 0.35 / 0.57 | 0.07 / 0.17 | 5.0 ❌ |
+| pcap | ack_flag_number | 0.35 / 0.57 | 0.08 / 0.17 | 4.6 ❌ |
+| pcap | TCP | 0.34 / 0.52 | 0.10 / 0.20 | 3.2 ❌ |
+| pcap | UDP | 0.12 / 0.18 | 0.07 / 0.11 | 1.7 ⚠️ |
+| pcap | DNS | 0.08 / 0.51 | 0.02 / 0.06 | 3.8 ❌ |
+| pcap | Telnet | 0.34 / 0.58 | 0.17 / 0.30 | 2.0 ❌ |
+| pcap | HTTP | 0.11 / 0.29 | 0.06 / 0.20 | 1.9 ⚠️ |
+| pcap | ICMP | 0.36 / 0.59 | 0.06 / 0.13 | 5.7 ❌ |
+| pcap | Tot sum | 0.21 / 0.37 | 0.09 / 0.14 | 2.2 ❌ |
+| pcap | AVG | 0.20 / 0.37 | 0.09 / 0.13 | 2.2 ❌ |
+| pcap | Std | 0.36 / 0.48 | 0.11 / 0.16 | 3.2 ❌ |
+| pcap | IAT | 0.57 / 0.83 | 0.16 / 0.13 | 3.6 ❌ |
+| pcap | Number | 0.00 / 0.12 | 0.00 / 0.02 | 3.2 ❌ |
+
+## silent+hw8x2 qemu6.2.0 qemu6.2.0 · 27/10 10:51 · arm · 10 hash
+
+| Bảng | Đặc trưng | sandbox vs dataset | nền | lệch / nền |
+|---|---|---|---|---|
+| strace | Call_readlink | 0.03 / 0.04 | 0.19 / 1.84 | 0.2 ✅ |
+| strace | Call_getppid | 0.02 / 0.02 | 0.11 / 2.31 | 0.2 ✅ |
+| strace | Call_sendto | 0.08 / 0.14 | 0.18 / 0.66 | 0.4 ✅ |
+| strace | Call_read | 0.07 / 0.17 | 0.37 / 0.61 | 0.2 ✅ |
+| strace | Call_gettimeofday | 0.03 / 0.03 | 0.06 / 0.27 | 0.5 ✅ |
+| strace | Call_getdents | 0.02 / 0.03 | 0.11 / 0.27 | 0.1 ✅ |
+| strace | Call_nanosleep | 0.01 / 0.03 | 0.04 / 0.17 | 0.3 ✅ |
+| strace | Call_recvfrom | 0.02 / 0.12 | 0.02 / 0.15 | 1.1 ⚠️ |
+| strace | Call_rt_sigprocmask | 0.01 / 0.03 | 0.04 / 0.29 | 0.3 ✅ |
+| strace | Call_close | 0.03 / 0.08 | 0.24 / 0.75 | 0.1 ✅ |
+| strace | Call_lseek | 0.00 / 0.01 | 0.00 / 0.48 | nan |
+| strace | Call_open | 0.01 / 0.03 | 0.25 / 0.78 | 0.0 ✅ |
+| strace | Call_fcntl64 | 0.02 / 0.10 | 0.02 / 0.16 | 1.2 ⚠️ |
+| strace | Call_rt_sigaction | 0.01 / 0.03 | 0.03 / 0.16 | 0.2 ✅ |
+| strace | Call_fstat64 | 0.01 / 0.04 | 0.04 / 0.14 | 0.2 ✅ |
+| sar | cpu-load[0].usr | 0.10 / 0.12 | 0.15 / 0.25 | 0.7 ✅ |
+| sar | cpu-load[0].sys | 0.09 / 0.06 | 0.17 / 0.31 | 0.5 ✅ |
+| sar | cpu-load[0].idle | 0.09 / 0.03 | 0.18 / 0.29 | 0.5 ✅ |
+| sar | queue.ldavg-1 | 0.12 / 0.12 | 0.18 / 0.33 | 0.7 ✅ |
+| sar | queue.runq-sz | 0.02 / 0.03 | 0.12 / 0.19 | 0.1 ✅ |
+| sar | process-and-context-switch.proc | 0.16 / 0.13 | 0.18 / 0.37 | 0.9 ✅ |
+| sar | process-and-context-switch.cswch | 0.18 / 0.10 | 0.20 / 0.37 | 0.9 ✅ |
+| sar | memory.memused-percent | 0.10 / 0.08 | 0.19 / 0.22 | 0.5 ✅ |
+| sar | paging.fault | 0.00 / nan | 0.00 / nan | nan |
+| sar | network.net-dev[0].rxpck | 0.02 / 0.01 | 0.01 / 0.02 | 1.6 ⚠️ |
+| sar | network.net-dev[0].txpck | 0.02 / 0.01 | 0.01 / 0.02 | 1.6 ⚠️ |
+| sar | network.net-dev[1].rxpck | 0.85 / 0.78 | 0.08 / 0.46 | 10.4 ❌ |
+| sar | network.net-dev[1].txpck | 0.14 / 0.12 | 0.18 / 0.16 | 0.8 ✅ |
+| pcap | Header_Length | 0.44 / 0.58 | 0.08 / 0.26 | 5.4 ❌ |
+| pcap | Protocol Type | 0.07 / 0.25 | 0.04 / 0.16 | 1.8 ⚠️ |
+| pcap | Time_To_Live | 0.29 / 0.47 | 0.06 / 0.22 | 4.8 ❌ |
+| pcap | Rate | 0.54 / inf | 0.24 / inf | 2.3 ❌ |
+| pcap | syn_flag_number | 0.53 / 0.78 | 0.06 / 0.13 | 8.7 ❌ |
+| pcap | rst_flag_number | 0.29 / 0.49 | 0.04 / 0.16 | 8.3 ❌ |
+| pcap | ack_flag_number | 0.39 / 0.59 | 0.08 / 0.27 | 5.1 ❌ |
+| pcap | TCP | 0.40 / 0.56 | 0.06 / 0.13 | 6.6 ❌ |
+| pcap | UDP | 0.24 / 0.39 | 0.07 / 0.15 | 3.4 ❌ |
+| pcap | DNS | 0.02 / 0.11 | 0.01 / 0.05 | 4.5 ❌ |
+| pcap | Telnet | 0.27 / 0.24 | 0.12 / 0.24 | 2.2 ❌ |
+| pcap | HTTP | 0.09 / 0.24 | 0.01 / 0.09 | 7.0 ❌ |
+| pcap | ICMP | 0.27 / 0.49 | 0.03 / 0.11 | 8.7 ❌ |
+| pcap | Tot sum | 0.42 / 0.41 | 0.08 / 0.16 | 5.4 ❌ |
+| pcap | AVG | 0.42 / 0.40 | 0.08 / 0.16 | 5.4 ❌ |
+| pcap | Std | 0.42 / 0.51 | 0.08 / 0.21 | 5.1 ❌ |
+| pcap | IAT | 0.55 / 0.68 | 0.24 / 0.16 | 2.3 ❌ |
+| pcap | Number | 0.00 / 0.07 | 0.00 / 0.03 | 2.4 ❌ |
+
+## silent+hw8x3 qemu6.2.0 qemu6.2.0 · 27/10 11:04 · mips · 10 hash
+
+| Bảng | Đặc trưng | sandbox vs dataset | nền | lệch / nền |
+|---|---|---|---|---|
+| strace | Call_read | 0.08 / 0.15 | 0.48 / 0.96 | 0.2 ✅ |
+| strace | Call_sendto | 0.08 / 0.10 | 0.24 / 0.55 | 0.3 ✅ |
+| strace | Call_getdents64 | 0.04 / 0.08 | 0.13 / 0.33 | 0.3 ✅ |
+| strace | Call_close | 0.09 / 0.24 | 0.43 / 1.27 | 0.2 ✅ |
+| strace | Call_open | 0.09 / 0.23 | 0.42 / 1.19 | 0.2 ✅ |
+| strace | Call_fcntl | 0.02 / 0.03 | 0.09 / 0.26 | 0.2 ✅ |
+| strace | Call_nanosleep | 0.01 / 0.03 | 0.16 / 0.38 | 0.1 ✅ |
+| strace | Call_getppid | 0.09 / 0.25 | 0.19 / 0.50 | 0.5 ✅ |
+| strace | Call_getpid | 0.09 / 0.25 | 0.20 / 0.50 | 0.4 ✅ |
+| strace | Call_fstat | 0.02 / 0.06 | 0.07 / 0.23 | 0.3 ✅ |
+| strace | Call_socket | 0.00 / 0.01 | 0.05 / 0.24 | 0.1 ✅ |
+| strace | Call_connect | 0.01 / 0.02 | 0.04 / 0.26 | 0.2 ✅ |
+| strace | Call_time | 0.01 / 0.04 | 0.09 / 0.24 | 0.1 ✅ |
+| strace | Call_rt_sigprocmask | 0.04 / 0.12 | 0.08 / 0.30 | 0.4 ✅ |
+| strace | Call_rt_sigaction | 0.02 / 0.09 | 0.07 / 0.28 | 0.3 ✅ |
+| sar | cpu-load[0].usr | 0.07 / 0.08 | 0.16 / 0.21 | 0.5 ✅ |
+| sar | cpu-load[0].sys | 0.03 / 0.04 | 0.14 / 0.23 | 0.2 ✅ |
+| sar | cpu-load[0].idle | 0.04 / 0.03 | 0.19 / 0.21 | 0.2 ✅ |
+| sar | queue.ldavg-1 | 0.32 / 0.44 | 0.23 / 0.29 | 1.4 ⚠️ |
+| sar | queue.runq-sz | 0.05 / 0.15 | 0.06 / 0.10 | 0.8 ✅ |
+| sar | process-and-context-switch.proc | 0.53 / 0.49 | 0.20 / 0.26 | 2.7 ❌ |
+| sar | process-and-context-switch.cswch | 0.51 / 0.46 | 0.23 / 0.44 | 2.2 ❌ |
+| sar | memory.memused-percent | 0.37 / 0.44 | 0.19 / 0.38 | 2.0 ⚠️ |
+| sar | paging.fault | 0.55 / 0.64 | 0.23 / 0.39 | 2.4 ❌ |
+| sar | network.net-dev[0].rxpck | 0.02 / 0.14 | 0.01 / 0.09 | 2.1 ❌ |
+| sar | network.net-dev[0].txpck | 0.02 / 0.14 | 0.01 / 0.09 | 2.1 ❌ |
+| sar | network.net-dev[1].rxpck | 0.93 / 0.88 | 0.10 / 0.28 | 9.2 ❌ |
+| sar | network.net-dev[1].txpck | 0.44 / 0.53 | 0.20 / 0.37 | 2.2 ❌ |
+| pcap | Header_Length | 0.29 / 0.69 | 0.12 / 0.33 | 2.5 ❌ |
+| pcap | Protocol Type | 0.02 / 0.06 | 0.02 / 0.12 | 1.1 ⚠️ |
+| pcap | Time_To_Live | 0.26 / 0.49 | 0.07 / 0.13 | 3.6 ❌ |
+| pcap | Rate | 0.63 / nan | 0.16 / inf | 4.0 ❌ |
+| pcap | syn_flag_number | 0.36 / 0.66 | 0.13 / 0.26 | 2.8 ❌ |
+| pcap | rst_flag_number | 0.35 / 0.57 | 0.07 / 0.17 | 5.0 ❌ |
+| pcap | ack_flag_number | 0.35 / 0.57 | 0.08 / 0.17 | 4.6 ❌ |
+| pcap | TCP | 0.27 / 0.44 | 0.10 / 0.20 | 2.6 ❌ |
+| pcap | UDP | 0.05 / 0.13 | 0.07 / 0.11 | 0.7 ✅ |
+| pcap | DNS | 0.12 / 0.72 | 0.02 / 0.06 | 5.8 ❌ |
+| pcap | Telnet | 0.27 / 0.48 | 0.17 / 0.30 | 1.6 ⚠️ |
+| pcap | HTTP | 0.11 / 0.29 | 0.06 / 0.20 | 1.9 ⚠️ |
+| pcap | ICMP | 0.36 / 0.59 | 0.06 / 0.13 | 5.7 ❌ |
+| pcap | Tot sum | 0.18 / 0.32 | 0.09 / 0.14 | 1.9 ⚠️ |
+| pcap | AVG | 0.18 / 0.32 | 0.09 / 0.13 | 1.9 ⚠️ |
+| pcap | Std | 0.29 / 0.39 | 0.11 / 0.16 | 2.5 ❌ |
+| pcap | IAT | 0.64 / 1.14 | 0.16 / 0.13 | 4.1 ❌ |
+| pcap | Number | 0.00 / 0.10 | 0.00 / 0.02 | 4.2 ❌ |
+
+## silent+hw8x1 qemu6.2.0 qemu6.2.0 · 27/10 11:16 · mips · 10 hash
+
+| Bảng | Đặc trưng | sandbox vs dataset | nền | lệch / nền |
+|---|---|---|---|---|
+| strace | Call_read | 0.05 / 0.09 | 0.48 / 0.96 | 0.1 ✅ |
+| strace | Call_sendto | 0.05 / 0.12 | 0.24 / 0.55 | 0.2 ✅ |
+| strace | Call_getdents64 | 0.02 / 0.04 | 0.13 / 0.33 | 0.1 ✅ |
+| strace | Call_close | 0.05 / 0.11 | 0.43 / 1.27 | 0.1 ✅ |
+| strace | Call_open | 0.04 / 0.11 | 0.42 / 1.19 | 0.1 ✅ |
+| strace | Call_fcntl | 0.01 / 0.03 | 0.09 / 0.26 | 0.1 ✅ |
+| strace | Call_nanosleep | 0.02 / 0.05 | 0.16 / 0.38 | 0.1 ✅ |
+| strace | Call_getppid | 0.03 / 0.11 | 0.19 / 0.50 | 0.2 ✅ |
+| strace | Call_getpid | 0.03 / 0.11 | 0.20 / 0.50 | 0.2 ✅ |
+| strace | Call_fstat | 0.01 / 0.03 | 0.07 / 0.23 | 0.2 ✅ |
+| strace | Call_socket | 0.02 / 0.04 | 0.05 / 0.24 | 0.3 ✅ |
+| strace | Call_connect | 0.02 / 0.05 | 0.04 / 0.26 | 0.4 ✅ |
+| strace | Call_time | 0.00 / 0.02 | 0.09 / 0.24 | 0.0 ✅ |
+| strace | Call_rt_sigprocmask | 0.02 / 0.07 | 0.08 / 0.30 | 0.2 ✅ |
+| strace | Call_rt_sigaction | 0.01 / 0.04 | 0.07 / 0.28 | 0.1 ✅ |
+| sar | cpu-load[0].usr | 0.04 / 0.06 | 0.16 / 0.21 | 0.2 ✅ |
+| sar | cpu-load[0].sys | 0.09 / 0.06 | 0.14 / 0.23 | 0.6 ✅ |
+| sar | cpu-load[0].idle | 0.07 / 0.06 | 0.19 / 0.21 | 0.4 ✅ |
+| sar | queue.ldavg-1 | 0.08 / 0.16 | 0.23 / 0.29 | 0.4 ✅ |
+| sar | queue.runq-sz | 0.03 / 0.12 | 0.06 / 0.10 | 0.5 ✅ |
+| sar | process-and-context-switch.proc | 0.40 / 0.36 | 0.20 / 0.26 | 2.0 ❌ |
+| sar | process-and-context-switch.cswch | 0.34 / 0.31 | 0.23 / 0.44 | 1.4 ⚠️ |
+| sar | memory.memused-percent | 0.31 / 0.24 | 0.19 / 0.38 | 1.6 ⚠️ |
+| sar | paging.fault | 0.41 / 0.45 | 0.23 / 0.39 | 1.8 ⚠️ |
+| sar | network.net-dev[0].rxpck | 0.02 / 0.14 | 0.01 / 0.09 | 2.1 ❌ |
+| sar | network.net-dev[0].txpck | 0.02 / 0.14 | 0.01 / 0.09 | 2.1 ❌ |
+| sar | network.net-dev[1].rxpck | 0.93 / 0.88 | 0.10 / 0.28 | 9.1 ❌ |
+| sar | network.net-dev[1].txpck | 0.33 / 0.38 | 0.20 / 0.37 | 1.7 ⚠️ |
+| pcap | Header_Length | 0.32 / 0.65 | 0.12 / 0.33 | 2.7 ❌ |
+| pcap | Protocol Type | 0.02 / 0.11 | 0.02 / 0.12 | 1.0 ⚠️ |
+| pcap | Time_To_Live | 0.26 / 0.50 | 0.07 / 0.13 | 3.6 ❌ |
+| pcap | Rate | 0.61 / nan | 0.16 / inf | 3.9 ❌ |
+| pcap | syn_flag_number | 0.42 / 0.74 | 0.13 / 0.26 | 3.3 ❌ |
+| pcap | rst_flag_number | 0.35 / 0.57 | 0.07 / 0.17 | 5.0 ❌ |
+| pcap | ack_flag_number | 0.35 / 0.57 | 0.08 / 0.17 | 4.6 ❌ |
+| pcap | TCP | 0.35 / 0.53 | 0.10 / 0.20 | 3.3 ❌ |
+| pcap | UDP | 0.13 / 0.19 | 0.07 / 0.11 | 1.8 ⚠️ |
+| pcap | DNS | 0.08 / 0.48 | 0.02 / 0.06 | 3.9 ❌ |
+| pcap | Telnet | 0.34 / 0.59 | 0.17 / 0.30 | 2.0 ❌ |
+| pcap | HTTP | 0.11 / 0.29 | 0.06 / 0.20 | 1.9 ⚠️ |
+| pcap | ICMP | 0.36 / 0.59 | 0.06 / 0.13 | 5.7 ❌ |
+| pcap | Tot sum | 0.21 / 0.39 | 0.09 / 0.14 | 2.3 ❌ |
+| pcap | AVG | 0.21 / 0.39 | 0.09 / 0.13 | 2.3 ❌ |
+| pcap | Std | 0.36 / 0.49 | 0.11 / 0.16 | 3.2 ❌ |
+| pcap | IAT | 0.61 / 0.79 | 0.16 / 0.13 | 3.8 ❌ |
+| pcap | Number | 0.00 / 0.06 | 0.00 / 0.02 | 2.4 ❌ |
+
+## Tóm tắt
+
+Đếm đặc trưng theo lệch / nền: ✅ ≤ 1, ⚠️ 1–2, ❌ > 2 (bỏ đặc trưng không tính được nền). KS-D TB không phụ thuộc nền.
+
+| Nhóm | Chip | strace ✅/⚠️/❌ | sar ✅/⚠️/❌ | pcap ✅/⚠️/❌ | KS-D TB strace / sar / pcap | ❌ |
+|---|---|---|---|---|---|---|
+| silent+hw8x2 qemu8.2.2 qemu8.2.2 · 27/10 01:22 | arm | 13/1/0 | 8/3/1 | 0/4/14 | 0.017 / 0.145 / 0.295 | net-dev[1].rxpck, Header_Length, Time_To_Live, syn, rst, ack, TCP, UDP, DNS, Telnet, HTTP, ICMP, Tot sum, AVG, Std |
+| silent+hw8x3 qemu8.2.2 qemu8.2.2 · 27/10 01:36 | mips | 15/0/0 | 3/3/7 | 1/5/12 | 0.062 / 0.345 / 0.262 | queue.ldavg-1, process-and-context-switch.proc, process-and-context-switch.cswch, memory.memused-percent, paging.fault, net-dev[1].rxpck, net-dev[1].txpck, Header_Length, Time_To_Live, Rate, syn, rst, ack, TCP, DNS, ICMP, Std, IAT, Number |
+| silent+hw8x1 qemu8.2.2 qemu8.2.2 · 27/10 02:00 | mips | 15/0/0 | 5/2/6 | 0/3/15 | 0.025 / 0.276 / 0.277 | process-and-context-switch.proc, memory.memused-percent, paging.fault, net-dev[0].rxpck, net-dev[0].txpck, net-dev[1].rxpck, Header_Length, Time_To_Live, Rate, syn, rst, ack, TCP, DNS, Telnet, ICMP, Tot sum, AVG, Std, IAT, Number |
+| silent+hw8x2 qemu6.2.0 qemu6.2.0 · 27/10 10:51 | arm | 12/2/0 | 9/2/1 | 0/1/17 | 0.024 / 0.144 / 0.315 | net-dev[1].rxpck, Header_Length, Time_To_Live, Rate, syn, rst, ack, TCP, UDP, DNS, Telnet, HTTP, ICMP, Tot sum, AVG, Std, IAT, Number |
+| silent+hw8x3 qemu6.2.0 qemu6.2.0 · 27/10 11:04 | mips | 15/0/0 | 4/2/7 | 1/5/12 | 0.046 / 0.299 / 0.264 | process-and-context-switch.proc, process-and-context-switch.cswch, paging.fault, net-dev[0].rxpck, net-dev[0].txpck, net-dev[1].rxpck, net-dev[1].txpck, Header_Length, Time_To_Live, Rate, syn, rst, ack, TCP, DNS, ICMP, Std, IAT, Number |
+| silent+hw8x1 qemu6.2.0 qemu6.2.0 · 27/10 11:16 | mips | 15/0/0 | 5/4/4 | 0/3/15 | 0.026 / 0.236 / 0.284 | process-and-context-switch.proc, net-dev[0].rxpck, net-dev[0].txpck, net-dev[1].rxpck, Header_Length, Time_To_Live, Rate, syn, rst, ack, TCP, DNS, Telnet, ICMP, Tot sum, AVG, Std, IAT, Number |

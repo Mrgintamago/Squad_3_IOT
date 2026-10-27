@@ -1,9 +1,13 @@
 # emu/sandbox/ — Pipeline 4 thiết bị IoT giả lập + 1 máy biên (làm giống sandbox CIC)
 
-Trạng thái (2026-10-22): **đã có script dựng môi trường** (`setup/`, `net/`), lệnh `sandbox` (`cli/`:
-start/stop/status/watch/queue/run/selftest/console/tmux/realtime/convert), bộ chuyển log → bảng (`convert/`), lành tính
-tự build (`benign/`) và **một lệnh duy nhất cho người dùng**: `lab.sh` (Linux, cả laptop lẫn trong Ubuntu) / `lab.ps1`
-(Windows). Chưa có: `edge/`. File này nói
+> **Đọc trước (bản cho cả nhóm, cập nhật 27/10):** [`docs/sandbox/01_kien_truc.md`](../../docs/sandbox/01_kien_truc.md)
+> (kiến trúc, mạng của máy IoT), [`02_cai_dat.md`](../../docs/sandbox/02_cai_dat.md) (cài và chạy),
+> [`03_du_lieu_cho_Tam.md`](../../docs/sandbox/03_du_lieu_cho_Tam.md) (dữ liệu cho mô hình), [`04`](../../docs/sandbox/04_cach_hoat_dong.md)
+> (từng script), [`05`](../../docs/sandbox/05_so_voi_cic.md) (so với CIC, cách đo). File này giữ làm tra cứu chi tiết;
+> số liệu cấu hình hiện tại ở `01_kien_truc.md` mục 6.
+
+Gồm: script dựng môi trường (`setup/`, `net/`), lệnh `sandbox` trong Ubuntu (`cli/`), bộ chuyển log → bảng (`convert/`),
+dashboard (`dashboard/`) và **1 script cho người dùng**: `lab.ps1` (Windows) / `lab.sh` (Linux). File này nói
 mỗi thứ nằm ở đâu, làm gì, và những điều **không được đổi** để số đo giống dataset CIC-YNU-IoTMal 2026. Lý do và số
 liệu đối chiếu: `docs/research_notes/Phát hiện mã độc IoT bằng C/cic_sandbox_doi_chieu.md`. Cách dựng từ đầu: mục 10.
 
@@ -18,12 +22,12 @@ Laptop (Windows hoặc Linux)
 └── VMware Ubuntu (card Host-only, IP cố định, không ra Internet)
     ├── máy arm    : netns sbx-arm    tap0 + br0 (192.168.60.2) ── QEMU ARM    (.3) ── eth0 ⇄ gw0 netns sbxg-arm (.1)
     ├── máy arm-2  : netns sbx-arm-2  tap0 + br0 (192.168.64.2) ── QEMU ARM    (.3) ── eth0 ⇄ gw0 netns sbxg-arm-2 (.1)
-    ├── máy arm-3  : ... 192.168.68.x        (SLOTS_PER_CHIP máy mỗi chip, mặc định 3)
+    ├── máy arm-3  : ... 192.168.68.x        (SLOTS_<CHIP> máy: ARM 2, chip khác 3)
     ├── máy mips   : netns sbx-mips   192.168.61.x,  mips-2 192.168.65.x, ...
     ├── máy mipsel : netns sbx-mipsel 192.168.62.x,  mipsel-2 192.168.66.x, ...
     ├── máy x86    : netns sbx-x86    192.168.63.x,  x86-2 192.168.67.x, ...
     │     mỗi máy: server.py + analysis.py (worker CIC) + tshark -i tap0
-    │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập), chọn "Mạng giả" khi chạy thì INetSim + DNS giả trả lời
+    │     gateway sbxg-<máy>: ngõ cụt; mặc định DROP hết (cô lập); chạy --silent (chuẩn) thì DNS / HTTP + responder giả Internet trả lời
     ├── lệnh `sandbox`: hàng đợi mẫu theo chip, chạy theo đợt từng chip, bảng trạng thái mỗi dòng 1 máy, menu
     ├── forwarder realtime (cli/realtime.py): đọc strace/sar từ RAM máy IoT + pcap, ghi live/events.jsonl (+ luồng NDJSON tới RT_EDGE)
     └── máy biên (trong chính Ubuntu này): nhận luồng NDJSON sống strace + sar + pcap → đặc trưng cộng dồn → mô hình theo tầm (src/realtime/ của Tâm)
@@ -40,8 +44,10 @@ máy ảo, không tốn RAM. Cần vì code CIC luôn dùng tên `tap0`, và đ�
 máy 2.. do `sandbox run` bật khi tới đợt của chip đó và tắt khi xong (đỡ RAM).
 
 **Gateway `.1`** nằm trong netns riêng `sbxg-<máy>`, nối với `br0` bằng 1 cặp `veth`. Ubuntu **không có card nào**
-trong các subnet này, nên máy IoT không có đường chạm tới Ubuntu. Mạng giả (INetSim + dnsmasq) chỉ bật trong netns
-gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" lúc chạy, và tắt ngay khi lấy xong log.
+trong các subnet này, nên máy IoT không có đường chạm tới Ubuntu. Mạng giả chỉ bật trong netns gateway của đúng máy
+đang chạy mẫu và tắt ngay khi lấy xong log: chuẩn (27/10) là **im lặng + responder** (DNS / HTTP + RST / SYN-ACK / ICMP
+unreachable cho một phần đích, `net/responder.conf`); INetSim + dnsmasq (trả lời mọi cổng) chỉ để đối chiếu. Chi tiết và
+so với CIC: `docs/sandbox/05_so_voi_cic.md`.
 
 ## 2. Thư mục
 
@@ -52,9 +58,8 @@ gateway của đúng máy đang chạy mẫu, khi chọn "Mạng giả INetSim" 
 | `net/` | Ubuntu VM | `sandbox_net.sh`: tạo / xoá / kiểm netns mỗi máy (`tap0`, `br0`, `eth0`) + netns gateway `.1`, luật `iptables` cô lập, `probe` kiểm thật bằng máy dò, `sim-up`/`sim-down` mạng giả INetSim | `run.sh` + mạng `sandboxnet` của `docker-compose.yml` |
 | `worker/` | Ubuntu VM, trong netns | `analysis.py`, `server.py`, `router/`, `config/` chép từ CIC commit `0ce8796` (Apache-2.0), mọi chỗ sửa ghi trong `worker/CHANGES.md` | `sandbox-worker/` |
 | `cli/` | Ubuntu VM | `sandbox.py` (phần bên trong của `lab`: `queue`, `run`, `selftest`, `status`, `watch`, `console`, `tmux`, `realtime`, `net`, `menu`, `check`), `realtime.py` (forwarder realtime → JSONL + NDJSON cho máy biên), `ram_read.py` (đọc strace từ RAM máy IoT), `sar_ram.py` + `sarfile.py` (dựng lại sar.out từ RAM, giải mã bằng `sadf` ghim bản), `sandbox_worker.sh` (chạy `server.py` trong netns bằng user thường, `/tmp` riêng) | `sandbox-manager` + MongoDB (không ảnh hưởng số đo) |
-| `convert/` | Ubuntu VM | `sandbox convert <sha\|--all>`: `strace.log` (cửa sổ 20, bước 1), `sar.out` (giải mã bằng `sadf` 12.7.9 build trên Ubuntu, `setup/build_sadf.sh`), `network.pcap` (theo `pcap2csv` CICIoT2023, cửa sổ 10 gói) → `features/<tập>/<chip>/*.parquet` giống dataset; luật bỏ lượt hỏng + nhãn; `sar_agent.py` trừ lưu lượng forwarder khỏi cột mạng sar (lượt `--realtime agent`); `compare.py` PSI/KS từng cột so với Benign dataset; test: `python -m unittest discover -s emu/sandbox/convert/tests` | CIC không công bố |
+| `convert/` | Ubuntu VM | `sandbox convert <sha\|--all>`: `strace.log` (cửa sổ 20, bước 1), `sar.out` (giải mã bằng `sadf` 12.7.9 build trên Ubuntu, `setup/build_sadf.sh`), `network.pcap` (theo `pcap2csv` CICIoT2023, cửa sổ 10 gói) → `features/<tập>/<chip>/*.parquet` giống dataset; luật bỏ lượt hỏng + nhãn; `sar_agent.py` trừ lưu lượng forwarder khỏi cột mạng sar (lượt `--realtime agent`); `compare.py` PSI/KS từng cột so với dataset (mặc định nhóm mã độc); test: `python -m unittest discover -s emu/sandbox/convert/tests` | CIC không công bố |
 | `edge/` | Ubuntu VM | Máy biên (chạy trong chính VM Ubuntu này): nhận luồng NDJSON sống cả 3 nguồn (`cli/edge_ndjson.py`, `RT_EDGE`), chấm bằng pipeline của Tâm (`src/realtime/`, nhánh `dev`), kết luận theo lần chạy. Thư mục này để chỗ cho phần chạy máy biên khi gộp code của Tâm | Không có |
-| `benign/` | Ubuntu VM (build) | `toolchains.sh` (SDK/toolchain OpenWrt 4 chip, ghim SHA-256), `build.sh` (build động như lành tính CIC → `manifest.tsv` có cột `model`), `generate.py` (sinh mã nguồn bằng mô hình qua lệnh ngoài, lưu prompt + câu trả lời), `src/`; chạy bằng `sandbox run --benign [--inetsim]` (chỉ ELF đúng sha256 trong manifest). Chi tiết: `benign/README.md` | CIC sinh bằng GPT-4.1-mini, chưa công bố mã |
 
 Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contract.json`) thì import từ `src/`, không chép.
 
@@ -85,8 +90,8 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 - Máy IoT tải mẫu bằng `curl http://<IP worker>:8011/api/v1/sandbox-worker/get-task/<sha256>/file -o exec`
   (như CIC). URL này chỉ có trong netns của máy đó, laptop và Internet không gọi được.
 - `run.json` ghi `slot` (máy đã chạy), `concurrent_at_start` (máy nào đang chạy lúc mẫu bắt đầu), `dispatch` (theo
-  đợt / song song, `--gap`), `fake_net` (`null` = cô lập; khác `null` = có mạng giả, kèm phiên bản INetSim/dnsmasq và
-  dịch vụ). **Mẫu chạy cô lập và chạy mạng giả phải tách tập, không trộn** (pcap khác nhau). Đọc realtime không còn ảnh
+  đợt / song song, `--gap`), `fake_net` (`null` = cô lập; khác `null` = có mạng giả, kèm phiên bản INetSim/dnsmasq,
+  dịch vụ, `silent` và `redirect.responder` = thông số responder theo chip). **Mẫu chạy cô lập và chạy mạng giả phải tách tập, không trộn** (pcap khác nhau). Đọc realtime không còn ảnh
   hưởng số đo: lấy từ RAM máy IoT, chuỗi lệnh trong máy giữ nguyên CIC.
 - `lab pull` chỉ chép `features/`, `runs/*/*/` (log) và `logs/` về laptop, **không chép `samples/`, `data/`**.
 - Kết quả muốn đưa lên git thì chép vào `outputs/results/sandbox/` trên laptop rồi commit từ laptop.
@@ -100,8 +105,8 @@ Code Python dùng chung với `src/` (ví dụ danh sách cột, `feature_contra
 | 3 | **Không thêm thiết bị ảo nào** (card mạng, cổng serial, ổ đĩa) | sar ghi tên card theo đúng thứ tự: ARM `lo, eth1, br-lan, eth0`; MIPS/MIPSEL `lo, eth0, hwsim0, br-lan`; x86 `lo, eth0, br-lan`. Thêm card là thêm cột |
 | 4 | Mạng: máy ảo = IP worker + 1, gateway `.1`, DNS `8.8.8.8`, bridge `br0` (không NAT riêng) | `Time_To_Live`, ARP trong pcap |
 | 5 | Chuỗi lệnh trong máy ảo và thứ tự: `cd /` (trừ ARM), `cp curl /tmp/c`, `ifconfig`, tải mẫu, `chmod`, tshark, `sar -o sar.out 1`, `strace -f -tt -T -y -yy -s 2048 -o /strace.log ./exec` | Dùng nguyên `analysis.py` |
-| 6 | Kết thúc pha 1: dừng tshark, `kill -9` strace rồi sar, chờ `POST_ANALYSIS_WAIT` = 30 s, ngắt QEMU bằng SIGINT | Dòng cuối `strace.log` có thể bị cụt, dataset cũng có (vài cột `Call_` cụt tên) |
-| 7 | Pha 2: boot lại, `curl` gửi log lên `server.py` | Dùng nguyên `analysis.py` |
+| 6 | Kết thúc pha 1: dừng tshark, `kill -9` strace rồi sar, ngắt QEMU bằng SIGINT. **Đã đổi có lý do:** trước khi tắt gửi `sync` và chờ dấu `SBX_SYNCED`, `POST_ANALYSIS_WAIT` 30 → 5 s | Tắt khi `sync` chưa xong làm mất đuôi `strace.log` (6/180 lượt); lệnh chạy sau khi đã dừng strace / sar / bắt gói nên không đổi số đo (`worker/CHANGES.md`) |
+| 7 | Lấy log: CIC boot lại pha 2 rồi `curl` gửi lên. **Đã đổi có lý do:** đọc `strace.log` / `sar.out` thẳng từ ổ đĩa ảo (`EXFILTRATE=disk`; `EXFILTRATE=boot` = đúng CIC) | Mẫu phá máy IoT thì pha 2 không gửi được; cùng 2 file, lấy sau khi đã dừng đo |
 | 8 | Không chạy `e2fsck` trên image ở chế độ thu dữ liệu | CIC boot thẳng image có cờ `needs_recovery` |
 | 9 | Mỗi máy ảo 1 mẫu một lúc | File khoá của worker CIC |
 
@@ -110,9 +115,9 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 | Tham số | Mặc định code CIC | Mục tiêu theo dataset |
 |---|---|---|
 | `ANALYSIS_DURATION` | 30 s | sar trải dài ~120 s mỗi mẫu (đoán 110–115 s, phải chạy thử để chốt) |
-| Số máy ảo chạy cùng lúc | 1 mỗi worker, nhân bản nhiều worker | `SLOTS_PER_CHIP` (mặc định 3) + chạy theo đợt từng chip: CIC trung vị 3 máy cùng chip chạy chồng (ARM 2), hai lần bắt đầu cách nhau 24–27 s (ARM 60 s), thử `run --gap`; MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu |
+| Số máy ảo chạy cùng lúc | 1 mỗi worker, nhân bản nhiều worker | `SLOTS_<CHIP>` / `RUN_GAP_<CHIP>` (ARM 2 máy / 60 s, chip khác 3 / 25 s, ≤ `SLOTS_PER_CHIP`) + chạy theo đợt từng chip: CIC trung vị 3 máy cùng chip chạy chồng (ARM 2), hai lần bắt đầu cách nhau 24–27 s (ARM 60 s); MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu |
 | vCPU, RAM của VMware | — | Đủ để khớp các mốc trên |
-| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Mặc định cô lập: máy IoT có gói hỏi, không có trả lời (giống `ALLOW_VM_INTERNET=false`). Tuỳ chọn "Mạng giả INetSim" khi chạy: mạng giả trả lời DNS/HTTP/IRC/... Cả hai đều khác CIC; ghi vào báo cáo, hai tập không trộn |
+| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Chuẩn Phần I: mạng im lặng + responder giả phần Internet trả lời (tỉ lệ đo từ dataset); cô lập (`ALLOW_VM_INTERNET=false`) và INetSim để đối chiếu. Đều khác CIC; ghi vào báo cáo, các tập không trộn |
 
 ## 5. Đầu ra phải khớp dataset (để `src/` dùng lại được)
 
@@ -121,7 +126,7 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 | strace | Mỗi dòng = cửa sổ trượt 20 syscall, bước 1 (19 dòng đầu tổng 1→19). số cột `Call_*`: ARM 131, MIPS 127, MIPSEL 129, x86 132; tên syscall khác nhau theo chip (hợp cả 4 chip: 181 cột) | Cùng cách chia, cùng tên cột; syscall không có trong danh sách của chip thì ghi riêng để xem |
 | sar | 1 dòng/giây, tên cột kiểu `sadf -j` làm phẳng (`cpu-load[0].usr`, `network.net-dev[1].rxpck`...). ARM 463 cột, MIPS/MIPSEL 394, x86 411. Gồm cpu-load, interrupts, network, serial, disk, filesystems, memory, paging, io, queue, kernel, hugepages, power-management, swap-pages `sadf -j sar.out -- -A` của sysstat **12.7.9 chạy trên Ubuntu** (`setup/build_sadf.sh`; sysstat trong máy IoT ARM 11.6.0 / chip khác 12.7.5 thiếu `memory.shared` và gọi `retrseg` là `retrans`). File ARM nâng định dạng bằng `sadf -c` trước. Tập cột và thứ tự cột trùng dataset cả 4 chip |
 | pcap | Cửa sổ 10 gói (cửa sổ cuối thiếu vẫn giữ), 39 đặc trưng kiểu CICIoT2023, cùng 42 cột ở cả 4 chip | Bài báo CIC ghi dùng `pcap2csv` của CICIoT2023 (tr. 9): bắt đầu từ code đó, vẫn đối chiếu từng cột với dataset |
-| Nhãn | `Hash`, `MalwareFamily`, `Arch` | `Hash` = SHA-256 file mẫu; họ lấy từ `outputs/results/hash_list.csv`; lành tính ghi `Benign` |
+| Nhãn | `Hash`, `MalwareFamily`, `Arch` | `Hash` = SHA-256 file mẫu; họ lấy từ `outputs/results/hash_list.csv`; selftest (busybox) ghi `Benign` |
 
 Kiểm tự động sau mỗi lần chạy (lệnh `sandbox check <sha256>`): đủ 4 file log, sar trải ~120 s, tên card mạng
 đúng thứ tự ở bảng mục 4, tập cột strace/sar nằm trong tập cột dataset của chip đó, pcap có gói.
@@ -154,10 +159,10 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
   làm tại chỗ, không thì coi là laptop và gửi qua SSH. Ép: `--here` / `--laptop`. Trong Ubuntu sau khi cài có sẵn lệnh
   `lab` (= `lab.sh`); `sandbox <lệnh>` vẫn dùng được (là phần bên trong).
 - **Không cần nhớ cờ:** chọn bằng số. "Chạy mẫu" / "Chạy thử" hỏi lần lượt: chip nào (cả 4 / ARM / MIPS / MIPSEL /
-  x86), mạng (cô lập / mạng giả INetSim), realtime (không / forwarder có sẵn trong máy IoT / đọc RAM từ ngoài); in
+  x86), mạng (im lặng + responder là mặc định / INetSim / cô lập), realtime (không / forwarder có sẵn trong máy IoT / đọc RAM từ ngoài); in
   tóm tắt rồi hỏi "Bắt đầu?". Mục 8 "Chạy hết 1 lượt" (`lab e2e`), 6 màn: chuẩn bị (bật máy ảo, SSH, Ubuntu chưa có
   sandbox thì chép repo bằng git bundle rồi cài, cài rồi thì `sandbox check -q`) → chọn bài chạy (mẫu thật chưa được
-  phép thì dừng ở đây, chưa kéo Drive) → gửi mẫu (lành tính / selftest thì bỏ) → bật worker → chạy → kéo kết quả về.
+  phép thì dừng ở đây, chưa kéo Drive) → gửi mẫu (selftest thì bỏ) → bật worker → chạy → kéo kết quả về.
   Màn nào hỏng thì hỏi: thử lại / sửa (chỉ hiện chỗ hỏng) / bỏ qua / dừng; cuối lượt có bảng kết quả. Mọi câu y/N do
   người dùng bấm (chỉ tự trả lời khi gõ `-Yes`). Lệnh tắt cho ai quen: `lab e2e`, `lab push`, `lab run`, `lab
   selftest`, `lab watch`, `lab console`, `lab realtime` (không kèm gì là hỏi). lab.sh và lab.ps1 cùng các màn trên.
@@ -234,13 +239,12 @@ nốt phần còn lại. Sự kiện realtime là để theo dõi / cảnh báo;
 |---|---|---|---|
 | 1 | Cài môi trường Ubuntu + `sandbox check` | `setup/` | check đạt hết |
 | 2 | Mạng riêng mỗi máy IoT, cô lập | `net/` | Máy IoT ARP được `.1`, không tới được gì ngoài cổng worker |
-| 3 | Đưa worker CIC vào, chạy 1 chương trình lành tính | `worker/` | Đủ 4 file log |
+| 3 | Đưa worker CIC vào, chạy busybox của image | `worker/` | Đủ 4 file log |
 | 4 | Lệnh `sandbox` + bảng trạng thái | `cli/` | Chạy hàng đợi 4 chip song song |
 | 5 | `lab.ps1`, `lab.sh`, `lab doctor` | `emu/sandbox/` | Điều khiển được từ Windows và Linux |
 | 6 | Hiệu chỉnh mục 4 | — | Các mốc ở mục 4 khớp |
 | 7 | Bộ chuyển log → bảng | `convert/` | Mục 5 khớp |
-| 8 | Mẫu lành tính | `benign/` | Phân bố gần dataset (PSI) |
-| 9 | Máy biên | `edge/` | Chấm theo cửa sổ, kết luận theo hash |
+| 8 | Máy biên | `edge/` | Chấm theo cửa sổ, kết luận theo hash |
 
 Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập ở bước 2 đã bật.
 
@@ -251,9 +255,9 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - `ANALYSIS_DURATION` thật lúc ghi dataset; vì sao MIPS/MIPSEL thiếu ~22 dòng sar; vì sao strace ARM chỉ ~50
   syscall mỗi mẫu.
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
-  Internet thật (cô lập, hoặc mạng giả INetSim). Hai khác biệt này không tái hiện được.
-- Chưa chốt: `SLOTS_PER_CHIP` chung 3 hay ARM 2; có dùng `--gap` (24–27 s, ARM 60 s) không; tập dữ liệu chính chạy cô
-  lập hay mạng giả.
+  Internet thật (im lặng + responder giả phần trả lời). Hai khác biệt này không tái hiện được hoàn toàn.
+- Đã chốt (27/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, chip khác 3 / 25 s; số máy MIPS đang so lại trên bộ
+  300 hash); tập chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (`docs/sandbox/05_so_voi_cic.md`).
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
 ## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)
@@ -340,13 +344,13 @@ Muốn để dữ liệu (mẫu, log) ở chỗ khác `~/sandbox_var` (không đ
 **Xong khi:** cuối màn hình có dòng `Laptop: điền vào emu/sandbox/lab.conf  VM_IP=...`. Ghi lại `VM_IP`. Từ đây trong
 Ubuntu gõ `lab` (menu) hoặc `lab <lệnh>`.
 
-### 10.5 Thử chạy 1 chương trình lành tính
+### 10.5 Thử chạy busybox (selftest)
 
 ```bash
 lab selftest
 ```
 
-Chạy busybox lấy từ chính image (lành tính) trên cả 4 máy IoT qua quy trình của CIC, mất khoảng 3 phút.
+Chạy busybox lấy từ chính image trên cả 4 máy IoT qua quy trình của CIC, mất khoảng 3 phút.
 
 **Xong khi:** 4 dòng `arm/mips/mipsel/x86: ĐẠT: strace.log ..., sar.out ..., network.pcap ..., qemu.log ...`.
 
@@ -369,7 +373,7 @@ Sửa `emu/sandbox/lab.conf` trên laptop:
 |---|---|
 | `VM_IP` | không cần: lab tự dò (vmrun / VirtualBox, rồi quét cổng 22 trên mạng VMnet / vboxnet, chọn đúng máy theo MAC, card Host-only trước NAT) và ghi lại |
 | `VM_USER` | không cần nếu Ubuntu đã cài bằng bản này: `setup/guestinfo.sh` ghi user / IP vào guestinfo của VMware mỗi lần khởi động, lab đọc bằng `vmrun readVariable` (không cần mật khẩu) rồi hỏi y/n trước khi ghi; không có thì lab doctor hỏi lúc chép khoá SSH (mặc định `sandbox`) |
-| Cấu hình máy ảo | lab doctor đề xuất 4 vCPU / 8 GB (DECISIONS D13, trong sức laptop: chừa ≥ nửa số luồng và RAM cho Windows), hỏi y/n rồi tắt mềm máy, sửa `.vmx` (bản cũ `.vmx.bak`) / `VBoxManage modifyvm`, bật lại |
+| Cấu hình máy ảo | lab doctor / `lab vm` đề xuất theo laptop thật (máy đang dùng 8 vCPU / 12 GB; D13 cũ ghi 4 vCPU / 8 GB; trong sức laptop: chừa ≥ nửa số luồng và RAM cho Windows), hỏi y/n rồi tắt mềm máy, sửa `.vmx` (bản cũ `.vmx.bak`) / `VBoxManage modifyvm`, bật lại |
 | Hyper-V / VBS | Không bắt buộc. VBS / Enhanced Sign-in Security đang chạy thì lab chỉ in các bước gỡ Windows Hello bằng tay; xong mới `doctor -ConfirmHelloRemoved`: sao lưu `hyperv_backup.json`, treo BitLocker 1 lần khởi động, tắt, hỏi y/n khởi động lại. Quay lại: `.\lab.ps1 hyperv-restore` |
 | `VMX_PATH` / `VBOX_NAME` | không cần: lab tự tìm máy ảo Ubuntu (`vmrun list`, `%APPDATA%\VMware\inventory.vmls`, `Documents\Virtual Machines`; VirtualBox theo ostype), nhiều máy thì hỏi chọn |
 
@@ -392,7 +396,7 @@ Trong Ubuntu: `lab` như nhau (trừ "Gửi mẫu", "Lấy kết quả" là vi�
 | Bật Ubuntu + worker | `lab start` |
 | Xem trạng thái / theo dõi liên tục | `lab status` / `lab watch` |
 | Gửi mẫu | Bỏ file `.zip` có mật khẩu vào thư mục mẫu trên laptop, rồi `lab push` |
-| Chạy hàng đợi | menu "Chạy" (`lab run`): (1) lành tính tự build + mẫu thật chung 1 lượt (`sandbox run --with-benign`), (2) tách riêng: lành tính trước, xong dừng / bật lại worker rồi mẫu thật, (3) selftest; rồi hỏi chip, mạng (cô lập / giả), realtime. Chưa build lành tính thì lab hỏi rồi build (`benign/build.sh`, tự tải toolchain, cắm NAT tạm). Mẫu thật chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới |
+| Chạy hàng đợi | menu "Chạy" (`lab run`): mẫu thật hoặc selftest; rồi hỏi chip, số mẫu, realtime (Phần I: không). Mẫu thật chỉ chạy khi `SAMPLE_RUN_APPROVED="yes"`, xem dưới |
 | Xem console 1 máy IoT | `lab console arm` (máy đang chạy của chip; hoặc mips, mipsel, x86), `lab console arm-2` (đúng máy) |
 | Lấy kết quả về laptop | `lab pull` (thêm `--no-pcap` / `-NoPcap` nếu không muốn pcap) |
 | Tắt | `lab stop` |
@@ -510,7 +514,9 @@ ngoài ra cần `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf` (
 | Image 4 chip | Cố định: SHA-256 kiểm lúc cài, ghi lại trong `run.json` mỗi mẫu |
 | Code worker CIC | Cố định (chép nguyên commit `0ce8796`, sửa gì ghi `worker/CHANGES.md`); hash cả thư mục ghi trong `run.json` |
 | Gói Python của worker | Ghim phiên bản (`worker/requirements.txt`, `rich==13.9.4`); `pip freeze` ghi trong `run.json` |
-| QEMU, tshark, Ubuntu, kernel | **Không ghim** (theo bản Ubuntu đang dùng); ghi phiên bản trong `run.json`. Ngắt card NAT (10.6) thì máy không tự cập nhật nữa |
+| QEMU, tshark | **Ghim** bản của Ubuntu 22.04 như worker CIC: QEMU `1:6.2+dfsg-2ubuntu6.31`, tshark `3.6.2-2` trong `/opt/jammy` (`setup/jammy_qemu.sh` + `setup/jammy_packages.txt`, kiểm sha256); ghi phiên bản trong `run.json` |
+| Ubuntu, kernel | Không ghim (theo bản Ubuntu đang dùng). Ngắt card NAT (10.6) thì máy không tự cập nhật nữa |
+| Bản code của lượt | `run.json` → `provenance.code_sync` (commit lab giữ ở `refs/sync/*` trên laptop) + `code_sha256` |
 | Cấu hình, máy | `ANALYSIS_DURATION`, `POST_ANALYSIS_WAIT`, `MAX_PARALLEL`, số vCPU, RAM, chip nào đang chạy cùng lúc lúc bắt đầu mẫu: ghi trong `run.json` |
 | Code repo | Commit đang dùng ghi trong `run.json`; `emu/sandbox` có sửa chưa commit thì `run` cảnh báo và ghi danh sách file vào `run.json` |
 | Tốc độ CPU giả lập (TCG) | Không tái lập được tuyệt đối (mục 4, ghi chú đối chiếu CIC): so bằng số vCPU/RAM/số máy chạy cùng lúc đã ghi |

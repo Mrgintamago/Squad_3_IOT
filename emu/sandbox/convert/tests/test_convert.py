@@ -303,6 +303,27 @@ class TestRules(unittest.TestCase):
                 self.run_dir(d, "1  12:00:00.0 execve() = 0\n" * 5 + f"1  12:00:00.1 foo() {bad}\n")
                 self.assertIsNone(runs.bad_reason(d), bad)
 
+    def test_quality(self):
+        ok = {"host_during": {"steal_pct": 1.0}}
+        self.assertEqual(runs.quality("arm", {"sar": {"rows": 119}}, ok), [])
+        self.assertEqual(runs.quality("arm", {"sar": {"rows": 110}}, ok), ["sar_thieu_dong:110"])
+        self.assertEqual(runs.quality("mips", {"sar": {"rows": 95}}, ok), [])        # MIPS thiếu dòng như dataset
+        self.assertEqual(runs.quality("x86", {"sar": {"rows": 120}}, {"host_during": {"steal_pct": 9.5}}), ["steal:9.5"])
+        self.assertEqual(runs.quality("x86", {"sar": {"error": "x", "rows": 0}}, {}), ["sar_thieu_dong:0"])
+
+    def test_subset(self):
+        base = {"chip": "mips", "provenance": {"vcpu": 8, "qemu": ["QEMU emulator version 8.2.2 (Debian)"]},
+                "dispatch": {"slots": {"mips": ["mips", "mips-2", "mips-3"]}}, "fake_net": {"silent": True}}
+        self.assertEqual(runs.subset(base), "silent+hw8x3")                     # tập cũ giữ tên
+        q62 = dict(base, provenance={"vcpu": 8, "qemu": ["QEMU emulator version 6.2.0 (Debian 1:6.2+dfsg)"]})
+        self.assertEqual(runs.subset(q62), "silent+q62+hw8x3")
+        r1 = dict(q62, fake_net={"silent": True, "redirect": {"responder": {"mips": "rst=0.044", "arm": "rst=0.11"}}})
+        r2 = dict(q62, fake_net={"silent": True, "redirect": {"responder": {"mips": "rst=0.55", "arm": "rst=0.11"}}})
+        self.assertRegex(runs.subset(r1), r"^silent\+resp-[0-9a-f]{6}\+q62\+hw8x3$")
+        self.assertNotEqual(runs.subset(r1), runs.subset(r2))                   # đổi tỉ lệ = tập khác
+        self.assertEqual(runs.subset(dict(r1, chip="arm")), runs.subset(dict(r2, chip="arm")))   # chip khác không đổi
+        self.assertEqual(runs.subset(dict(base, fake_net=None)), "hw8x3")         # cô lập
+
 
 class TestSarFlatten(unittest.TestCase):
     def test_names(self):

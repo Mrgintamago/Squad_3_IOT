@@ -1,0 +1,185 @@
+# Sandbox IoT: kiến trúc
+
+> Đọc cho cả nhóm, không cần biết trước về mạng Linux. Cài và chạy: [`02_cai_dat.md`](02_cai_dat.md) · dữ liệu cho mô
+> hình: [`03_du_lieu_cho_Tam.md`](03_du_lieu_cho_Tam.md) · từng script làm gì: [`04_cach_hoat_dong.md`](04_cach_hoat_dong.md)
+> · giống CIC tới đâu, cách đo: [`05_so_voi_cic.md`](05_so_voi_cic.md) · quyết định chung: [`../DECISIONS.md`](../DECISIONS.md).
+
+## 1. Bối cảnh và mục tiêu
+
+Mô hình phát hiện mã độc của nhóm được **train trên dataset CIC-YNU-IoTMal** (strace / sar / pcap của mã độc IoT chạy
+trong sandbox của CIC). Muốn mô hình nhận ra mã độc trên dữ liệu mình tự thu, dữ liệu đó phải có **đặc trưng giống dataset
+nhất có thể**. Sandbox này vì vậy chạy lại **đúng quy trình của CIC** và ra 3 bảng **cùng định dạng, cùng cách chia cửa
+sổ** với dataset.
+
+| Phần | Làm gì | Trạng thái (27/10) |
+|---|---|---|
+| **I. Tái tạo dataset** (ưu tiên) | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đang hiệu chỉnh trên 10 hash / chip; strace đã khớp dataset (cả 4 chip), sar / pcap còn lệch ở phía mạng. Chưa chạy hết hàng đợi |
+| **II. Realtime** (làm sau) | Đọc log **trong lúc** mẫu chạy, mô hình E9 chấm theo thời gian | Đã chạy được; tạm dừng để ưu tiên Phần I (bộ đọc realtime làm máy IoT chậm, lệch dữ liệu) |
+
+Ràng buộc: **máy IoT không được ra Internet thật** (không có phòng lab / người chịu trách nhiệm cho việc đó), trong khi
+CIC cho ra Internet. Mọi chỗ "giống CIC" ở phía mạng vì vậy là **giả lập** (mục 3).
+
+## 2. Thiết kế tổng thể: cái gì chạy ở đâu
+
+Chỉ **máy IoT** (và mã độc bên trong nó) là máy ảo QEMU. Mọi thứ khác — kể cả mạng giả và tường lửa — chạy **trên
+Ubuntu**, trong các **phòng mạng riêng** (netns, mục 3.1) do Ubuntu tạo.
+
+```
+Laptop (Windows hoặc Linux)
+├─ lab.ps1 / lab.sh ............ 1 script, menu: cài, kiểm, bật / tắt, gửi mẫu, lấy kết quả
+├─ dashboard 127.0.0.1:8765 .... chọn chạy, theo dõi, dừng
+│     │ SSH qua card Host-only của VMware (chỉ laptop ↔ Ubuntu; máy IoT không đi qua đường này)
+└─ VMware
+   └─ Ubuntu 24.04 (1 kernel Linux, 8 vCPU / 12 GB; không có đường ra Internet khi chạy mẫu)
+      ├─ phòng gốc: ens160 (nói chuyện với laptop), SSH, lệnh `sandbox` (hàng đợi, chạy, kiểm cô lập, convert),
+      │             ~/sandbox_var/ (samples/ hàng đợi · runs/ log thô + run.json · features/ bảng như dataset)
+      │
+      ├─ phòng sbx-mips-2 ........ "phòng của máy IoT" (mỗi máy 1 phòng)
+      │   ├─ card ảo tap0, br0, eth0
+      │   ├─ worker CIC (server.py, analysis.py — chép nguyên): đưa mẫu vào, điều khiển máy IoT qua console
+      │   ├─ tshark: ghi mọi gói ra / vào máy IoT (bắt ở tap0) → network.pcap
+      │   └─ QEMU 6.2 ─────────── chỉ đến đây mới là "máy khác":
+      │        └─ máy IoT = firmware OpenWrt của CIC trên con chip giả lập (kernel riêng)
+      │             ├─ mã độc
+      │             ├─ strace → strace.log   (syscall)
+      │             └─ sar    → sar.out      (CPU / RAM / mạng mỗi giây)
+      │
+      └─ phòng sbxg-mips-2 ....... "Internet giả" riêng của máy đó
+          ├─ card ảo gw0 (.1)
+          ├─ tường lửa iptables (của kernel Ubuntu, áp riêng cho phòng này)
+          └─ dnsmasq (DNS), INetSim (dịch vụ giả), responder (RST / SYN-ACK / ICMP giả)
+
+      16 máy IoT = 4 chip (ARM, MIPS, MIPSEL, x86) × 4 máy → 32 phòng (sbx-* và sbxg-*), dựng sẵn lúc Ubuntu khởi động
+```
+
+Máy IoT có "chạm" Ubuntu không:
+
+| | |
+|---|---|
+| **Mạng: không** | Gói của mã độc đi máy IoT → `tap0` → `br0` → cáp veth → `gw0` rồi dừng. Phòng gốc của Ubuntu (`ens160`, SSH, laptop) không có cáp nối tới các phòng này |
+| **Tài nguyên: có** | Mọi thứ dùng chung CPU / RAM / kernel của Ubuntu → số máy chạy cùng lúc ảnh hưởng tốc độ máy IoT (vd x86 3 máy chậm hơn 1 máy) |
+| **Mã độc thoát ra Ubuntu?** | Mã độc chạy trong kernel riêng của máy IoT; muốn đụng Ubuntu phải phá được QEMU (mã độc IoT như Mirai, Gafgyt không làm việc này). QEMU chạy bằng user thường, không có quyền root trên Ubuntu |
+
+## 3. Mạng của mỗi máy IoT
+
+### 3.1 Vài thuật ngữ
+
+| Thuật ngữ | Là gì | Ví dụ ở đây |
+|---|---|---|
+| **Card mạng (network interface)** | "Cửa" để gửi / nhận gói. Có card thật (gắn với phần cứng, hoặc phần cứng giả của VMware) và card ảo (kernel Linux tạo, chỉ là phần mềm) | Thật: `ens160` (Host-only). Ảo: `tap0`, `br0`, `eth0`, `gw0` |
+| **tap** | Card ảo nối với một máy ảo: gói máy ảo gửi ra hiện ở đây | `tap0` nối với QEMU |
+| **bridge** | Switch ảo, nối nhiều card với nhau | `br0` |
+| **veth** | Cặp card ảo nối với nhau như 1 sợi cáp 2 đầu | `eth0` ↔ `gw0` |
+| **Network namespace (netns)** | Một "phòng" mạng riêng: card, IP, bảng định tuyến, tường lửa riêng. Card ở phòng nào chỉ thấy phòng đó (trừ khi có cáp veth nối sang) | `sbx-mips-2`, `sbxg-mips-2` |
+| **iptables** | **Tường lửa có sẵn trong kernel Linux**: danh sách luật xét từng gói. Luật có thể **cho qua** (ACCEPT), **bỏ im lặng** (DROP), **từ chối** (REJECT: trả gói báo lỗi), hoặc **đổi đích** (REDIRECT: chuyển gói về một cổng trên chính máy này) | Luật cô lập, luật responder |
+| **ip_forward** | Công tắc cho kernel chuyển gói từ card này sang card khác (làm router). Tắt (= 0) thì gói tới đâu dừng ở đó | `0` ở mọi netns của máy IoT |
+
+### 3.2 Một máy IoT nối với gì
+
+```
+ Máy IoT (QEMU)                netns sbx-mips-2                       netns sbxg-mips-2 = "Internet giả"
+ ┌──────────────────┐   ┌───────────────────────────────┐   ┌──────────────────────────────────────────┐
+ │ IP 192.168.n.3   │   │ tap0 ─┐                        │   │ gw0  192.168.n.1                         │
+ │ cổng mặc định .1 │═══│       ├─ br0  192.168.n.2      │═══│  dnsmasq   (DNS: mọi tên → .1)           │
+ │ DNS 8.8.8.8      │tap│ eth0 ─┘  worker CIC (cổng 8011)│veth│  INetSim   (HTTP, FTP, IRC… giả)         │
+ │ (theo lệnh CIC)  │   │          tshark ghi gói ở tap0 │   │  responder (RST / SYN-ACK / ICMP giả)    │
+ └──────────────────┘   └───────────────────────────────┘   │  ip_forward = 0 → gói không đi tiếp đâu  │
+                                                            └──────────────────────────────────────────┘
+ Ubuntu (phòng mạng gốc): ens160 (Host-only, laptop ↔ Ubuntu) và card NAT (rút khi chạy mẫu).
+ Không có card / IP nào trong dải 192.168.n.x  →  không có "cáp" nào từ máy IoT tới Ubuntu, laptop hay Internet.
+```
+
+- Mỗi máy IoT có **dải IP riêng** (`n` khác nhau) và 2 phòng riêng (mục 2) → máy này không thấy máy kia.
+- Mọi gói máy IoT gửi ra chỉ đi được tới `gw0` (`.1`). Ở đó tường lửa (iptables) quyết định trả lời gì; **không gói nào
+  được chuyển đi tiếp** (`ip_forward = 0`, không có đường).
+- Log `strace.log` / `sar.out` **không đi qua mạng**: worker đọc thẳng từ ổ đĩa ảo sau khi tắt máy IoT.
+
+### 3.3 Gói gửi ra được xử lý thế nào (chế độ chuẩn `--silent`)
+
+CIC cho máy IoT ra Internet thật: mã độc quét IP ngẫu nhiên, đa số đích **im lặng**, một phần trả **RST** (cổng đóng),
+**SYN-ACK** (cổng mở), hay router báo **ICMP unreachable**; DNS thì được trả lời. Mình giả đúng phần đó tại `gw0`, bằng
+luật tường lửa xét **theo thứ tự**:
+
+| # | Gói gửi ra | Luật tường lửa | Ai trả lời | Máy IoT thấy |
+|---|---|---|---|---|
+| 1 | DNS (cổng 53, tới bất kỳ IP nào, kể cả 8.8.8.8) | REDIRECT về cổng 53 của `.1` | dnsmasq | Mọi tên miền → `.1` |
+| 2 | TCP 21, 25, 80, 110, 443, 6667; UDP 69, 123 | REDIRECT về cùng cổng trên `.1` | INetSim | Dịch vụ giả: trang web, FTP, IRC… |
+| 3 | TCP SYN tới cổng hay bị quét (23, 2323, 22, 8080, 37215…), đích thuộc phần `synack` | REDIRECT → cổng 60001 | Python nhỏ (nhận rồi giữ kết nối 20 s) | SYN-ACK: "cổng mở" |
+| 4 | TCP SYN, đích thuộc phần `rst` | REDIRECT → cổng 60002 (không ai nghe) | Kernel | RST: "cổng đóng" |
+| 5 | TCP SYN / UDP, đích thuộc phần `unreach` | REDIRECT → 60003 + REJECT | Kernel | ICMP host unreachable |
+| 6 | Còn lại, cả ping | DROP | Không ai | Im lặng |
+
+- "**Phần**" = tỉ lệ đích, chọn **cố định theo IP đích** (10 bit cuối của IP), đặt trong `emu/sandbox/net/responder.conf`
+  từng chip (vd MIPS: SYN-ACK 0,2 %, RST 4,4 %, ICMP 5 % đích). Cùng 1 IP luôn được trả lời cùng kiểu, kể cả khi mã độc
+  gửi lại.
+
+**Tường lửa chọn luật thế nào:** mỗi gói được so với danh sách luật **từ trên xuống, luật đầu tiên khớp thì áp dụng**.
+Một luật khớp khi mọi điều kiện của nó đúng với phần đầu gói: vào card nào (`gw0`), giao thức (TCP / UDP), cổng đích, cờ
+SYN (gói mở kết nối), và **10 bit cuối của IP đích** (một số 0–1023; tỉ lệ trong `responder.conf` chia dải này thành các
+khoảng, vd MIPS: SYN-ACK 0–1, RST 0–46, ICMP 47–97, còn lại im lặng). Chỉ **gói đầu** của mỗi kết nối được xét; các gói
+sau theo kết quả đã chọn (Linux ghi nhớ kết nối — conntrack). Có 2 bước: bảng `nat` chọn gói được chuyển tới đâu (luật
+1–5), bảng `filter` của gateway chỉ cho vào cổng 53, cổng INetSim và 60001–60003, còn lại DROP (luật 6).
+
+| Gói mã độc gửi | Số từ IP đích | Khớp | Kết quả |
+|---|---|---|---|
+| UDP 8.8.8.8:53 hỏi tên C2 | — | luật 1 | dnsmasq trả "C2 = 192.168.n.1" |
+| SYN tới `203.0.112.10:23` (Telnet) | 10 bit cuối = 10 → trong 0–46 (không trong 0–1 nên không SYN-ACK) | luật 4 | RST: "cổng đóng" |
+| SYN tới `203.0.113.45:23` | 10 bit cuối = 1 × 256 + 45 = 301 → không khoảng nào | luật 6 | Im lặng |
+- Gói trả lời được gắn **TTL** như gói từ máy ở xa (48–60, 112–118), vì dataset có đặc trưng TTL.
+- Tỉ lệ hiệu chỉnh theo số đo trong dataset (`recvfrom` của strace, cờ RST / ACK / ICMP của pcap): cách làm và kết quả ở
+  [`05_so_voi_cic.md`](05_so_voi_cic.md).
+- Chế độ đối chiếu: `--inetsim` (INetSim trả lời **mọi** cổng — làm mã độc gửi ít đi, lệch dataset) và không cờ = cô lập
+  (không ai trả lời gì).
+
+### 3.4 Bảo đảm cô lập
+
+| Lớp | Cách |
+|---|---|
+| Cấu trúc | Máy IoT chỉ có cáp tới `gw0`; Ubuntu không có IP trong dải của máy IoT; `ip_forward = 0` |
+| Tường lửa phòng máy IoT | Gói từ máy IoT vào worker chỉ được tới cổng 8011 (tải mẫu); đi qua `br0` chỉ được ra `gw0` |
+| Card NAT của Ubuntu | Rút khi chạy mẫu (lab tự cắm lúc cài phần mềm rồi rút); không có route ra ngoài |
+| Kiểm thật trước mỗi lượt | Đặt một máy dò vào đúng vị trí máy IoT, thử kết nối đi mọi nơi: chỉ tới được cổng 8011; Ubuntu, laptop, máy IoT khác, Internet đều phải bị chặn. Không đạt → không chạy mẫu |
+
+## 4. Luồng dữ liệu
+
+```
+ mẫu (zip mã hoá) ─► Ubuntu: giải nén + xếp hàng theo chip ─► sandbox run (theo đợt từng chip)
+   ─► máy IoT: strace + sar 120 s, tshark ghi gói ─► runs/<chip>/<lượt>/: strace.log, sar.out, network.pcap, run.json
+   ─► sandbox convert ─► features/_<tập>/<chip>/{strace,sar,pcap}.parquet  (cùng cột, cùng cửa sổ dataset)
+   ─► laptop (menu "Lấy kết quả") ─► so với dataset (05) / pipeline mô hình (03)
+```
+
+| Bước | Chi tiết |
+|---|---|
+| Mẫu vào | `src/download_samples.py` tải theo `hash_list.csv`, nén zip AES → Google Drive → Ubuntu kéo về, **chỉ giải nén trong Ubuntu**, nhận chip bằng lệnh `file` như CIC |
+| Chạy | Theo đợt từng chip (hết chip này sang chip khác), số máy và khoảng cách bắt đầu theo chip như CIC |
+| Trong máy IoT | Worker CIC không sửa chuỗi lệnh: image mới mỗi mẫu, tải mẫu, `sar -o sar.out 1`, `strace -f -tt -T -y -yy -s 2048`, 120 s |
+| Lấy log | `sync` xong mới tắt, đọc log từ ổ đĩa ảo (mẫu phá máy IoT vẫn lấy được) |
+| Convert | strace: cửa sổ 20 syscall trượt 1 · sar: 1 dòng / giây (sadf 12.7.9) · pcap: 10 gói, 39 đặc trưng CICIoT2023 |
+| Ghi lại | `run.json` mỗi lượt: bản code đã chạy, QEMU / tshark, thông số mạng + responder, phần cứng, tải máy chủ, chất lượng log |
+
+Tên tập ghi điều kiện chạy, không trộn: vd `_silent+resp-835db3+q62+hw8x3` = mạng im lặng + responder bộ tỉ lệ `835db3`,
+QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_du_lieu_cho_Tam.md`](03_du_lieu_cho_Tam.md) mục 2).
+
+## 5. Quyết định chính và đánh đổi
+
+| Quyết định | Vì sao | Đổi lại |
+|---|---|---|
+| Giữ nguyên image, lệnh QEMU, worker CIC | Chính chúng sinh ra cột dataset (số card = số cột sar…) | Không tối ưu được gì bên trong máy IoT |
+| QEMU 6.2 / tshark 3.6 như worker CIC (D15) | Như Dockerfile CIC; sar MIPS gần dataset hơn ~13 % | Thêm `/opt/jammy` 1,8 GB; bản lúc CIC chạy không chắc chắn |
+| Mạng im lặng + responder (D15) | Giống "Internet thật nhìn từ máy IoT" mà vẫn cô lập; INetSim trả lời quá nhiều → mã độc gửi ít đi | Không giả được gói Internet gửi về không phải trả lời (sar nhận thiếu 85–95 %), không có C2 thật (họ hiếm im lặng) |
+| Số máy / nhịp theo chip như CIC; phần cứng máy ảo tính động (D14) | CIC không công bố máy chủ; số máy đọc được từ dataset | x86 máy IoT chậm hơn CIC (3 máy chỉ ~½ dataset; 1 máy ~70 %) |
+| Lấy log từ ổ đĩa ảo thay vì boot lại như CIC | Mẫu phá máy IoT vẫn lấy được log | Khác cách CIC (cùng file) |
+| Phần I không realtime (D9 cho Phần II) | Bộ đọc realtime ăn 40–75 % vCPU / máy → máy IoT chậm | Phải chạy xong mới có dữ liệu |
+| Tách tập theo điều kiện (D7) | Mạng, QEMU, phần cứng đều đổi phân phối | Nhiều tập nhỏ |
+
+## 6. Cấu hình hiện tại
+
+| | Giá trị |
+|---|---|
+| Máy ảo | Ubuntu 24.04 (kernel 7.0), 8 vCPU / 12 GB, ổ 50 GB |
+| QEMU / tshark | 6.2 / 3.6 (gói Ubuntu 22.04, `/opt/jammy-qemu/switch.sh on`) |
+| Thời gian / mẫu | 120 s |
+| Số máy, nhịp | ARM 2 máy cách 60 s · MIPS / MIPSEL / x86 3 máy cách 25 s (x86 đang thử 1 máy) |
+| Mạng | Im lặng + responder, `emu/sandbox/net/responder.conf` |
+| Kết quả so dataset | [`05_so_voi_cic.md`](05_so_voi_cic.md) mục 4 · `emu/sandbox/experiments/tong_ket_20261027.md` |
