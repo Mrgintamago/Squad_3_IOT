@@ -81,7 +81,9 @@ KS-D trung bình strace / sar / pcap (càng nhỏ càng giống; bỏ hash test 
 - strace (syscall) đã khớp: mọi đặc trưng trong nhiễu nền dataset; MIPS lệch vs dataset 0,039 ≈ 1,3 lần nhiễu chạy lại;
   `sendto` / `socket` / số cửa sổ ở mức dataset. Báo cáo đầy đủ: `emu/sandbox/experiments/bao_cao_20261027.md`.
 - Còn lệch: pcap (~6 lần nhiễu lặp lại) và sar mạng (~2,4 lần) — phía "Internet trả lời": dataset có ICMP ở ~7 % cửa sổ
-  MIPS (mỗi lượt ~9 gói ICMP: ~6 unreachable, ~1 time exceeded), sandbox ~0,3 % (K⁗ trả ICMP cho 5 % đích: 2,9 %); card mạng ngoài dataset nhận ~22 gói/s.
+  MIPS (mỗi lượt ~9 gói ICMP: ~6 unreachable, ~1 time exceeded), sandbox ~0,3 % (K⁗ trả ICMP cho 5 % đích: 2,9 %); card mạng ngoài dataset nhận ~22 gói/s. 28/10: phần lớn số gói nhận này (MIPS ~16 / 17,7 gói/s) **không dành cho máy
+  IoT** — lưu lượng của máy khác chạy cùng lúc ở CIC (chung mạng lớp 2, QEMU không đặt MAC), máy nhận rồi tường lửa
+  chặn, mã độc không thấy: `emu/sandbox/experiments/goi_nhan_20261028/`.
 - MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,019 / 0,242 / 0,194 ngay lần đầu; x86 3 máy chỉ ~½ dataset
   (máy IoT x86 chậm), 1 máy: strace 0,041 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
 - Số liệu đầy đủ, nhiễu lặp lại 3 lần chạy: `experiments/responder_20261027/README.md`.

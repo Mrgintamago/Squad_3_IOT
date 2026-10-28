@@ -95,7 +95,8 @@ Số đầy đủ: `responder_20261027/bang_so_bo160.md`, `dist_bo160.md`, `huon
   lại không. Các hash ARM khác 0,3–1,1 lần dataset.
 - Lệch lớn nhất còn lại giống nhau ở cả 4 chip: sar gói nhận (MIPS dataset 17,5 gói/s, sandbox 1,2) và số cửa sổ pcap
   (−40 … −61 %), trong khi `recvfrom` lại cao hơn dataset. Dataset nhận nhiều gói mà không phải trả lời TCP cho máy IoT
-  (đã ghi ở K′) → chỉnh tỉ lệ responder không lấp được khoảng này.
+  (đã ghi ở K′) → chỉnh tỉ lệ responder không lấp được khoảng này. **28/10: nguồn đã tìm ra** — gói của các máy IoT
+  khác chạy cùng lúc ở CIC (chung mạng lớp 2, cùng MAC mặc định), tới máy nhưng không giao lên: `goi_nhan_20261028/`.
 - Ứng viên lượt sau (mỗi chip 1 thứ): MIPSEL ICMP 5 → 12 % (như MIPS đợt 1); ARM SYN-ACK 2 → 1 % trên bộ 160 (ACK cao gấp
   3,3 dataset); MIPS, x86 giữ nguyên.
 
