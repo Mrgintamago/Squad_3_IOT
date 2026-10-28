@@ -96,6 +96,28 @@ NB=1 HASHES=~/Squad_3_IOC/emu/sandbox/experiments/set300_20261027/hashes160.txt 
 x86 bộ 160 chạy 1 máy (strace khớp hơn, worklog 27/10) → hàng xóm không có tác dụng; muốn thử x86 phải lên 3 máy = 2
 thay đổi.
 
+## 5. Lượt 1 có hàng xóm (28/10 20:09–22:41): gói nhận tăng đúng hướng nhưng sai MAC → máy nhận trả RST
+
+Bộ 160 ARM / MIPS / MIPSEL, cùng thứ tự, chỉ thêm hàng xóm (p như mục 4). 120 lượt, bỏ hash test còn 99 = đúng 99 lượt
+bộ 160 cùng hash → so cặp. `analyze.sh` → `dist_nb1.md`, `report_nb1.md`, `direction_nb1.md` (`index_nb1.jsonl`;
+tên tập trong các file này còn `+hx-` vì convert chạy trước khi đổi tên, trên Ubuntu nay là `+nb-`).
+
+| Chip | cửa sổ pcap sb/ds trung vị | rxpck gói/s (ds) | KS-D rxpck | rst % (ds) | ack % (ds) | syn % (ds) | dòng strace mới/cũ cùng hash |
+|---|---|---|---|---|---|---|---|
+| ARM | 0,34 → 0,62 | 1,44 → 3,53 (3,16) | 0,60 → 0,46 | 8 → 25 (5) | 22 → 31 (7) | 72 → 63 (71) | 1,00 |
+| MIPS | 0,38 → 0,73 | 1,20 → 9,78 (18,19) | 0,78 → 0,48 | 3 → 34 (7) | 4 → 34 (7) | 81 → 60 (72) | 0,66 (sendto 0,54) |
+| MIPSEL | 0,39 → 0,80 | 1,16 → 10,13 (16,68) | 0,76 → 0,47 | 3 → 27 (8) | 5 → 28 (8) | 85 → 67 (72) | 0,70 (sendto 0,66) |
+
+KS-D TB pcap xấu đi (ARM 0,173 → 0,249, MIPS 0,191 → 0,312, MIPSEL 0,196 → 0,293) vì rst / ack.
+
+Vì sao (`pcap_sources.py`, 1 lượt MIPS): 2 666 SYN của hàng xóm chép sang → **2 645 RST/ACK do chính máy nhận gửi**
+(MAC nguồn = máy, TTL 64, IP nguồn giả = IP đích của SYN). `neighbors.py` đổi MAC đích = MAC máy nhận → nhân máy nhận
+nhận gói lên tầng IP và trả lời. Ở CIC gói lọt mang MAC đích của gateway bên kia: tshark trong máy (`tshark -i tap0`,
+promiscuous) vẫn bắt, nhân bỏ ở tầng 2 → không trả lời (ACK ~0 ở mục 4). Máy MIPS / MIPSEL (TCG chậm) mất sức xử lý
+gói + trả RST → strace cùng hash còn 0,66–0,70 (`pair_strace.py` trên `pairs_nb1.txt`); ARM 2 máy ít gói hơn, không đổi.
+
+Sửa: `neighbors.py` giữ nguyên MAC đích gốc (chỉ TTL − 1). Cần chạy lại đúng lệnh mục 4 (lượt 2) để đo.
+
 ## Tái lập
 
 ```
@@ -103,4 +125,8 @@ python -I -X utf8 inbound_layers.py <thư mục kéo về bộ 160 (analyze.sh, 
 python -I -X utf8 neighbor_traffic.py ../../../../dataset ../../../../outputs/results/offline/split_offline.json > neighbor_traffic.md
 python -I -X utf8 neighbor_calib.py ../../../../dataset ../../../../outputs/results/offline/split_offline.json
 python3 -I ../../net/neighbors.py --check
+INDEX=../inbound_packets_20261028/index_nb1.jsonl bash ../responder_20261027/analyze.sh <tmp>     # lượt 1 → *_nb1.md
+ssh wang@192.168.252.10 'python3 -I - <thư mục lượt> ...' < pcap_sources.py                       # gói theo nguồn / cờ
+ssh wang@192.168.252.10 'cat > ~/sandbox_var/tmp/nb_pairs.txt' < pairs_nb1.txt
+ssh wang@192.168.252.10 'python3 -I - ~/sandbox_var/tmp/nb_pairs.txt' < pair_strace.py              # strace cùng hash
 ```
