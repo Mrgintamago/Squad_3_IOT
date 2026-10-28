@@ -63,4 +63,4 @@ Chưa A/B riêng tshark trên mẫu thật (tshark chỉ ghi gói; gộp vào l�
   (QEMU `1:6.2+dfsg-2ubuntu6.31`, tshark `3.6.2-2`, libc6 `2.35-0ubuntu3`), cuối cùng đối chiếu phiên bản gói và
   `jammy_qemu_sha256.txt` (patchelf 0.18.0). Phần đối chiếu đã chạy trên bản hiện có: khớp hết. Phần cài chưa chạy lại
   (cần Internet).
-- `index_ab.jsonl`: đúng 60 lượt đã dùng cho `dist_ab.md` → `INDEX=… bash ../responder_20261027/phan_tich.sh <tmp>`.
+- `index_ab.jsonl`: đúng 60 lượt đã dùng cho `dist_ab.md` → `INDEX=… bash ../responder_20261027/analyze.sh <tmp>`.

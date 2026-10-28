@@ -17,11 +17,26 @@
 
 ---
 
+## 2026-10-28 — Đổi tên sang tiếng Anh: thay chuỗi toàn repo chạm file của người khác (Quang)
+
+**Bối cảnh:** Đổi toàn bộ tên file / dữ liệu sandbox Phần I sang tiếng Anh (kể cả dữ liệu đã giao Tâm), từ nay đặt tên
+tiếng Anh.
+**Vấn đề / quyết định:** Đổi tên chỉ trong `emu/sandbox`, `docs/sandbox`, `outputs/results/sandbox`; sửa chỗ trỏ tới ở mọi
+file. `run.json` đã xuất giữ nguyên (bản ghi gốc, đường dẫn đúng lúc chạy). Dữ liệu trên Ubuntu đổi bằng script riêng
+sau khi lượt đang chạy xong (convert cuối lượt vẫn ghi tên cũ).
+**Đã thử:** Luật `lanh_tinh` → `benign` không chặn biên từ nên đổi cả khoá JSON `chan_nham_lanh_tinh` trong code / kết
+quả offline của Tâm → trả lại; luật tên thư mục lần chạy chạy sau luật `bo160` nên sót `x86_bo160_1may`.
+**Kết luận / bài học:** Thay chuỗi toàn repo: giới hạn file theo thư mục mình sở hữu hoặc chặn biên từ, chạy thử khô rồi
+xem `git status` ngoài phạm vi trước khi commit; luật đổi tên chồng nhau thì để luật dài / cụ thể chạy trước.
+**Câu hỏi mở:** Báo Tâm đường dẫn mới (`runs/`, `runs.csv` cột mới, `*_time.parquet`, `benign/`, `merged/`).
+
+---
+
 ## 2026-10-28 — Gói hàng xóm là gói QUÉT, không phải trả lời; dựng bộ chép gói (Quang)
 
 **Bối cảnh:** Bàn cách giả "hàng xóm" (mục trên). Đề xuất đầu là chép gói **trả lời** của responder giữa các máy.
 **Vấn đề / quyết định:** Trước khi chọn, nhìn pcap dataset của mẫu im: 70 % SYN Telnet, ACK ~0, TTL ~63 — gói quét của
-Mirai qua 1 chặng, không phải trả lời (trả lời có ACK). → Chép **gói đi ra** của máy cùng đợt (`net/hang_xom.py`), xác
+Mirai qua 1 chặng, không phải trả lời (trả lời có ACK). → Chép **gói đi ra** của máy cùng đợt (`net/neighbors.py`), xác
 suất p theo chip đo từ dataset. Cô lập: một chiều, chỉ gói nguồn = IP máy, đích ngoài 192.168/16, không đường mạng giữa
 netns. Bỏ chạy bộ 300 làm mốc: bộ 160 đêm 28/10 đã là mốc của cấu hình đang chốt; lượt hàng xóm chạy lại đúng danh sách
 đó (so cặp, đổi 1 thứ). Hoãn chỉnh cờ responder: hàng xóm sẽ pha loãng tỉ lệ ACK / RST / ICMP trong pcap.
@@ -58,9 +73,9 @@ mô phỏng hàng xóm nào mà vẫn cô lập?
 và số báo nhầm lành tính.
 **Vấn đề / quyết định:** (1) Với bộ 300, Tâm không bảo bỏ hash test khỏi lượt chạy mà bảo **chạy để riêng làm tập test
 kín** cho E9 huấn luyện lại — tôi đã hiểu thành "bỏ hẳn". Sửa: bộ chính giữ không có test (để phân tích), thêm
-`hashes300_test_kin.txt` 60 hash test cùng cách phân tầng; convert tự gắn `+testkin` vào tên tập để lượt test không bao
+`hashes300_sealed_test.txt` 60 hash test cùng cách phân tầng; convert tự gắn `+sealed` vào tên tập để lượt test không bao
 giờ gộp vào tập phân tích (tách ở gốc, không trông vào người chạy nhớ). (2) Báo nhầm lành tính: Tâm đo lại bằng `mirai`,
-luật "nguồn nào trước": toàn bộ `lanh_tinh/` 331 / 367 (90 %), cô lập 190 / 192, INetSim 141 / 175; CIC validation
+luật "nguồn nào trước": toàn bộ `benign/` 331 / 367 (90 %), cô lập 190 / 192, INetSim 141 / 175; CIC validation
 14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng đợt 25/10 — tài liệu đã trích như số chung. Số lượt Tâm dùng
 khớp dữ liệu (192 + 175 = 367).
 **Đã thử:** —
@@ -73,15 +88,15 @@ viết thêm phần áp luật báo động trên thư mục sandbox (`replay.py
 
 ## 2026-10-28 — "Không nhìn test" là mọi phân tích, không chỉ chấm mô hình (Quang)
 
-**Bối cảnh:** Sau D16 mới bỏ hash test ở `cham_e9.py` và khi chọn bộ 300; KS-D (`bang_so` / `dist` / `huong`) và bản xuất
-cho Tâm vẫn còn hash test (73 / 480 lượt ở 21 / 36 thư mục, 139 lượt trong `tap_gop/`).
-**Vấn đề / quyết định:** Lọc ở 1 chỗ mọi phân tích đi qua: `phan_tich.sh` bỏ hash test khi ghi `index.jsonl`, thay vì sửa
+**Bối cảnh:** Sau D16 mới bỏ hash test ở `score_e9.py` và khi chọn bộ 300; KS-D (`numbers_table` / `dist` / `direction`) và bản xuất
+cho Tâm vẫn còn hash test (73 / 480 lượt ở 21 / 36 thư mục, 139 lượt trong `merged/`).
+**Vấn đề / quyết định:** Lọc ở 1 chỗ mọi phân tích đi qua: `analyze.sh` bỏ hash test khi ghi `index.jsonl`, thay vì sửa
 từng script. Bản xuất bỏ hash test (bản gốc còn trên Ubuntu). Số trong mục 1–2d của báo cáo 27/10 để nguyên, ghi chú là
 bản còn test; bảng đầy đủ, mục 2e, 05, README tính lại.
 **Đã thử:** —
 **Kết luận / bài học:** Một quy tắc về tập test phải áp ở chỗ dữ liệu vào (index), không ở từng công cụ — sửa 1 công cụ
 thì các công cụ khác vẫn rò. Bỏ test không đổi kết luận nào (ARM giữ K‴, MIPSEL RST 3 %, x86 ICMP 15 %).
-**Câu hỏi mở:** Nhiễu chạy lại (`lap_lai_*.md`) tính 27/10 còn gồm hash test ARM — tính lại khi cần dùng làm mốc.
+**Câu hỏi mở:** Nhiễu chạy lại (`repeatability_*.md`) tính 27/10 còn gồm hash test ARM — tính lại khi cần dùng làm mốc.
 
 ---
 
@@ -89,7 +104,7 @@ thì các công cụ khác vẫn rò. Bỏ test không đổi kết luận nào 
 
 **Bối cảnh:** Tâm cần giờ để đo độ trễ thật của hệ thống phát hiện. Dataset CIC không có: chỉ công bố parquet đã xử lý,
 strace không có giờ, pcap chỉ `IAT`, sar có `timestamp` máy IoT; log thô không nằm trong danh sách tải.
-**Vấn đề / quyết định:** Không thêm cột vào bảng đặc trưng (giữ đúng cột dataset, D16) → file `<bảng>_gio.parquet` cùng
+**Vấn đề / quyết định:** Không thêm cột vào bảng đặc trưng (giữ đúng cột dataset, D16) → file `<bảng>_time.parquet` cùng
 thứ tự dòng. 3 nguồn 2 đồng hồ: strace `-tt` và sar cùng đồng hồ máy IoT (UTC, đo trên lượt thật: sar bật sau syscall
 đầu ~0,1–0,9 s, cả hai ~120 s) → mốc syscall đầu; pcap là giờ Ubuntu (tshark) → mốc `t_exec_host`. Lượt cũ không có
 `t_exec_host` (file mốc bị xoá cùng `data/<sha>`) → pcap chỉ có `t_host`.
@@ -105,10 +120,10 @@ chạy nhanh / chậm trong 120 s không (khác với lệch mốc −3…+14 s)
 
 ## 2026-10-28 — Sandbox không được nhìn lại tập test của mô hình; bỏ test làm lệch tỉ lệ hash "chết" (Quang)
 
-**Bối cảnh:** Tâm trả lời 2 câu hỏi ở `03_du_lieu_cho_Tam.md` mục 7: chưa train trên sandbox (Phần I chỉ có mã độc → cột
+**Bối cảnh:** Tâm trả lời 2 câu hỏi ở `03_data_for_tam.md` mục 7: chưa train trên sandbox (Phần I chỉ có mã độc → cột
 miền = nhãn), sandbox chỉ để đánh giá ngoài, không có hash test (→ D16).
 **Vấn đề / quyết định:** Tập chia `split_offline.json` (D4, Tâm, 20/10: 64/16/20 theo Hash, phân tầng họ × chip, seed 42);
-mô hình E9 fit trên train, hiệu chỉnh trên val, test mở đúng 1 lần (`--final`, 22/10). `cham_e9.py` từ 27/10 đã chấm cả
+mô hình E9 fit trên train, hiệu chỉnh trên val, test mở đúng 1 lần (`--final`, 22/10). `score_e9.py` từ 27/10 đã chấm cả
 hash test ở 2 phía → nhìn test thêm lần nữa. Sửa: bỏ hash test khi chấm và khi chọn bộ chạy. Lúc đầu tôi phản biện "bỏ
 test thì điểm bị đẩy lên" — sai mục tiêu: phép so là theo cặp cùng hash (sandbox vs dataset), không cần mẫu chưa thấy.
 **Đã thử:** Chỉ bỏ hash test khỏi bộ 300 (thay bằng hash kế tiếp cùng họ) → ARM trượt kiểm đại diện (strace 0,173,
@@ -140,7 +155,7 @@ không phải trả lời TCP — có cần nguồn lưu lượng nền (broadca
 ## 2026-10-28 — "100 % mã độc" của malfam là hiển nhiên; đợt 2 đã chạm mức nhiễu của 10 hash (Quang)
 
 **Bối cảnh:** Chấm sandbox bằng E9 để biết mô hình có nhận ra dữ liệu sandbox không; đợt 2 thử giá trị giữa cho ARM / MIPSEL, thêm ICMP cho x86.
-**Vấn đề / quyết định:** `cham_e9.py` mặc định dùng `bundle_malfam.pkl`, mà malfam train chỉ trên dòng mã độc (`src/offline/data.py`: `fam != BENIGN`) → chỉ có 4 lớp Mirai / DarkNexus / Gafgyt / Generic, đầu vào nào cũng bị gọi là mã độc. Câu "E9 coi là mã độc 100 % lần chấm" đã ghi ở 03 / 05 / README là đúng hiển nhiên, không chứng minh gì. Đã sửa: malfam chỉ báo "cùng họ"; thêm `--task mirai` (Benign / Mirai) chấm 7 hash Mirai / chip → strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %); responder nâng MIPS sar 80 → 93–96 %.
+**Vấn đề / quyết định:** `score_e9.py` mặc định dùng `bundle_malfam.pkl`, mà malfam train chỉ trên dòng mã độc (`src/offline/data.py`: `fam != BENIGN`) → chỉ có 4 lớp Mirai / DarkNexus / Gafgyt / Generic, đầu vào nào cũng bị gọi là mã độc. Câu "E9 coi là mã độc 100 % lần chấm" đã ghi ở 03 / 05 / README là đúng hiển nhiên, không chứng minh gì. Đã sửa: malfam chỉ báo "cùng họ"; thêm `--task mirai` (Benign / Mirai) chấm 7 hash Mirai / chip → strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %); responder nâng MIPS sar 80 → 93–96 %.
 **Đã thử:** Đợt 2 — ARM SYN-ACK 1 %: cờ ACK gần dataset hơn nhưng pcap KS-D và tỉ lệ mirai nhận Mirai trên pcap tụt → giữ 2 %. MIPS chạy lại ICMP 12 %: lặp lại được, nhưng mọi chênh với 5 % đều trong nhiễu chạy lại. MIPSEL RST 3 %, x86 ICMP 15 %: tốt nhất mỗi chip nhưng chỉ 1 lần chạy.
 **Kết luận / bài học:** Trước khi viết kết luận từ một mô hình, kiểm tập lớp nó được train — chỉ số "đúng 100 %" là dấu hiệu nên nghi. Với 10 hash / chip, chênh giữa các cấu hình giờ đã cỡ nhiễu chạy lại → tiếp tục chỉnh trên 10 hash không còn tách được; cần bộ lớn hơn, phân tầng.
 **Câu hỏi mở:** Báo sai lành tính 25–26/10 (180/180) đo bằng mô hình nào — ghi chép nhắc P(Benign) nên nhiều khả năng là `mirai`, cần xác nhận lại. Duyệt bộ 300 để xác nhận MIPSEL RST 3 % / x86 ICMP 15 %.
@@ -202,7 +217,7 @@ không phải trả lời TCP — có cần nguồn lưu lượng nền (broadca
 **Bối cảnh:** Sau A/B QEMU, lệch còn lại là phía nhận mạng (CIC ra Internet thật). Thử responder giả trả lời trong gateway, hiệu chỉnh từ bộ đếm sar của dataset.
 **Vấn đề / quyết định:** sar dataset cho thấy MIPS nhận ≈ gửi (rx/tx 0,7–1) → đặt ~57 % đích trả lời RST / SYN-ACK. Kết quả K xấu hơn cả không trả lời: scanner Mirai đọc mọi gói về bằng raw `recvfrom` (2.170 vs dataset 256), bận xử lý nên gửi ít hẳn (`sendto` 8,5k vs 23k), strace vốn khớp thì lệch.
 **Đã thử:** `statistic` mỗi gói → SYN gửi lại bị chọn lại, tỉ lệ sai → đổi u32 theo IP đích. Kéo features lần đầu lỗi vì danh sách do Python Windows ghi CRLF → `tar` không thấy file; gốc chung với lỗi scp: `core.autocrlf=true` cấp hệ thống, repo không có `.gitattributes`.
-**Kết luận / bài học:** Bộ đếm gói nhận ở card (sar) gồm cả gói không phải trả lời cho mã độc → không dùng để hiệu chỉnh tỉ lệ trả lời; số đo gần hành vi nhất là syscall nhận (`recvfrom`) + cờ pcap. KS-D không cho hướng lệch → luôn kèm bảng trung bình (huong.py). Thêm phía nhận ảnh hưởng ngược lên phía gửi (máy giả lập chậm), nên chỉnh từng chút một. CRLF: chặn bằng `.gitattributes` (eol=lf) thay vì nhớ né scp.
+**Kết luận / bài học:** Bộ đếm gói nhận ở card (sar) gồm cả gói không phải trả lời cho mã độc → không dùng để hiệu chỉnh tỉ lệ trả lời; số đo gần hành vi nhất là syscall nhận (`recvfrom`) + cờ pcap. KS-D không cho hướng lệch → luôn kèm bảng trung bình (direction.py). Thêm phía nhận ảnh hưởng ngược lên phía gửi (máy giả lập chậm), nên chỉnh từng chút một. CRLF: chặn bằng `.gitattributes` (eol=lf) thay vì nhớ né scp.
 **Cập nhật K′:** hiệu chỉnh theo `recvfrom` thì MIPS khớp ngay (320 vs 256) và pcap tốt hơn hẳn — xác nhận số đo đúng là syscall nhận. Nhưng `sendto` vẫn còn một nửa dù trả lời TCP rất ít → yếu tố khác của responder (nghi bỏ DNS 72 %) cũng kìm máy quét. Bài học: mỗi lần chỉ đổi 1 thông số, vì K đổi cùng lúc TCP + DNS + TTL nên giờ phải tách ra đo lại.
 **Câu hỏi mở:** CIC nhận ~22 gói/s (MIPS) mà mã độc chỉ đọc ~2 gói/s — đó là gì (ICMP, rác Internet vào IP công cộng, broadcast LAN)? Có cần giả không, hay chỉ cần đúng `recvfrom`?
 
@@ -388,7 +403,7 @@ không phải trả lời TCP — có cần nguồn lưu lượng nền (broadca
 
 ## 2026-10-26 — Đọc kết quả đợt INetSim: bộ đọc realtime ăn 1/3 CPU, hai đợt khác bộ hash (Quang)
 
-**Bối cảnh:** Trả lời câu hỏi phần cứng (A1–A7) và dữ liệu (B1–B3) sau đợt INetSim 25–26/10 (`emu/sandbox/experiments/dot_inetsim_20261025/`).
+**Bối cảnh:** Trả lời câu hỏi phần cứng (A1–A7) và dữ liệu (B1–B3) sau đợt INetSim 25–26/10 (`emu/sandbox/experiments/inetsim_batch_20261025/`).
 **Vấn đề / quyết định:**
 - Bật `pidstat` theo tiến trình trước đợt mới thấy: QEMU 186 %, bộ đọc realtime 120 % (thang 400 %), ARM thì bộ đọc còn hơn QEMU. Không có pidstat thì chỉ biết "CPU đầy", không biết nên giảm máy hay tối ưu bộ đọc.
 - Đếm lại mới thấy **x86 chưa chạy lành tính nào** trong đợt này; trước đó mình đọc "worker x86 dừng" thành "x86 xong 45" nên tưởng x86 đã xong.
