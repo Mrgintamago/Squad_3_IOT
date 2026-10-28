@@ -165,6 +165,8 @@ def feature_cache_dir() -> str:
 
 
 OFFLINE_SPLIT_PATH = os.path.join(OFFLINE_RESULTS_DIR, "split_offline.json")
+# Dữ liệu sandbox của Quang (cùng bố cục dataset/, mỗi lần chạy 1 thư mục), E10 exp_shift đọc
+SANDBOX_DIR = os.path.join(RESULTS_DIR, "sandbox")
 
 OFFLINE_SEED = 42
 OFFLINE_VAL_SIZE = 0.20      # validation tách từ phần còn lại sau khi tách test 20% -> 64/16/20
