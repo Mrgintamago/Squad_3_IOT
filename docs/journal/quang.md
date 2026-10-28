@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-10-28 — Lượt hàng xóm 1: đổi MAC đích làm máy nhận trả RST (Quang)
+
+**Bối cảnh:** Lượt 1 có máy hàng xóm (bộ 160 ARM / MIPS / MIPSEL), so cặp cùng hash với bộ 160.
+**Vấn đề / quyết định:** Gói nhận tăng đúng hướng (cửa sổ pcap 0,34–0,39 → 0,62–0,80 dataset, rxpck MIPS 1,2 → 9,8 / s)
+nhưng rst / ack pcap 3 → 34 % (dataset 7) và strace MIPS / MIPSEL cùng hash còn 0,66–0,70. `pcap_sources.py`: máy nhận
+tự gửi RST/ACK cho gần mọi SYN chép sang. Lý do: bộ chép đổi MAC đích = MAC máy nhận → nhân nhận gói lên tầng IP. Sửa:
+giữ MAC đích gốc (gateway bên gửi) → tshark trong máy (promiscuous) vẫn bắt, nhân bỏ ở tầng 2 như CIC.
+**Đã thử:** Thiết kế ban đầu ghi "đích IP không phải A → A không giao lên" nhưng chỉ kiểm bộ chép không chạy mẫu, không
+kiểm guest thật phản ứng ra sao với gói đó.
+**Kết luận / bài học:** Giả thiết về hành vi của máy nhận phải kiểm trên guest thật trước lượt dài (vài mẫu, nhìn pcap
+theo nguồn) — một lượt 2,5 h thiếu bước kiểm 5 phút. Gói đúng IP mà sai MAC vẫn đổi được cả strace.
+**Câu hỏi mở:** Sau khi sửa, strace MIPS / MIPSEL có về lại như bộ 160 không (tshark trong máy vẫn phải bắt thêm gói)?
+
+---
+
 ## 2026-10-28 — Đổi tên sang tiếng Anh: thay chuỗi toàn repo chạm file của người khác (Quang)
 
 **Bối cảnh:** Đổi toàn bộ tên file / dữ liệu sandbox Phần I sang tiếng Anh (kể cả dữ liệu đã giao Tâm), từ nay đặt tên
