@@ -1,10 +1,10 @@
 # emu/sandbox/ — Pipeline 4 thiết bị IoT giả lập + 1 máy biên (làm giống sandbox CIC)
 
-> **Đọc trước (bản cho cả nhóm, cập nhật 27/10):** [`docs/sandbox/01_kien_truc.md`](../../docs/sandbox/01_kien_truc.md)
-> (kiến trúc, mạng của máy IoT), [`02_cai_dat.md`](../../docs/sandbox/02_cai_dat.md) (cài và chạy),
-> [`03_du_lieu_cho_Tam.md`](../../docs/sandbox/03_du_lieu_cho_Tam.md) (dữ liệu cho mô hình), [`04`](../../docs/sandbox/04_cach_hoat_dong.md)
-> (từng script), [`05`](../../docs/sandbox/05_so_voi_cic.md) (so với CIC, cách đo). File này giữ làm tra cứu chi tiết;
-> số liệu cấu hình hiện tại ở `01_kien_truc.md` mục 6.
+> **Đọc trước (bản cho cả nhóm, cập nhật 27/10):** [`docs/sandbox/01_architecture.md`](../../docs/sandbox/01_architecture.md)
+> (kiến trúc, mạng của máy IoT), [`02_install.md`](../../docs/sandbox/02_install.md) (cài và chạy),
+> [`03_data_for_tam.md`](../../docs/sandbox/03_data_for_tam.md) (dữ liệu cho mô hình), [`04`](../../docs/sandbox/04_how_it_works.md)
+> (từng script), [`05`](../../docs/sandbox/05_compare_with_cic.md) (so với CIC, cách đo). File này giữ làm tra cứu chi tiết;
+> số liệu cấu hình hiện tại ở `01_architecture.md` mục 6.
 
 Gồm: script dựng môi trường (`setup/`, `net/`), lệnh `sandbox` trong Ubuntu (`cli/`), bộ chuyển log → bảng (`convert/`),
 dashboard (`dashboard/`) và **1 script cho người dùng**: `lab.ps1` (Windows) / `lab.sh` (Linux). File này nói
@@ -47,7 +47,7 @@ máy 2.. do `sandbox run` bật khi tới đợt của chip đó và tắt khi x
 trong các subnet này, nên máy IoT không có đường chạm tới Ubuntu. Mạng giả chỉ bật trong netns gateway của đúng máy
 đang chạy mẫu và tắt ngay khi lấy xong log: chuẩn (27/10) là **im lặng + responder** (DNS / HTTP + RST / SYN-ACK / ICMP
 unreachable cho một phần đích, `net/responder.conf`); INetSim + dnsmasq (trả lời mọi cổng) chỉ để đối chiếu. Chi tiết và
-so với CIC: `docs/sandbox/05_so_voi_cic.md`.
+so với CIC: `docs/sandbox/05_compare_with_cic.md`.
 
 ## 2. Thư mục
 
@@ -217,7 +217,7 @@ thiếu dòng cuối bị cắt khi `kill -9`. Đồng hồ máy IoT trôi vài 
 Đĩa dùng làm NỀN và BÙ: `data/<sha>/image/root.ext4` máy IoT đang dùng, chép thưa ra RAM (`/dev/shm`) + `e2fsck -E
 journal_only` trên bản chép, không mount, không ghi vào image. Không đổi gì trong máy IoT (chuỗi lệnh đúng CIC); cuối
 lượt đối chiếu với `strace.log` thật worker nhận ở pha 2 (`summary.verified` / `extra_strace`). Thí nghiệm đo:
-`experiments/realtime_read/ket_qua_ram_2026-10-21.md`.
+`experiments/realtime_read/results_ram_2026-10-21.md`.
 
 Mỗi sự kiện là 1 dòng JSON: `type` (`strace` / `pcap` / `sar` / `status`), `sandbox.{slot, chip, arch, sha256, run_kind,
 fake_net, rt_read}` (`rt_read`: `ram` đọc từ RAM, `disk` lùi về đĩa); strace có `pid`, `syscall`, `ret`, `dur`, `raw`,
@@ -257,7 +257,7 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
   Internet thật (im lặng + responder giả phần trả lời). Hai khác biệt này không tái hiện được hoàn toàn.
 - Đã chốt (27/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, chip khác 3 / 25 s; số máy MIPS đang so lại trên bộ
-  300 hash); tập chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (`docs/sandbox/05_so_voi_cic.md`).
+  300 hash); tập chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (`docs/sandbox/05_compare_with_cic.md`).
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
 ## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)

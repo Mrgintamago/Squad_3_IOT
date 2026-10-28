@@ -82,10 +82,10 @@ def subset(info):
     resp = (((info.get("fake_net") or {}).get("redirect") or {}).get("responder") or {}).get(info.get("chip"))
     if resp:
         net += "+resp-" + hashlib.sha256(resp.encode()).hexdigest()[:6]
-    # máy hàng xóm (gói đi ra của máy cùng đợt chép sang, net/hang_xom.py, 28/10): hx-<6 hex của p chip đó>
-    hx = ((info.get("fake_net") or {}).get("hang_xom") or {}).get(info.get("chip"))
-    if hx:
-        net += "+hx-" + hashlib.sha256(hx.encode()).hexdigest()[:6]
+    # máy hàng xóm (gói đi ra của máy cùng đợt chép sang, net/neighbors.py, 28/10): nb-<6 hex của p chip đó>
+    nb = ((info.get("fake_net") or {}).get("neighbors") or {}).get(info.get("chip"))
+    if nb:
+        net += "+nb-" + hashlib.sha256(nb.encode()).hexdigest()[:6]
     qv = re.search(r"version (\d+)\.(\d+)", " ".join((info.get("provenance") or {}).get("qemu") or []))
     if qv and qv.groups() != ("8", "2"):
         net += f"+q{qv.group(1)}{qv.group(2)}"
@@ -93,7 +93,7 @@ def subset(info):
                              ("rt", info.get("realtime") and not info.get("rt_agent")),
                              ("selftest", info.get("kind") == "selftest")) if on]
     # Hash test của mô hình (D16): chạy được nhưng để riêng làm tập test kín, không gộp với tập đem phân tích
-    tk = ["testkin"] if (info.get("sha256") or "").lower() in test_hashes() else []
+    tk = ["sealed"] if (info.get("sha256") or "").lower() in test_hashes() else []
     return "+".join(parts + tk + [hw_group(info)])
 
 
@@ -150,13 +150,13 @@ def sar_tod(ts):
 
 
 def write_times(fdir, src, sha, t, t_host=None):
-    """features/<src>_gio.parquet: 1 dòng / dòng của <src>.parquet, cùng thứ tự — t = giây kể từ lúc chạy mẫu
+    """features/<src>_time.parquet: 1 dòng / dòng của <src>.parquet, cùng thứ tự — t = giây kể từ lúc chạy mẫu
     (strace / sar: từ syscall đầu, đồng hồ máy IoT; pcap: từ t_exec_host, đồng hồ Ubuntu, null nếu lượt không có);
     pcap thêm t_host = giờ gói cuối cửa sổ (epoch Ubuntu). Bảng đặc trưng giữ đúng cột dataset (D16)."""
     cols = {"Hash": pa.array([sha] * len(t), pa.string()), "t": pa.array(t, pa.float64())}
     if t_host is not None:
         cols["t_host"] = pa.array(t_host, pa.float64())
-    pq.write_table(pa.table(cols), os.path.join(fdir, src + "_gio.parquet"))
+    pq.write_table(pa.table(cols), os.path.join(fdir, src + "_time.parquet"))
 
 
 def convert_run(run, var, tools):
@@ -192,7 +192,7 @@ def convert_run(run, var, tools):
             # in_sar = 0 của dataset gốc; xoá sar.parquet cũ nếu có để không gộp nhầm
             recs = None
             out["sar"] = {"error": str(e)[:200], "rows": 0, "extra_cols": [], "missing_cols": []}
-            for f in ("sar.parquet", "sar_gio.parquet"):
+            for f in ("sar.parquet", "sar_time.parquet"):
                 if os.path.isfile(os.path.join(fdir, f)):
                     os.remove(os.path.join(fdir, f))
         if recs is not None:
@@ -291,10 +291,10 @@ def rebuild(var):
                 pq.write_table(pa.concat_tables([pq.read_table(os.path.join(r, "features", src + ".parquet"))
                                                  for r in have]), os.path.join(d, src + ".parquet"))
             # file giờ cùng thứ tự: chỉ gộp khi mọi lượt có (lượt convert trước 28/10 thì chưa) → không lệch dòng
-            gio = [os.path.join(r, "features", src + "_gio.parquet") for r in have]
+            gio = [os.path.join(r, "features", src + "_time.parquet") for r in have]
             if have and all(os.path.isfile(f) for f in gio):
-                pq.write_table(pa.concat_tables([pq.read_table(f) for f in gio]), os.path.join(d, src + "_gio.parquet"))
-            elif os.path.isfile(os.path.join(d, src + "_gio.parquet")):
-                os.remove(os.path.join(d, src + "_gio.parquet"))
+                pq.write_table(pa.concat_tables([pq.read_table(f) for f in gio]), os.path.join(d, src + "_time.parquet"))
+            elif os.path.isfile(os.path.join(d, src + "_time.parquet")):
+                os.remove(os.path.join(d, src + "_time.parquet"))
         written.append((d, len(runs)))
     return written

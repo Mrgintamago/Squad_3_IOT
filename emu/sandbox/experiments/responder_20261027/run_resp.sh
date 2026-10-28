@@ -3,7 +3,7 @@
 # QEMU 6.2 bật bằng /opt/jammy-qemu/switch.sh on (lệnh bọc trong /usr/local/bin, không sửa repo). Không realtime.
 #   tmux new -d -s sbxrun 'bash run_resp.sh'          (MIPS1=1 bash run_resp.sh: thêm MIPS 1 máy)
 set -u
-# HASHES=<file --only>: mặc định 10 ARM + 10 MIPS; MIPSEL / x86: experiments/bo300_20261027/hashes10_mipsel_x86.txt
+# HASHES=<file --only>: mặc định 10 ARM + 10 MIPS; MIPSEL / x86: experiments/set300_20261027/hashes10_mipsel_x86.txt
 H=${HASHES:-~/Squad_3_IOC/emu/sandbox/experiments/net_silent_20261026/hashes10.txt}
 L=~/sandbox_var/tmp/resp_$(date +%Y%m%d_%H%M).log
 step() { echo "=== $(date '+%F %T') $*" | tee -a "$L"; }
@@ -16,20 +16,20 @@ if [ -n "${TAM_CONF:-}" ]; then
   undo="sandbox conf set $old >/dev/null; step 'trả lại sandbox.conf: $old'; "
   sandbox conf set $TAM_CONF | tee -a "$L"
 fi
-# HX=1: bật máy hàng xóm (net/hang_xom.py) cho riêng lượt này: thêm HX_ON=1 + HX_<CHIP> của repo net/responder.conf
+# NB=1: bật máy hàng xóm (net/neighbors.py) cho riêng lượt này: thêm NB_ON=1 + NB_<CHIP> của repo net/responder.conf
 # vào $SBX_VAR/responder.conf, thoát kể cả lỗi / Ctrl+C là trả lại bản cũ
 R=~/sandbox_var/responder.conf
-if [ "${HX:-0}" = 1 ]; then
-  cp -p "$R" "$R.truoc_hx"
-  undo="${undo:-}mv -f '$R.truoc_hx' '$R'; step 'trả lại responder.conf (tắt hàng xóm)'; "
-  { echo "HX_ON=1"; grep '^HX_[A-Z0-9]*=' ~/Squad_3_IOC/emu/sandbox/net/responder.conf | grep -v '^HX_ON='; } >> "$R"
+if [ "${NB:-0}" = 1 ]; then
+  cp -p "$R" "$R.before_nb"
+  undo="${undo:-}mv -f '$R.before_nb' '$R'; step 'trả lại responder.conf (tắt hàng xóm)'; "
+  { echo "NB_ON=1"; grep '^NB_[A-Z0-9]*=' ~/Squad_3_IOC/emu/sandbox/net/responder.conf | grep -v '^NB_ON='; } >> "$R"
 fi
 trap 'eval "${undo:-}"' EXIT
 # Ghi đủ để lặp lại: cấu hình responder, bản QEMU / tshark, bản code (commit + file sửa dở + sha256 file chính), sandbox.conf
 step "cấu hình"
-{ grep -E '^(RESP_|HX_)' "$R"; qemu-system-mips --version | head -1; tshark --version | head -1
+{ grep -E '^(RESP_|NB_)' "$R"; qemu-system-mips --version | head -1; tshark --version | head -1
   git -C ~/Squad_3_IOC log -1 --format='code: %h %s' 2>/dev/null; git -C ~/Squad_3_IOC status --short -- emu/sandbox 2>/dev/null | head -20
-  sha256sum ~/Squad_3_IOC/emu/sandbox/cli/sandbox.py ~/Squad_3_IOC/emu/sandbox/net/sandbox_net.sh ~/Squad_3_IOC/emu/sandbox/net/hang_xom.py
+  sha256sum ~/Squad_3_IOC/emu/sandbox/cli/sandbox.py ~/Squad_3_IOC/emu/sandbox/net/sandbox_net.sh ~/Squad_3_IOC/emu/sandbox/net/neighbors.py
   grep -E '^(SLOTS|RUN_GAP|MAX_PARALLEL|ANALYSIS_DURATION)' ~/sandbox_var/sandbox.conf; } >> "$L" 2>&1
 step "K1 (như R1) + responder"
 # MAXP=2: tối đa 2 máy / chip (chạy lần lượt từng chip): ARM vẫn 2, MIPS 3 → 2

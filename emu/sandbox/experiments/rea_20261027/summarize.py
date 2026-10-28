@@ -1,5 +1,5 @@
 """Tóm tắt kết quả REA (str.json / proc.json / meta.txt mỗi mẫu) thành bảng: chạy trên laptop sau khi kéo out/ về.
-  python -I -X utf8 summarize.py <out> [pcap_ports.tsv] > ket_qua.md
+  python -I -X utf8 summarize.py <out> [pcap_ports.tsv] > results.md
 Chuỗi bảng của Mirai / biến thể bị XOR 1 byte: thử mọi khoá, giữ khoá giải ra nhiều chuỗi dấu hiệu nhất."""
 import ipaddress
 import json
