@@ -6,10 +6,13 @@ trỏ `DATASET_ROOT` vào đây** (D16); chấm bằng mô hình đã train như
 (bỏ hash test của `split_offline.json`). Cách thu và độ giống dataset: `docs/sandbox/05_so_voi_cic.md`,
 `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
 
-## 1. Mẫu mã độc: `lan/` (10 hash / chip, cùng hash với dataset)
+## 1. Mẫu mã độc: `lan/` (≤ 10 hash / chip, cùng hash với dataset, không hash test)
 
 Hash: `emu/sandbox/experiments/responder_20261027/hashes10_4chip.txt` (riêng `*_bo160*`: 40 hash / chip phân tầng,
-`emu/sandbox/experiments/bo300_20261027/hashes160.txt`, chạy đêm 28/10). Mỗi thư mục = 1 lần chạy (36 lần, 480 lượt), mỗi hash 1 lượt.
+`emu/sandbox/experiments/bo300_20261027/hashes160.txt`, chạy đêm 28/10). Mỗi thư mục = 1 lần chạy (36 lần, 407 lượt), mỗi hash 1 lượt.
+**Không có hash test** của mô hình (`split_offline.json`, D16): 73 lượt hash test đã bỏ khỏi `lan/`, `lan_chay.csv`,
+`run_json/`, `tap_gop/` (bản gốc còn trên Ubuntu). Số KS-D ở cột "Ghi chú" dưới đây là bản cũ còn tính hash test, trừ các
+dòng bộ 160; số mới: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md` mục 3.
 Danh sách lượt: `lan_chay.csv` (thư mục, chip, hash, lượt, giờ, tập convert, QEMU + cờ chất lượng từ `run.json`:
 `trang_thai`, `may_hong`, `cuu_tu_dia`, `strace_cut_byte`, `sar_loi`, số cửa sổ / dòng, `chat_luong`, `t_exec_host`);
 `run.json` từng lượt: `run_json/<chip>/`. Giờ từng dòng (đo độ trễ phát hiện, dataset không có): `<chip>/{strace,sar,pcap}_gio.parquet`
@@ -33,10 +36,10 @@ cạnh bảng đặc trưng, cùng số dòng / thứ tự — cột `t` (giây 
 | `mips_dot2` | MIPS, ICMP 12 % (chạy lại đợt 1) | pcap 0,195 (đợt 1 0,201, K⁗ 0,212) |
 | `mipsel_dot2` | MIPSEL, RST 3 % | strace 0,017 (tốt nhất MIPSEL) |
 | `x86_dot2_1may` | x86, ICMP 15 %, 1 máy | strace 0,014, pcap 0,233 (tốt nhất x86) |
-| `arm_bo160` | **Bộ 160**, ARM K‴ (như `arm_K3_chot`), 40 hash | KS-D 0,119 / 0,112 / 0,178; hash `043794c7` strace gấp 15,6 dataset (bỏ nó: strace 0,030) |
-| `mips_bo160` | Bộ 160, MIPS K⁗ (như `mips_K4`), 40 hash | 0,035 / 0,243 / 0,194 |
-| `mipsel_bo160` | Bộ 160, MIPSEL RST 3 % (như `mipsel_dot2`), 40 hash | 0,024 / 0,265 / 0,198 |
-| `x86_bo160_1may` | Bộ 160, x86 ICMP 15 % 1 máy (như `x86_dot2_1may`), 40 hash | 0,013 / 0,205 / 0,202 |
+| `arm_bo160` | **Bộ 160**, ARM K‴ (như `arm_K3_chot`), 31 hash | KS-D 0,126 / 0,113 / 0,173; hash `043794c7` strace gấp 15,6 dataset (bỏ nó: 0,030 / 0,108 / 0,179) |
+| `mips_bo160` | Bộ 160, MIPS K⁗ (như `mips_K4`), 37 hash | 0,038 / 0,243 / 0,191 |
+| `mipsel_bo160` | Bộ 160, MIPSEL RST 3 % (như `mipsel_dot2`), 31 hash | 0,022 / 0,251 / 0,196 |
+| `x86_bo160_1may` | Bộ 160, x86 ICMP 15 % 1 máy (như `x86_dot2_1may`), 33 hash | 0,015 / 0,216 / 0,199 |
 
 Các lần chạy đối chiếu / trung gian trong ngày (cùng 10 hash ARM / MIPS; thứ tự và kết quả:
 `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`):
@@ -96,4 +99,4 @@ hình, đúng như `sandbox convert` tạo trên Ubuntu (34 tập, 23 MB, 25/10 
 `_[silent|inetsim][+resp-<6 hex>][+rt][+q62]+hw<vCPU>x<số máy>`: `resp-<hex>` là mã thông số responder của chip đó,
 `rt` là lượt có bộ đọc realtime, `selftest` là lượt tự kiểm. `tap_gop.csv` liệt kê từng tập theo chip: số lượt, loại
 lượt, khung giờ và thông số responder (đọc từ `run.json`). Thư mục `lan/` ở trên là các lần chạy đã tách theo giờ, nên
-dùng `lan/` khi muốn đúng 1 lần chạy.
+dùng `lan/` khi muốn đúng 1 lần chạy. Đã bỏ dòng của hash test (139 lượt ở 28 cặp tập / chip; cột `luot` đã trừ).

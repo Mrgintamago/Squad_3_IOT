@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-10-28 — "Không nhìn test" là mọi phân tích, không chỉ chấm mô hình (Quang)
+
+**Bối cảnh:** Sau D16 mới bỏ hash test ở `cham_e9.py` và khi chọn bộ 300; KS-D (`bang_so` / `dist` / `huong`) và bản xuất
+cho Tâm vẫn còn hash test (73 / 480 lượt ở 21 / 36 thư mục, 139 lượt trong `tap_gop/`).
+**Vấn đề / quyết định:** Lọc ở 1 chỗ mọi phân tích đi qua: `phan_tich.sh` bỏ hash test khi ghi `index.jsonl`, thay vì sửa
+từng script. Bản xuất bỏ hash test (bản gốc còn trên Ubuntu). Số trong mục 1–2d của báo cáo 27/10 để nguyên, ghi chú là
+bản còn test; bảng đầy đủ, mục 2e, 05, README tính lại.
+**Đã thử:** —
+**Kết luận / bài học:** Một quy tắc về tập test phải áp ở chỗ dữ liệu vào (index), không ở từng công cụ — sửa 1 công cụ
+thì các công cụ khác vẫn rò. Bỏ test không đổi kết luận nào (ARM giữ K‴, MIPSEL RST 3 %, x86 ICMP 15 %).
+**Câu hỏi mở:** Nhiễu chạy lại (`lap_lai_*.md`) tính 27/10 còn gồm hash test ARM — tính lại khi cần dùng làm mốc.
+
+---
+
 ## 2026-10-28 — Giờ từng dòng: để file riêng, mốc theo đúng đồng hồ của từng nguồn (Quang)
 
 **Bối cảnh:** Tâm cần giờ để đo độ trễ thật của hệ thống phát hiện. Dataset CIC không có: chỉ công bố parquet đã xử lý,
