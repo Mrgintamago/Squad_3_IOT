@@ -16,7 +16,8 @@ Khác với data_loader.py (pipeline cũ):
   T giây / N bản ghi PCAP ĐẦU TIÊN của mỗi Hash. Hash ngắn hơn N thì dùng phần
   đã có (đúng như lúc đang quan sát), và ghi lại số dòng thực có (n_avail_*).
 
-Mọi bảng lưu ở outputs/cache/ (không đưa lên git). Tạo lại bằng build_all(force=True).
+Mọi bảng lưu ở outputs/cache/ (không đưa lên git), mỗi DATASET_ROOT một thư mục (config.feature_cache_dir).
+Tạo lại bằng build_all(force=True).
 """
 
 import json
@@ -30,9 +31,6 @@ import pyarrow.parquet as pq
 
 import config as cfg
 
-FULL_PATH = os.path.join(cfg.CACHE_DIR, "features_full.parquet")
-META_PATH = os.path.join(cfg.CACHE_DIR, "feature_meta.json")
-PREFIX_DIR = os.path.join(cfg.CACHE_DIR, "prefix")
 META_COLS = ["Hash", "Arch", "MalwareFamily"]
 MODALITIES = ("sar", "pcap", "strace")
 
@@ -174,9 +172,17 @@ def _merge_modalities(parts: dict, arch: str) -> pd.DataFrame:
     return out.drop(columns=[f"_label_{m}" for m in parts])
 
 
+def _full_path() -> str:
+    return os.path.join(cfg.feature_cache_dir(), "features_full.parquet")
+
+
+def _meta_path() -> str:
+    return os.path.join(cfg.feature_cache_dir(), "feature_meta.json")
+
+
 def build_full(force: bool = False) -> pd.DataFrame:
-    if os.path.exists(FULL_PATH) and not force:
-        return pd.read_parquet(FULL_PATH)
+    if os.path.exists(_full_path()) and not force:
+        return pd.read_parquet(_full_path())
     con, truncated = _con(), set(truncated_calls())
     tables, meta = [], {"truncated_calls": sorted(truncated), "sar_cols": {}, "strace_raw": {},
                         "strace_sem": {}, "sem_members": {}}
@@ -202,9 +208,10 @@ def build_full(force: bool = False) -> pd.DataFrame:
     full.loc[full["has_strace"], st_cols] = full.loc[full["has_strace"], st_cols].fillna(0)
     float_cols = full.select_dtypes("float64").columns
     full[float_cols] = full[float_cols].astype("float32")
-    full.to_parquet(FULL_PATH, index=False)
+    os.makedirs(cfg.feature_cache_dir(), exist_ok=True)
+    full.to_parquet(_full_path(), index=False)
     meta["sem_members"] = {k: sorted(v) for k, v in meta["sem_members"].items()}
-    with open(META_PATH, "w", encoding="utf-8") as f:
+    with open(_meta_path(), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1)
     return full
 
@@ -212,8 +219,12 @@ def build_full(force: bool = False) -> pd.DataFrame:
 # ----------------------------------------------------------------------
 # Bảng tiền tố (phát hiện sớm)
 # ----------------------------------------------------------------------
+def _prefix_dir() -> str:
+    return os.path.join(cfg.feature_cache_dir(), "prefix")
+
+
 def _prefix_path(modality: str, n: int) -> str:
-    return os.path.join(PREFIX_DIR, f"{modality}_{n}.parquet")
+    return os.path.join(_prefix_dir(), f"{modality}_{n}.parquet")
 
 
 def _prefix_strace(con, path: str, truncated: set, grid: list) -> dict:
@@ -271,7 +282,7 @@ def build_prefix(force: bool = False):
     todo = [m for m, g in grids.items() if force or not all(os.path.exists(_prefix_path(m, n)) for n in g)]
     if not todo:
         return
-    os.makedirs(PREFIX_DIR, exist_ok=True)
+    os.makedirs(_prefix_dir(), exist_ok=True)
     con, truncated = _con(), set(truncated_calls())
     for mod in todo:
         per_n = {n: [] for n in grids[mod]}
@@ -306,9 +317,9 @@ def build_all(force: bool = False) -> pd.DataFrame:
 # Đọc lại
 # ----------------------------------------------------------------------
 def load_full() -> pd.DataFrame:
-    if not os.path.exists(FULL_PATH):
+    if not os.path.exists(_full_path()):
         return build_full()
-    return pd.read_parquet(FULL_PATH)
+    return pd.read_parquet(_full_path())
 
 
 def load_prefix(modality: str, n: int) -> pd.DataFrame:
@@ -320,13 +331,13 @@ def load_prefix(modality: str, n: int) -> pd.DataFrame:
 
 
 def feature_meta() -> dict:
-    if not os.path.exists(META_PATH):
+    if not os.path.exists(_meta_path()):
         build_full()
-    with open(META_PATH, encoding="utf-8") as f:
+    with open(_meta_path(), encoding="utf-8") as f:
         return json.load(f)
 
 
 if __name__ == "__main__":
     t0 = time.time()
     df = build_all(force=True)
-    print(f"[features] xong: {df.shape} trong {time.time() - t0:.0f}s -> {cfg.CACHE_DIR}")
+    print(f"[features] xong: {df.shape} trong {time.time() - t0:.0f}s -> {cfg.feature_cache_dir()}")

@@ -19,6 +19,7 @@ từ BẤT KỲ thư mục nào (trong src/ hay ở thư mục gốc) đều cho
 không phụ thuộc vào thư mục hiện tại (current working directory) như trước.
 """
 
+import hashlib
 import os
 
 # ----------------------------------------------------------------------
@@ -34,7 +35,8 @@ PROJECT_ROOT = os.path.dirname(SRC_DIR)
 # Mỗi kiến trúc nằm trong 1 thư mục con riêng của dataset/ (tên chữ thường), ví dụ:
 #   dataset/arm/sar.parquet, dataset/arm/strace.parquet, dataset/arm/pcap.parquet
 #   dataset/mips/..., dataset/mipsel/..., dataset/x86/...
-DATASET_ROOT = os.path.join(PROJECT_ROOT, "dataset")   # trỏ thẳng tới dataset/ hiện có
+DEFAULT_DATASET_ROOT = os.path.join(PROJECT_ROOT, "dataset")
+DATASET_ROOT = DEFAULT_DATASET_ROOT   # trỏ thẳng tới dataset/ hiện có
 
 # Danh sách kiến trúc sẽ được gộp lại khi chạy pipeline. Nếu chỉ muốn chạy
 # 1 kiến trúc, để danh sách chỉ còn 1 phần tử, ví dụ ["MIPS"].
@@ -145,6 +147,23 @@ LSTM_MODEL_NAME = "LSTM_call_window_sequence"
 OFFLINE_RESULTS_DIR = os.path.join(RESULTS_DIR, "offline")
 OFFLINE_FIGURES_DIR = os.path.join(FIGURES_DIR, "offline")
 CACHE_DIR = os.path.join(OUTPUT_DIR, "cache")
+
+
+def is_default_dataset_root() -> bool:
+    """DATASET_ROOT hiện tại (đọc lúc gọi) có phải dataset/ gốc không."""
+    return os.path.abspath(DATASET_ROOT) == os.path.abspath(DEFAULT_DATASET_ROOT)
+
+
+def feature_cache_dir() -> str:
+    """Thư mục cache đặc trưng offline của DATASET_ROOT hiện tại (đọc lúc gọi). dataset/ gốc dùng CACHE_DIR như cũ;
+    thư mục dữ liệu khác (vd 1 lần chạy sandbox) có thư mục con riêng, để không đọc nhầm cache của dataset gốc."""
+    if is_default_dataset_root():
+        return CACHE_DIR
+    root = os.path.abspath(DATASET_ROOT)
+    tag = hashlib.sha1(root.encode("utf-8")).hexdigest()[:8]
+    return os.path.join(CACHE_DIR, "roots", f"{os.path.basename(root)}_{tag}")
+
+
 OFFLINE_SPLIT_PATH = os.path.join(OFFLINE_RESULTS_DIR, "split_offline.json")
 
 OFFLINE_SEED = 42

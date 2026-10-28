@@ -6,9 +6,16 @@ Kiểm tra nhanh phần nền của pipeline offline (in "OK" nếu đạt). Ch�
 - bảng tiền tố nhân quả: chỉ dùng tối đa N dòng đầu, và khớp bảng cả lần chạy khi N >= độ dài
 - split không có Hash nào ở 2 phía, giữ lại kiến trúc đúng, học thêm ít mẫu đúng số lượng
 - chỉ số: tách báo nhầm Mirai, ngưỡng theo FPR
+- cache đặc trưng theo DATASET_ROOT: thư mục dữ liệu khác không đọc nhầm cache của dataset/ gốc, không ghi đè tập chia
+  (chỉ chạy bằng pytest)
 """
 
+import json
+import os
+
 import numpy as np
+import pandas as pd
+import pytest
 
 import config as cfg
 from offline import data, features, metrics, splits
@@ -67,6 +74,50 @@ def test_metrics():
     neg = np.arange(100) / 100
     tau = metrics.threshold_at_fpr(neg, 0.05)
     assert (neg > tau).mean() <= 0.05
+
+
+SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "lan", "arm_K3_chot")
+
+
+@pytest.fixture
+def sandbox_hashes(tmp_path, monkeypatch):
+    """DATASET_ROOT trỏ vào 1 lần chạy sandbox (chỉ ARM, 10 Hash); CACHE_DIR tạm đã có bảng của dataset/ gốc.
+    Trả về tập Hash của lần chạy sandbox."""
+    if not os.path.isdir(SANDBOX_RUN):
+        pytest.skip(f"không có dữ liệu sandbox {SANDBOX_RUN}")
+    cache = tmp_path / "cache"
+    (cache / "prefix").mkdir(parents=True)
+    goc = pd.DataFrame({"Hash": ["hash_cua_dataset_goc"]})
+    goc.to_parquet(cache / "features_full.parquet")
+    goc.to_parquet(cache / "prefix" / "sar_1.parquet")
+    (cache / "feature_meta.json").write_text(json.dumps({"cua": "dataset_goc"}))
+    monkeypatch.setattr(cfg, "CACHE_DIR", str(cache))
+    monkeypatch.setattr(cfg, "DATASET_ROOT", SANDBOX_RUN)
+    monkeypatch.setattr(cfg, "ARCHITECTURES", ["ARM"])
+    return set(pd.read_parquet(os.path.join(SANDBOX_RUN, "arm", "sar.parquet"), columns=["Hash"])["Hash"])
+
+
+def test_load_full_doc_dung_dataset_root(sandbox_hashes):
+    assert set(features.load_full()["Hash"]) == sandbox_hashes
+
+
+def test_feature_meta_doc_dung_dataset_root(sandbox_hashes):
+    assert list(features.feature_meta()["sar_cols"]) == ["ARM"]
+
+
+def test_load_prefix_doc_dung_dataset_root(sandbox_hashes):
+    assert set(features.load_prefix("sar", 1)["Hash"]) == sandbox_hashes
+
+
+def test_get_split_khong_ghi_de_tap_chia_khi_dataset_root_khac(sandbox_hashes, tmp_path, monkeypatch):
+    path = tmp_path / "split_offline.json"
+    goc = {"train": ["hash_cua_dataset_goc"], "val": [], "test": [], "split_id": "goc"}
+    path.write_text(json.dumps(goc))
+    monkeypatch.setattr(cfg, "OFFLINE_SPLIT_PATH", str(path))
+    df = pd.read_parquet(os.path.join(SANDBOX_RUN, "arm", "sar.parquet"), columns=["Hash", "Arch", "MalwareFamily"])
+    with pytest.raises(ValueError, match="DATASET_ROOT"):
+        splits.get_split(df.drop_duplicates("Hash"))
+    assert json.loads(path.read_text()) == goc
 
 
 if __name__ == "__main__":
