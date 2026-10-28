@@ -17,6 +17,136 @@
 
 ---
 
+## 2026-10-28 — Gói hàng xóm là gói QUÉT, không phải trả lời; dựng bộ chép gói (Quang)
+
+**Bối cảnh:** Bàn cách giả "hàng xóm" (mục trên). Đề xuất đầu là chép gói **trả lời** của responder giữa các máy.
+**Vấn đề / quyết định:** Trước khi chọn, nhìn pcap dataset của mẫu im: 70 % SYN Telnet, ACK ~0, TTL ~63 — gói quét của
+Mirai qua 1 chặng, không phải trả lời (trả lời có ACK). → Chép **gói đi ra** của máy cùng đợt (`net/hang_xom.py`), xác
+suất p theo chip đo từ dataset. Cô lập: một chiều, chỉ gói nguồn = IP máy, đích ngoài 192.168/16, không đường mạng giữa
+netns. Bỏ chạy bộ 300 làm mốc: bộ 160 đêm 28/10 đã là mốc của cấu hình đang chốt; lượt hàng xóm chạy lại đúng danh sách
+đó (so cặp, đổi 1 thứ). Hoãn chỉnh cờ responder: hàng xóm sẽ pha loãng tỉ lệ ACK / RST / ICMP trong pcap.
+**Đã thử:** `sim-info` thoát mã 1 khi tắt hàng xóm: vòng `for … && printf` trong ống + `pipefail` → `|| continue`.
+**Kết luận / bài học:** Xem **hình dạng** gói (cờ, TTL, cổng) trước khi chọn cách mô phỏng nguồn của nó — số lượng
+(sar) chỉ nói "có gói lạ", không nói gói gì.
+**Câu hỏi mở:** x86 cần p ≈ 0,94 (máy x86 CIC gửi ít mà nhận lạ nhiều) → CIC có thể chạy > 3 máy x86 hoặc lọt chéo chip.
+x86 bộ 160 chạy 1 máy → thử hàng xóm x86 phải lên 3 máy (2 thay đổi).
+
+---
+
+## 2026-10-28 — Gói nhận còn thiếu là của "hàng xóm", không phải Internet trả lời (Quang)
+
+**Bối cảnh:** Sau bộ 160, lệch lớn nhất ở cả 4 chip là sar gói nhận (−87 … −93 %) và số cửa sổ pcap (−40 … −62 %), trong
+khi `recvfrom` đã thừa — tăng responder chỉ làm `recvfrom` thừa thêm.
+**Vấn đề / quyết định:** Tách gói nhận theo bộ đếm kernel trong sar: MIPS dataset `irec` 16,5 / s mà `idel` 0,40,
+không chuyển tiếp, không lỗi → gói tới IP của máy nhưng không dành cho nó, tường lửa OpenWrt chặn. Phép thử quyết định:
+mẫu dataset gần như không gửi gì vẫn nhận 10 gói lạ / s; lành tính (đợt riêng, hàng xóm cũng lành tính) chỉ 1,3 → là
+lưu lượng của máy chạy cùng lúc. Code CIC: QEMU không đặt MAC (mọi máy `52:54:00:12:34:56`), `tap0` bridge vào mạng
+Docker chung. Chưa sửa sandbox: đụng thiết kế cô lập, cần bàn (chéo trả lời giữa các máy cùng đợt, hoặc responder sinh
+gói đích IP khác).
+**Đã thử:** Tương quan "lạ" với lượng tự gửi (0,13–0,47) lúc đầu lẫn lành tính; tách riêng mã độc mới thấy rõ.
+**Kết luận / bài học:** Đặc trưng "Internet trả lời" của dataset trộn cả lưu lượng hàng xóm. Hiệu chỉnh responder theo
+tỉ lệ cờ pcap / gói nhận sar đã đếm lẫn hai thứ — trả lời cho chính mẫu có thể còn ít hơn đang đặt. Xem bộ đếm theo từng
+lớp (card → IP → giao lên) trước khi đoán nguồn.
+**Câu hỏi mở:** CIC chạy bao nhiêu worker, các chip có chung mạng không (ARM sar không có bộ đếm IP để kiểm)? Chọn cách
+mô phỏng hàng xóm nào mà vẫn cô lập?
+
+---
+
+## 2026-10-28 — Hash test: chạy nhưng niêm phong; số báo nhầm lành tính phải ghi đợt (Quang)
+
+**Bối cảnh:** Tâm đọc lại tài liệu sandbox, nhận xét 3 điểm: câu "100 % mã độc" của malfam (đã sửa trước đó), hash test,
+và số báo nhầm lành tính.
+**Vấn đề / quyết định:** (1) Với bộ 300, Tâm không bảo bỏ hash test khỏi lượt chạy mà bảo **chạy để riêng làm tập test
+kín** cho E9 huấn luyện lại — tôi đã hiểu thành "bỏ hẳn". Sửa: bộ chính giữ không có test (để phân tích), thêm
+`hashes300_test_kin.txt` 60 hash test cùng cách phân tầng; convert tự gắn `+testkin` vào tên tập để lượt test không bao
+giờ gộp vào tập phân tích (tách ở gốc, không trông vào người chạy nhớ). (2) Báo nhầm lành tính: Tâm đo lại bằng `mirai`,
+luật "nguồn nào trước": toàn bộ `lanh_tinh/` 331 / 367 (90 %), cô lập 190 / 192, INetSim 141 / 175; CIC validation
+14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng đợt 25/10 — tài liệu đã trích như số chung. Số lượt Tâm dùng
+khớp dữ liệu (192 + 175 = 367).
+**Đã thử:** —
+**Kết luận / bài học:** Trích số thì kèm phạm vi (đợt nào, mô hình nào, luật nào). Câu hỏi mở ở mục 28/10 trước ("180/180
+đo bằng mô hình nào") đã có trả lời: `mirai`, luật "nguồn nào trước".
+**Câu hỏi mở:** Cỡ tập test kín 15 / chip đủ cho Tâm chưa (theo tỉ lệ 20 % của tập chia)? Tự đo lại 331 / 367 cần
+viết thêm phần áp luật báo động trên thư mục sandbox (`replay.py` chỉ phát lại val / test của dataset).
+
+---
+
+## 2026-10-28 — "Không nhìn test" là mọi phân tích, không chỉ chấm mô hình (Quang)
+
+**Bối cảnh:** Sau D16 mới bỏ hash test ở `cham_e9.py` và khi chọn bộ 300; KS-D (`bang_so` / `dist` / `huong`) và bản xuất
+cho Tâm vẫn còn hash test (73 / 480 lượt ở 21 / 36 thư mục, 139 lượt trong `tap_gop/`).
+**Vấn đề / quyết định:** Lọc ở 1 chỗ mọi phân tích đi qua: `phan_tich.sh` bỏ hash test khi ghi `index.jsonl`, thay vì sửa
+từng script. Bản xuất bỏ hash test (bản gốc còn trên Ubuntu). Số trong mục 1–2d của báo cáo 27/10 để nguyên, ghi chú là
+bản còn test; bảng đầy đủ, mục 2e, 05, README tính lại.
+**Đã thử:** —
+**Kết luận / bài học:** Một quy tắc về tập test phải áp ở chỗ dữ liệu vào (index), không ở từng công cụ — sửa 1 công cụ
+thì các công cụ khác vẫn rò. Bỏ test không đổi kết luận nào (ARM giữ K‴, MIPSEL RST 3 %, x86 ICMP 15 %).
+**Câu hỏi mở:** Nhiễu chạy lại (`lap_lai_*.md`) tính 27/10 còn gồm hash test ARM — tính lại khi cần dùng làm mốc.
+
+---
+
+## 2026-10-28 — Giờ từng dòng: để file riêng, mốc theo đúng đồng hồ của từng nguồn (Quang)
+
+**Bối cảnh:** Tâm cần giờ để đo độ trễ thật của hệ thống phát hiện. Dataset CIC không có: chỉ công bố parquet đã xử lý,
+strace không có giờ, pcap chỉ `IAT`, sar có `timestamp` máy IoT; log thô không nằm trong danh sách tải.
+**Vấn đề / quyết định:** Không thêm cột vào bảng đặc trưng (giữ đúng cột dataset, D16) → file `<bảng>_gio.parquet` cùng
+thứ tự dòng. 3 nguồn 2 đồng hồ: strace `-tt` và sar cùng đồng hồ máy IoT (UTC, đo trên lượt thật: sar bật sau syscall
+đầu ~0,1–0,9 s, cả hai ~120 s) → mốc syscall đầu; pcap là giờ Ubuntu (tshark) → mốc `t_exec_host`. Lượt cũ không có
+`t_exec_host` (file mốc bị xoá cùng `data/<sha>`) → pcap chỉ có `t_host`.
+**Đã thử:** Chuyển lại 480 lượt rồi so bảng cũ bằng `Table.equals` → 38 pcap "khác": báo nhầm vì Arrow coi NaN ≠ NaN
+(cửa sổ 1 gói có Std = NaN như dataset); so lại coi NaN = NaN thì 38/38 giống. Script đã giữ bản cũ khi khác, nên không
+mất gì. Giờ strace bị cắt cụt (`12:00:0`) lúc đầu vẫn đọc ra 12:00:00 → test bắt được, giờ chỉ nhận đủ `HH:MM:SS.ffffff`.
+**Kết luận / bài học:** So bảng có NaN phải nói rõ NaN = NaN. Chuyển lại dữ liệu đã xuất thì giữ bản cũ và so trước khi
+ghi đè.
+**Câu hỏi mở:** Độ trễ từ `t_exec_host` tới syscall đầu chưa đo (cần 1 lượt mới có `t_exec_host`); đồng hồ máy IoT có
+chạy nhanh / chậm trong 120 s không (khác với lệch mốc −3…+14 s).
+
+---
+
+## 2026-10-28 — Sandbox không được nhìn lại tập test của mô hình; bỏ test làm lệch tỉ lệ hash "chết" (Quang)
+
+**Bối cảnh:** Tâm trả lời 2 câu hỏi ở `03_du_lieu_cho_Tam.md` mục 7: chưa train trên sandbox (Phần I chỉ có mã độc → cột
+miền = nhãn), sandbox chỉ để đánh giá ngoài, không có hash test (→ D16).
+**Vấn đề / quyết định:** Tập chia `split_offline.json` (D4, Tâm, 20/10: 64/16/20 theo Hash, phân tầng họ × chip, seed 42);
+mô hình E9 fit trên train, hiệu chỉnh trên val, test mở đúng 1 lần (`--final`, 22/10). `cham_e9.py` từ 27/10 đã chấm cả
+hash test ở 2 phía → nhìn test thêm lần nữa. Sửa: bỏ hash test khi chấm và khi chọn bộ chạy. Lúc đầu tôi phản biện "bỏ
+test thì điểm bị đẩy lên" — sai mục tiêu: phép so là theo cặp cùng hash (sandbox vs dataset), không cần mẫu chưa thấy.
+**Đã thử:** Chỉ bỏ hash test khỏi bộ 300 (thay bằng hash kế tiếp cùng họ) → ARM trượt kiểm đại diện (strace 0,173,
+`sendto` 0,115 > p95): hash "chết" 27 % vs dataset 42 %. Bộ cũ đã sát ngưỡng (33 %) vì chọn "sha nhỏ nhất trong họ" không
+giữ tỉ lệ chết / sống, mẫu có trên Ubuntu cũng ít chết hơn (36 %). Phân tầng thêm (họ, chết / sống) → 16/16 đạt.
+**Kết luận / bài học:** Trước khi chấm bằng mô hình của người khác, hỏi tập chia và quy tắc mở test. Một tầng ẩn lớn (42 %
+hash chết ở ARM) phải vào khoá phân tầng, không trông vào may rủi của cách chọn trong họ.
+**Câu hỏi mở:** Tâm cần giờ từng dòng strace để làm gì (mốc `t_exec_host` hay dòng đầu)? `t_exec_host` chỉ có cho lượt
+chạy từ bản code này — lượt cũ mất vì `data/<sha>` bị xoá sau mỗi lượt.
+
+---
+
+## 2026-10-28 — Bộ 160 xác nhận cấu hình mỗi chip; khung giờ phải theo `started`, không theo tên thư mục lượt (Quang)
+
+**Bối cảnh:** Đợt 2 đã chạm nhiễu của 10 hash → chạy 40 hash / chip phân tầng (tỉ lệ họ như bộ 300) bằng cấu hình tốt nhất
+mỗi chip, phải xong trước 5h30 nên thêm `--until 04:35` (thứ tự chip cố định ARM → MIPS → MIPSEL → x86, x86 chạy cuối).
+**Vấn đề / quyết định:** Khung giờ lần chạy ghi lần đầu theo giờ trong tên thư mục lượt → mất 3 lượt đầu MIPS / MIPSEL và
+1 lượt x86 (37 / 37 / 39 hash). Tên thư mục mang giờ **kết thúc**, còn chọn lượt theo `started` → đặt khung theo `started`
+trong `index.jsonl`, chạy lại xuất / bảng so / chấm. ARM strace KS-D 0,119 do 1 hash (`043794c7`, 78 nghìn cửa sổ vs 5
+nghìn): KS-D gộp bị 1 hash phình kéo cả bộ → luôn xem số cửa sổ từng hash trước khi kết luận cấu hình tệ đi.
+**Đã thử:** —
+**Kết luận / bài học:** Trên hash chung với đợt 2, bộ 160 ra số trong nhiễu → cấu hình mỗi chip lặp lại được. Lệch lớn
+còn lại (sar gói nhận −87 … −93 %, cửa sổ pcap −40 … −61 %) có ở mọi chip và không do tỉ lệ responder (`recvfrom` đã thừa).
+**Câu hỏi mở:** `043794c7` phình strace là ngẫu nhiên hay lặp lại? Gói nhận của dataset (17 gói/s ở MIPS) đến từ đâu nếu
+không phải trả lời TCP — có cần nguồn lưu lượng nền (broadcast / quét từ ngoài vào) không?
+
+---
+
+## 2026-10-28 — "100 % mã độc" của malfam là hiển nhiên; đợt 2 đã chạm mức nhiễu của 10 hash (Quang)
+
+**Bối cảnh:** Chấm sandbox bằng E9 để biết mô hình có nhận ra dữ liệu sandbox không; đợt 2 thử giá trị giữa cho ARM / MIPSEL, thêm ICMP cho x86.
+**Vấn đề / quyết định:** `cham_e9.py` mặc định dùng `bundle_malfam.pkl`, mà malfam train chỉ trên dòng mã độc (`src/offline/data.py`: `fam != BENIGN`) → chỉ có 4 lớp Mirai / DarkNexus / Gafgyt / Generic, đầu vào nào cũng bị gọi là mã độc. Câu "E9 coi là mã độc 100 % lần chấm" đã ghi ở 03 / 05 / README là đúng hiển nhiên, không chứng minh gì. Đã sửa: malfam chỉ báo "cùng họ"; thêm `--task mirai` (Benign / Mirai) chấm 7 hash Mirai / chip → strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %); responder nâng MIPS sar 80 → 93–96 %.
+**Đã thử:** Đợt 2 — ARM SYN-ACK 1 %: cờ ACK gần dataset hơn nhưng pcap KS-D và tỉ lệ mirai nhận Mirai trên pcap tụt → giữ 2 %. MIPS chạy lại ICMP 12 %: lặp lại được, nhưng mọi chênh với 5 % đều trong nhiễu chạy lại. MIPSEL RST 3 %, x86 ICMP 15 %: tốt nhất mỗi chip nhưng chỉ 1 lần chạy.
+**Kết luận / bài học:** Trước khi viết kết luận từ một mô hình, kiểm tập lớp nó được train — chỉ số "đúng 100 %" là dấu hiệu nên nghi. Với 10 hash / chip, chênh giữa các cấu hình giờ đã cỡ nhiễu chạy lại → tiếp tục chỉnh trên 10 hash không còn tách được; cần bộ lớn hơn, phân tầng.
+**Câu hỏi mở:** Báo sai lành tính 25–26/10 (180/180) đo bằng mô hình nào — ghi chép nhắc P(Benign) nên nhiều khả năng là `mirai`, cần xác nhận lại. Duyệt bộ 300 để xác nhận MIPSEL RST 3 % / x86 ICMP 15 %.
+
+---
+
 ## 2026-10-27 — Đợt 1 cả 4 chip: bớt trả lời không phải lúc nào cũng tốt hơn (Quang)
 
 **Bối cảnh:** Lần đầu chạy MIPSEL / x86 (tỉ lệ responder suy theo MIPS / ARM), rồi đợt 1: mỗi chip 1 thay đổi theo chỗ lệch lớn nhất.

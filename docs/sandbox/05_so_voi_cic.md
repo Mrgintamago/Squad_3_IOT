@@ -66,31 +66,41 @@ Thử cấu hình mới: chỉ đổi 1 thứ mỗi lượt (`audit_day.py` đ�
 
 ## 4. Kết quả tới 27/10 (20 hash: 10 ARM + 10 MIPS)
 
-KS-D trung bình strace / sar / pcap (càng nhỏ càng giống):
+KS-D trung bình strace / sar / pcap (càng nhỏ càng giống; bỏ hash test của mô hình — D16: ARM 7, MIPS 10 hash):
 
 | Cấu hình | ARM (2 máy) | MIPS (3 máy) |
 |---|---|---|
 | INetSim, QEMU 8.2 (bản cũ, 26/10) | strace lệch: RST / ACK giả 20 / 52 % cửa sổ | strace 0,30 lần dataset (4 máy) |
-| Im lặng, QEMU 8.2 | 0,017 / 0,145 / 0,295 | 0,062 / 0,345 / 0,262 |
-| Im lặng, QEMU 6.2 | 0,024 / 0,144 / 0,315 | 0,046 / 0,299 / 0,264 |
-| + responder (chốt: ARM K‴, MIPS K″) | 0,030 / 0,119 / 0,186 | 0,018 / 0,244 / 0,248 |
+| Im lặng, QEMU 8.2 | 0,013 / 0,144 / 0,316 | 0,062 / 0,345 / 0,262 |
+| Im lặng, QEMU 6.2 | 0,018 / 0,141 / 0,331 | 0,046 / 0,299 / 0,264 |
+| + responder (chốt: ARM K‴, MIPS K″) | 0,026 / 0,118 / 0,196 | 0,018 / 0,244 / 0,248 |
 
-- Nhiễu chạy lại (3 lần cùng cấu hình chốt): KS-D strace / sar / pcap ARM 0,011 / 0,056 / 0,038, MIPS 0,030 / 0,137 /
+- Nhiễu chạy lại (3 lần cùng cấu hình chốt, tính 27/10 còn gồm hash test): KS-D strace / sar / pcap ARM 0,011 / 0,056 / 0,038, MIPS 0,030 / 0,137 /
   0,053; tổng `sendto` / mẫu dao động ±20 % (MIPS 13,8k – 21,8k, dataset 20,4k cùng 9 hash) — chênh nhỏ hơn mức này giữa 2
   cấu hình là chưa phân biệt được (vd MIPS 2 máy vs 3 máy).
 - strace (syscall) đã khớp: mọi đặc trưng trong nhiễu nền dataset; MIPS lệch vs dataset 0,039 ≈ 1,3 lần nhiễu chạy lại;
   `sendto` / `socket` / số cửa sổ ở mức dataset. Báo cáo đầy đủ: `emu/sandbox/experiments/bao_cao_20261027.md`.
 - Còn lệch: pcap (~6 lần nhiễu lặp lại) và sar mạng (~2,4 lần) — phía "Internet trả lời": dataset có ICMP ở ~7 % cửa sổ
-  MIPS (mỗi lượt ~9 gói ICMP: ~6 unreachable, ~1 time exceeded), sandbox ~0,3 % (K⁗ trả ICMP cho 5 % đích: 2,9 %); card mạng ngoài dataset nhận ~22 gói/s.
-- MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,024 / 0,237 / 0,192 ngay lần đầu; x86 3 máy chỉ ~½ dataset
-  (máy IoT x86 chậm), 1 máy: strace 0,040 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
+  MIPS (mỗi lượt ~9 gói ICMP: ~6 unreachable, ~1 time exceeded), sandbox ~0,3 % (K⁗ trả ICMP cho 5 % đích: 2,9 %); card mạng ngoài dataset nhận ~22 gói/s. 28/10: phần lớn số gói nhận này (MIPS ~16 / 17,7 gói/s) **không dành cho máy
+  IoT** — lưu lượng của máy khác chạy cùng lúc ở CIC (chung mạng lớp 2, QEMU không đặt MAC), máy nhận rồi tường lửa
+  chặn, mã độc không thấy: `emu/sandbox/experiments/goi_nhan_20261028/`.
+- MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,019 / 0,242 / 0,194 ngay lần đầu; x86 3 máy chỉ ~½ dataset
+  (máy IoT x86 chậm), 1 máy: strace 0,041 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
 - Số liệu đầy đủ, nhiễu lặp lại 3 lần chạy: `experiments/responder_20261027/README.md`.
 
 ## 4b. Mô hình chấm sandbox như dataset không (27/10, `experiments/cham_mo_hinh_20261027/`)
 
-Mô hình E9 coi là mã độc ở **100 % lần chấm** trên sandbox, như dataset (4 chip, 3 nguồn). Đoán **cùng họ** với dataset:
-strace 93–100 %, sar 71–85 %, pcap 71–90 %. Lần chưa có responder cho kết quả gần như lần chốt → với 10 hash / chip,
-chỉnh phía mạng chưa đổi kết luận mô hình; chỗ lệch phân phối còn lại (sar / pcap) thể hiện ở việc đoán họ.
+Hai mô hình của E9, chấm cùng hash ở sandbox và dataset (bỏ hash test của mô hình, D16):
+
+- `malfam` (đoán họ; **không có lớp Benign**, nên luôn gọi là mã độc → chỉ so họ): đoán **cùng họ** với dataset strace
+  93–100 %, sar 68–86 %, pcap 71–91 %.
+- `mirai` (Benign / Mirai, 5–7 hash Mirai / chip): sandbox gọi là Mirai strace 100 %, sar 81–100 %, pcap 82–96 % (dataset
+  100 %). Bộ 160 (28/10, 29–35 hash Mirai / chip): strace 100 %, sar 85–100 %, pcap 78–89 % (dataset 94–100 %). Responder nâng MIPS sar 80 → 93–96 %, pcap 78 → 83–85 % so với lúc chưa có.
+
+Chỗ lệch phân phối còn lại (sar / pcap, nhất là MIPS và x86) thể hiện đúng ở hai nguồn đó. Lần chấm này chỉ có mã độc.
+Báo nhầm trên lành tính sandbox cũ (25–26/10, QEMU 8.2, chưa responder; `mirai`, luật "nguồn nào trước", Tâm đo lại
+28/10): 331 / 367 lượt (90 %) — cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491
+(0,94 %). "100 %" (180 / 180, 20 / 20) chỉ là đợt 25/10.
 
 ## 5. Còn làm
 

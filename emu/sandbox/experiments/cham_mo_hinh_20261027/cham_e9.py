@@ -7,8 +7,12 @@ File lần chạy như bang_so.py: chip | nhãn | từ | đến | ghi chú (hash
 
 Mỗi lần chạy, mỗi nguồn (strace / sar / pcap): đẩy dòng theo thứ tự vào SourceState, chấm ở từng tầm của lưới (strace /
 pcap theo số dòng, sar theo giây; hết dữ liệu trước tầm cuối thì chấm thêm 1 lần ở tầm kế tiếp, như replay._handle).
-So (cùng nguồn, cùng tầm, cùng hash): % đoán cùng họ; % đoán là mã độc (khác Benign); |π sandbox − π dataset|.
-Hash thuộc train của mô hình thì dataset là "trong mẫu" → báo tách train / val / test (split_offline.json).
+So (cùng nguồn, cùng tầm, cùng hash): % ra cùng kết luận; |π sandbox − π dataset|.
+--task malfam (mặc định): chỉ có lớp Mirai / DarkNexus / Gafgyt / Generic, train không có Benign (src/offline/data.py)
+  → mọi đầu vào đều bị gọi là mã độc, nên không in "% mã độc"; chỉ so đoán cùng họ.
+--task mirai: Benign vs Mirai → chỉ chấm hash nhãn Mirai; in % lần chấm gọi là Mirai ở sandbox / dataset.
+Bỏ hash TEST của split_offline.json ở cả 2 phía (D16: test của mô hình chỉ mở 1 lần, đã mở 22/10). Hash train thì
+dataset là "trong mẫu" → báo tách train / val. So theo cặp cùng hash nên hash mô hình đã thấy vẫn so được.
 """
 import json
 import os
@@ -29,6 +33,7 @@ sys.stdout.reconfigure(newline="\n")   # Windows: print ra file mặc định CR
 
 SRC, RUNS = sys.argv[1:3]
 TASK = sys.argv[sys.argv.index("--task") + 1] if "--task" in sys.argv else "malfam"
+MAL = TASK == "mirai"   # malfam không có lớp Benign → "% mã độc" luôn 100 %, chỉ có nghĩa với mirai
 ARCH = {"arm": "ARM", "mips": "MIPS", "mipsel": "MIPSEL", "x86": "x86"}
 scorer = replay.Scorer(TASK)
 split = json.load(open(cfg.OFFLINE_SPLIT_PATH, encoding="utf-8"))
@@ -91,10 +96,11 @@ for chip, lab, a, b, note in runs:
     arch = ARCH[chip]
     sel = {}
     for r in sorted(idx, key=lambda r: r["started"]):
-        if r["chip"] == chip and r.get("has_features") and a <= r["started"][:16] < b:
+        if r["chip"] == chip and r.get("has_features") and a <= r["started"][:16] < b \
+                and (not MAL or r.get("label") == "Mirai") and part_of.get(r["sha"]) != "test":
             sel[r["sha"]] = r
     if chip not in ds_cache:
-        hs = sorted({r["sha"] for r in idx if r["chip"] == chip})
+        hs = sorted({r["sha"] for r in idx if r["chip"] == chip and part_of.get(r["sha"]) != "test"})
         loaded = {m: SF.load_runs(m, arch, hs) for m in P.SOURCES}
         ds_cache[chip] = {h: score_run({m: loaded[m].get(h) for m in P.SOURCES}, arch) for h in hs}
     for h, r in sel.items():
@@ -112,23 +118,33 @@ df["cung_ho"] = df.pred_sb == df.pred_ds
 df["mal_sb"], df["mal_ds"] = df.pred_sb != "Benign", df.pred_ds != "Benign"
 df["d_pi"] = (df.pi_sb - df.pi_ds).abs()
 print(f"# Mô hình ({TASK}) chấm sandbox vs dataset cùng hash\n")
-print("Mỗi ô tính trên mọi (hash, tầm) chấm được ở cả hai bên. `cùng họ` = mô hình đoán cùng 1 họ; `mã độc` = đoán khác"
-      " Benign (sandbox / dataset); |Δπ| = chênh điểm tin cậy.\n")
+print("Mỗi ô tính trên mọi (hash, tầm) chấm được ở cả hai bên. `cùng họ` = mô hình ra cùng 1 kết luận; "
+      + ("`Mirai` = gọi là Mirai (sandbox / dataset), chỉ hash nhãn Mirai; " if MAL else
+         "malfam không có lớp Benign nên không đo được 'nhận ra mã độc' (luôn gọi là mã độc); ")
+      + "|Δπ| = chênh điểm tin cậy.\n")
+MCOL = " Mirai sandbox | Mirai dataset |" if MAL else ""
+
+
+def mcells(x):
+    return f" {x.mal_sb * 100:.0f} % | {x.mal_ds * 100:.0f} % |" if MAL else ""
+
+
 for title, g in (("Theo lần chạy và nguồn", ["chip", "lab", "mod"]), ("Theo phần của tập chia (train = dataset trong mẫu)", ["chip", "lab", "part"])):
     print(f"## {title}\n")
     t = df.groupby(g, sort=False).agg(n=("cung_ho", "size"), cung_ho=("cung_ho", "mean"), mal_sb=("mal_sb", "mean"),
                                       mal_ds=("mal_ds", "mean"), d_pi=("d_pi", "mean")).reset_index()
-    print("| " + " | ".join(g) + " | lần chấm | cùng họ | mã độc sandbox | mã độc dataset | TB |Δπ| |")
-    print("|" + "---|" * (len(g) + 5))
+    print("| " + " | ".join(g) + " | lần chấm | cùng họ |" + MCOL + " TB |Δπ| |")
+    print("|" + "---|" * (len(g) + (5 if MAL else 3)))
     for _, x in t.iterrows():
-        print("| " + " | ".join(str(x[c]) for c in g) + f" | {x.n} | {x.cung_ho * 100:.0f} % | {x.mal_sb * 100:.0f} % | "
-              f"{x.mal_ds * 100:.0f} % | {x.d_pi:.3f} |")
+        print("| " + " | ".join(str(x[c]) for c in g) + f" | {x.n} | {x.cung_ho * 100:.0f} % |" + mcells(x)
+              + f" {x.d_pi:.3f} |")
     print()
 last = df.sort_values("h").groupby(["chip", "lab", "hash", "mod"]).tail(1)
 print("## Tầm cuối của từng nguồn (kết luận của mô hình cho cả lần chạy)\n")
 t = last.groupby(["chip", "lab", "mod"], sort=False).agg(n=("cung_ho", "size"), cung_ho=("cung_ho", "mean"),
                                                          mal_sb=("mal_sb", "mean"), mal_ds=("mal_ds", "mean")).reset_index()
-print("| chip | lần chạy | nguồn | hash | cùng họ | mã độc sandbox | mã độc dataset |\n|---|---|---|---|---|---|---|")
+print("| chip | lần chạy | nguồn | hash | cùng họ |" + MCOL + "\n|" + "---|" * (7 if MAL else 5))
 for _, x in t.iterrows():
-    print(f"| {x.chip} | {x.lab} | {x['mod']} | {x.n} | {x.cung_ho * 100:.0f} % | {x.mal_sb * 100:.0f} % | {x.mal_ds * 100:.0f} % |")
-df.to_csv(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "cham_e9_chi_tiet.csv"), index=False)
+    print(f"| {x.chip} | {x.lab} | {x['mod']} | {x.n} | {x.cung_ho * 100:.0f} % |" + mcells(x))
+df.to_csv(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), f"cham_e9_chi_tiet{'_mirai' if MAL else ''}.csv"),
+          index=False, lineterminator="\n")

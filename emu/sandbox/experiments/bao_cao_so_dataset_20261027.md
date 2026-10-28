@@ -6,6 +6,11 @@ dataset; 15 syscall nhiều nhất / 13 cột sar / 18 cột pcap) và % lệch 
 Mốc để đọc: **nhiễu chạy lại** (cùng cấu hình chạy lại) KS-D strace / sar / pcap ≈ ARM 0,011 / 0,056 / 0,038, MIPS
 0,030 / 0,137 / 0,053 — chênh nhỏ hơn mức này giữa 2 lần chạy là chưa phải cải thiện thật.
 
+> **28/10 (D16): bỏ hash test của mô hình** (`split_offline.json`) khỏi mọi phân tích: mục 2e và bảng mục 3 đã tính lại
+> (ARM 7, MIPS 10, MIPSEL 7, x86 9 hash / lần chạy 27/10; bộ 160: 132 / 160 hash). Số trong mục 1–2d là bản cũ, còn tính
+> cả hash test; kết luận không đổi — tính lại: ARM K‴ 0,026 / 0,118 / 0,196 vs SYN-ACK 1 % 0,026 / 0,118 / 0,212; MIPSEL
+> RST 3 % strace 0,011 (tốt nhất); x86 ICMP 15 % 0,014 / 0,299 / 0,224 (tốt nhất); MIPS không có hash test (số giữ nguyên).
+
 ## 1. Quyết định → tác động (KS-D strace / sar / pcap)
 
 | # | Quyết định (lần chạy) | ARM trước → sau | MIPS trước → sau | Kết luận |
@@ -55,7 +60,51 @@ Rút ra: x86 chậm là do tốc độ máy IoT (1 máy giúp rõ, chưa đủ).
 mã độc làm ít việc đi hoặc cờ RST / ACK tụt dưới dataset → giá trị nằm giữa (ARM SYN-ACK ~1 %, MIPSEL RST ~3 %). MIPS ICMP
 12 % đúng hướng. Mặc định repo giữ cấu hình chốt trước đợt 1 cho tới khi chạy lại xác nhận.
 
-## 3. Số đầy đủ từng lần chạy
+## 2d. Đợt 2 (22:47–23:50, cả 4 chip, mỗi chip 1 thay đổi)
+
+| Chip | Thay đổi | KS-D strace / sar / pcap trước → sau | Được | Mất |
+|---|---|---|---|---|
+| ARM | SYN-ACK 0,5 % → 1 % | 0,031 / 0,174 / 0,198 → 0,030 / 0,122 / 0,198 | So với đợt 1: strace cửa sổ −39 → −7 %, sar trở lại. So với K‴ (2 %): ACK 18,5 → 11,3 % (dataset 8,1), `recvfrom` +214 → +135 % | pcap 0,198, cao hơn khoảng lặp lại của K‴ (0,175–0,186); gói nhận −71 % (K‴ −51 … −58 %); mô hình mirai gọi Mirai trên pcap 92 % (K‴ 97 %) |
+| MIPS | Chạy lại y nguyên đợt 1 (ICMP 12 %) | 0,054 / 0,290 / 0,201 → 0,053 / 0,272 / 0,195 | Lặp lại được: ICMP 5,1–5,5 % (dataset 7,3), pcap 0,195–0,201 (K⁗ 0,212) | strace cửa sổ −17 … −20 % ở cả 2 lần (K⁗ −1 %). Mọi chênh với K⁗ đều nằm trong nhiễu chạy lại MIPS (0,030 / 0,137 / 0,053) |
+| MIPSEL | RST 1,5 % → 3 % | 0,027 / 0,261 / 0,185 → **0,017** / 0,246 / 0,192 | strace tốt nhất MIPSEL; RST 3,1 %, ACK 4,2 % (dataset 5,2 / 5,1); `recvfrom` +248 % (nằm giữa +469 và +175) | — |
+| x86 (1 máy) | ICMP 2 % → 15 % | 0,017 / 0,296 / 0,260 → **0,014** / 0,303 / **0,233** | ICMP 0,8 → 4,9 % (dataset 11,1); pcap tốt nhất x86 | Mô hình mirai: pcap 80 → 75 %, sar 84 → 91 % (7 hash, chênh 1 hash) |
+
+Rút ra: ARM giữ SYN-ACK 2 % (K‴), vì 1 % làm cờ ACK khớp hơn nhưng pcap và mức mô hình nhận Mirai tụt. MIPS ICMP 12 %
+so với 5 % chưa phân định được: mọi chênh đều trong nhiễu. MIPSEL RST 3 % và x86 ICMP 15 % là ứng viên tốt (x86 ICMP vẫn
+chỉ bằng ½ dataset). Mặc định repo chưa đổi. Mọi khác biệt giờ cỡ nhiễu của 10 hash, nên bước sau là xác nhận trên bộ
+lớn hơn, phân tầng (`bo300_20261027/`, chờ duyệt), không chỉnh tiếp trên 10 hash.
+
+Mô hình E9 chấm cả đợt 2 (`cham_mo_hinh_20261027/`): malfam đoán cùng họ như các lần trước (malfam không có lớp Benign
+nên không đo được "nhận ra mã độc"); mirai gọi Mirai trên sandbox strace 100 %, sar 81–100 %, pcap 82–96 % (dataset 100 %; chấm lại 28/10 bỏ hash test, D16).
+
+## 2e. Bộ 160 (28/10 00:32–04:34, 40 hash / chip phân tầng, cấu hình tốt nhất mỗi chip)
+
+Hash: `bo300_20261027/hashes160.txt` (`pick_con.py`: tỉ lệ họ như bộ 300 — Mirai 38, DarkNexus 1, họ còn lại 1 / chip).
+Cấu hình: ARM K‴ (SYN-ACK 2 %), MIPS K⁗ (ICMP 5 %), MIPSEL RST 3 %, x86 ICMP 15 % 1 máy. 160 / 160 đạt.
+Số đầy đủ: `responder_20261027/bang_so_bo160.md`, `dist_bo160.md`, `huong_bo160.md` (`index_bo160.jsonl` để phân tích lại).
+
+| Chip | KS-D strace / sar / pcap, bỏ hash test | Cùng hash với đợt 2 (bỏ test): bộ 160 vs đợt 2 | Còn lệch (sandbox / dataset) |
+|---|---|---|---|
+| ARM (31 hash) | 0,126 / 0,113 / 0,173 — bỏ `043794c7`: **0,030 / 0,108 / 0,179** | 0,026 / 0,140 / 0,212 vs K‴ 0,025–0,027 / 0,113–0,119 / 0,186–0,196 (5 hash) | ACK 21,8 / 6,6 %, `recvfrom` +142 % |
+| MIPS (37) | 0,038 / 0,243 / 0,191 | 0,048 / 0,276 / 0,197 vs 0,053 / 0,272 / 0,195 | gói nhận sar −93 %, RST 3,3 / 7,0 %, ICMP 3,4 / 6,1 % |
+| MIPSEL (31) | 0,022 / 0,251 / 0,196 | 0,016 / 0,276 / 0,187 vs 0,011 / 0,266 / 0,188 | gói nhận sar −93 %, ICMP 2,3 / 6,6 %, RST 3,2 / 8,2 % |
+| x86 1 máy (33) | **0,015** / 0,216 / 0,199 | 0,024 / 0,292 / 0,222 vs 0,014 / 0,299 / 0,224 | gói nhận sar −88 %, cửa sổ pcap −62 % |
+
+- Trên hash chung, mọi chênh với đợt 2 nằm trong nhiễu chạy lại → cấu hình tốt nhất mỗi chip lặp lại được trên bộ lớn hơn.
+- ARM `043794c7` (Mirai): 78.115 cửa sổ strace, dataset 4.996 (gấp 15,6), `close` phình theo; 1 lượt duy nhất, chưa biết lặp
+  lại không. Các hash ARM khác 0,3–1,1 lần dataset.
+- Lệch lớn nhất còn lại giống nhau ở cả 4 chip: sar gói nhận (MIPS dataset 17,5 gói/s, sandbox 1,2) và số cửa sổ pcap
+  (−40 … −61 %), trong khi `recvfrom` lại cao hơn dataset. Dataset nhận nhiều gói mà không phải trả lời TCP cho máy IoT
+  (đã ghi ở K′) → chỉnh tỉ lệ responder không lấp được khoảng này. **28/10: nguồn đã tìm ra** — gói của các máy IoT
+  khác chạy cùng lúc ở CIC (chung mạng lớp 2, cùng MAC mặc định), tới máy nhưng không giao lên: `goi_nhan_20261028/`.
+- Ứng viên lượt sau (mỗi chip 1 thứ): MIPSEL ICMP 5 → 12 % (như MIPS đợt 1); ARM SYN-ACK 2 → 1 % trên bộ 160 (ACK cao gấp
+  3,3 dataset); MIPS, x86 giữ nguyên.
+
+Mô hình E9 (`cham_mo_hinh_20261027/cham_e9_bo160*.md`, bỏ 28 hash test — D16): mirai gọi Mirai ở tầm cuối 94–100 %
+(dataset 97–100 %), mọi tầm strace 100 %, sar 85–100 %, pcap 78–89 % (dataset 94–100 %).
+
+## 3. Số đầy đủ từng lần chạy (bỏ hash test — D16; `responder_20261027/bang_so_20261027.md`)
+
 
 ### ARM
 
@@ -63,31 +112,33 @@ KS-D TB (0 = trùng dataset):
 
 | # | Lần chạy | Đổi gì | hash | strace | sar | pcap |
 |---|---|---|---|---|---|---|
-| 1 | R1 | Bỏ INetSim → mạng im lặng; 2 máy / 60 s; QEMU 8.2 | 10 | 0.017 | 0.145 | 0.295 |
-| 2 | R2 | Đối chiếu: cô lập (không ai trả lời gì) | 10 | 0.027 | 0.149 | 0.318 |
-| 3 | A | QEMU 8.2 → 6.2 | 10 | 0.024 | 0.144 | 0.315 |
-| 4 | K | + responder theo sar (RST 45 %, SYN-ACK 45 % đích) + tshark 3.6 | 10 | 0.047 | 0.194 | 0.310 |
-| 5 | K′ | Hạ theo `recvfrom`: RST / SYN-ACK 11 % | 10 | 0.048 | 0.182 | 0.247 |
-| 6 | K″ | SYN-ACK 11 % → 2 % | 10 | 0.031 | 0.114 | 0.189 |
-| 7 | K‴ (chốt) | RST 11 % → 5 % | 10 | 0.030 | 0.119 | 0.186 |
-| 8 | Lặp 1 | Chạy lại y nguyên K‴ | 10 | 0.029 | 0.108 | 0.175 |
-| 9 | Lặp 2 | Chạy lại y nguyên K‴ | 10 | 0.032 | 0.117 | 0.176 |
-| 10 | Đợt 1 | SYN-ACK 2 % → 0,5 % đích | 10 | 0.031 | 0.174 | 0.198 |
+| 1 | R1 | Bỏ INetSim → mạng im lặng; 2 máy / 60 s; QEMU 8.2 | 7 | 0.013 | 0.144 | 0.316 |
+| 2 | R2 | Đối chiếu: cô lập (không ai trả lời gì) | 7 | 0.014 | 0.157 | 0.343 |
+| 3 | A | QEMU 8.2 → 6.2 | 7 | 0.018 | 0.141 | 0.331 |
+| 4 | K | + responder theo sar (RST 45 %, SYN-ACK 45 % đích) + tshark 3.6 | 7 | 0.042 | 0.189 | 0.311 |
+| 5 | K′ | Hạ theo `recvfrom`: RST / SYN-ACK 11 % | 7 | 0.046 | 0.178 | 0.249 |
+| 6 | K″ | SYN-ACK 11 % → 2 % | 7 | 0.025 | 0.114 | 0.193 |
+| 7 | K‴ (chốt) | RST 11 % → 5 % | 7 | 0.026 | 0.118 | 0.196 |
+| 8 | Lặp 1 | Chạy lại y nguyên K‴ | 7 | 0.025 | 0.113 | 0.186 |
+| 9 | Lặp 2 | Chạy lại y nguyên K‴ | 7 | 0.027 | 0.119 | 0.190 |
+| 10 | Đợt 1 | SYN-ACK 2 % → 0,5 % đích | 7 | 0.032 | 0.166 | 0.207 |
+| 11 | Đợt 2 | SYN-ACK 0,5 % → 1 % đích (giữa 2 % và 0,5 %) | 7 | 0.026 | 0.118 | 0.212 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
 | # | Lần chạy | strace cửa sổ | `sendto` | `recvfrom` | sar nhận | sar gửi | sar tiến trình | pcap cửa sổ | RST | ACK | ICMP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | R1 | +10 % | -3 % | -83 % | -98 % | -5 % | -6 % | -37 % | 0.0 / 5.2 | 0.0 / 8.1 | 0.0 / 4.6 |
-| 2 | R2 | +19 % | +4 % | -85 % | -99 % | +1 % | -1 % | -34 % | 0.0 / 5.2 | 0.0 / 8.1 | 0.0 / 4.6 |
-| 3 | A | +4 % | -12 % | -85 % | -99 % | -12 % | -10 % | -43 % | 0.0 / 5.2 | 0.0 / 8.1 | 0.0 / 4.6 |
-| 4 | K | -36 % | -82 % | +261 % | -33 % | -63 % | -35 % | -59 % | 24.4 / 5.2 | 47.7 / 8.1 | 1.4 / 4.6 |
-| 5 | K′ | -38 % | -73 % | +200 % | -57 % | -59 % | -33 % | -62 % | 10.1 / 5.2 | 35.3 / 8.1 | 2.2 / 4.6 |
-| 6 | K″ | -9 % | -24 % | +387 % | -43 % | -16 % | +3 % | -31 % | 8.5 / 5.2 | 22.6 / 8.1 | 2.9 / 4.6 |
-| 7 | K‴ (chốt) | -8 % | -30 % | +214 % | -58 % | -23 % | -6 % | -38 % | 4.9 / 5.2 | 18.5 / 8.1 | 3.4 / 4.6 |
-| 8 | Lặp 1 | -7 % | -24 % | +264 % | -53 % | -16 % | +1 % | -33 % | 5.0 / 5.2 | 19.6 / 8.1 | 3.0 / 4.6 |
-| 9 | Lặp 2 | +3 % | -15 % | +286 % | -51 % | -7 % | +8 % | -26 % | 5.3 / 5.2 | 18.8 / 8.1 | 2.8 / 4.6 |
-| 10 | Đợt 1 | -39 % | -54 % | -4 % | -85 % | -51 % | -35 % | -65 % | 4.0 / 5.2 | 7.3 / 8.1 | 3.7 / 4.6 |
+| 1 | R1 | +7 % | +6 % | -78 % | -98 % | +5 % | +1 % | -35 % | 0.0 / 6.2 | 0.0 / 8.8 | 0.0 / 5.6 |
+| 2 | R2 | +7 % | +7 % | -82 % | -100 % | +5 % | +3 % | -36 % | 0.0 / 6.2 | 0.0 / 8.8 | 0.0 / 5.6 |
+| 3 | A | -0 % | -6 % | -80 % | -99 % | -4 % | -5 % | -43 % | 0.0 / 6.2 | 0.0 / 8.8 | 0.0 / 5.6 |
+| 4 | K | -35 % | -79 % | +378 % | -35 % | -58 % | -33 % | -58 % | 26.0 / 6.2 | 46.2 / 8.8 | 1.5 / 5.6 |
+| 5 | K′ | -38 % | -70 % | +264 % | -62 % | -56 % | -32 % | -64 % | 11.2 / 6.2 | 32.5 / 8.8 | 2.4 / 5.6 |
+| 6 | K″ | -5 % | -21 % | +512 % | -48 % | -13 % | +5 % | -33 % | 8.9 / 6.2 | 21.8 / 8.8 | 2.9 / 5.6 |
+| 7 | K‴ (chốt) | -4 % | -26 % | +300 % | -62 % | -18 % | -4 % | -40 % | 5.1 / 6.2 | 17.3 / 8.8 | 3.4 / 5.6 |
+| 8 | Lặp 1 | -3 % | -24 % | +363 % | -58 % | -15 % | +2 % | -37 % | 5.4 / 6.2 | 19.2 / 8.8 | 3.0 / 5.6 |
+| 9 | Lặp 2 | +8 % | -10 % | +382 % | -56 % | -2 % | +11 % | -29 % | 5.3 / 6.2 | 17.3 / 8.8 | 3.0 / 5.6 |
+| 10 | Đợt 1 | -37 % | -53 % | +3 % | -88 % | -50 % | -34 % | -67 % | 3.9 / 6.2 | 5.9 / 8.8 | 3.9 / 5.6 |
+| 11 | Đợt 2 | -4 % | -20 % | +229 % | -73 % | -16 % | -5 % | -42 % | 5.0 / 6.2 | 10.8 / 8.8 | 3.6 / 5.6 |
 
 ### MIPS
 
@@ -106,6 +157,10 @@ KS-D TB (0 = trùng dataset):
 | 9 | Lặp 2 | Chạy lại y nguyên K″ | 10 | 0.037 | 0.232 | 0.242 |
 | 10 | K⁗ | ICMP unreachable 0,3 % → 5 % đích | 10 | 0.028 | 0.245 | 0.212 |
 | 11 | Đợt 1 | ICMP unreachable 5 % → 12 % đích | 10 | 0.054 | 0.290 | 0.201 |
+| 12 | A (1 máy) | QEMU 6.2, 1 máy (đối chiếu số máy) | 10 | 0.026 | 0.236 | 0.284 |
+| 13 | K (1 máy) | Như K, 1 máy | 10 | 0.113 | 0.342 | 0.297 |
+| 14 | K′ (1 máy) | Như K′, 1 máy | 10 | 0.091 | 0.337 | 0.230 |
+| 15 | Đợt 2 | Chạy lại y nguyên Đợt 1 (ICMP 12 %) để đo nhiễu | 10 | 0.053 | 0.272 | 0.195 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
@@ -122,6 +177,10 @@ Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / da
 | 9 | Lặp 2 | -5 % | -14 % | +297 % | -96 % | -36 % | -32 % | -58 % | 3.1 / 9.3 | 3.8 / 9.1 | 0.1 / 7.3 |
 | 10 | K⁗ | -1 % | -7 % | +327 % | -94 % | -35 % | -29 % | -55 % | 3.1 / 9.3 | 3.8 / 9.1 | 2.9 / 7.3 |
 | 11 | Đợt 1 | -20 % | -27 % | +177 % | -94 % | -55 % | -45 % | -67 % | 3.2 / 9.3 | 3.3 / 9.1 | 5.5 / 7.3 |
+| 12 | A (1 máy) | -1 % | -1 % | -66 % | -98 % | -34 % | -33 % | -57 % | 0.0 / 9.3 | 0.0 / 9.1 | 0.0 / 7.3 |
+| 13 | K (1 máy) | -44 % | -63 % | +748 % | -89 % | -74 % | -60 % | -76 % | 27.8 / 9.3 | 29.2 / 9.1 | 0.1 / 7.3 |
+| 14 | K′ (1 máy) | -40 % | -49 % | +25 % | -98 % | -61 % | -56 % | -74 % | 3.0 / 9.3 | 3.2 / 9.1 | 0.2 / 7.3 |
+| 15 | Đợt 2 | -17 % | -25 % | +117 % | -93 % | -45 % | -40 % | -61 % | 2.9 / 9.3 | 3.4 / 9.1 | 5.1 / 7.3 |
 
 ### MIPSEL
 
@@ -129,15 +188,17 @@ KS-D TB (0 = trùng dataset):
 
 | # | Lần chạy | Đổi gì | hash | strace | sar | pcap |
 |---|---|---|---|---|---|---|
-| 1 | Lần 1 (theo MIPS) | Lần đầu: im lặng + responder RST 4,8 %, SYN-ACK 0,2 %, ICMP 5 %; 3 máy / 25 s | 10 | 0.024 | 0.237 | 0.192 |
-| 2 | Đợt 1 | RST 4,8 % → 1,5 % đích | 10 | 0.027 | 0.261 | 0.185 |
+| 1 | Lần 1 (theo MIPS) | Lần đầu: im lặng + responder RST 4,8 %, SYN-ACK 0,2 %, ICMP 5 %; 3 máy / 25 s | 7 | 0.019 | 0.242 | 0.194 |
+| 2 | Đợt 1 | RST 4,8 % → 1,5 % đích | 7 | 0.027 | 0.265 | 0.179 |
+| 3 | Đợt 2 | RST 1,5 % → 3 % đích (giữa 4,8 % và 1,5 %) | 7 | 0.011 | 0.266 | 0.188 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
 | # | Lần chạy | strace cửa sổ | `sendto` | `recvfrom` | sar nhận | sar gửi | sar tiến trình | pcap cửa sổ | RST | ACK | ICMP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Lần 1 (theo MIPS) | -19 % | -9 % | +469 % | -94 % | -45 % | -51 % | -21 % | 4.6 / 5.2 | 6.2 / 5.1 | 1.5 / 4.2 |
-| 2 | Đợt 1 | -35 % | -20 % | +175 % | -95 % | -52 % | -57 % | -30 % | 1.6 / 5.2 | 2.5 / 5.1 | 1.4 / 4.2 |
+| 1 | Lần 1 (theo MIPS) | -17 % | -6 % | +539 % | -93 % | -50 % | -57 % | -5 % | 4.7 / 4.6 | 6.4 / 4.4 | 1.1 / 3.5 |
+| 2 | Đợt 1 | -34 % | -15 % | +231 % | -95 % | -56 % | -62 % | -15 % | 1.6 / 4.6 | 2.6 / 4.4 | 1.2 / 3.5 |
+| 3 | Đợt 2 | -26 % | -20 % | +297 % | -94 % | -51 % | -59 % | -3 % | 3.1 / 4.6 | 4.4 / 4.4 | 1.0 / 3.5 |
 
 ### X86
 
@@ -145,12 +206,14 @@ KS-D TB (0 = trùng dataset):
 
 | # | Lần chạy | Đổi gì | hash | strace | sar | pcap |
 |---|---|---|---|---|---|---|
-| 1 | Lần 1 (theo ARM) | Lần đầu: im lặng + responder RST 5 %, SYN-ACK 2 %, ICMP 2 %; 3 máy / 25 s | 10 | 0.040 | 0.336 | 0.253 |
-| 2 | Đợt 1 | 1 máy thay 3 (tỉ lệ responder giữ nguyên) | 10 | 0.017 | 0.296 | 0.260 |
+| 1 | Lần 1 (theo ARM) | Lần đầu: im lặng + responder RST 5 %, SYN-ACK 2 %, ICMP 2 %; 3 máy / 25 s | 9 | 0.041 | 0.328 | 0.248 |
+| 2 | Đợt 1 | 1 máy thay 3 (tỉ lệ responder giữ nguyên) | 9 | 0.017 | 0.293 | 0.248 |
+| 3 | Đợt 2 | ICMP unreachable 2 % → 15 % đích, 1 máy | 9 | 0.014 | 0.299 | 0.224 |
 
 Chỉ số chính, lệch so với dataset (cờ pcap: % cửa sổ sandbox / dataset):
 
 | # | Lần chạy | strace cửa sổ | `sendto` | `recvfrom` | sar nhận | sar gửi | sar tiến trình | pcap cửa sổ | RST | ACK | ICMP |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Lần 1 (theo ARM) | -32 % | -55 % | -18 % | -88 % | -33 % | -27 % | -67 % | 13.8 / 15.5 | 19.2 / 15.2 | 0.6 / 11.1 |
-| 2 | Đợt 1 | -25 % | -40 % | +24 % | -87 % | -24 % | -31 % | -60 % | 15.3 / 15.5 | 19.5 / 15.2 | 0.8 / 11.1 |
+| 1 | Lần 1 (theo ARM) | -32 % | -54 % | -9 % | -89 % | -32 % | -27 % | -69 % | 12.6 / 15.6 | 18.0 / 15.4 | 0.6 / 11.2 |
+| 2 | Đợt 1 | -25 % | -40 % | +39 % | -89 % | -25 % | -29 % | -64 % | 13.7 / 15.6 | 18.0 / 15.4 | 0.9 / 11.2 |
+| 3 | Đợt 2 | -22 % | -45 % | +33 % | -87 % | -30 % | -26 % | -64 % | 12.8 / 15.6 | 17.0 / 15.4 | 5.2 / 11.2 |
