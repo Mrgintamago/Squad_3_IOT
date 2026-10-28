@@ -343,6 +343,10 @@ class TestRules(unittest.TestCase):
         t = sorted(runs.test_hashes())[0]                                         # hash test của mô hình (D16)
         self.assertEqual(runs.subset(dict(q62, sha256=t.upper())), "silent+q62+sealed+hw8x3")   # tập kín, riêng
         self.assertEqual(runs.subset(dict(q62, sha256="0" * 64)), "silent+q62+hw8x3")
+        b = dict(r1, kind="benign", note="benign claude-haiku-5-5/haiku_0007")      # lành tính tự build: tập model-…
+        self.assertRegex(runs.subset(b), r"^model-claude-haiku-5-5\+silent\+resp-[0-9a-f]{6}\+q62\+hw8x3$")
+        self.assertEqual(runs.label_of("0" * 64, "benign"), "Benign")
+        self.assertEqual(runs.label_of("0" * 64, "sample"), "Unknown")
 
 
 class TestSarFlatten(unittest.TestCase):

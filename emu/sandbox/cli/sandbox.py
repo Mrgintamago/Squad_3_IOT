@@ -15,12 +15,15 @@ máy k là <chip>-k (arm-2). Hàng đợi và kết quả vẫn theo chip: sampl
   sandbox drive [link] [--limit N]   lấy hết zip mẫu trong thư mục Google Drive (rclone, remote gdrive) vào inbox;
                              chỉ đưa file chưa đưa lần nào (samples/drive_sent.txt). Mặc định GDRIVE_FOLDER trong
                              sandbox.conf, rồi trong .env của repo. lab push gọi lệnh này
-  sandbox run    [--max-parallel N] [--gap S] [--inetsim | --silent] [--chips-parallel] [--limit N] [--until HH:MM] [chip...]
+  sandbox run    [--max-parallel N] [--gap S] [--inetsim | --silent] [--chips-parallel] [--limit N] [--until HH:MM]
+                 [--only FILE] [--benign [--benign-model M]] [chip...]
                              chạy hàng đợi (cần SAMPLE_RUN_APPROVED=yes và kiểm thật cô lập đạt). Mặc định theo đợt
                              từng chip như CIC: hết chip này mới sang chip khác, mỗi lúc tối đa
                              min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. --gap: tối thiểu S giây giữa hai lần bắt đầu mẫu.
                              --inetsim: bật mạng giả (INetSim + DNS giả) cho máy đang chạy mẫu; mặc định tắt (cô lập)
                              --silent: mạng giả im lặng (chỉ DNS + dịch vụ INetSim trả lời, gói khác DROP)
+                             --benign: thay hàng đợi bằng lành tính tự build (benign/build.sh → manifest.tsv, đúng
+                             sha256); không cần SAMPLE_RUN_APPROVED (nguồn trong git), vẫn kiểm cô lập; tập riêng model-…
   sandbox selftest [--inetsim] [máy...]   chạy busybox lấy từ chính image (không phải mẫu) qua analysis.py,
                              kiểm đủ 4 log. Mặc định máy 1 của 4 chip, chạy song song
   sandbox console <chip|máy> [--follow]   xem console máy IoT đang chạy (chip: máy đang chạy của chip đó); rảnh thì
@@ -1491,11 +1494,35 @@ def read_only_list(path):
     return out
 
 
+def benign_jobs(chips, model=""):
+    """Chương trình lành tính tự build (benign/build.sh): chỉ file có trong manifest.tsv và đúng sha256 ghi ở đó.
+    Nguồn nằm trong git (benign/src/), không phải mẫu thật → không cần SAMPLE_RUN_APPROVED; vẫn qua kiểm cô lập.
+    note "benign <mô hình>/<tên>" vào run.json: convert lấy mô hình làm tập riêng (D7), giữ hash → chương trình."""
+    mf = P("benign", "build", "manifest.tsv")
+    if not os.path.isfile(mf):
+        log(f"Chưa có {mf}: chạy benign/build.sh trước")
+        return []
+    jobs = []
+    for r in csv.DictReader(open(mf), delimiter="\t"):
+        if r["chip"] not in chips or (model and r.get("model") != model):
+            continue
+        path = P("benign", "build", r["chip"], r["name"])
+        if not os.path.isfile(path) or sha256(path) != r["sha256"]:
+            log(f"bỏ {r['chip']}/{r['name']}: thiếu file hoặc sha256 khác manifest")
+            continue
+        jobs.append({"chip": r["chip"], "sha": r["sha256"], "path": path, "kind": "benign",
+                     "note": f"benign {r.get('model', '')}/{r['name']}"})
+    return jobs
+
+
 def cmd_run(args):
     conf = load_conf()
     only = read_only_list(args.only) if getattr(args, "only", "") else None
     if only is not None:
         log(f"--only {args.only}: {len(only)} hash (bộ chạy cố định: mẫu đã chạy được đưa lại hàng đợi)")
+    if getattr(args, "benign", False):
+        jobs = benign_jobs(args.chips or CHIPS, args.benign_model)
+        return _run_jobs(jobs, args, conf, only)
     if conf["SAMPLE_RUN_APPROVED"].lower() != "yes":
         log("Chưa cho phép chạy mẫu thật: SAMPLE_RUN_APPROVED khác \"yes\" trong " + CONF_PATH + ".\n"
             "Chỉ đổi sau khi lab/GVHD cho phép. Muốn thử môi trường: sandbox selftest")
@@ -1522,6 +1549,11 @@ def cmd_run(args):
     # mẫu ngoài Mirai trước, Mirai sau (đề xuất 2026-10-25, journal/quang.md): họ hiếm ít mẫu (147 so với ~3.400 Mirai)
     # nên --limit / --until nhỏ vẫn chạy hết họ hiếm trước; sort ổn định nên trong mỗi nhóm giữ thứ tự sha
     jobs.sort(key=lambda j: family_of(j["sha"])[0] == "Mirai")
+    return _run_jobs(jobs, args, conf, only)
+
+
+def _run_jobs(jobs, args, conf, only):
+    """Lọc --only / --limit rồi chạy; dùng chung cho mẫu thật và lành tính (--benign)."""
     if only is not None:
         jobs = [j for j in jobs if j["sha"].lower() in only]
         miss = len(only) - len({j["sha"].lower() for j in jobs})
@@ -1988,6 +2020,9 @@ def main():
     p.add_argument("--gap", type=int, default=0, help="tối thiểu bao nhiêu giây giữa hai lần bắt đầu mẫu (mặc định RUN_GAP trong sandbox.conf)")
     p.add_argument("--chips-parallel", action="store_true", help="các chip chạy song song thay vì theo đợt từng chip")
     p.add_argument("--limit", type=int, default=0, help="tối đa N mẫu mỗi chip (chạy thử)")
+    p.add_argument("--benign", action="store_true",
+                   help="chạy chương trình lành tính tự build (benign/build.sh → manifest.tsv) thay hàng đợi mẫu thật")
+    p.add_argument("--benign-model", default="", help="chỉ lành tính của 1 nguồn (cột model của manifest), vd claude-haiku-5-5")
     p.add_argument("--until", default="", help="sau giờ này không bắt đầu mẫu mới (08:45 hoặc 2026-10-25T08:45)")
     p.add_argument("--only", default="", help="file danh sách sha256: chỉ chạy đúng các hash này (bộ cố định để so điều"
                                              " kiện / phần cứng); đưa mẫu đã chạy lại hàng đợi")

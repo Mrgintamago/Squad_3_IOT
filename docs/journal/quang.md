@@ -17,6 +17,22 @@
 
 ---
 
+## 2026-10-29 — Dựng lại chạy lành tính; nhãn lấy từ run.json, không từ manifest (Quang)
+
+**Bối cảnh:** Tâm cần lành tính chạy dưới cấu hình Phần I để tách báo nhầm strace của E9 do chương trình LLM hay do môi
+trường. Lành tính gốc CIC (GPT-4.1-mini) không công bố → chỉ còn chạy lại chương trình LLM tự sinh.
+**Vấn đề / quyết định:** Chức năng đã gỡ 27/10 cùng ELF, `manifest.tsv`, `run.json` lành tính → mất ánh xạ hash →
+chương trình, 110 cặp cô lập / INetSim chỉ còn đếm được theo hash. Dựng lại tối thiểu: `--benign` dùng chung `--only`
+(bỏ `--with-benign`, `benign_done`, bench); convert lấy nhãn và tập `model-…` từ `kind` / `note` trong `run.json` thay
+vì đọc `manifest.tsv` lúc convert.
+**Đã thử:** —
+**Kết luận / bài học:** Thông tin nhận diện mẫu phải nằm trong bản ghi từng lượt (`run.json`), không chỉ ở file phụ có
+thể bị xoá / build lại. Gỡ chức năng thì giữ lại dữ liệu gốc của các lượt đã chạy.
+**Câu hỏi mở:** ELF build lại có trùng sha256 lượt 24–26/10 không (nếu không, không ghép được cặp với lượt cũ). x86
+chạy 1 hay 3 máy cho lành tính (bộ 160 x86 1 máy, mặc định 3).
+
+---
+
 ## 2026-10-28 — Lượt hàng xóm 1: đổi MAC đích làm máy nhận trả RST (Quang)
 
 **Bối cảnh:** Lượt 1 có máy hàng xóm (bộ 160 ARM / MIPS / MIPSEL), so cặp cùng hash với bộ 160.
