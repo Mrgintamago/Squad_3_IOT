@@ -112,11 +112,45 @@ KS-D TB pcap xấu đi (ARM 0,173 → 0,249, MIPS 0,191 → 0,312, MIPSEL 0,196 
 
 Vì sao (`pcap_sources.py`, 1 lượt MIPS): 2 666 SYN của hàng xóm chép sang → **2 645 RST/ACK do chính máy nhận gửi**
 (MAC nguồn = máy, TTL 64, IP nguồn giả = IP đích của SYN). `neighbors.py` đổi MAC đích = MAC máy nhận → nhân máy nhận
-nhận gói lên tầng IP và trả lời. Ở CIC gói lọt mang MAC đích của gateway bên kia: tshark trong máy (`tshark -i tap0`,
-promiscuous) vẫn bắt, nhân bỏ ở tầng 2 → không trả lời (ACK ~0 ở mục 4). Máy MIPS / MIPSEL (TCG chậm) mất sức xử lý
+nhận gói lên tầng IP và trả lời. Ở CIC gói lọt mang MAC đích của gateway bên kia: tshark (`tshark -i tap0` phía
+Ubuntu) vẫn bắt, nhân bỏ ở tầng 2 → không trả lời (ACK ~0 ở mục 4). Máy MIPS / MIPSEL (TCG chậm) mất sức xử lý
 gói + trả RST → strace cùng hash còn 0,66–0,70 (`pair_strace.py` trên `pairs_nb1.txt`); ARM 2 máy ít gói hơn, không đổi.
 
 Sửa: `neighbors.py` giữ nguyên MAC đích gốc (chỉ TTL − 1). Cần chạy lại đúng lệnh mục 4 (lượt 2) để đo.
+
+## 6. Lượt 2 có hàng xóm, đã sửa MAC (29/10 01:50–05:00): hết RST, pcap / sar gần dataset hơn nhưng SYN thừa, TTL lệch
+
+Bộ `set300_20261027/hashes165_nb.txt` (55 / chip ARM / MIPS / MIPSEL), 165/165 đạt, bỏ hash test còn 165
+(`index_nb2.jsonl`). So cặp trên đúng 99 hash chung với bộ 160 và lượt 1 (`index_nb2_pair.jsonl` → `dist_nb2.md`,
+`report_nb2.md`, `direction_nb2.md`; bộ 160 và lượt 1 chạy lại `analyze.sh` cùng phiên bản trên cùng 99 hash). Số dạng
+bộ 160 → lượt 1 → lượt 2 (dataset).
+
+| Chip | KS-D TB strace / sar / pcap | cửa sổ pcap sb/ds (TB) | rxpck gói/s (ds) | rst % (ds) | ack % (ds) | syn % (ds) | dòng strace lượt 2 / bộ 160 cùng hash |
+|---|---|---|---|---|---|---|---|
+| ARM | 0,126 / 0,113 / 0,173 → 0,034 / 0,108 / 0,249 → 0,026 / 0,112 / 0,180 | 0,61 → 0,91 → 0,96 | 1,44 → 3,53 → 1,62 (3,16) | 8 → 25 → 8 (5) | 22 → 31 → 17 (7) | 72 → 63 → 76 (71) | 1,00 |
+| MIPS | 0,038 / 0,243 / 0,191 → 0,043 / 0,257 / 0,312 → 0,039 / 0,215 / 0,228 | 0,38 → 0,91 → 0,70 | 1,20 → 9,78 → 9,94 (18,19) | 3 → 34 → 2 (7) | 4 → 34 → 2 (7) | 81 → 60 → 90 (72) | 0,95 (sendto 0,91) |
+| MIPSEL | 0,022 / 0,251 / 0,196 → 0,048 / 0,214 / 0,293 → 0,027 / 0,224 / 0,221 | 0,55 → 1,07 → 0,75 | 1,16 → 10,13 → 9,94 (16,68) | 3 → 27 → 2 (8) | 5 → 28 → 3 (8) | 85 → 67 → 89 (72) | 0,96 (sendto 0,95) |
+
+KS-D từng đặc trưng pcap, bộ 160 → lượt 2: Rate / IAT tốt lên rõ (MIPS 0,67 → 0,33, MIPSEL 0,37 → 0,24); KS-D rxpck
+MIPS 0,78 → 0,34, MIPSEL 0,76 → 0,44, ARM 0,60 → 0,57; rst / ack về mức bộ 160. Xấu đi: `Time_To_Live` (MIPS 0,14 →
+0,48, MIPSEL 0,15 → 0,43), syn (MIPS 0,19 → 0,31, MIPSEL 0,25 → 0,31), Header_Length / TCP / Tot sum. Nên KS-D TB pcap
+MIPS / MIPSEL vẫn cao hơn bộ 160 (0,228 / 0,221 so với 0,191 / 0,196); ARM ngang (0,180 / 0,173).
+
+- **Sửa đúng:** `pcap_sources.py` trên 6 lượt: RST do máy gửi chỉ 0–43 / lượt (lượt 1: 2 645), strace cùng hash về
+  0,95–1,00 so với bộ 160 (lượt 1: 0,66–0,70).
+- **TTL và syn lệch cùng một gốc:** gói hàng xóm toàn SYN TTL 63, trong khi phần dataset có mà sandbox thiếu là gói trả
+  lời (RST / ACK / ICMP, TTL khác 64; TTL TB dataset 66,2–66,5, lượt 2 63,7–64,8). Thêm hàng xóm làm cửa sổ đầy hơn
+  nhưng toàn SYN → tỉ lệ syn vượt, TTL TB kéo về 63–64. Phần còn thiếu thuộc responder (tỉ lệ / loại gói trả lời), không
+  thuộc hàng xóm.
+- **ARM gần như không nhận thêm ở sar** (rxpck 1,44 → 1,62) dù pcap thấy gói hàng xóm: tshark bắt ở `tap0` phía Ubuntu
+  nên pcap thấy hết, còn sar đếm trong máy. MIPS / MIPSEL: `eth0` là cổng của `br-lan` → promiscuous → QEMU chuyển cả gói
+  khác MAC vào, `eth0` đếm (9,85) còn `br-lan` bỏ (1,33). ARM (OpenWrt 18.06): mạng ra qua `eth1`, không thuộc bridge,
+  không promiscuous → nhiều khả năng QEMU virtio-net lọc MAC, gói không vào máy (giả thuyết, chưa kiểm). Lượt 1 ARM khớp rxpck (3,53) chỉ vì MAC đích bị đổi.
+  Chưa biết máy ARM của CIC có nhận gói lọt hay không (rxpck dataset 3,16 so với 1,44 không hàng xóm).
+- MIPS / MIPSEL còn thiếu một nửa: rxpck 9,9 so với 17–18, txpck 9,6 so với 16–18, cửa sổ strace 0,65–0,70 dataset →
+  mẫu tự gửi ít hơn (TCG chậm), không phải do hàng xóm.
+
+Toàn bộ 165 hash (`index_nb2.jsonl`, gồm 66 hash chưa từng chạy): KS-D TB pcap ARM 0,143, MIPS 0,232, MIPSEL 0,227.
 
 ## Tái lập
 
@@ -129,4 +163,7 @@ INDEX=../inbound_packets_20261028/index_nb1.jsonl bash ../responder_20261027/ana
 ssh wang@192.168.252.10 'python3 -I - <thư mục lượt> ...' < pcap_sources.py                       # gói theo nguồn / cờ
 ssh wang@192.168.252.10 'cat > ~/sandbox_var/tmp/nb_pairs.txt' < pairs_nb1.txt
 ssh wang@192.168.252.10 'python3 -I - ~/sandbox_var/tmp/nb_pairs.txt' < pair_strace.py              # strace cùng hash
+INDEX=../inbound_packets_20261028/index_nb2_pair.jsonl bash ../responder_20261027/analyze.sh <tmp>  # lượt 2, 99 hash → *_nb2.md
+INDEX=../responder_20261027/index_set160.jsonl …   # bộ 160 cùng 99 hash: lọc index_set160.jsonl theo sha của index_nb1.jsonl
+ssh wang@192.168.252.10 'cat > ~/sandbox_var/tmp/p.txt' < pairs_set160_nb2.txt; …pair_strace.py   # strace lượt 2 / bộ 160
 ```

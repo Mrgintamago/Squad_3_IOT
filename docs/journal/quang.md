@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-10-29 — Lượt hàng xóm 2: hết RST, nhưng hàng xóm chỉ bù được phần SYN (Quang)
+
+**Bối cảnh:** Lượt 2 sau khi sửa MAC (`hashes165_nb.txt`), so cặp 99 hash với bộ 160 và lượt 1.
+**Vấn đề / quyết định:** Sửa đúng: RST do máy gửi 0–43 / lượt (lượt 1: 2 645), strace cùng hash 0,95–1,00 bộ 160.
+sar rxpck MIPS / MIPSEL 1,2 → 9,9 (ds 17–18), Rate / IAT pcap tốt lên rõ. Nhưng KS-D TB pcap MIPS / MIPSEL vẫn cao hơn
+bộ 160 (0,228 / 0,221 so với 0,191 / 0,196): gói thêm toàn SYN TTL 63 → syn vượt (90 % so với 72), TTL TB 63,7 so với
+66,2. Phần dataset còn có mà sandbox thiếu là gói trả lời (RST / ACK / ICMP, TTL khác 64) → việc của responder.
+**Đã thử:** —
+**Kết luận / bài học:** Ghi chú lượt 1 sai một chỗ: tshark bắt ở `tap0` phía Ubuntu, không trong máy → pcap thấy mọi gói
+bơm vào, còn sar chỉ đếm gói vào được máy. Hai bảng có thể lệch khác nhau với cùng một thay đổi. ARM (`eth1` ngoài
+bridge, không promiscuous) gần như không nhận gói khác MAC → sar ARM không đổi; MIPS / MIPSEL `eth0` là cổng bridge nên
+nhận. So KS-D TB thôi thì dễ kết luận "hàng xóm làm xấu pcap", tách từng đặc trưng mới thấy phần nào tốt, phần nào thiếu.
+**Câu hỏi mở:** Giữ hàng xóm (sar / Rate / IAT gần hơn) hay tắt (KS-D TB pcap thấp hơn)? Máy ARM của CIC có nhận gói
+lọt không (rxpck ds 3,16 so với 1,44)? Đặc trưng nào E9 dựa nhiều nhất để chọn đánh đổi.
+
+---
+
 ## 2026-10-29 — Dựng lại chạy lành tính; nhãn lấy từ run.json, không từ manifest (Quang)
 
 **Bối cảnh:** Tâm cần lành tính chạy dưới cấu hình Phần I để tách báo nhầm strace của E9 do chương trình LLM hay do môi

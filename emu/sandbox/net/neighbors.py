@@ -1,8 +1,8 @@
 """Giả "máy hàng xóm" như CIC (experiments/inbound_packets_20261028): ở CIC các máy IoT cùng đợt chung 1 mạng lớp 2 và
 cùng MAC, nên gói đi ra của máy B lọt sang máy A (đích IP không phải A → A không giao lên, strace không thấy; pcap /
 sar thấy). Ở đây: đọc gói máy IoT gửi ra trên tap0 của từng máy, với xác suất p chép sang tap0 của MỖI máy khác cùng
-chip (TTL − 1 như CIC thấy ~63, GIỮ MAC đích gốc = MAC gateway bên gửi). MAC đích khác MAC máy nhận → tshark trong
-máy (promiscuous) vẫn bắt, nhân máy nhận bỏ ở tầng 2 (PACKET_OTHERHOST) như CIC. Lượt 28/10 tối đổi MAC đích = MAC máy
+chip (TTL − 1 như CIC thấy ~63, GIỮ MAC đích gốc = MAC gateway bên gửi). MAC đích khác MAC máy nhận → tshark (trên tap0
+phía Ubuntu) vẫn bắt, nhân máy nhận bỏ ở tầng 2 (PACKET_OTHERHOST) như CIC. Lượt 28/10 tối đổi MAC đích = MAC máy
 nhận → máy nhận đưa gói lên tầng IP, trả RST/ACK cho gần mọi SYN chép sang (RST / ACK pcap 3 → 34 %, strace MIPS −34 %).
 
 Cô lập: chỉ chép, một chiều, không có đường lớp mạng nào giữa các netns (socket AF_PACKET mở trong từng netns rồi
