@@ -17,6 +17,25 @@
 
 ---
 
+## 2026-10-28 — Gói nhận còn thiếu là của "hàng xóm", không phải Internet trả lời (Quang)
+
+**Bối cảnh:** Sau bộ 160, lệch lớn nhất ở cả 4 chip là sar gói nhận (−87 … −93 %) và số cửa sổ pcap (−40 … −62 %), trong
+khi `recvfrom` đã thừa — tăng responder chỉ làm `recvfrom` thừa thêm.
+**Vấn đề / quyết định:** Tách gói nhận theo bộ đếm kernel trong sar: MIPS dataset `irec` 16,5 / s mà `idel` 0,40,
+không chuyển tiếp, không lỗi → gói tới IP của máy nhưng không dành cho nó, tường lửa OpenWrt chặn. Phép thử quyết định:
+mẫu dataset gần như không gửi gì vẫn nhận 10 gói lạ / s; lành tính (đợt riêng, hàng xóm cũng lành tính) chỉ 1,3 → là
+lưu lượng của máy chạy cùng lúc. Code CIC: QEMU không đặt MAC (mọi máy `52:54:00:12:34:56`), `tap0` bridge vào mạng
+Docker chung. Chưa sửa sandbox: đụng thiết kế cô lập, cần bàn (chéo trả lời giữa các máy cùng đợt, hoặc responder sinh
+gói đích IP khác).
+**Đã thử:** Tương quan "lạ" với lượng tự gửi (0,13–0,47) lúc đầu lẫn lành tính; tách riêng mã độc mới thấy rõ.
+**Kết luận / bài học:** Đặc trưng "Internet trả lời" của dataset trộn cả lưu lượng hàng xóm. Hiệu chỉnh responder theo
+tỉ lệ cờ pcap / gói nhận sar đã đếm lẫn hai thứ — trả lời cho chính mẫu có thể còn ít hơn đang đặt. Xem bộ đếm theo từng
+lớp (card → IP → giao lên) trước khi đoán nguồn.
+**Câu hỏi mở:** CIC chạy bao nhiêu worker, các chip có chung mạng không (ARM sar không có bộ đếm IP để kiểm)? Chọn cách
+mô phỏng hàng xóm nào mà vẫn cô lập?
+
+---
+
 ## 2026-10-28 — Hash test: chạy nhưng niêm phong; số báo nhầm lành tính phải ghi đợt (Quang)
 
 **Bối cảnh:** Tâm đọc lại tài liệu sandbox, nhận xét 3 điểm: câu "100 % mã độc" của malfam (đã sửa trước đó), hash test,
