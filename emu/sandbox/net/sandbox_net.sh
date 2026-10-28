@@ -16,6 +16,9 @@
 #   sandbox_net.sh sim-info [--silent] in 1 dòng JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT
 #   sandbox_net.sh agent-up | agent-down [slot...]   mở / đóng cổng forwarder có sẵn trong máy IoT (tail | nc)
 #                                      tới bộ thu trên IP worker, chỉ trong lượt chạy bật forwarder
+#   sandbox_net.sh hx-up [slot...] | hx-down
+#                                      bật / tắt máy hàng xóm (net/hang_xom.py: chép gói đi ra giữa các máy cùng
+#                                      chip), chỉ chip có HX_<CHIP> khi HX_ON=1 trong responder.conf
 #   sandbox_net.sh status
 #
 # slot: chip (arm = máy 1) hoặc chip-k (arm-2 = máy 2). Không có slot: mọi slot theo SLOTS_PER_CHIP.
@@ -110,6 +113,15 @@ resp_params() {   # resp_params <chip>: in thông số responder của chip, mã
   v="$(sed -n "s/^RESP_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
   [ -n "$v" ] && echo "$v"
 }
+hx_param() {   # hx_param <chip>: xác suất chép gói hàng xóm của chip (HX_ON=1 + HX_<CHIP>=p), mã 1 nếu tắt
+  local f="$SBX_VAR/responder.conf" v
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && grep -qx 'HX_ON=1' "$f" || return 1
+  v="$(sed -n "s/^HX_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
+  [[ "$v" =~ ^(0(\.[0-9]+)?|1)$ ]] && echo "$v"
+}
+HX_PID=/run/iot-sandbox/hang_xom.pid
+hx_down() { [ -r "$HX_PID" ] && kill "$(cat "$HX_PID")" 2>/dev/null; rm -f "$HX_PID"; }
 gw_responder() {   # gw_responder <tên mảng lệnh netns> <slot>: thêm luật responder (trước luật im lặng)
   local -n g="$1"
   local c="$2" v kv k gw r i n p
@@ -603,7 +615,7 @@ probe_chip() {
 }
 
 # ---------------------------------------------------------------- main
-usage() { sed -n '3,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '3,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 cmd="${1:-status}"; shift || true
 FORCE=0
@@ -684,10 +696,30 @@ case "$cmd" in
     if [ "$SILENT" = 1 ] && resp_params arm >/dev/null; then   # responder bật: ghi thông số từng chip
       other="$other, \"responder\": {$(for ch in "${SBX_CHIPS[@]}"; do printf '"%s": "%s", ' "$ch" "$(resp_params "$ch" || true)"; done | sed 's/, $//')}"
     fi
-    printf '{"tool": "inetsim+dnsmasq", "silent": %s, "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", %s}}\n' \
+    hx=""
+    if [ "$SILENT" = 1 ]; then   # máy hàng xóm bật: ghi xác suất chép từng chip
+      hx="$(for ch in "${SBX_CHIPS[@]}"; do v="$(hx_param "$ch")" || continue; printf '"%s": "%s", ' "$ch" "$v"; done | sed 's/, $//')"
+      [ -z "$hx" ] || hx=", \"hang_xom\": {$hx}"
+    fi
+    printf '{"tool": "inetsim+dnsmasq", "silent": %s, "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", %s}%s}\n' \
       "$([ "$SILENT" = 1 ] && echo true || echo false)" \
       "$(dpkg-query -W -f='${Version}' inetsim 2>/dev/null)" "$(dpkg-query -W -f='${Version}' dnsmasq-base 2>/dev/null)" \
-      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$other"
+      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$other" "$hx"
+    ;;
+  hx-up)
+    hx_down
+    hx=()
+    for c in "${slots[@]}"; do p="$(hx_param "$(sbx_slot_chip "$c")")" || continue; hx+=("$c=$p@$(sbx_vmip "$c")"); done
+    [ ${#hx[@]} -gt 0 ] || { say "  máy hàng xóm TẮT"; exit 0; }
+    mkdir -p "$(dirname "$HX_PID")" "$SBX_VAR/run"
+    setsid python3 -I "$SBX_DIR/net/hang_xom.py" "${hx[@]}" >> "$SBX_VAR/run/hang_xom.log" 2>&1 < /dev/null &
+    echo $! > "$HX_PID"
+    sleep 1
+    kill -0 "$(cat "$HX_PID")" 2>/dev/null || die "hang_xom.py không chạy, xem $SBX_VAR/run/hang_xom.log"
+    say "  máy hàng xóm BẬT: ${hx[*]}"
+    ;;
+  hx-down)
+    hx_down
     ;;
   status)
     for c in $(sbx_slots); do

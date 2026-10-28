@@ -82,6 +82,10 @@ def subset(info):
     resp = (((info.get("fake_net") or {}).get("redirect") or {}).get("responder") or {}).get(info.get("chip"))
     if resp:
         net += "+resp-" + hashlib.sha256(resp.encode()).hexdigest()[:6]
+    # máy hàng xóm (gói đi ra của máy cùng đợt chép sang, net/hang_xom.py, 28/10): hx-<6 hex của p chip đó>
+    hx = ((info.get("fake_net") or {}).get("hang_xom") or {}).get(info.get("chip"))
+    if hx:
+        net += "+hx-" + hashlib.sha256(hx.encode()).hexdigest()[:6]
     qv = re.search(r"version (\d+)\.(\d+)", " ".join((info.get("provenance") or {}).get("qemu") or []))
     if qv and qv.groups() != ("8", "2"):
         net += f"+q{qv.group(1)}{qv.group(2)}"

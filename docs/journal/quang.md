@@ -17,6 +17,22 @@
 
 ---
 
+## 2026-10-28 — Gói hàng xóm là gói QUÉT, không phải trả lời; dựng bộ chép gói (Quang)
+
+**Bối cảnh:** Bàn cách giả "hàng xóm" (mục trên). Đề xuất đầu là chép gói **trả lời** của responder giữa các máy.
+**Vấn đề / quyết định:** Trước khi chọn, nhìn pcap dataset của mẫu im: 70 % SYN Telnet, ACK ~0, TTL ~63 — gói quét của
+Mirai qua 1 chặng, không phải trả lời (trả lời có ACK). → Chép **gói đi ra** của máy cùng đợt (`net/hang_xom.py`), xác
+suất p theo chip đo từ dataset. Cô lập: một chiều, chỉ gói nguồn = IP máy, đích ngoài 192.168/16, không đường mạng giữa
+netns. Bỏ chạy bộ 300 làm mốc: bộ 160 đêm 28/10 đã là mốc của cấu hình đang chốt; lượt hàng xóm chạy lại đúng danh sách
+đó (so cặp, đổi 1 thứ). Hoãn chỉnh cờ responder: hàng xóm sẽ pha loãng tỉ lệ ACK / RST / ICMP trong pcap.
+**Đã thử:** `sim-info` thoát mã 1 khi tắt hàng xóm: vòng `for … && printf` trong ống + `pipefail` → `|| continue`.
+**Kết luận / bài học:** Xem **hình dạng** gói (cờ, TTL, cổng) trước khi chọn cách mô phỏng nguồn của nó — số lượng
+(sar) chỉ nói "có gói lạ", không nói gói gì.
+**Câu hỏi mở:** x86 cần p ≈ 0,94 (máy x86 CIC gửi ít mà nhận lạ nhiều) → CIC có thể chạy > 3 máy x86 hoặc lọt chéo chip.
+x86 bộ 160 chạy 1 máy → thử hàng xóm x86 phải lên 3 máy (2 thay đổi).
+
+---
+
 ## 2026-10-28 — Gói nhận còn thiếu là của "hàng xóm", không phải Internet trả lời (Quang)
 
 **Bối cảnh:** Sau bộ 160, lệch lớn nhất ở cả 4 chip là sar gói nhận (−87 … −93 %) và số cửa sổ pcap (−40 … −62 %), trong

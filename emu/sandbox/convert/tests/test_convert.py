@@ -336,6 +336,9 @@ class TestRules(unittest.TestCase):
         self.assertRegex(runs.subset(r1), r"^silent\+resp-[0-9a-f]{6}\+q62\+hw8x3$")
         self.assertNotEqual(runs.subset(r1), runs.subset(r2))                   # đổi tỉ lệ = tập khác
         self.assertEqual(runs.subset(dict(r1, chip="arm")), runs.subset(dict(r2, chip="arm")))   # chip khác không đổi
+        h1 = dict(r1, fake_net=dict(r1["fake_net"], hang_xom={"mips": "0.322"}))
+        self.assertRegex(runs.subset(h1), r"^silent\+resp-[0-9a-f]{6}\+hx-[0-9a-f]{6}\+q62\+hw8x3$")   # hàng xóm: tập riêng
+        self.assertEqual(runs.subset(dict(h1, chip="arm")), runs.subset(dict(r1, chip="arm")))  # chip không bật: như cũ
         self.assertEqual(runs.subset(dict(base, fake_net=None)), "hw8x3")         # cô lập
         t = sorted(runs.test_hashes())[0]                                         # hash test của mô hình (D16)
         self.assertEqual(runs.subset(dict(q62, sha256=t.upper())), "silent+q62+testkin+hw8x3")   # tập kín, riêng
