@@ -225,6 +225,32 @@ def add_shift_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+# Nhóm cột sar mô tả TRẠNG THÁI của ảnh / máy (không phải hoạt động của chương trình)
+SAR_STATE_GROUPS = ("memory", "filesystems", "kernel", "hugepages", "swap", "power", "serial")
+_SAR_GROUP = re.compile(r"^sar_([a-z]+)_")
+
+
+def sar_activity_columns(columns) -> list:
+    """Cột sar chỉ còn HOẠT ĐỘNG: bỏ các cột mô tả trạng thái, giữ đúng thứ tự cột.
+
+    Các nhóm trong SAR_STATE_GROUPS mô tả trạng thái của ảnh / máy - dung lượng bộ nhớ,
+    mức dùng inode và đĩa, bảng của kernel - nên chúng có thể mang dấu vết của thời kỳ
+    thu thập (D5) thay vì hành vi của chương trình: probe theo tháng của bước audit xếp
+    sar_filesystems_0_Iused lên đầu. Bỏ các nhóm này để xem mô hình còn học được gì từ
+    hoạt động thật sự.
+
+    Tên không bắt đầu bằng "sar_" (Hash, strace_*, pcap_*, n_avail_sar, ...) luôn được
+    giữ; tên "sar_" không khớp regex lấy nhóm cũng được giữ."""
+    columns = list(columns)
+    out = []
+    for c in columns:
+        m = _SAR_GROUP.match(c) if isinstance(c, str) else None
+        if m and m.group(1) in SAR_STATE_GROUPS:
+            continue
+        out.append(c)
+    return out
+
+
 def get_xy(df: pd.DataFrame, task: str, fset: str = "all"):
     """(X float32, y nhãn chuỗi, info[Hash, Arch, MalwareFamily]) cho 1 bài toán + nhóm đặc trưng."""
     sub, y = task_frame(df, task)

@@ -199,6 +199,28 @@ def test_add_shift_features_kept_by_robust():
     assert data.feature_columns(cols, "strace") == cols[2:]
 
 
+def test_sar_activity_columns():
+    cols = ["Hash", "sar_filesystems_0_Iused_max_1", "sar_cpu_load_0_usr_mean",
+            "sar_memory_memused_mean", "sar_process_and_context_switch_proc_std",
+            "sar_kernel_dentunusd_std", "sar_hugepages_hugfree_mean",
+            "sar_swap_kbswpfree_max", "sar_power_cpu_0_MHz_mean", "sar_serial_0_rcvin_mean",
+            "sar_interrupts_19_all_mean", "sar_network_net_dev_1_txpck_mean",
+            "n_avail_sar", "strace_sem_open_mean", "pcap_TCP_mean"]
+    assert data.sar_activity_columns(cols) == [
+        "Hash", "sar_cpu_load_0_usr_mean", "sar_process_and_context_switch_proc_std",
+        "sar_interrupts_19_all_mean", "sar_network_net_dev_1_txpck_mean",
+        "n_avail_sar", "strace_sem_open_mean", "pcap_TCP_mean"]
+
+
+def test_sar_activity_columns_edge():
+    assert data.sar_activity_columns([]) == []
+    # nhận cả generator, không chỉ list
+    assert data.sar_activity_columns(c for c in ["sar_memory_x_mean", "sar_cpu_y_mean"]) == \
+        ["sar_cpu_y_mean"]
+    # nhóm viết hoa: regex không khớp -> giữ nguyên
+    assert data.sar_activity_columns(["sar_X_mean"]) == ["sar_X_mean"]
+
+
 SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "lan", "arm_K3_chot")
 
 
