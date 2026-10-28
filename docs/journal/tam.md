@@ -17,6 +17,22 @@
 
 ---
 
+## 2026-10-28 — E10: lệch miền CIC → sandbox nằm ở họ hiếm, không ở đặc trưng (Tâm)
+
+**Bối cảnh:** Trước khi huấn luyện lại E9, cần biết bỏ / đổi đặc trưng nào thì mô hình theo tầm (học trên CIC) đoán dữ liệu sandbox của Quang giống dataset. Viết `src/offline/exp_shift.py` (E10), 7 nhóm đặc trưng; chỉ train + validation, không mở test, Hash test của sandbox để làm tập test kín.
+**Vấn đề / quyết định:** Đo trên lần chạy tốt nhất mỗi chip (31 Hash train + val, 10 / chip trừ Hash test), nhiễu chạy lại từ `arm_K3_*`, `mips_K2_*`. Nhóm "robust" (bỏ tín hiệu đến + chỉ giữ `_mean`, 111 đặc trưng thay vì 696) là ứng viên: validation CIC gần như giữ nguyên, độ khớp sandbox +1,4 điểm (KTC 95 % theo Hash: 0,0 đến 3,5 điểm).
+**Đã thử:**
+- Bỏ mạng (`nonet`), bỏ tín hiệu đến (`no_inbound`), chỉ `_mean`, chọn theo KS (`lowshift`), 3 đặc trưng bất biến tốc độ (`engineered`): độ khớp sandbox vs CIC chỉ đổi ≤ 1,5 điểm (85 → 86 %). `engineered` làm tụt bắt ≤ 10 s trên validation CIC (75 % so với 83 %).
+- Giả thuyết "thứ tự card mạng khác" sai: cùng bố cục `dev_1` / `dev_3`; khác ở lượng gửi mỗi giây (MIPS 14 so với 22 gói/s).
+**Kết luận / bài học:**
+- Nhiễu chạy lại nhỏ (98–99 % cùng họ giữa 2 lần chạy y nguyên) → lệch là thật, không phải nhiễu (H3 sai).
+- Mirai: cùng họ 100 % ở cả 3 nguồn, mọi nhóm đặc trưng. Toàn bộ chỗ lệch ở họ hiếm (9 Hash: DarkNexus 4, Gafgyt 4, Generic 1): sar / pcap ở sandbox bị đoán thành Mirai 120 / 126 lần chấm, trong khi trên CIC đúng 78–88 %. Khớp với "không có C2 thì họ hiếm không lộ hành vi riêng" (H4). Chọn / đổi đặc trưng không sửa được hành vi bị thiếu.
+- Không phụ thuộc tầm (H5 sai): pcap ~77 %, sar 74–77 % ở mọi tầm.
+- Lành tính sandbox: mọi nhóm đặc trưng vẫn báo động 90–95 % lần chạy (luật sar báo gần hết). Bỏ đặc trưng không chữa được báo nhầm lành tính.
+- Bảng tiền tố có dòng ở MỌI tầm (Hash ngắn lặp lại phần đã có), còn lúc chạy sống chỉ chấm tới hết bản ghi + 1 lần lúc kết thúc. Đếm báo động trên bảng tiền tố mà không lọc theo `stream_policy.schedule` thì đếm thừa (pcap lành tính 261 thay vì 247). Sau khi lọc, đường offline và đường sống (bundle 'robust' qua `replay.Scorer`) khớp từng con số.
+- Với `no_inbound`, `mean_only`: α của luật "nguồn nào trước" (mirai) không khả thi → luật không bao giờ báo, đừng đọc FPR 0 là cải thiện.
+**Câu hỏi mở:** Giả lập C2 cho họ hiếm (Quang, ưu tiên thấp trước đây) có đáng nâng lên không? Lành tính dưới cấu hình Phần I. Lặp lại E10 trên bộ 300 hash (n hiện tại quá nhỏ: 9 Hash họ hiếm, 2 ở val).
+
 ## 2026-10-20 — Đọc trực tiếp dataset, thêm giao diện xem dữ liệu (Tâm)
 
 **Bối cảnh:** `main` vừa đưa `dataset/` và `outputs/` lên repo; cần hiểu dữ liệu trước khi sửa pipeline.
