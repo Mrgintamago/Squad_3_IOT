@@ -71,8 +71,9 @@ Hash `ed6baf48…` (MIPS, Generic) hay phá máy IoT (strace cụt, sar hỏng �
 Chỉ có features (bản kéo về laptop 26/10 07:24); log thô và `run.json` các lượt này đã xoá trên Ubuntu khi gỡ chức năng
 lành tính (27/10). Cấu hình lúc đó khác hiện tại: QEMU 8.2, 4 máy / chip, mạng cô lập hoặc INetSim (chưa có responder).
 
-**Báo sai:** E9 báo động **100 %** lượt lành tính sandbox (cô lập 180 / 180, INetSim 20 / 20), đoán gần như mọi thứ là
-Mirai (`docs/journal/quang.md`, 25–26/10). Câu "không đo được báo nhầm" trong tài liệu chỉ đúng với Phần I hiện tại (từ
+**Báo sai:** E9 `mirai`, luật "nguồn nào trước" (Tâm đo lại 28/10) báo động **331 / 367 (90 %)** lượt lành tính trong
+`lanh_tinh/`: cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); trên lành tính validation của CIC chỉ 14 / 1.491
+(0,94 %). Con số "100 %" ghi trước đây (cô lập 180 / 180, INetSim 20 / 20) chỉ đúng với đợt 25/10 (`docs/journal/quang.md`). Câu "không đo được báo nhầm" trong tài liệu chỉ đúng với Phần I hiện tại (từ
 27/10 chỉ chạy mã độc).
 
 ## 3. Mô hình chấm sẵn

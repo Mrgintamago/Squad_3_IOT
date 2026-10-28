@@ -88,7 +88,23 @@ def subset(info):
     parts = [p for p, on in ((net, info.get("fake_net")), ("agent", info.get("rt_agent")),
                              ("rt", info.get("realtime") and not info.get("rt_agent")),
                              ("selftest", info.get("kind") == "selftest")) if on]
-    return "+".join(parts + [hw_group(info)])
+    # Hash test của mô hình (D16): chạy được nhưng để riêng làm tập test kín, không gộp với tập đem phân tích
+    tk = ["testkin"] if (info.get("sha256") or "").lower() in test_hashes() else []
+    return "+".join(parts + tk + [hw_group(info)])
+
+
+def test_hashes():
+    """Hash phần test của split_offline.json (D4). Thiếu file thì dừng: không đoán, kẻo lượt test gộp vào tập phân tích."""
+    global _TEST
+    if _TEST is None:
+        p = os.path.join(REPO, "outputs", "results", "offline", "split_offline.json")
+        if not os.path.isfile(p):
+            raise FileNotFoundError(f"thiếu {p} (lab đồng bộ cùng code): cần để tách lượt hash test (D16)")
+        _TEST = {h.lower() for h in json.load(open(p, encoding="utf-8"))["test"]}
+    return _TEST
+
+
+_TEST = None
 
 
 def hw_group(info):
