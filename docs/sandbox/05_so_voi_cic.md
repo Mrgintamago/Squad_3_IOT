@@ -66,24 +66,24 @@ Thử cấu hình mới: chỉ đổi 1 thứ mỗi lượt (`audit_day.py` đ�
 
 ## 4. Kết quả tới 27/10 (20 hash: 10 ARM + 10 MIPS)
 
-KS-D trung bình strace / sar / pcap (càng nhỏ càng giống):
+KS-D trung bình strace / sar / pcap (càng nhỏ càng giống; bỏ hash test của mô hình — D16: ARM 7, MIPS 10 hash):
 
 | Cấu hình | ARM (2 máy) | MIPS (3 máy) |
 |---|---|---|
 | INetSim, QEMU 8.2 (bản cũ, 26/10) | strace lệch: RST / ACK giả 20 / 52 % cửa sổ | strace 0,30 lần dataset (4 máy) |
-| Im lặng, QEMU 8.2 | 0,017 / 0,145 / 0,295 | 0,062 / 0,345 / 0,262 |
-| Im lặng, QEMU 6.2 | 0,024 / 0,144 / 0,315 | 0,046 / 0,299 / 0,264 |
-| + responder (chốt: ARM K‴, MIPS K″) | 0,030 / 0,119 / 0,186 | 0,018 / 0,244 / 0,248 |
+| Im lặng, QEMU 8.2 | 0,013 / 0,144 / 0,316 | 0,062 / 0,345 / 0,262 |
+| Im lặng, QEMU 6.2 | 0,018 / 0,141 / 0,331 | 0,046 / 0,299 / 0,264 |
+| + responder (chốt: ARM K‴, MIPS K″) | 0,026 / 0,118 / 0,196 | 0,018 / 0,244 / 0,248 |
 
-- Nhiễu chạy lại (3 lần cùng cấu hình chốt): KS-D strace / sar / pcap ARM 0,011 / 0,056 / 0,038, MIPS 0,030 / 0,137 /
+- Nhiễu chạy lại (3 lần cùng cấu hình chốt, tính 27/10 còn gồm hash test): KS-D strace / sar / pcap ARM 0,011 / 0,056 / 0,038, MIPS 0,030 / 0,137 /
   0,053; tổng `sendto` / mẫu dao động ±20 % (MIPS 13,8k – 21,8k, dataset 20,4k cùng 9 hash) — chênh nhỏ hơn mức này giữa 2
   cấu hình là chưa phân biệt được (vd MIPS 2 máy vs 3 máy).
 - strace (syscall) đã khớp: mọi đặc trưng trong nhiễu nền dataset; MIPS lệch vs dataset 0,039 ≈ 1,3 lần nhiễu chạy lại;
   `sendto` / `socket` / số cửa sổ ở mức dataset. Báo cáo đầy đủ: `emu/sandbox/experiments/bao_cao_20261027.md`.
 - Còn lệch: pcap (~6 lần nhiễu lặp lại) và sar mạng (~2,4 lần) — phía "Internet trả lời": dataset có ICMP ở ~7 % cửa sổ
   MIPS (mỗi lượt ~9 gói ICMP: ~6 unreachable, ~1 time exceeded), sandbox ~0,3 % (K⁗ trả ICMP cho 5 % đích: 2,9 %); card mạng ngoài dataset nhận ~22 gói/s.
-- MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,024 / 0,237 / 0,192 ngay lần đầu; x86 3 máy chỉ ~½ dataset
-  (máy IoT x86 chậm), 1 máy: strace 0,040 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
+- MIPSEL, x86 (lần đầu 27/10 tối, 10 hash / chip): MIPSEL KS-D 0,019 / 0,242 / 0,194 ngay lần đầu; x86 3 máy chỉ ~½ dataset
+  (máy IoT x86 chậm), 1 máy: strace 0,041 → 0,017. Đợt 1 cả 4 chip: `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
 - Số liệu đầy đủ, nhiễu lặp lại 3 lần chạy: `experiments/responder_20261027/README.md`.
 
 ## 4b. Mô hình chấm sandbox như dataset không (27/10, `experiments/cham_mo_hinh_20261027/`)

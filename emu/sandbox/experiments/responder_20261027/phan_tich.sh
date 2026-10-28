@@ -18,12 +18,17 @@ else
   ssh -o BatchMode=yes "$VM" 'python3 - ~/sandbox_var' < "$so/export_runs.py" > "$S/all.jsonl"
   ssh "$VM" "awk '!/^#/{print \$2}' ~/$H" > "$S/h.txt"
 fi
-python -I -X utf8 - "$S" "$SINCE" <<'EOF'
+# Bỏ hash TEST của mô hình (split_offline.json, D4) ngay ở index.jsonl → mọi phân tích phía sau (compare / dist / huong /
+# bang_so / cham_e9 / xuat_cho_tam) không nhìn test: test chỉ mở 1 lần (D16)
+python -I -X utf8 - "$S" "$SINCE" "$root/outputs/results/offline/split_offline.json" <<'EOF'
 import collections, json, sys
 S, since = sys.argv[1:3]
 H = set(open(f"{S}/h.txt").read().split())
 rows = list(map(json.loads, open(f"{S}/all.jsonl")))
 sel = rows if not H else [r for r in rows if r["sha"] in H and r["has_features"] and (r["started"] or "") >= since]
+test = set(json.load(open(sys.argv[3], encoding="utf-8"))["test"])
+print(f"bỏ {sum(r['sha'] in test for r in sel)} lượt của hash test (split_offline.json)")
+sel = [r for r in sel if r["sha"] not in test]
 with open(f"{S}/index.jsonl", "w", newline="\n") as f:
     f.writelines(json.dumps(r) + "\n" for r in sel)
 with open(f"{S}/list.txt", "w", newline="\n") as f:
