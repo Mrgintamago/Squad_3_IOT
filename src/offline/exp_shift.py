@@ -92,15 +92,17 @@ def _load_root(path: str):
     return base, pre
 
 
-def _scheduled(base: pd.DataFrame) -> set:
+def _scheduled(base: pd.DataFrame, start_strace: int = 0) -> set:
     """{(Hash, nguồn, tầm)} được chấm như lúc chạy sống (stream_policy.schedule): các tầm trong độ dài bản ghi + 1 lần
-    lúc kết thúc. Bảng tiền tố có dòng ở MỌI tầm (Hash ngắn lặp lại phần đã có), nên phải lọc trước khi đếm báo động."""
+    lúc kết thúc. Bảng tiền tố có dòng ở MỌI tầm (Hash ngắn lặp lại phần đã có), nên phải lọc trước khi đếm báo động.
+    start_strace: strace bỏ start_strace dòng đầu (biến thể bo100 của E9 / E11)."""
     t0, t1 = pd.to_datetime(base["sar_t0"]), pd.to_datetime(base["sar_t1"])
     D = ((t1 - t0).dt.total_seconds() + 1).round()          # như exp_stream._run_info
     out = set()
     for hh, ns, npc, d in zip(base["Hash"], base["n_strace"], base["n_pcap"], D):
         for mod, n in (("strace", ns), ("pcap", npc), ("sar", d)):
-            out |= {(hh, mod, h) for h, _, _ in P.schedule(mod, int(n), float(d))}
+            start = start_strace if mod == "strace" else 0
+            out |= {(hh, mod, h) for h, _, _ in P.schedule(mod, int(n), float(d), start=start)}
     return out
 
 
@@ -240,24 +242,29 @@ def _rules(task):
     return list(SOURCES) + ["any"] + (["2of3"] if task == "mirai" else [])
 
 
-def alarm_val(val, info, pcap_t):
+def alarm_val(val, info, pcap_t, starts: dict = None):
     """Luật báo động theo cả lần chạy trên validation CIC (π bỏ-một-ra, α pooled) - như E9, cho mọi giả định giờ của
-    strace (luật 'sar', 'pcap' chỉ ở U vì có giờ riêng). Số báo cáo chính dùng TM."""
+    strace (luật 'sar', 'pcap' chỉ ở U vì có giờ riêng). Số báo cáo chính dùng TM. starts: {nhóm: số dòng strace bỏ
+    đầu} cho biến thể bo100 (E11)."""
     info_d = info.to_dict("index")
     y_d, arch_d = info["MalwareFamily"].to_dict(), info["Arch"].to_dict()
-    rows, alphas = [], {}
+    starts = starts or {}
+    rows, alphas, sched = [], {}, {}
     for tm in P.TIME_MODELS:
-        sch = E._schedules(info_d, val["Hash"].unique(), 0, tm, pcap_t)
         for (fset, task), s in val.groupby(["fset", "task"], sort=False):
-            ev = E._events(s, sch, "pi_loo")
+            start = starts.get(fset, 0)
+            if (start, tm) not in sched:
+                sched[(start, tm)] = E._schedules(info_d, val["Hash"].unique(), start, tm, pcap_t)
+            ev = E._events(s, sched[(start, tm)], "pi_loo")
             for rule in _rules(task):
                 if rule in P.OWN_CLOCK and tm != "U":
                     continue
                 series = {hh: P.stat_series(e, rule) for hh, e in ev.items()}
                 a = E._choose_alpha(task, series, y_d, arch_d, "pooled")
                 alphas[(fset, task, rule, tm)] = a
-                pr = E._per_run(series, a, info_d, task, "main")
-                key = {"fset": fset, "task": task, "variant": "main", "rule": rule, "time_model": tm,
+                variant = "bo100" if start else "main"               # _per_run đếm syscall từ dòng start
+                pr = E._per_run(series, a, info_d, task, variant)
+                key = {"fset": fset, "task": task, "variant": variant, "rule": rule, "time_model": tm,
                        "alpha_mode": "pooled", "clock": E._clock(rule, tm)}
                 rows += [{**r, "feasible": E._feasible(series, a)} for r in E._summ_rows(pr, task, rule, key, a)]
                 print(f"[shift] {fset:10s} {task:6s} {rule:6s} {tm:3s} α={a:.4g}")
