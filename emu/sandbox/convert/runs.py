@@ -6,11 +6,11 @@ Luật bỏ lượt hỏng của bài báo CIC (tr. 8, mục 3.4.1), áp dụng 
 Lý do bỏ ghi vào run.json (khoá "convert"), không xoá log.
 
 Nhãn (cột Hash, MalwareFamily, Arch như dataset): Hash = SHA-256 file mẫu; MalwareFamily lấy từ
-outputs/results/hash_list.csv, selftest (busybox của image) là "Benign", không biết thì "Unknown" (src/ bỏ Unknown).
-Arch = tên chip chữ thường như dataset.
+outputs/results/hash_list.csv, selftest (busybox của image) và lành tính tự build (kind benign) là "Benign", không
+biết thì "Unknown" (src/ bỏ Unknown). Arch = tên chip chữ thường như dataset.
 
-Tập (không trộn, mỗi tập 1 thư mục): features/_<tập>/<chip>/ với tập ghép từ: inetsim / silent (mạng giả), agent
-(forwarder trong máy), rt (đọc realtime), selftest + nhóm phần cứng hw<vCPU>x<số máy>.
+Tập (không trộn, mỗi tập 1 thư mục): features/_<tập>/<chip>/ với tập ghép từ: model-<mô hình> (lành tính tự build),
+inetsim / silent (mạng giả), agent (forwarder trong máy), rt (đọc realtime), selftest + nhóm phần cứng hw<vCPU>x<số máy>.
 """
 import csv
 import glob
@@ -72,7 +72,7 @@ def label_of(sha, kind):
                 _labels[r["Hash"]] = r["MalwareFamily"]
     if sha in _labels:
         return _labels[sha]
-    return "Benign" if kind == "selftest" else "Unknown"
+    return "Benign" if kind in ("selftest", "benign") else "Unknown"
 
 
 def subset(info):
@@ -92,6 +92,10 @@ def subset(info):
     parts = [p for p, on in ((net, info.get("fake_net")), ("agent", info.get("rt_agent")),
                              ("rt", info.get("realtime") and not info.get("rt_agent")),
                              ("selftest", info.get("kind") == "selftest")) if on]
+    # lành tính tự build (sandbox run --benign, note "benign <mô hình>/<tên>"): chương trình LLM khác của CIC → tập riêng
+    # model-<mô hình> đứng đầu như tập lành tính 24–26/10 (D7)
+    if info.get("kind") == "benign":
+        parts.insert(0, "model-" + ((info.get("note") or "").split(" ", 1)[-1].split("/")[0] or "?"))
     # Hash test của mô hình (D16): chạy được nhưng để riêng làm tập test kín, không gộp với tập đem phân tích
     tk = ["sealed"] if (info.get("sha256") or "").lower() in test_hashes() else []
     return "+".join(parts + tk + [hw_group(info)])
