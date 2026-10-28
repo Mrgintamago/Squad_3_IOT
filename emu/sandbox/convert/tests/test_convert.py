@@ -45,6 +45,14 @@ class TestStraceLine(unittest.TestCase):
         for line, want in cases.items():
             self.assertEqual(sw.syscall_name(line), want, line)
 
+    def test_time_of_day(self):
+        self.assertAlmostEqual(sw.time_of_day("948   17:35:44.549973 execve(\"./exec\") = 0"), 63344.549973)
+        self.assertIsNone(sw.time_of_day("1234  12:00:0"))              # cắt giữa giờ
+        self.assertIsNone(sw.time_of_day(""))
+        self.assertAlmostEqual(runs.since(5.0, 86395.0), 10.0)          # qua nửa đêm
+        self.assertAlmostEqual(runs.since(63343.5, 63344.5), -1.0)       # trước mốc (sar bật trước strace)
+        self.assertAlmostEqual(runs.sar_tod("2026-10-27 17:35:45"), 63345.0)
+
 
 class TestStraceWindows(unittest.TestCase):
     def test_cumulative_then_sliding(self):
@@ -148,9 +156,13 @@ class TestPcap(unittest.TestCase):
             p = os.path.join(d, "x.pcap")
             pk = self.packets()
             write_pcap(p, pk)
-            win, skipped = pw.windows_of(p)
+            ends = []
+            win, skipped = pw.windows_of(p, ends=ends)
         self.assertEqual(skipped, 0)
         self.assertEqual(len(win), 2)                      # 12 gói IPv4/ARP → 10 + 2; gói IPv6 bị bỏ
+        self.assertEqual(len(ends), 2)                     # giờ gói cuối từng cửa sổ (file giờ pcap_gio)
+        self.assertAlmostEqual(ends[0], pk[9][0], places=5)
+        self.assertAlmostEqual(ends[1], pk[11][0], places=5)   # gói IPv6 (thứ 13) không vào cửa sổ nào
         w0, w1 = win
         self.assertEqual(w0["Number"], 10)
         self.assertEqual(w1["Number"], 2)
@@ -203,10 +215,12 @@ class TestPcap(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 p = os.path.join(d, "x.pcap")
                 write_pcap(p, self.packets()[:12])
-                win, _ = pw.windows_of(p)
+                ends = []
+                win, _ = pw.windows_of(p, ends=ends)
         finally:
             pw.SPLIT_BYTES = old
         self.assertGreater(len(win), 2)
+        self.assertEqual(len(ends), len(win))              # cửa sổ bị cắt vì chia file vẫn có giờ, không lệch dòng
         self.assertEqual(sum(w["Number"] for w in win), 12)
 
     def test_agent_filter(self):

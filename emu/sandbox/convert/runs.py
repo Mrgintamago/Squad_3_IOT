@@ -115,6 +115,30 @@ def _table(rows, sch, extra):
     return pa.Table.from_arrays(cols, schema=sch)
 
 
+def since(t, t0):
+    """Giây từ t0 tới t, cả hai là giờ trong ngày (qua nửa đêm vẫn đúng); trong khoảng [-12 h, 12 h)."""
+    return None if t is None else (t - t0 + 43200) % 86400 - 43200
+
+
+def sar_tod(ts):
+    """Giờ trong ngày (giây) của cột timestamp sar ("YYYY-MM-DD HH:MM:SS", đồng hồ máy IoT như strace -tt)."""
+    try:
+        h, m, s = ts.split()[1].split(":")
+        return int(h) * 3600 + int(m) * 60 + float(s)
+    except (AttributeError, IndexError, ValueError):
+        return None
+
+
+def write_times(fdir, src, sha, t, t_host=None):
+    """features/<src>_gio.parquet: 1 dòng / dòng của <src>.parquet, cùng thứ tự — t = giây kể từ lúc chạy mẫu
+    (strace / sar: từ syscall đầu, đồng hồ máy IoT; pcap: từ t_exec_host, đồng hồ Ubuntu, null nếu lượt không có);
+    pcap thêm t_host = giờ gói cuối cửa sổ (epoch Ubuntu). Bảng đặc trưng giữ đúng cột dataset (D16)."""
+    cols = {"Hash": pa.array([sha] * len(t), pa.string()), "t": pa.array(t, pa.float64())}
+    if t_host is not None:
+        cols["t_host"] = pa.array(t_host, pa.float64())
+    pq.write_table(pa.table(cols), os.path.join(fdir, src + "_gio.parquet"))
+
+
 def convert_run(run, var, tools):
     """Chuyển 1 lượt. Trả về dict tóm tắt (cũng ghi vào run.json["convert"])."""
     info = json.load(open(os.path.join(run, "run.json")))
@@ -131,10 +155,13 @@ def convert_run(run, var, tools):
         # strace
         sch = schema(chip, "strace")
         calls = [f.name[len(cfg.STRACE_CALL_PREFIX):] for f in sch if f.name.startswith(cfg.STRACE_CALL_PREFIX)]
-        names = strace_windows.syscall_names(os.path.join(run, "strace.log"))
+        tod = []
+        names = strace_windows.syscall_names(os.path.join(run, "strace.log"), tod)
         rows, unknown = strace_windows.windows(names, calls)
         dict_rows = [dict(zip((cfg.STRACE_CALL_PREFIX + c for c in calls), r)) for r in rows]
         pq.write_table(_table(dict_rows, sch, lab), os.path.join(fdir, "strace.parquet"))
+        g0 = next((t for t in tod if t is not None), None)       # syscall đầu (execve ./exec), đồng hồ máy IoT
+        write_times(fdir, "strace", sha, [None if t is None or g0 is None else since(t, g0) for t in tod])
         out["strace"] = {"syscalls": len(names), "windows": len(rows), "unknown": dict(unknown.most_common())}
         # sar
         sch = schema(chip, "sar")
@@ -145,8 +172,9 @@ def convert_run(run, var, tools):
             # in_sar = 0 của dataset gốc; xoá sar.parquet cũ nếu có để không gộp nhầm
             recs = None
             out["sar"] = {"error": str(e)[:200], "rows": 0, "extra_cols": [], "missing_cols": []}
-            if os.path.isfile(os.path.join(fdir, "sar.parquet")):
-                os.remove(os.path.join(fdir, "sar.parquet"))
+            for f in ("sar.parquet", "sar_gio.parquet"):
+                if os.path.isfile(os.path.join(fdir, f)):
+                    os.remove(os.path.join(fdir, f))
         if recs is not None:
             names_s = {f.name for f in sch}
             extra_cols = sorted({k for r in recs for k in r} - names_s)
@@ -155,6 +183,7 @@ def convert_run(run, var, tools):
             if info.get("rt_agent"):
                 corr = sar_agent_correction(recs, run, info, chip)
             pq.write_table(_table(recs, sch, lab), os.path.join(fdir, "sar.parquet"))
+            write_times(fdir, "sar", sha, [None if g0 is None else since(sar_tod(r.get("timestamp")), g0) for r in recs])
             out["sar"] = {"sysstat": ver, "rows": len(recs), "extra_cols": extra_cols, "missing_cols": missing_cols,
                           "agent_correction": corr}
         # pcap
@@ -163,8 +192,11 @@ def convert_run(run, var, tools):
         if info.get("rt_agent"):
             n = sar_ip(chip, info)
             skip = pcap_windows.agent_skip(tuple(info["rt_agent"]["ports"]), (n["vm"], n["worker"]))
-        win, skipped = pcap_windows.windows_of(os.path.join(run, "network.pcap"), skip)
+        ends = []
+        win, skipped = pcap_windows.windows_of(os.path.join(run, "network.pcap"), skip, ends)
         pq.write_table(_table(win, sch, lab), os.path.join(fdir, "pcap.parquet"))
+        t0 = info.get("t_exec_host")                             # tshark chạy trên Ubuntu: cùng đồng hồ với t_exec_host
+        write_times(fdir, "pcap", sha, [None if t0 is None else e - t0 for e in ends], t_host=ends)
         out["pcap"] = {"windows": len(win), "agent_packets_removed": skipped}
         out["quality"] = quality(chip, out, info)
     info["convert"] = out
@@ -234,9 +266,15 @@ def rebuild(var):
         d = os.path.join(var, "features", chip) if not sub else os.path.join(var, "features", "_" + sub, chip)
         os.makedirs(d, exist_ok=True)
         for src in ("strace", "sar", "pcap"):           # mỗi nguồn gộp các lượt CÓ nguồn đó (lượt sar hỏng vẫn có strace / pcap)
-            tabs = [pq.read_table(f) for f in (os.path.join(r, "features", src + ".parquet") for r in sorted(runs))
-                    if os.path.isfile(f)]
-            if tabs:
-                pq.write_table(pa.concat_tables(tabs), os.path.join(d, src + ".parquet"))
+            have = [r for r in sorted(runs) if os.path.isfile(os.path.join(r, "features", src + ".parquet"))]
+            if have:
+                pq.write_table(pa.concat_tables([pq.read_table(os.path.join(r, "features", src + ".parquet"))
+                                                 for r in have]), os.path.join(d, src + ".parquet"))
+            # file giờ cùng thứ tự: chỉ gộp khi mọi lượt có (lượt convert trước 28/10 thì chưa) → không lệch dòng
+            gio = [os.path.join(r, "features", src + "_gio.parquet") for r in have]
+            if have and all(os.path.isfile(f) for f in gio):
+                pq.write_table(pa.concat_tables([pq.read_table(f) for f in gio]), os.path.join(d, src + "_gio.parquet"))
+            elif os.path.isfile(os.path.join(d, src + "_gio.parquet")):
+                os.remove(os.path.join(d, src + "_gio.parquet"))
         written.append((d, len(runs)))
     return written
