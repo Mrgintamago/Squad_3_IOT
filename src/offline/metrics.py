@@ -7,10 +7,13 @@ Chỉ số đánh giá cho pipeline offline. Đơn vị đánh giá là 1 Hash (
 - mirai_breakdown: tách báo nhầm Mirai thành "lành tính bị báo" và "họ khác bị nhầm"
 - bootstrap_ci: khoảng tin cậy 95% bằng lấy mẫu lại theo Hash
 - threshold_at_fpr: ngưỡng điểm để FPR trên mẫu âm (lành tính) <= mục tiêu
+- ks_by_column: thống kê KS từng đặc trưng giữa 2 bảng (bỏ NaN, NaN nếu một phía rỗng)
+- agreement: tỉ lệ dự đoán giống nhau giữa 2 bảng theo khóa (tổng thể hoặc tách theo nhóm)
 """
 
 import numpy as np
 import pandas as pd
+from scipy.stats import ks_2samp
 from sklearn.metrics import (accuracy_score, balanced_accuracy_score, f1_score,
                              matthews_corrcoef, precision_recall_fscore_support)
 
@@ -97,3 +100,31 @@ def threshold_at_fpr(neg_scores, target_fpr: float = cfg.TARGET_FPR) -> float:
 def flat(result: dict, prefix: str = "") -> dict:
     """Bỏ per_class để ghi 1 dòng tóm tắt vào bảng."""
     return {f"{prefix}{k}": v for k, v in result.items() if k != "per_class"}
+
+
+def ks_by_column(a: pd.DataFrame, b: pd.DataFrame, cols) -> pd.Series:
+    """Thống kê KS (2 phía) từng cột trong cols giữa a và b, bỏ NaN; NaN nếu một phía rỗng.
+    Giữ nguyên thứ tự cols; Series tên "ks" để gộp thẳng vào bảng."""
+    vals = []
+    for c in cols:
+        x, y = a[c].dropna(), b[c].dropna()
+        vals.append(np.nan if x.empty or y.empty else float(ks_2samp(x, y).statistic))
+    return pd.Series(vals, index=list(cols), name="ks", dtype=float)
+
+
+def agreement(a: pd.DataFrame, b: pd.DataFrame, keys, col: str = "pred", by=None) -> pd.DataFrame:
+    """Tỉ lệ dự đoán giống nhau trên các dòng cùng khóa (ghép trong, bỏ dòng chỉ có một phía).
+    by=None -> 1 dòng n, n_agree, rate; by=[cột trong keys] -> 1 dòng mỗi nhóm, sắp theo by."""
+    keys = list(keys)
+    merged = a[keys + [col]].merge(b[keys + [col]], on=keys, suffixes=("_a", "_b"))
+    merged["same"] = merged[f"{col}_a"] == merged[f"{col}_b"]
+    if by is None:
+        n, n_agree = len(merged), int(merged["same"].sum())
+        rate = n_agree / n if n else np.nan
+        return pd.DataFrame({"n": [n], "n_agree": [n_agree], "rate": [rate]},
+                            columns=["n", "n_agree", "rate"])
+    by = list(by)
+    g = merged.groupby(by, sort=True).agg(n=("same", "size"),
+                                          n_agree=("same", "sum")).reset_index()
+    g["rate"] = g["n_agree"] / g["n"]
+    return g[by + ["n", "n_agree", "rate"]]
