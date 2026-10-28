@@ -16,6 +16,7 @@ import re
 
 WINDOW = 20
 _NAME = re.compile(r"[A-Za-z0-9_]+")
+_TOD = re.compile(r"(\d\d):(\d\d):(\d\d\.\d{6})")
 
 
 def syscall_name(line):
@@ -27,14 +28,25 @@ def syscall_name(line):
     return name if _NAME.fullmatch(name) else None
 
 
-def syscall_names(path):
-    """Danh sách tên syscall theo đúng thứ tự trong file (dòng cuối cụt vẫn tính nếu còn chữ)."""
+def time_of_day(line):
+    """Giờ trong ngày (giây) ở cột 2 của dòng `-tt` (`pid HH:MM:SS.ffffff ...`, đồng hồ máy IoT), hoặc None."""
+    parts = line.split(None, 2)
+    m = _TOD.fullmatch(parts[1]) if len(parts) > 1 else None   # đủ định dạng: giờ cụt (kill -9) thì bỏ, không đoán
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else None
+
+
+def syscall_names(path, times=None):
+    """Danh sách tên syscall theo đúng thứ tự trong file (dòng cuối cụt vẫn tính nếu còn chữ). times: list cho trước
+    thì thêm giờ trong ngày của từng syscall (time_of_day, cùng thứ tự, None nếu dòng hỏng giờ)."""
     out = []
     with open(path, "rb") as f:
         for raw in f:
-            n = syscall_name(raw.decode("utf-8", "replace"))
+            line = raw.decode("utf-8", "replace")
+            n = syscall_name(line)
             if n:
                 out.append(n)
+                if times is not None:
+                    times.append(time_of_day(line))
     return out
 
 

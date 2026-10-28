@@ -1,0 +1,1456 @@
+chip,lab,hash,part,mod,h,pi_sb,pi_ds,pred_sb,pred_ds,cung_ho,mal_sb,mal_ds,d_pi
+arm,R1 (chưa responder),003b259b,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,pcap,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),003b259b,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,pcap,2,0.03686327077747989,0.0006702412868632708,Mirai,Mirai,True,True,True,0.03619302949061662
+arm,R1 (chưa responder),0089159f,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,R1 (chưa responder),0089159f,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,pcap,1,0.14075067024128687,0.02613941018766756,Benign,Mirai,False,False,True,0.11461126005361931
+arm,R1 (chưa responder),0089159f,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0089159f,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,pcap,2,0.0006702412868632708,0.02613941018766756,Mirai,Mirai,True,True,True,0.02546916890080429
+arm,R1 (chưa responder),0097031e,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,pcap,1,0.0006702412868632708,0.013404825737265416,Mirai,Mirai,True,True,True,0.012734584450402145
+arm,R1 (chưa responder),0097031e,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),0097031e,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,R1 (chưa responder),00a104ae,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,pcap,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,R1 (chưa responder),00a104ae,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00a104ae,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,pcap,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,R1 (chưa responder),00e97073,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,pcap,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),003b259b,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,pcap,2,0.03686327077747989,0.0006702412868632708,Mirai,Mirai,True,True,True,0.03619302949061662
+arm,Chốt (Lặp 2),0089159f,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,pcap,1,0.14075067024128687,0.02613941018766756,Benign,Mirai,False,False,True,0.11461126005361931
+arm,Chốt (Lặp 2),0089159f,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0089159f,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,pcap,2,0.0006702412868632708,0.02613941018766756,Mirai,Mirai,True,True,True,0.02546916890080429
+arm,Chốt (Lặp 2),0097031e,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,pcap,1,0.0013404825737265416,0.013404825737265416,Mirai,Mirai,True,True,True,0.012064343163538875
+arm,Chốt (Lặp 2),0097031e,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),0097031e,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,Chốt (Lặp 2),00a104ae,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,pcap,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,Chốt (Lặp 2),00a104ae,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00a104ae,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,Chốt (Lặp 2),00e97073,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Chốt (Lặp 2),00e97073,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,pcap,2,0.33109919571045576,0.0006702412868632708,Benign,Mirai,False,False,True,0.3304289544235925
+mips,R1 (chưa responder),012268e3,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,pcap,5,0.17962466487935658,0.0006702412868632708,Benign,Mirai,False,False,True,0.1789544235924933
+mips,R1 (chưa responder),012268e3,train,pcap,20,0.08042895442359249,0.0006702412868632708,Benign,Mirai,False,False,True,0.07975871313672922
+mips,R1 (chưa responder),012268e3,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,sar,5,0.004691689008042895,0.0006702412868632708,Benign,Mirai,False,False,True,0.004021447721179624
+mips,R1 (chưa responder),012268e3,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),012268e3,train,pcap,1,0.30764075067024127,0.0006702412868632708,Benign,Mirai,False,False,True,0.306970509383378
+mips,R1 (chưa responder),012268e3,train,pcap,10,0.0435656836461126,0.0006702412868632708,Benign,Mirai,False,False,True,0.04289544235924933
+mips,R1 (chưa responder),012268e3,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,R1 (chưa responder),012268e3,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),012268e3,train,sar,10,0.005361930294906166,0.0006702412868632708,Benign,Mirai,False,False,True,0.004691689008042895
+mips,R1 (chưa responder),01f83c57,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,sar,2,0.0013404825737265416,0.0006702412868632708,Benign,Mirai,False,False,True,0.0006702412868632708
+mips,R1 (chưa responder),01f83c57,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,sar,5,0.00871313672922252,0.0006702412868632708,Benign,Mirai,False,False,True,0.00804289544235925
+mips,R1 (chưa responder),01f83c57,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,pcap,1,0.3096514745308311,0.0006702412868632708,Benign,Mirai,False,False,True,0.3089812332439678
+mips,R1 (chưa responder),01f83c57,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),01f83c57,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),01f83c57,train,sar,1,0.002680965147453083,0.0006702412868632708,Benign,Mirai,False,False,True,0.0020107238605898124
+mips,R1 (chưa responder),01f83c57,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,sar,2,0.006702412868632708,0.0006702412868632708,Benign,Mirai,False,False,True,0.0060321715817694375
+mips,R1 (chưa responder),02411bd0,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,sar,5,0.007372654155495978,0.0006702412868632708,Benign,Mirai,False,False,True,0.006702412868632707
+mips,R1 (chưa responder),02411bd0,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,pcap,1,0.32707774798927614,0.003351206434316354,Benign,Mirai,False,False,True,0.3237265415549598
+mips,R1 (chưa responder),02411bd0,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),02411bd0,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),02411bd0,train,sar,1,0.002680965147453083,0.0006702412868632708,Benign,Mirai,False,False,True,0.0020107238605898124
+mips,R1 (chưa responder),02411bd0,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),0285af50,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),0285af50,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),0285af50,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,pcap,1,0.32171581769436997,0.0006702412868632708,Benign,Mirai,False,False,True,0.3210455764075067
+mips,R1 (chưa responder),03102e9e,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03102e9e,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03102e9e,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,sar,2,0.004691689008042895,0.0006702412868632708,Benign,Mirai,False,False,True,0.004021447721179624
+mips,R1 (chưa responder),03ac5b69,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,sar,5,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,R1 (chưa responder),03ac5b69,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,pcap,1,0.306970509383378,0.0006702412868632708,Benign,Mirai,False,False,True,0.3063002680965147
+mips,R1 (chưa responder),03ac5b69,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ac5b69,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ac5b69,val,sar,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ac5b69,val,sar,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ae9126,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,pcap,5,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ae9126,train,pcap,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ae9126,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,sar,2,0.1126005361930295,0.0006702412868632708,Benign,Mirai,False,False,True,0.11193029490616623
+mips,R1 (chưa responder),03ae9126,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,sar,5,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,R1 (chưa responder),03ae9126,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,pcap,50,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ae9126,train,pcap,1,0.06836461126005362,0.0006702412868632708,Mirai,Mirai,True,True,True,0.06769436997319035
+mips,R1 (chưa responder),03ae9126,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,R1 (chưa responder),03ae9126,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,R1 (chưa responder),03ae9126,train,sar,1,0.04624664879356569,0.0006702412868632708,Benign,Mirai,False,False,True,0.045576407506702415
+mips,R1 (chưa responder),03ae9126,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,pcap,2,0.11997319034852547,0.0006702412868632708,Benign,Mirai,False,False,True,0.1193029490616622
+mips,Chốt (K⁗),012268e3,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,pcap,5,0.19302949061662197,0.0006702412868632708,Benign,Mirai,False,False,True,0.1923592493297587
+mips,Chốt (K⁗),012268e3,train,pcap,20,0.028150134048257374,0.0006702412868632708,Benign,Mirai,False,False,True,0.027479892761394103
+mips,Chốt (K⁗),012268e3,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,pcap,1,0.46849865951742625,0.0006702412868632708,Benign,Mirai,False,False,True,0.467828418230563
+mips,Chốt (K⁗),012268e3,train,pcap,10,0.128686327077748,0.0006702412868632708,Benign,Mirai,False,False,True,0.12801608579088472
+mips,Chốt (K⁗),012268e3,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,Chốt (K⁗),012268e3,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),012268e3,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,pcap,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),01f83c57,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),01f83c57,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,pcap,1,0.0013404825737265416,0.003351206434316354,Mirai,Mirai,True,True,True,0.0020107238605898124
+mips,Chốt (K⁗),02411bd0,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),02411bd0,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),02411bd0,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,pcap,1,0.2902144772117963,0.0006702412868632708,Benign,Mirai,False,False,True,0.289544235924933
+mips,Chốt (K⁗),0285af50,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),0285af50,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),0285af50,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),03102e9e,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),03102e9e,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03102e9e,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),03ac5b69,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Chốt (K⁗),03ac5b69,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ac5b69,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,sar,2,0.040214477211796246,0.0006702412868632708,Benign,Mirai,False,False,True,0.039544235924932974
+mips,Chốt (K⁗),03ae9126,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,pcap,1,0.012064343163538873,0.0006702412868632708,Mirai,Mirai,True,True,True,0.011394101876675602
+mips,Chốt (K⁗),03ae9126,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,Chốt (K⁗),03ae9126,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Chốt (K⁗),03ae9126,train,sar,1,0.045576407506702415,0.0006702412868632708,Benign,Mirai,False,False,True,0.044906166219839144
+mips,Chốt (K⁗),03ae9126,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,pcap,2,0.2526809651474531,0.0006702412868632708,Benign,Mirai,False,False,True,0.2520107238605898
+mipsel,Lần 1,001b26c1,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,pcap,1,0.3726541554959786,0.0006702412868632708,Benign,Mirai,False,False,True,0.3719839142091153
+mipsel,Lần 1,001b26c1,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,pcap,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,001b26c1,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,001b26c1,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,001b26c1,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,5,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mipsel,Lần 1,010b2fc8,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,pcap,1,0.002680965147453083,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0020107238605898124
+mipsel,Lần 1,010b2fc8,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,010b2fc8,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,010b2fc8,train,sar,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,0199a9ee,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,pcap,1,0.45308310991957107,0.0006702412868632708,Benign,Mirai,False,False,True,0.4524128686327078
+mipsel,Lần 1,0199a9ee,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,0199a9ee,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,pcap,1,0.004691689008042895,0.0006702412868632708,Mirai,Mirai,True,True,True,0.004021447721179624
+mipsel,Lần 1,01b46f58,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,01b46f58,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b46f58,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,sar,5,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mipsel,Lần 1,01b8771c,train,pcap,2,0.7010723860589813,0.0006702412868632708,Benign,Mirai,False,False,True,0.700402144772118
+mipsel,Lần 1,01b8771c,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,01b8771c,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mipsel,Lần 1,01b8771c,train,pcap,5,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Lần 1,01b8771c,train,pcap,1,0.3626005361930295,0.0006702412868632708,Benign,Mirai,False,False,True,0.36193029490616624
+mipsel,Lần 1,01b8771c,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,sar,1,0.002680965147453083,0.0006702412868632708,Benign,Mirai,False,False,True,0.0020107238605898124
+mipsel,Lần 1,01b8771c,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Lần 1,01b8771c,train,sar,10,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mipsel,Lần 1,01b8771c,train,pcap,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),005d6aab,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,pcap,2,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),005d6aab,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,sar,2,0.02613941018766756,0.0006702412868632708,Benign,Mirai,False,False,True,0.02546916890080429
+x86,Lần 1 (3 máy),005d6aab,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,sar,5,0.006032171581769437,0.0006702412868632708,Benign,Mirai,False,False,True,0.005361930294906166
+x86,Lần 1 (3 máy),005d6aab,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),005d6aab,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,pcap,1,0.18431635388739948,0.0006702412868632708,Benign,Mirai,False,False,True,0.1836461126005362
+x86,Lần 1 (3 máy),005d6aab,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),005d6aab,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),005d6aab,train,sar,1,0.007372654155495978,0.0006702412868632708,Benign,Mirai,False,False,True,0.006702412868632707
+x86,Lần 1 (3 máy),005d6aab,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,pcap,2,0.06501340482573727,0.0006702412868632708,Mirai,Mirai,True,True,True,0.064343163538874
+x86,Lần 1 (3 máy),008e3bc3,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,pcap,5,0.16219839142091153,0.0006702412868632708,Benign,Mirai,False,False,True,0.16152815013404825
+x86,Lần 1 (3 máy),008e3bc3,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,sar,2,0.05563002680965148,0.0006702412868632708,Benign,Mirai,False,False,True,0.054959785522788206
+x86,Lần 1 (3 máy),008e3bc3,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,sar,5,0.014745308310991957,0.0006702412868632708,Benign,Mirai,False,False,True,0.014075067024128685
+x86,Lần 1 (3 máy),008e3bc3,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,pcap,1,0.3672922252010724,0.0013404825737265416,Benign,Mirai,False,False,True,0.36595174262734587
+x86,Lần 1 (3 máy),008e3bc3,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,pcap,10,0.022117962466487937,0.0006702412868632708,Mirai,Mirai,True,True,True,0.021447721179624665
+x86,Lần 1 (3 máy),008e3bc3,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),008e3bc3,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),008e3bc3,train,sar,1,0.05361930294906166,0.0006702412868632708,Benign,Mirai,False,False,True,0.05294906166219839
+x86,Lần 1 (3 máy),008e3bc3,train,sar,10,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+x86,Lần 1 (3 máy),00b151ff,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,pcap,2,0.002680965147453083,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0020107238605898124
+x86,Lần 1 (3 máy),00b151ff,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,sar,2,0.002680965147453083,0.0006702412868632708,Benign,Mirai,False,False,True,0.0020107238605898124
+x86,Lần 1 (3 máy),00b151ff,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),00b151ff,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,pcap,1,0.29222520107238603,0.03351206434316354,Benign,Mirai,False,False,True,0.25871313672922247
+x86,Lần 1 (3 máy),00b151ff,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),00b151ff,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),00b151ff,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,pcap,2,0.15616621983914208,0.0006702412868632708,Benign,Mirai,False,False,True,0.1554959785522788
+x86,Lần 1 (3 máy),0149afea,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,pcap,5,0.2158176943699732,0.0006702412868632708,Benign,Mirai,False,False,True,0.21514745308310992
+x86,Lần 1 (3 máy),0149afea,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),0149afea,train,pcap,1,0.28418230563002683,0.002680965147453083,Benign,Mirai,False,False,True,0.28150134048257375
+x86,Lần 1 (3 máy),0149afea,train,pcap,20,0.027479892761394103,0.0006702412868632708,Benign,Mirai,False,False,True,0.02680965147453083
+x86,Lần 1 (3 máy),0149afea,train,pcap,10,0.09115281501340483,0.0006702412868632708,Benign,Mirai,False,False,True,0.09048257372654156
+x86,Lần 1 (3 máy),015d3f9d,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,sar,2,0.010723860589812333,0.0006702412868632708,Benign,Mirai,False,False,True,0.010053619302949061
+x86,Lần 1 (3 máy),015d3f9d,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,pcap,1,0.3693029490616622,0.0013404825737265416,Benign,Mirai,False,False,True,0.3679624664879357
+x86,Lần 1 (3 máy),015d3f9d,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),015d3f9d,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),015d3f9d,train,sar,1,0.012734584450402145,0.0006702412868632708,Benign,Mirai,False,False,True,0.012064343163538873
+x86,Lần 1 (3 máy),015d3f9d,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,pcap,5,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),01ff685c,train,pcap,20,0.01742627345844504,0.0006702412868632708,Mirai,Mirai,True,True,True,0.01675603217158177
+x86,Lần 1 (3 máy),01ff685c,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,sar,2,0.011394101876675604,0.0006702412868632708,Benign,Mirai,False,False,True,0.010723860589812333
+x86,Lần 1 (3 máy),01ff685c,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,sar,5,0.002680965147453083,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0020107238605898124
+x86,Lần 1 (3 máy),01ff685c,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),01ff685c,train,pcap,50,0.013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.012734584450402145
+x86,Lần 1 (3 máy),01ff685c,train,pcap,1,0.002680965147453083,0.0013404825737265416,Mirai,Mirai,True,True,True,0.0013404825737265416
+x86,Lần 1 (3 máy),01ff685c,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,pcap,10,0.11528150134048257,0.0006702412868632708,Benign,Mirai,False,False,True,0.1146112600536193
+x86,Lần 1 (3 máy),01ff685c,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Lần 1 (3 máy),01ff685c,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Lần 1 (3 máy),01ff685c,train,sar,1,0.027479892761394103,0.0006702412868632708,Benign,Mirai,False,False,True,0.02680965147453083
+x86,Lần 1 (3 máy),01ff685c,train,sar,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),005d6aab,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,pcap,5,0.01876675603217158,0.0006702412868632708,Mirai,Mirai,True,True,True,0.01809651474530831
+x86,Đợt 1 (1 máy),005d6aab,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,sar,2,0.0020107238605898124,0.0006702412868632708,Benign,Mirai,False,False,True,0.0013404825737265416
+x86,Đợt 1 (1 máy),005d6aab,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,pcap,1,0.006032171581769437,0.0006702412868632708,Mirai,Mirai,True,True,True,0.005361930294906166
+x86,Đợt 1 (1 máy),005d6aab,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),005d6aab,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),005d6aab,train,sar,1,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+x86,Đợt 1 (1 máy),005d6aab,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,pcap,1,0.0006702412868632708,0.0013404825737265416,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),008e3bc3,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,pcap,2,0.010723860589812333,0.0006702412868632708,Mirai,Mirai,True,True,True,0.010053619302949061
+x86,Đợt 1 (1 máy),00b151ff,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,sar,2,0.01876675603217158,0.0006702412868632708,Benign,Mirai,False,False,True,0.01809651474530831
+x86,Đợt 1 (1 máy),00b151ff,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),00b151ff,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,pcap,1,0.30361930294906164,0.03351206434316354,Benign,Mirai,False,False,True,0.2701072386058981
+x86,Đợt 1 (1 máy),00b151ff,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),00b151ff,val,sar,1,0.0160857908847185,0.0006702412868632708,Benign,Mirai,False,False,True,0.015415549597855228
+x86,Đợt 1 (1 máy),00b151ff,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,pcap,2,0.36863270777479895,0.0006702412868632708,Benign,Mirai,False,False,True,0.3679624664879357
+x86,Đợt 1 (1 máy),0149afea,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,pcap,5,0.20442359249329758,0.0006702412868632708,Benign,Mirai,False,False,True,0.2037533512064343
+x86,Đợt 1 (1 máy),0149afea,train,pcap,20,0.004691689008042895,0.0006702412868632708,Mirai,Mirai,True,True,True,0.004021447721179624
+x86,Đợt 1 (1 máy),0149afea,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,sar,2,0.024128686327077747,0.0006702412868632708,Benign,Mirai,False,False,True,0.023458445040214475
+x86,Đợt 1 (1 máy),0149afea,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,pcap,1,0.30361930294906164,0.002680965147453083,Benign,Mirai,False,False,True,0.30093833780160856
+x86,Đợt 1 (1 máy),0149afea,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,pcap,10,0.17359249329758714,0.0006702412868632708,Benign,Mirai,False,False,True,0.17292225201072386
+x86,Đợt 1 (1 máy),0149afea,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),0149afea,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),0149afea,train,sar,1,0.010723860589812333,0.0006702412868632708,Benign,Mirai,False,False,True,0.010053619302949061
+x86,Đợt 1 (1 máy),0149afea,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,pcap,2,0.007372654155495978,0.0006702412868632708,Mirai,Mirai,True,True,True,0.006702412868632707
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,2,0.015415549597855228,0.0006702412868632708,Benign,Mirai,False,False,True,0.014745308310991957
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,5,0.014745308310991957,0.0006702412868632708,Benign,Mirai,False,False,True,0.014075067024128685
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),015d3f9d,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,pcap,1,0.29222520107238603,0.0013404825737265416,Benign,Mirai,False,False,True,0.2908847184986595
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,1,0.002680965147453083,0.0006702412868632708,Benign,Mirai,False,False,True,0.0020107238605898124
+x86,Đợt 1 (1 máy),015d3f9d,train,sar,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),01ff685c,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,pcap,1,0.0013404825737265416,0.0013404825737265416,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 1 (1 máy),01ff685c,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 1 (1 máy),01ff685c,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,pcap,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,003b259b,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,pcap,2,0.19973190348525469,0.0006702412868632708,Benign,Mirai,False,False,True,0.19906166219839141
+arm,Đợt 2,0089159f,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,pcap,5,0.014745308310991957,0.0006702412868632708,Mirai,Mirai,True,True,True,0.014075067024128685
+arm,Đợt 2,0089159f,train,pcap,1,0.19436997319034852,0.02613941018766756,Benign,Mirai,False,False,True,0.16823056300268097
+arm,Đợt 2,0089159f,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0089159f,train,pcap,10,0.004691689008042895,0.0006702412868632708,Mirai,Mirai,True,True,True,0.004021447721179624
+arm,Đợt 2,0097031e,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,pcap,2,0.0006702412868632708,0.02613941018766756,Mirai,Mirai,True,True,True,0.02546916890080429
+arm,Đợt 2,0097031e,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,pcap,1,0.0006702412868632708,0.013404825737265416,Mirai,Mirai,True,True,True,0.012734584450402145
+arm,Đợt 2,0097031e,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,0097031e,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,Đợt 2,00a104ae,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00a104ae,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+arm,Đợt 2,00e97073,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+arm,Đợt 2,00e97073,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,pcap,2,0.26005361930294907,0.0006702412868632708,Benign,Mirai,False,False,True,0.2593833780160858
+mips,Đợt 2,012268e3,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,pcap,5,0.20777479892761394,0.0006702412868632708,Benign,Mirai,False,False,True,0.20710455764075067
+mips,Đợt 2,012268e3,train,pcap,20,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,Đợt 2,012268e3,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,pcap,1,0.35455764075067026,0.0006702412868632708,Benign,Mirai,False,False,True,0.353887399463807
+mips,Đợt 2,012268e3,train,pcap,10,0.011394101876675604,0.0006702412868632708,Mirai,Mirai,True,True,True,0.010723860589812333
+mips,Đợt 2,012268e3,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,Đợt 2,012268e3,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,012268e3,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,pcap,1,0.38136729222520105,0.0006702412868632708,Benign,Mirai,False,False,True,0.3806970509383378
+mips,Đợt 2,01f83c57,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,01f83c57,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,01f83c57,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,pcap,1,0.0013404825737265416,0.003351206434316354,Mirai,Mirai,True,True,True,0.0020107238605898124
+mips,Đợt 2,02411bd0,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,02411bd0,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,02411bd0,train,sar,1,0.002680965147453083,0.0006702412868632708,Benign,Mirai,False,False,True,0.0020107238605898124
+mips,Đợt 2,02411bd0,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,pcap,1,0.3250670241286863,0.0006702412868632708,Benign,Mirai,False,False,True,0.32439678284182305
+mips,Đợt 2,0285af50,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,0285af50,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,0285af50,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,pcap,1,0.3626005361930295,0.0006702412868632708,Benign,Mirai,False,False,True,0.36193029490616624
+mips,Đợt 2,03102e9e,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,03102e9e,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03102e9e,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,sar,2,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,03ac5b69,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,sar,5,0.004691689008042895,0.0006702412868632708,Benign,Mirai,False,False,True,0.004021447721179624
+mips,Đợt 2,03ac5b69,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,pcap,1,0.006032171581769437,0.0006702412868632708,Mirai,Mirai,True,True,True,0.005361930294906166
+mips,Đợt 2,03ac5b69,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,03ac5b69,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ac5b69,val,sar,10,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mips,Đợt 2,03ae9126,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,pcap,2,0.002680965147453083,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0020107238605898124
+mips,Đợt 2,03ae9126,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,sar,2,0.018096514745308313,0.0006702412868632708,Benign,Mirai,False,False,True,0.01742627345844504
+mips,Đợt 2,03ae9126,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,pcap,1,0.3693029490616622,0.0006702412868632708,Benign,Mirai,False,False,True,0.36863270777479895
+mips,Đợt 2,03ae9126,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mips,Đợt 2,03ae9126,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mips,Đợt 2,03ae9126,train,sar,1,0.021447721179624665,0.0006702412868632708,Benign,Mirai,False,False,True,0.020777479892761394
+mips,Đợt 2,03ae9126,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,pcap,1,0.3827077747989276,0.0006702412868632708,Benign,Mirai,False,False,True,0.3820375335120643
+mipsel,Đợt 2,001b26c1,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,001b26c1,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,001b26c1,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,pcap,2,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,010b2fc8,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,sar,2,0.004691689008042895,0.0006702412868632708,Benign,Mirai,False,False,True,0.004021447721179624
+mipsel,Đợt 2,010b2fc8,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,sar,5,0.004021447721179625,0.0006702412868632708,Benign,Mirai,False,False,True,0.003351206434316354
+mipsel,Đợt 2,010b2fc8,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,pcap,1,0.37667560321715815,0.0006702412868632708,Benign,Mirai,False,False,True,0.3760053619302949
+mipsel,Đợt 2,010b2fc8,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,010b2fc8,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,010b2fc8,train,sar,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,010b2fc8,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,pcap,1,0.30361930294906164,0.0006702412868632708,Benign,Mirai,False,False,True,0.30294906166219837
+mipsel,Đợt 2,0199a9ee,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,0199a9ee,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,pcap,2,0.010723860589812333,0.0006702412868632708,Mirai,Mirai,True,True,True,0.010053619302949061
+mipsel,Đợt 2,01b46f58,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,sar,60,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,01b46f58,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,pcap,1,0.2982573726541555,0.0006702412868632708,Benign,Mirai,False,False,True,0.2975871313672922
+mipsel,Đợt 2,01b46f58,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mipsel,Đợt 2,01b46f58,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b46f58,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,sar,2,0.014745308310991957,0.0006702412868632708,Benign,Mirai,False,False,True,0.014075067024128685
+mipsel,Đợt 2,01b8771c,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,sar,5,0.005361930294906166,0.0006702412868632708,Benign,Mirai,False,False,True,0.004691689008042895
+mipsel,Đợt 2,01b8771c,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,01b8771c,train,sar,120,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416
+mipsel,Đợt 2,01b8771c,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,pcap,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+mipsel,Đợt 2,01b8771c,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,sar,1,0.00938337801608579,0.0006702412868632708,Benign,Mirai,False,False,True,0.008713136729222519
+mipsel,Đợt 2,01b8771c,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+mipsel,Đợt 2,01b8771c,train,sar,10,0.005361930294906166,0.0006702412868632708,Benign,Mirai,False,False,True,0.004691689008042895
+mipsel,Đợt 2,01b8771c,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,pcap,5,0.18230563002680966,0.0006702412868632708,Benign,Mirai,False,False,True,0.1816353887399464
+x86,Đợt 2,005d6aab,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,sar,2,0.0020107238605898124,0.0006702412868632708,Benign,Mirai,False,False,True,0.0013404825737265416
+x86,Đợt 2,005d6aab,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,pcap,50,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,005d6aab,train,pcap,1,0.006032171581769437,0.0006702412868632708,Mirai,Mirai,True,True,True,0.005361930294906166
+x86,Đợt 2,005d6aab,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,pcap,10,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,005d6aab,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,005d6aab,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,005d6aab,train,sar,1,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,005d6aab,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,008e3bc3,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,pcap,1,0.16152815013404825,0.0013404825737265416,Benign,Mirai,False,False,True,0.1601876675603217
+x86,Đợt 2,008e3bc3,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,008e3bc3,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,008e3bc3,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,2,0.0020107238605898124,0.0006702412868632708,Benign,Mirai,False,False,True,0.0013404825737265416
+x86,Đợt 2,00b151ff,val,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,pcap,1,0.0013404825737265416,0.03351206434316354,Mirai,Mirai,True,True,True,0.032171581769437
+x86,Đợt 2,00b151ff,val,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,120,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,00b151ff,val,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,pcap,5,0.1863270777479893,0.0006702412868632708,Benign,Mirai,False,False,True,0.18565683646112602
+x86,Đợt 2,0149afea,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,pcap,1,0.38136729222520105,0.002680965147453083,Benign,Mirai,False,False,True,0.37868632707774796
+x86,Đợt 2,0149afea,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,pcap,10,0.04222520107238606,0.0006702412868632708,Benign,Mirai,False,False,True,0.04155495978552279
+x86,Đợt 2,0149afea,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,0149afea,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,0149afea,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,60,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,pcap,1,0.0006702412868632708,0.0013404825737265416,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,015d3f9d,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,015d3f9d,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,1,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,015d3f9d,train,sar,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,1,1.0,1.0,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,pcap,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,sar,30,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,pcap,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,pcap,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,500,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,sar,2,0.013404825737265416,0.0006702412868632708,Benign,Mirai,False,False,True,0.012734584450402145
+x86,Đợt 2,01ff685c,train,sar,60,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,01ff685c,train,sar,5,0.012734584450402145,0.0006702412868632708,Benign,Mirai,False,False,True,0.012064343163538873
+x86,Đợt 2,01ff685c,train,sar,20,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,01ff685c,train,pcap,50,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,pcap,1,0.2902144772117963,0.0013404825737265416,Benign,Mirai,False,False,True,0.28887399463806973
+x86,Đợt 2,01ff685c,train,strace,100,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,1000,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,pcap,10,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,5,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,2,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,sar,120,0.0013404825737265416,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0006702412868632708
+x86,Đợt 2,01ff685c,train,strace,20,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,strace,200,0.0006702412868632708,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0
+x86,Đợt 2,01ff685c,train,sar,1,0.022788203753351208,0.0006702412868632708,Benign,Mirai,False,False,True,0.022117962466487937
+x86,Đợt 2,01ff685c,train,sar,10,0.0020107238605898124,0.0006702412868632708,Mirai,Mirai,True,True,True,0.0013404825737265416

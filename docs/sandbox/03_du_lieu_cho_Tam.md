@@ -5,17 +5,19 @@
 > ưu tiên; dữ liệu Phần I **chưa đưa vào mô hình** — tài liệu này để Tâm biết dữ liệu ở đâu, dùng thế nào, lệch chỗ nào,
 > khi nào cần thì cắm vào. Giống CIC tới đâu và số đo độ giống: [`05_so_voi_cic.md`](05_so_voi_cic.md).
 
-## 1. Cắm vào pipeline: cùng bố cục với `dataset/`
+## 1. Định dạng: cùng bố cục với `dataset/`
 
-`src/config.py` đọc `DATASET_ROOT/<chip>/{sar,strace,pcap}.parquet`. Sandbox ra **đúng bố cục đó** cho từng tập:
+Sandbox ra **đúng bố cục `dataset/<chip>/{sar,strace,pcap}.parquet`** cho từng tập:
 
 ```
 ~/sandbox_var/features/_<tập>/<chip>/{strace,sar,pcap}.parquet      (Ubuntu)
 emu/sandbox/sandbox_pull/<giờ kéo>/features/_<tập>/<chip>/...         (laptop, sau `lab pull`; git bỏ qua)
 ```
 
-→ Muốn chạy pipeline trên 1 tập sandbox: trỏ `DATASET_ROOT` tới `.../features/_<tập>` (chip là thư mục chữ thường
-`arm, mips, mipsel, x86` như dataset). Cột nhãn `Hash`, `MalwareFamily`, `Arch` có sẵn trong cả 3 bảng.
+Chip là thư mục chữ thường `arm, mips, mipsel, x86` như dataset; cột nhãn `Hash`, `MalwareFamily`, `Arch` có sẵn trong cả
+3 bảng. **Chỉ dùng để đánh giá ngoài** (D16): không trỏ `DATASET_ROOT` vào dữ liệu sandbox (pipeline offline sẽ chia tập
+rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/experiments/cham_mo_hinh_20261027/cham_e9.py`
+(`replay.Scorer` + `stream_features` của pipeline sống, bỏ hash test).
 
 | Bảng | Giống dataset ở đâu |
 |---|---|
@@ -61,6 +63,7 @@ Dữ liệu cũ (`*_hw4x3*`, `*+rt*`, 25–26/10, máy chủ quá tải): giữ 
 | `dispatch`, `concurrent_at_start`, `host_at_start` | Số máy cùng lúc, máy nào chạy cùng, tải máy chủ (load / vCPU, RAM trống) lúc mẫu bắt đầu |
 | `convert` | Tập, nhãn, số syscall / cửa sổ, số dòng sar, `sar.error` nếu sar hỏng |
 | `strace_nul_tail_bytes`, `guest_damaged`, `recovered_from_disk` | Chất lượng |
+| `t_exec_host` | Giờ Ubuntu (epoch) lúc worker gửi lệnh `strace ./exec` = mốc 0 của thời gian phát hiện (từ 28/10) |
 
 Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
@@ -77,8 +80,10 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
 ## 5. Kết quả đã thấy (để Tâm biết trước, chưa phải kết luận mô hình)
 
-- **Mô hình E9 chấm thử** (27/10, 40 hash, chỉ để đo, không train): coi là mã độc ở 100 % lần chấm trên sandbox như
-  dataset; đoán cùng họ với dataset: strace 93–100 %, sar 71–85 %, pcap 71–90 % (`emu/sandbox/experiments/cham_mo_hinh_20261027/`).
+- **Mô hình E9 chấm thử** (27/10, 33 hash không thuộc test, chỉ để đo, không train): `malfam` đoán cùng họ với dataset
+  strace 93–100 %, sar 68–86 %, pcap 71–91 % (malfam không có lớp Benign nên không đo được "nhận ra mã độc"); `mirai` gọi đúng Mirai trên
+  sandbox strace 100 %, sar 81–100 %, pcap 82–96 % (dataset 100 %); bộ 160 (132 hash không thuộc test) strace 100 %,
+  sar 85–100 %, pcap 78–89 % (dataset 94–100 %) (`emu/sandbox/experiments/cham_mo_hinh_20261027/`).
 - Chi tiết, số liệu và cách đo: [`05_so_voi_cic.md`](05_so_voi_cic.md). Tóm tắt (27/10, 20 hash ARM + MIPS): syscall
   (strace) đã khớp dataset ở mức nhiễu chạy lại; sar mạng và pcap còn lệch (phía Internet trả lời). INetSim (bản cũ) lệch
   strace nhiều hơn im lặng / cô lập. MIPSEL / x86 chưa hiệu chỉnh.
@@ -87,7 +92,7 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
 | Điểm | Vì sao quan trọng | Gợi ý |
 |---|---|---|
-| **Phần I (từ 27/10) chỉ chạy mã độc** | Lượt mới không đo được báo nhầm. Lành tính tự build chạy 25–26/10 (cô lập, INetSim): **E9 báo động 100 %** (180/180, 20/20) → báo sai; features còn ở `outputs/results/sandbox/20261027/lanh_tinh/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
+| **Phần I (từ 27/10) chỉ chạy mã độc** | Lượt mới không đo được báo nhầm. Lành tính tự build chạy 25–26/10 (cô lập, INetSim) — E9 `mirai`, luật "nguồn nào trước" (Tâm đo lại 28/10): **báo động 331 / 367 (90 %)**, cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng với đợt 25/10; features còn ở `outputs/results/sandbox/20261027/lanh_tinh/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
 | **Họ hiếm gần như im lặng** (Gafgyt, DarkNexus, Agent… ~4 % dataset) | Các họ này chỉ quét khi C2 ra lệnh; ở CIC C2 còn sống, ở sandbox không có C2 → vài cửa sổ pcap UDP lúc khởi động, ít syscall, trông như lành tính dù nhãn là mã độc | Báo kết quả tách theo họ; đừng kết luận mô hình kém nếu chỉ trượt ở họ hiếm |
 | **Mẫu "chết"** cả ở dataset lẫn sandbox (ARM 42 % hash dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace) | Không có hành vi để phát hiện; giống dataset nên giữ | Cân nhắc lọc như khi làm với dataset |
 | **ARM rất ít syscall** (trung vị ~34 cửa sổ strace / mẫu, dataset cũng vậy) | Đúng như dataset, không phải lỗi sandbox | — |
@@ -99,7 +104,29 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 cho mô hình. Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên `_silent+resp-<mã>+q62+hw8x<số máy>`.
 Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/<giờ>/features/`.
 
-## 7. Câu hỏi cho Tâm
+## 7. Câu hỏi cho Tâm (đã trả lời 28/10 → D16)
 
-1. Pipeline cần thêm cột / tệp gì ngoài 3 bảng (vd thời điểm tuyệt đối, tên lượt) để huấn luyện lại theo miền?
-2. Gộp các tập thế nào khi huấn luyện lại: theo điều kiện mạng riêng, hay trộn có cột miền?
+1. *Pipeline cần thêm cột / tệp gì ngoài 3 bảng?*
+   - Mỗi lần chạy 1 thư mục (hoặc cột lượt + điều kiện) → **giữ thư mục** `outputs/results/sandbox/<ngày>/lan/<lần chạy>/`,
+     bảng giữ đúng cột dataset; (thư mục, `Hash`) → lượt qua `lan_chay.csv`.
+   - Cờ chất lượng trong `lan_chay.csv` → **đã thêm**, điền từ `run.json` (`trang_thai`, `may_hong`, `cuu_tu_dia`,
+     `strace_cut_byte`, `sar_loi`, `cua_so_strace`, `dong_sar`, `cua_so_pcap`, `chat_luong`).
+   - `t_exec_host` → **đã thêm** vào `run.json` và cột `t_exec_host` của `lan_chay.csv` cho các lượt chạy từ bản code
+     28/10 trở đi; lượt cũ để trống (file mốc của worker bị xoá cùng `data/<sha>` sau mỗi lượt, không lấy lại được).
+   - Giờ từng dòng (để đo độ trễ thật của hệ thống phát hiện — dataset CIC không có: chỉ công bố parquet đã xử lý,
+     strace không có giờ, pcap chỉ có `IAT`) → **đã thêm** file đi kèm `{strace,sar,pcap}_gio.parquet`, mỗi dòng ứng đúng
+     1 dòng của bảng đặc trưng, bảng đặc trưng giữ nguyên:
+
+     | File | Cột | Mốc 0 / đồng hồ |
+     |---|---|---|
+     | `strace_gio` | `Hash`, `t` = giây tới syscall cuối cửa sổ | Syscall đầu (`execve ./exec`), giờ `-tt` của máy IoT |
+     | `sar_gio` | `Hash`, `t` = giây tới dòng sar | Như strace (cùng đồng hồ máy IoT; sar bật trước strace ~1 s) |
+     | `pcap_gio` | `Hash`, `t` = giây tới gói cuối cửa sổ, `t_host` = epoch gói cuối | `t_exec_host` (tshark trên Ubuntu, cùng đồng hồ); lượt chưa có `t_exec_host` thì `t` trống, còn `t_host` |
+
+     Syscall đầu ≈ `t_exec_host` + độ trễ gửi lệnh vào máy IoT (chưa đo, cỡ dưới 1 s). Có cho mọi lượt từ 27/10 (còn log
+     thô); `convert/runs.py` `write_times`.
+   - Bỏ hướng dẫn `DATASET_ROOT` → **đã bỏ** (mục 1).
+2. *Gộp các tập thế nào?* Mỗi điều kiện 1 tập; **chưa train trên sandbox** (Phần I chỉ có mã độc → cột miền trùng nhãn);
+   sandbox chỉ là tập đánh giá ngoài, **không phân tích hash test** (không so phân phối, không chấm, không gửi kết quả)
+   → bộ 300 chọn lại không có hash test; hash test chạy riêng làm tập test kín (`hashes300_test_kin.txt`, tập
+   `+testkin`) cho E9 huấn luyện lại; `phan_tich.sh` bỏ hash test ở `index.jsonl` (mọi phân tích), bản xuất không có.

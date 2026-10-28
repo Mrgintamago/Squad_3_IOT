@@ -1,49 +1,66 @@
-"""Bộ 300 hash phân tầng cho lượt chỉnh số máy / xác nhận (Phần I, chỉ mẫu thật): mỗi chip N mẫu theo TỈ LỆ HỌ của
-dataset trên đúng chip (bỏ Unknown / Benign), mỗi họ có mẫu thì ít nhất MIN_FAM; chỉ lấy hash dataset có đủ 3 nguồn
-(sar / pcap / strace) để so từng hash; trong họ chọn ổn định theo sha256. Chạy trong Ubuntu (đọc samples/queue + done).
-  python3 pick300.py ~/Squad_3_IOC/outputs/results/hash_list.csv > hashes300.txt
-Dòng ra: <chip> <sha256>  # <họ>   (định dạng --only, như hashes10.txt)"""
+"""Bộ 300 hash phân tầng cho lượt chỉnh số máy / xác nhận (Phần I, chỉ mẫu thật): mỗi chip N mẫu theo TỈ LỆ của dataset
+trên đúng chip theo (họ, chết / sống) — bỏ Unknown / Benign; "chết" = dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace
+(như eval300.py; ARM 42 % hash dataset). Chỉ lấy mẫu có trên Ubuntu, dataset đủ 3 nguồn (so từng hash), KHÔNG thuộc phần
+test của mô hình (test chỉ mở 1 lần — sandbox không được nhìn lại test); trong nhóm chọn ổn định theo sha256.
+Chạy trên laptop (cần dataset); danh sách mẫu trên Ubuntu lấy qua ssh (README).
+  python -I -X utf8 pick300.py <hash_list.csv> co_tren_ubuntu.txt <split_offline.json> <dataset> > hashes300.txt
+  ... --test 15 > hashes300_test_kin.txt   CHỈ hash test, 15 / chip, cùng cách phân tầng: chạy để riêng làm tập test kín
+  cho E9 huấn luyện lại — không phân tích, không chấm, không gửi kết quả (D16; convert tự đưa vào tập `+testkin`).
+Dòng ra: <chip> <sha256>  # <họ>[ chết]   (định dạng --only, như hashes10.txt)"""
 import csv
-import os
+import json
 import sys
 from collections import Counter, defaultdict
 
-V = os.path.expanduser("~/sandbox_var")
+import pyarrow.parquet as pq
+
+sys.stdout.reconfigure(newline="\n")   # Windows: print ra file mặc định CRLF → luôn LF (gửi sang Ubuntu / git)
+
+HL, HAVE, SPLIT, DS = sys.argv[1:5]
+TEST = "--test" in sys.argv
 CHIPS = {"arm": "ARM", "mips": "MIPS", "mipsel": "MIPSEL", "x86": "x86"}
-# MIN_FAM 0: đúng tỉ lệ họ của dataset (quy chuẩn "tỉ lệ nhóm quan trọng hơn số lượng"); bản 27/10 trưa dùng 2 → Mirai
-# 89–93 % thay vì 96 % (hashes300_san2.txt). Họ < ~0,7 % có thể không có mẫu nào.
-N, MIN_FAM = 75, 0
-rows = list(csv.DictReader(open(sys.argv[1])))
-info = {r["Hash"].lower(): r for r in rows}
-print(f"# Bộ 300 hash (27/10): {N} mẫu thật / chip theo tỉ lệ họ dataset, mỗi họ ≥ {MIN_FAM}, dataset đủ 3 nguồn (pick300.py)")
+N = int(sys.argv[sys.argv.index("--test") + 1]) if TEST else 75
+rows = [r for r in csv.DictReader(open(HL, encoding="utf8")) if r["MalwareFamily"] not in ("Unknown", "Benign")]
+test = {h.lower() for h in json.load(open(SPLIT, encoding="utf8"))["test"]}
+have = defaultdict(set)
+for line in open(HAVE, encoding="utf8"):
+    if line.strip():
+        c, h = line.split()
+        have[c].add(h.lower())
+print(f"# Bộ 300 hash: {N} mẫu thật / chip theo tỉ lệ (họ, chết / sống) của dataset, dataset đủ 3 nguồn, "
+      + ("CHỈ hash test (tập test kín: không phân tích, D16)" if TEST else f"bỏ {len(test)} hash test")
+      + " của split_offline.json (pick300.py)")
+
+
+def windows(chip, table):
+    return Counter(h.lower() for h in pq.read_table(f"{DS}/{chip}/{table}.parquet", columns=["Hash"])["Hash"].to_pylist())
+
+
 for chip, arch in CHIPS.items():
-    have = set()
-    for d in ("queue", "done"):
-        p = os.path.join(V, "samples", d, chip)
-        if os.path.isdir(p):
-            have |= {h.lower() for h in os.listdir(p)}
+    st, pc = windows(chip, "strace"), windows(chip, "pcap")
+    ds = [r for r in rows if r["Arch"].upper() == arch.upper()]
+    key = {r["Hash"].lower(): (r["MalwareFamily"], pc[r["Hash"].lower()] <= 2 or st[r["Hash"].lower()] <= 20) for r in ds}
     pool = defaultdict(list)
-    for h in sorted(have):
-        r = info.get(h)
-        if r and r["MalwareFamily"] not in ("Unknown", "Benign") and \
-                (r.get("in_sar"), r.get("in_pcap"), r.get("in_strace")) == ("1", "1", "1"):
-            pool[r["MalwareFamily"]].append(h)
-    ds = Counter(r["MalwareFamily"] for r in rows
-                 if r["Arch"].upper() == arch.upper() and r["MalwareFamily"] not in ("Unknown", "Benign"))
-    fams = [f for f in ds if pool.get(f)]
-    tot = sum(ds[f] for f in fams)
-    alloc = {f: min(len(pool[f]), MIN_FAM) for f in fams}
-    left = N - sum(alloc.values())
-    want = {f: ds[f] / tot * N for f in fams}
-    while left > 0:                                    # phần còn lại theo tỉ lệ dataset (dư lớn nhất)
-        f = max((f for f in fams if alloc[f] < len(pool[f])), key=lambda f: want[f] - alloc[f], default=None)
-        if f is None:
+    for r in ds:
+        h = r["Hash"].lower()
+        if h in have[chip] and (h in test) == TEST and (r["in_sar"], r["in_pcap"], r["in_strace"]) == ("1", "1", "1"):
+            pool[key[h]].append(h)
+    cnt = Counter(key.values())
+    groups = [g for g in cnt if pool.get(g)]
+    tot = sum(cnt[g] for g in groups)
+    want = {g: cnt[g] / tot * N for g in groups}
+    alloc = {g: 0 for g in groups}
+    for _ in range(N):                                 # chia theo dư lớn nhất, không vượt số mẫu có
+        g = max((g for g in groups if alloc[g] < len(pool[g])), key=lambda g: want[g] - alloc[g], default=None)
+        if g is None:
             break
-        alloc[f] += 1
-        left -= 1
-    for f in sorted(alloc, key=lambda f: -alloc[f]):
-        for h in pool[f][:alloc[f]]:
-            print(f"{chip} {h}  # {f}")
-    sys.stderr.write(f"{chip}: {sum(alloc.values())} — " + ", ".join(
-        f"{f} {alloc[f]} ({100 * alloc[f] / max(sum(alloc.values()), 1):.0f} % / dataset {100 * ds[f] / tot:.0f} %)"
-        for f in sorted(alloc, key=lambda f: -alloc[f])) + "\n")
+        alloc[g] += 1
+    for g in sorted(alloc, key=lambda g: (-alloc[g], g)):
+        for h in sorted(pool[g])[:alloc[g]]:
+            print(f"{chip} {h}  # {g[0]}{' chết' if g[1] else ''}")
+    fam = Counter()
+    for g, n in alloc.items():
+        fam[g[0]] += n
+    sys.stderr.write(f"{chip}: {sum(alloc.values())} — " + ", ".join(f"{f} {n}" for f, n in fam.most_common())
+                     + f"; chết {sum(n for g, n in alloc.items() if g[1])} (dataset "
+                     f"{100 * sum(n for g, n in cnt.items() if g[1]) / sum(cnt.values()):.0f} %)\n")
