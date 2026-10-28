@@ -1,0 +1,240 @@
+[stream] đồng hồ pcap: 2724 Hash, 0 Hash lệch số dòng
+[shift] sandbox arm_K3_chot: 10 Hash (1s)
+[shift] sandbox arm_K3_lap1: 10 Hash (1s)
+[shift] sandbox arm_K3_lap2: 10 Hash (1s)
+[shift] sandbox mips_K2_chot: 10 Hash (1s)
+[shift] sandbox mips_K2_lap1: 9 Hash (1s)
+[shift] sandbox mips_K2_lap2: 10 Hash (1s)
+[shift] sandbox mips_K4: 10 Hash (1s)
+[shift] sandbox mipsel_lan1: 9 Hash (1s)
+[shift] sandbox x86_dot1_1may: 10 Hash (1s)
+[shift] sandbox model-claude-haiku-5-5: 148 Hash (1s)
+[shift] sandbox model-claude-haiku-5-5+inetsim: 73 Hash (1s)
+[shift] sandbox model-gpt-5.6-luna+inetsim: 65 Hash (1s)
+[shift] sandbox model-llm-handwritten: 16 Hash (1s)
+[shift] sandbox model-llm-handwritten+inetsim: 14 Hash (1s)
+[shift] sandbox model-llm-prompted: 28 Hash (1s)
+[shift] sandbox model-llm-prompted+inetsim: 23 Hash (1s)
+[stream] bo100 strace ARM: 4 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 9 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 5 Hash có > 119 dòng
+[stream] bo100 strace x86: 9 Hash có > 119 dòng
+[stream] bo100 strace ARM: 46 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 34 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 34 Hash có > 119 dòng
+[stream] bo100 strace x86: 34 Hash có > 119 dòng
+[stream] bo100 strace ARM: 27 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 24 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 21 Hash có > 119 dòng
+[stream] bo100 strace x86: 1 Hash có > 119 dòng
+[stream] bo100 strace ARM: 19 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 19 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 19 Hash có > 119 dòng
+[stream] bo100 strace x86: 5 Hash có > 119 dòng
+[stream] bo100 strace ARM: 4 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 4 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 4 Hash có > 119 dòng
+[stream] bo100 strace x86: 4 Hash có > 119 dòng
+[stream] bo100 strace ARM: 4 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 4 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 4 Hash có > 119 dòng
+[stream] bo100 strace x86: 2 Hash có > 119 dòng
+[stream] bo100 strace ARM: 7 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 7 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 7 Hash có > 119 dòng
+[stream] bo100 strace x86: 7 Hash có > 119 dòng
+[stream] bo100 strace ARM: 7 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 7 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 7 Hash có > 119 dòng
+[stream] bo100 strace x86: 2 Hash có > 119 dòng
+[stream] bo100 strace ARM: 1177 Hash có > 119 dòng
+[stream] bo100 strace MIPS: 3028 Hash có > 119 dòng
+[stream] bo100 strace MIPSEL: 2964 Hash có > 119 dòng
+[stream] bo100 strace x86: 3056 Hash có > 119 dòng
+[shortcut] main     strace tầm     1: AUC 0.5000 (399 cột)
+[shortcut] main     strace tầm     2: AUC 0.9966 (399 cột)
+[shortcut] main     strace tầm     5: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm    10: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm    20: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm    50: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm   100: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm   200: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm   500: AUC 1.0000 (399 cột)
+[shortcut] main     strace tầm  1000: AUC 1.0000 (399 cột)
+[shortcut] main     sar    tầm     1: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm     2: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm     5: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm    10: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm    20: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm    30: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm    60: AUC 1.0000 (1500 cột)
+[shortcut] main     sar    tầm   120: AUC 1.0000 (1500 cột)
+[shortcut] main     pcap   tầm     1: AUC 0.9590 (117 cột)
+[shortcut] main     pcap   tầm     2: AUC 0.9798 (117 cột)
+[shortcut] main     pcap   tầm     5: AUC 0.9855 (117 cột)
+[shortcut] main     pcap   tầm    10: AUC 0.9904 (117 cột)
+[shortcut] main     pcap   tầm    20: AUC 0.9935 (117 cột)
+[shortcut] main     pcap   tầm    50: AUC 0.9936 (117 cột)
+[shortcut] bo100    strace tầm     1: AUC 0.9988 (399 cột)
+[shortcut] bo100    strace tầm     2: AUC 0.9990 (399 cột)
+[shortcut] bo100    strace tầm     5: AUC 0.9989 (399 cột)
+[shortcut] bo100    strace tầm    10: AUC 0.9991 (399 cột)
+[shortcut] bo100    strace tầm    20: AUC 0.9992 (399 cột)
+[shortcut] bo100    strace tầm    50: AUC 0.9995 (399 cột)
+[shortcut] bo100    strace tầm   100: AUC 0.9998 (399 cột)
+[shortcut] bo100    strace tầm   200: AUC 0.9999 (399 cột)
+[shortcut] bo100    strace tầm   500: AUC 1.0000 (399 cột)
+[shortcut] bo100    strace tầm  1000: AUC 1.0000 (399 cột)
+[shortcut] activity sar    tầm     1: AUC 0.9945 (1308 cột)
+[shortcut] activity sar    tầm     2: AUC 0.9961 (1308 cột)
+[shortcut] activity sar    tầm     5: AUC 0.9983 (1308 cột)
+[shortcut] activity sar    tầm    10: AUC 0.9982 (1308 cột)
+[shortcut] activity sar    tầm    20: AUC 0.9984 (1308 cột)
+[shortcut] activity sar    tầm    30: AUC 0.9987 (1308 cột)
+[shortcut] activity sar    tầm    60: AUC 0.9990 (1308 cột)
+[shortcut] activity sar    tầm   120: AUC 0.9989 (1308 cột)
+[shift] main       mirai  strace U   α=0.003351
+[shift] main       mirai  sar    U   α=0.002011
+[shift] main       mirai  pcap   U   α=0.002681
+[shift] main       mirai  any    U   α=0.00134
+[shift] main       mirai  2of3   U   α=0.008713
+[shift] bo100      mirai  strace U   α=0.004281
+[shift] bo100      mirai  sar    U   α=0.002011
+[shift] bo100      mirai  pcap   U   α=0.002681
+[shift] bo100      mirai  any    U   α=0.0008562
+[shift] bo100      mirai  2of3   U   α=0.01877
+[shift] activity   mirai  strace U   α=0.003351
+[shift] activity   mirai  sar    U   α=0.002681
+[shift] activity   mirai  pcap   U   α=0.002681
+[shift] activity   mirai  any    U   α=0.00134
+[shift] activity   mirai  2of3   U   α=0.01072
+[shift] main       mirai  strace F50 α=0.003351
+[shift] main       mirai  any    F50 α=0.00134
+[shift] main       mirai  2of3   F50 α=0.01206
+[shift] bo100      mirai  strace F50 α=0.004281
+[shift] bo100      mirai  any    F50 α=0.0008562
+[shift] bo100      mirai  2of3   F50 α=0.02078
+[shift] activity   mirai  strace F50 α=0.003351
+[shift] activity   mirai  any    F50 α=0.00134
+[shift] activity   mirai  2of3   F50 α=0.01005
+{
+ "split_id": "12c71c5d",
+ "minutes": 3.8,
+ "task": "mirai",
+ "variants": {
+  "main": null,
+  "bo100": "strace",
+  "activity": "sar"
+ },
+ "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
+ "time_model": "U",
+ "alpha_mode": "pooled",
+ "test": "không mở",
+ "sandbox": "/home/tom/projects/Squad_3_IOT/outputs/results/sandbox/20261027",
+ "sar_state_groups": [
+  "memory",
+  "filesystems",
+  "kernel",
+  "hugepages",
+  "swap",
+  "power",
+  "serial"
+ ],
+ "skip_rows": 119,
+ "by_variant": {
+  "main": {
+   "val_auc_pcap_mean": 0.9836286591474206,
+   "val_auc_pcap_h1": 0.9589780697188502,
+   "val_auc_sar_mean": 0.9999940980346314,
+   "val_auc_sar_h1": 0.9999937424945489,
+   "val_auc_strace_mean": 0.9496607294317219,
+   "val_auc_strace_h1": 0.5,
+   "val_strace_fpr_run": 0.009389671361502348,
+   "val_strace_caught_10s": 0.7608142493638677,
+   "val_strace_feasible": true,
+   "val_sar_fpr_run": 0.008718980549966466,
+   "val_sar_caught_10s": 1.0,
+   "val_sar_feasible": true,
+   "val_pcap_fpr_run": 0.009389671361502348,
+   "val_pcap_caught_10s": 0.7794741306191688,
+   "val_pcap_feasible": true,
+   "val_any_fpr_run": 0.009389671361502348,
+   "val_any_caught_10s": 1.0,
+   "val_any_feasible": true,
+   "val_2of3_fpr_run": 0.009389671361502348,
+   "val_2of3_caught_10s": 0.8736217133163698,
+   "val_2of3_feasible": true,
+   "sb_benign_strace_alarm": 0.6321525885558583,
+   "sb_benign_sar_alarm": 0.8910081743869209,
+   "sb_benign_pcap_alarm": 0.6730245231607629,
+   "sb_benign_any_alarm": 0.9019073569482289,
+   "sb_benign_n_runs": 367,
+   "sb_malware_strace_alarm": 1.0,
+   "sb_malware_sar_alarm": 1.0,
+   "sb_malware_pcap_alarm": 0.8636363636363636,
+   "sb_malware_any_alarm": 1.0,
+   "sb_malware_n_runs": 22,
+   "sb_benign_sar_alarm_by_2s": 0.16348773841961853
+  },
+  "bo100": {
+   "val_auc_strace_mean": 0.9994218003117871,
+   "val_auc_strace_h1": 0.9987652409122352,
+   "val_strace_fpr_run": 0.00670690811535882,
+   "val_strace_caught_10s": 0.6480067854113656,
+   "val_strace_feasible": true,
+   "val_sar_fpr_run": 0.008718980549966466,
+   "val_sar_caught_10s": 1.0,
+   "val_sar_feasible": true,
+   "val_pcap_fpr_run": 0.009389671361502348,
+   "val_pcap_caught_10s": 0.7794741306191688,
+   "val_pcap_feasible": true,
+   "val_any_fpr_run": 0.008048289738430584,
+   "val_any_caught_10s": 1.0,
+   "val_any_feasible": true,
+   "val_2of3_fpr_run": 0.009389671361502348,
+   "val_2of3_caught_10s": 0.8608990670059372,
+   "val_2of3_feasible": true,
+   "sb_benign_strace_alarm": 0.2970027247956403,
+   "sb_benign_sar_alarm": 0.8910081743869209,
+   "sb_benign_pcap_alarm": 0.6730245231607629,
+   "sb_benign_any_alarm": 0.8692098092643051,
+   "sb_benign_n_runs": 367,
+   "sb_malware_strace_alarm": 0.8636363636363636,
+   "sb_malware_sar_alarm": 1.0,
+   "sb_malware_pcap_alarm": 0.8636363636363636,
+   "sb_malware_any_alarm": 1.0,
+   "sb_malware_n_runs": 22,
+   "sb_benign_sar_alarm_by_2s": 0.16348773841961853
+  },
+  "activity": {
+   "val_auc_sar_mean": 0.9977858385825271,
+   "val_auc_sar_h1": 0.9945150120400094,
+   "val_strace_fpr_run": 0.009389671361502348,
+   "val_strace_caught_10s": 0.7608142493638677,
+   "val_strace_feasible": true,
+   "val_sar_fpr_run": 0.008718980549966466,
+   "val_sar_caught_10s": 0.9431721798134012,
+   "val_sar_feasible": true,
+   "val_pcap_fpr_run": 0.009389671361502348,
+   "val_pcap_caught_10s": 0.7794741306191688,
+   "val_pcap_feasible": true,
+   "val_any_fpr_run": 0.008718980549966466,
+   "val_any_caught_10s": 0.9296013570822731,
+   "val_any_feasible": true,
+   "val_2of3_fpr_run": 0.009389671361502348,
+   "val_2of3_caught_10s": 0.8736217133163698,
+   "val_2of3_feasible": true,
+   "sb_benign_strace_alarm": 0.6321525885558583,
+   "sb_benign_sar_alarm": 0.2888283378746594,
+   "sb_benign_pcap_alarm": 0.6730245231607629,
+   "sb_benign_any_alarm": 0.7275204359673024,
+   "sb_benign_n_runs": 367,
+   "sb_malware_strace_alarm": 1.0,
+   "sb_malware_sar_alarm": 0.8636363636363636,
+   "sb_malware_pcap_alarm": 0.8636363636363636,
+   "sb_malware_any_alarm": 1.0,
+   "sb_malware_n_runs": 22,
+   "sb_benign_sar_alarm_by_2s": 0.14168937329700274
+  }
+ }
+}
