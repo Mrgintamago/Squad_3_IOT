@@ -46,6 +46,9 @@ def make_split(df: pd.DataFrame, seed: int = cfg.OFFLINE_SEED) -> dict:
 
 def get_split(df: pd.DataFrame, force: bool = False) -> dict:
     """Split chính, ghi ở outputs/results/offline/split_offline.json để mọi thí nghiệm dùng chung."""
+    if not cfg.is_default_dataset_root():
+        raise ValueError(f"DATASET_ROOT = {cfg.DATASET_ROOT} không phải dataset/ gốc: split chính ({cfg.OFFLINE_SPLIT_PATH}) "
+                         "chỉ dành cho dataset gốc (D4), không tạo hay ghi đè cho dữ liệu khác.")
     if os.path.exists(cfg.OFFLINE_SPLIT_PATH) and not force:
         with open(cfg.OFFLINE_SPLIT_PATH, encoding="utf-8") as f:
             split = json.load(f)
