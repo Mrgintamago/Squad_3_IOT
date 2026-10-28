@@ -17,6 +17,24 @@
 
 ---
 
+## 2026-10-28 — E11: báo nhầm lành tính sandbox có 3 nguyên nhân, mỗi nguồn một kiểu (Tâm)
+
+**Bối cảnh:** E9 `mirai` báo động 90 % lần chạy lành tính sandbox (367 lần, 25–26/10), 0,94 % trên lành tính val CIC. E10 cho thấy chọn đặc trưng không đổi được. E11 (`src/offline/exp_shortcut.py`) thử bỏ từng kênh lối tắt, mỗi biến thể chỉ đổi 1 nguồn như E9; chỉ train + val.
+**Vấn đề / quyết định:** Ba giả thuyết: B1 lối tắt đợt thu thập, B2 loại chương trình (LLM viết), B3 môi trường sandbox. Mục tiêu: chỉ cần tìm ra nguyên nhân.
+**Đã thử:**
+- sar "activity" (bỏ memory, filesystems, kernel, hugepages, swap, power, serial): báo nhầm lành tính sandbox luật sar 327 / 367 (89 %) -> 106 / 367 (29 %); validation CIC (1.179 Mirai, 1.491 lành tính): AUC sar trung bình theo tầm 0,99999 -> 0,998, FPR theo lần chạy giữ 0,87 %, bắt Mirai sar ≤ 10 s 100 % -> 94 %; Mirai sandbox (Hash train + val) luật sar 22 / 22 -> 19 / 22.
+- strace bo100 (bỏ 100 syscall đầu): báo nhầm luật strace 232 / 367 (63 %) -> 109 / 364 (30 %; 3 lần chạy <= 100 syscall không được chấm); bắt Mirai ≤ 10 s trên val 76 % -> 65 % (n = 1.179). `main` và `bo100` khớp E9 ở mọi cột số của validation.
+- So cặp: 110 chương trình lành tính chạy cả mạng cô lập lẫn INetSim (cùng Hash). pcap 105 / 30 (76 chỉ cô lập, 1 chỉ INetSim, McNemar p ~1e-21); sar 108 / 86 (23 / 1); strace 71 / 72 (0 / 1).
+- Kiểm tra phụ: chương trình lành tính sandbox CÓ `set_tls` / `set_thread_area` ở syscall 2 như lành tính CIC (120 / 120), Mirai sandbox thì không (0 / 20). Nên dấu vết khởi động này không phải nguyên nhân.
+**Kết luận / bài học:**
+- sar: chủ yếu là lối tắt trạng thái máy (B1 qua đặc trưng trạng thái, bị môi trường mới kích hoạt). Mô hình CIC dùng trạng thái image để tách lành tính / Mirai (khác đợt thu thập), không phải hành vi.
+- pcap: môi trường mạng (B3). Chương trình lành tính có kết nối (TCP 26 %, SYN 26 % cửa sổ); mạng cô lập không trả lời nên thành SYN lặp lại, giống quét. Lưu ý: cô lập là đợt đêm 25/10 (hw4x3, máy chủ quá tải), INetSim là 26/10 (hw8x4), nên ngoài mạng còn khác đợt và máy chủ.
+- strace: không do mạng; một nửa từ phần khởi động (100 syscall đầu), nửa còn lại chưa rõ (B2 hoặc môi trường không phải mạng) -> cần T6.
+- Tách nguyên nhân theo từng nguồn, đừng gộp: mỗi nguồn hỏng một kiểu.
+**Câu hỏi mở:** T6 (chạy lành tính gốc của CIC trong sandbox) cho phần còn lại của strace. Lành tính dưới cấu hình Phần I. Có nên đổi mô hình sống sang sar "activity" không (mất 6 điểm bắt sar ≤ 10 s trên val)?
+
+---
+
 ## 2026-10-28 — E10: lệch miền CIC → sandbox nằm ở họ hiếm, không ở đặc trưng (Tâm)
 
 **Bối cảnh:** Trước khi huấn luyện lại E9, cần biết bỏ / đổi đặc trưng nào thì mô hình theo tầm (học trên CIC) đoán dữ liệu sandbox của Quang giống dataset. Viết `src/offline/exp_shift.py` (E10), 7 nhóm đặc trưng; chỉ train + validation, không mở test, Hash test của sandbox để làm tập test kín.
