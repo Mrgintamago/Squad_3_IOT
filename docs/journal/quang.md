@@ -17,6 +17,24 @@
 
 ---
 
+## 2026-10-28 — Giờ từng dòng: để file riêng, mốc theo đúng đồng hồ của từng nguồn (Quang)
+
+**Bối cảnh:** Tâm cần giờ để đo độ trễ thật của hệ thống phát hiện. Dataset CIC không có: chỉ công bố parquet đã xử lý,
+strace không có giờ, pcap chỉ `IAT`, sar có `timestamp` máy IoT; log thô không nằm trong danh sách tải.
+**Vấn đề / quyết định:** Không thêm cột vào bảng đặc trưng (giữ đúng cột dataset, D16) → file `<bảng>_gio.parquet` cùng
+thứ tự dòng. 3 nguồn 2 đồng hồ: strace `-tt` và sar cùng đồng hồ máy IoT (UTC, đo trên lượt thật: sar bật sau syscall
+đầu ~0,1–0,9 s, cả hai ~120 s) → mốc syscall đầu; pcap là giờ Ubuntu (tshark) → mốc `t_exec_host`. Lượt cũ không có
+`t_exec_host` (file mốc bị xoá cùng `data/<sha>`) → pcap chỉ có `t_host`.
+**Đã thử:** Chuyển lại 480 lượt rồi so bảng cũ bằng `Table.equals` → 38 pcap "khác": báo nhầm vì Arrow coi NaN ≠ NaN
+(cửa sổ 1 gói có Std = NaN như dataset); so lại coi NaN = NaN thì 38/38 giống. Script đã giữ bản cũ khi khác, nên không
+mất gì. Giờ strace bị cắt cụt (`12:00:0`) lúc đầu vẫn đọc ra 12:00:00 → test bắt được, giờ chỉ nhận đủ `HH:MM:SS.ffffff`.
+**Kết luận / bài học:** So bảng có NaN phải nói rõ NaN = NaN. Chuyển lại dữ liệu đã xuất thì giữ bản cũ và so trước khi
+ghi đè.
+**Câu hỏi mở:** Độ trễ từ `t_exec_host` tới syscall đầu chưa đo (cần 1 lượt mới có `t_exec_host`); đồng hồ máy IoT có
+chạy nhanh / chậm trong 120 s không (khác với lệch mốc −3…+14 s).
+
+---
+
 ## 2026-10-28 — Sandbox không được nhìn lại tập test của mô hình; bỏ test làm lệch tỉ lệ hash "chết" (Quang)
 
 **Bối cảnh:** Tâm trả lời 2 câu hỏi ở `03_du_lieu_cho_Tam.md` mục 7: chưa train trên sandbox (Phần I chỉ có mã độc → cột

@@ -113,8 +113,18 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
      `strace_cut_byte`, `sar_loi`, `cua_so_strace`, `dong_sar`, `cua_so_pcap`, `chat_luong`).
    - `t_exec_host` → **đã thêm** vào `run.json` và cột `t_exec_host` của `lan_chay.csv` cho các lượt chạy từ bản code
      28/10 trở đi; lượt cũ để trống (file mốc của worker bị xoá cùng `data/<sha>` sau mỗi lượt, không lấy lại được).
-   - Giờ từng dòng strace: log thô có (`strace -tt`, giờ máy IoT, trôi −3…+14 s) → **chưa làm**, chờ Tâm cho biết dùng vào
-     việc gì (thời gian phát hiện?) để chọn mốc (`t_exec_host` hay dòng đầu).
+   - Giờ từng dòng (để đo độ trễ thật của hệ thống phát hiện — dataset CIC không có: chỉ công bố parquet đã xử lý,
+     strace không có giờ, pcap chỉ có `IAT`) → **đã thêm** file đi kèm `{strace,sar,pcap}_gio.parquet`, mỗi dòng ứng đúng
+     1 dòng của bảng đặc trưng, bảng đặc trưng giữ nguyên:
+
+     | File | Cột | Mốc 0 / đồng hồ |
+     |---|---|---|
+     | `strace_gio` | `Hash`, `t` = giây tới syscall cuối cửa sổ | Syscall đầu (`execve ./exec`), giờ `-tt` của máy IoT |
+     | `sar_gio` | `Hash`, `t` = giây tới dòng sar | Như strace (cùng đồng hồ máy IoT; sar bật trước strace ~1 s) |
+     | `pcap_gio` | `Hash`, `t` = giây tới gói cuối cửa sổ, `t_host` = epoch gói cuối | `t_exec_host` (tshark trên Ubuntu, cùng đồng hồ); lượt chưa có `t_exec_host` thì `t` trống, còn `t_host` |
+
+     Syscall đầu ≈ `t_exec_host` + độ trễ gửi lệnh vào máy IoT (chưa đo, cỡ dưới 1 s). Có cho mọi lượt từ 27/10 (còn log
+     thô); `convert/runs.py` `write_times`.
    - Bỏ hướng dẫn `DATASET_ROOT` → **đã bỏ** (mục 1).
 2. *Gộp các tập thế nào?* Mỗi điều kiện 1 tập; **chưa train trên sandbox** (Phần I chỉ có mã độc → cột miền trùng nhãn);
    sandbox chỉ là tập đánh giá ngoài, **không có hash test** → bộ 300 chọn lại không có hash test

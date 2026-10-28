@@ -120,9 +120,12 @@ class Windower:
     def __init__(self, skip=None):
         self.skip = skip
         self.rows, self.last_ts, self.size = [], 0.0, PCAP_HDR
+        self.ends = []                              # giờ gói cuối (epoch, đồng hồ pcap) của từng cửa sổ đã ra, cùng thứ tự
 
     def _flush(self):
         out = [summarize(self.rows)] if self.rows else []
+        if self.rows:
+            self.ends.append(max(r["ts"] for r in self.rows))
         self.rows = []
         return out
 
@@ -170,9 +173,12 @@ def agent_skip(ports, ips):
     return skip
 
 
-def windows_of(path, skip=None):
-    """Mọi cửa sổ của 1 file pcap/pcapng (list dict). Trả thêm số gói bị bỏ do skip."""
+def windows_of(path, skip=None, ends=None):
+    """Mọi cửa sổ của 1 file pcap/pcapng (list dict). Trả thêm số gói bị bỏ do skip. ends: list cho trước thì thêm giờ
+    gói cuối (epoch) của từng cửa sổ, cùng thứ tự."""
     w = Windower()
+    if ends is not None:
+        w.ends = ends
     st = pcapread.PcapStream(path)
     out, skipped = [], 0
     for sec, usec, buf, lt in st.feed():

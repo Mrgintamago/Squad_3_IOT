@@ -12,7 +12,9 @@ Hash: `emu/sandbox/experiments/responder_20261027/hashes10_4chip.txt` (riêng `*
 `emu/sandbox/experiments/bo300_20261027/hashes160.txt`, chạy đêm 28/10). Mỗi thư mục = 1 lần chạy (36 lần, 480 lượt), mỗi hash 1 lượt.
 Danh sách lượt: `lan_chay.csv` (thư mục, chip, hash, lượt, giờ, tập convert, QEMU + cờ chất lượng từ `run.json`:
 `trang_thai`, `may_hong`, `cuu_tu_dia`, `strace_cut_byte`, `sar_loi`, số cửa sổ / dòng, `chat_luong`, `t_exec_host`);
-`run.json` từng lượt: `run_json/<chip>/`
+`run.json` từng lượt: `run_json/<chip>/`. Giờ từng dòng (đo độ trễ phát hiện, dataset không có): `<chip>/{strace,sar,pcap}_gio.parquet`
+cạnh bảng đặc trưng, cùng số dòng / thứ tự — cột `t` (giây kể từ lúc chạy mẫu), pcap thêm `t_host`
+(`docs/sandbox/03_du_lieu_cho_Tam.md` mục 7)
 (thông số mạng + responder trong `fake_net`, phần cứng, tải máy chủ, bản code trong `provenance.code_sync`).
 
 | Thư mục | Cấu hình | Ghi chú |
