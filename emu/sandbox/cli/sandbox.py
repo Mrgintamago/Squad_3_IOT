@@ -1144,9 +1144,15 @@ def collect(job, status, conf):
         rt.update(verify_live(dst))
     if status == "done" and missing:
         status = "failed"
+    try:                                       # giờ Ubuntu (epoch) lúc worker gửi lệnh strace ./exec — data/ bị xoá ngay dưới
+        t_exec = float(open(os.path.join(d, "strace_started")).read())
+    except (OSError, ValueError):
+        t_exec = None
     info = {"sha256": sha, "chip": chip, "arch": ARCH[chip], "slot": slot, "kind": job["kind"], "status": status,
             "started": job["started"], "finished": datetime.datetime.now().isoformat(timespec="seconds"),
             "seconds": round(time.time() - job["t0"]), "files": present, "missing": missing,
+            # mốc 0 của thời gian phát hiện (như run_start.t_exec_host của pipeline sống); null = worker cũ / không có file
+            "t_exec_host": t_exec,
             "pcap_packets": pcap_packets(os.path.join(dst, "network.pcap")),
             "analysis_duration": int(conf["ANALYSIS_DURATION"]), "post_analysis_wait": int(conf["POST_ANALYSIS_WAIT"]),
             "worker": "CIC commit 0ce8796 (emu/sandbox/worker)", "note": job.get("note", ""),

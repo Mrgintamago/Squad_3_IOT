@@ -70,7 +70,7 @@ chỉ bằng ½ dataset). Mặc định repo chưa đổi. Mọi khác biệt gi
 lớn hơn, phân tầng (`bo300_20261027/`, chờ duyệt), không chỉnh tiếp trên 10 hash.
 
 Mô hình E9 chấm cả đợt 2 (`cham_mo_hinh_20261027/`): malfam đoán cùng họ như các lần trước (malfam không có lớp Benign
-nên không đo được "nhận ra mã độc"); mirai gọi Mirai trên sandbox strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %).
+nên không đo được "nhận ra mã độc"); mirai gọi Mirai trên sandbox strace 100 %, sar 81–100 %, pcap 82–96 % (dataset 100 %; chấm lại 28/10 bỏ hash test, D16).
 
 ## 2e. Bộ 160 (28/10 00:32–04:34, 40 hash / chip phân tầng, cấu hình tốt nhất mỗi chip)
 
@@ -94,8 +94,8 @@ Số đầy đủ: `responder_20261027/bang_so_bo160.md`, `dist_bo160.md`, `huon
 - Ứng viên lượt sau (mỗi chip 1 thứ): MIPSEL ICMP 5 → 12 % (như MIPS đợt 1); ARM SYN-ACK 2 → 1 % trên bộ 160 (ACK cao gấp
   3,4 dataset); MIPS, x86 giữ nguyên.
 
-Mô hình E9 (`cham_mo_hinh_20261027/cham_e9_bo160*.md`): mirai gọi Mirai ở tầm cuối 92–100 % (dataset 92–100 %), mọi tầm
-strace 100 %, sar 86–100 %, pcap 80–88 % (dataset 91–100 %); hash test 92–97 %.
+Mô hình E9 (`cham_mo_hinh_20261027/cham_e9_bo160*.md`, bỏ 28 hash test — D16): mirai gọi Mirai ở tầm cuối 94–100 %
+(dataset 97–100 %), mọi tầm strace 100 %, sar 85–100 %, pcap 78–89 % (dataset 94–100 %).
 
 ## 3. Số đầy đủ từng lần chạy
 

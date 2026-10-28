@@ -2,8 +2,10 @@
 python -I -X utf8 xuat_cho_tam.py <thư mục kéo về (index.jsonl + runs/)> <file lần chạy> <thư mục ra> "chip|nhãn=tên" ...
 
 Mỗi lần chạy (chip | nhãn như trong file lần chạy, = tên thư mục ASCII) → <ra>/lan/<tên>/<chip>/{strace,sar,pcap}.parquet:
-cùng bố cục dataset/<chip>/ (trỏ DATASET_ROOT vào <ra>/lan/<tên>), mỗi hash 1 lượt (mới nhất trong khung giờ).
-Danh sách → <ra>/lan_chay.csv; run.json lấy riêng từ Ubuntu theo cột `luot` (xem README của gói).
+cùng bố cục dataset/<chip>/, mỗi hash 1 lượt (mới nhất trong khung giờ). Chỉ để đánh giá ngoài (D16): không trỏ
+DATASET_ROOT vào đây. Danh sách → <ra>/lan_chay.csv; run.json lấy riêng từ Ubuntu theo cột `luot` vào
+<ra>/run_json/<chip>/<luot>.json TRƯỚC khi chạy: mỗi lần chạy điền lại cột chất lượng của MỌI dòng từ run.json (thiếu
+file thì để trống).
 """
 import csv
 import json
@@ -39,9 +41,29 @@ for chip, lab, a, b, note in runs:
         rows.append({"thu_muc": name, "chip": chip, "nhan": lab, "ghi_chu": note, "hash": h, "luot": r["run"],
                      "bat_dau": r["started"], "tap_convert": r.get("subset"), "qemu": r.get("qemu")})
     print(name, len(sel), "hash")
-with open(os.path.join(OUT, "lan_chay.csv"), "a" if os.path.exists(os.path.join(OUT, "lan_chay.csv")) else "w",
-          newline="", encoding="utf8") as f:
-    w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")   # mặc định \r\n
-    if f.tell() == 0:
-        w.writeheader()
-    w.writerows(rows)
+
+
+def flags(chip, luot):
+    """Cờ chất lượng của 1 lượt từ run.json (trống nếu chưa có file)."""
+    p = os.path.join(OUT, "run_json", chip, luot + ".json")
+    if not os.path.isfile(p):
+        return {}
+    r = json.load(open(p, encoding="utf8"))
+    cv = r.get("convert") or {}
+    return {"trang_thai": r.get("status"), "may_hong": int(bool(r.get("guest_damaged"))),
+            "cuu_tu_dia": int(bool(r.get("recovered_from_disk"))), "strace_cut_byte": r.get("strace_nul_tail_bytes") or 0,
+            "sar_loi": (cv.get("sar") or {}).get("error") or "", "cua_so_strace": (cv.get("strace") or {}).get("windows"),
+            "dong_sar": (cv.get("sar") or {}).get("rows"), "cua_so_pcap": (cv.get("pcap") or {}).get("windows"),
+            "chat_luong": ";".join(cv.get("quality") or []), "t_exec_host": r.get("t_exec_host")}
+
+
+FLAGS = ["trang_thai", "may_hong", "cuu_tu_dia", "strace_cut_byte", "sar_loi", "cua_so_strace", "dong_sar", "cua_so_pcap",
+         "chat_luong", "t_exec_host"]
+p = os.path.join(OUT, "lan_chay.csv")
+old = list(csv.DictReader(open(p, encoding="utf8"))) if os.path.exists(p) else []
+base = [c for c in (old or rows)[0] if c not in FLAGS]
+with open(p, "w", newline="", encoding="utf8") as f:
+    w = csv.DictWriter(f, fieldnames=base + FLAGS, lineterminator="\n")   # mặc định \r\n
+    w.writeheader()
+    for r in old + rows:
+        w.writerow({**{c: r[c] for c in base}, **dict.fromkeys(FLAGS, ""), **flags(r["chip"], r["luot"])})

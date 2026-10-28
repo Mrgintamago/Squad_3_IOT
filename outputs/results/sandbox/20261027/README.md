@@ -1,15 +1,18 @@
 # Dữ liệu sandbox 27/10 cho pipeline mô hình
 
 Cùng định dạng dataset gốc: mỗi thư mục con của `lan/` và `lanh_tinh/` có `<chip>/{strace,sar,pcap}.parquet` (cột, cách
-chia cửa sổ như `dataset/<chip>/`; nhãn `Hash`, `MalwareFamily`, `Arch`). Muốn chạy pipeline trên 1 lần chạy: trỏ
-`DATASET_ROOT` vào thư mục đó. Cách thu và độ giống dataset: `docs/sandbox/05_so_voi_cic.md`,
+chia cửa sổ như `dataset/<chip>/`; nhãn `Hash`, `MalwareFamily`, `Arch`). **Chỉ để đánh giá ngoài, không train và không
+trỏ `DATASET_ROOT` vào đây** (D16); chấm bằng mô hình đã train như `emu/sandbox/experiments/cham_mo_hinh_20261027/`
+(bỏ hash test của `split_offline.json`). Cách thu và độ giống dataset: `docs/sandbox/05_so_voi_cic.md`,
 `emu/sandbox/experiments/bao_cao_so_dataset_20261027.md`.
 
 ## 1. Mẫu mã độc: `lan/` (10 hash / chip, cùng hash với dataset)
 
 Hash: `emu/sandbox/experiments/responder_20261027/hashes10_4chip.txt` (riêng `*_bo160*`: 40 hash / chip phân tầng,
 `emu/sandbox/experiments/bo300_20261027/hashes160.txt`, chạy đêm 28/10). Mỗi thư mục = 1 lần chạy (36 lần, 480 lượt), mỗi hash 1 lượt.
-Danh sách lượt: `lan_chay.csv` (thư mục, chip, hash, lượt, giờ, tập convert, QEMU); `run.json` từng lượt: `run_json/<chip>/`
+Danh sách lượt: `lan_chay.csv` (thư mục, chip, hash, lượt, giờ, tập convert, QEMU + cờ chất lượng từ `run.json`:
+`trang_thai`, `may_hong`, `cuu_tu_dia`, `strace_cut_byte`, `sar_loi`, số cửa sổ / dòng, `chat_luong`, `t_exec_host`);
+`run.json` từng lượt: `run_json/<chip>/`
 (thông số mạng + responder trong `fake_net`, phần cứng, tải máy chủ, bản code trong `provenance.code_sync`).
 
 | Thư mục | Cấu hình | Ghi chú |
@@ -70,9 +73,11 @@ Mirai (`docs/journal/quang.md`, 25–26/10). Câu "không đo được báo nh�
 ## 3. Mô hình chấm sẵn
 
 `emu/sandbox/experiments/cham_mo_hinh_20261027/cham_e9.py` đã chạy E9 trên cùng hash ở dataset và sandbox (các lần chạy
-`arm_K3_lap2`, `mips_K4`, `mipsel_lan1`, `x86_lan1_3may`, `x86_dot1_1may`, đợt 2 + đối chứng chưa responder):
-- `malfam` (không có lớp Benign → luôn gọi là mã độc, chỉ so họ): cùng họ strace 93–100 %, sar 71–85 %, pcap 71–91 %.
-- `mirai` (hash Mirai): sandbox gọi là Mirai strace 100 %, sar 84–100 %, pcap 75–97 % (dataset 97–100 %).
+`arm_K3_lap2`, `mips_K4`, `mipsel_lan1`, `x86_lan1_3may`, `x86_dot1_1may`, đợt 2 + đối chứng chưa responder, bộ 160),
+bỏ hash test của mô hình (D16):
+- `malfam` (không có lớp Benign → luôn gọi là mã độc, chỉ so họ): cùng họ strace 93–100 %, sar 68–86 %, pcap 71–91 %.
+- `mirai` (hash Mirai): sandbox gọi là Mirai strace 100 %, sar 81–100 %, pcap 82–96 % (dataset 100 %); bộ 160 strace
+  100 %, sar 85–100 %, pcap 78–89 % (dataset 94–100 %).
 
 Từng lần chấm: `cham_e9_chi_tiet.csv`, `cham_e9_chi_tiet_mirai.csv`. Độ lệch từng cột (KS-D, để xếp hạng theo độ quan trọng): `responder_20261027/dist_*.md`,
 `lap_lai_*.md`, `bang_so_20261027.md`.

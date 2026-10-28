@@ -17,6 +17,24 @@
 
 ---
 
+## 2026-10-28 — Sandbox không được nhìn lại tập test của mô hình; bỏ test làm lệch tỉ lệ hash "chết" (Quang)
+
+**Bối cảnh:** Tâm trả lời 2 câu hỏi ở `03_du_lieu_cho_Tam.md` mục 7: chưa train trên sandbox (Phần I chỉ có mã độc → cột
+miền = nhãn), sandbox chỉ để đánh giá ngoài, không có hash test (→ D16).
+**Vấn đề / quyết định:** Tập chia `split_offline.json` (D4, Tâm, 20/10: 64/16/20 theo Hash, phân tầng họ × chip, seed 42);
+mô hình E9 fit trên train, hiệu chỉnh trên val, test mở đúng 1 lần (`--final`, 22/10). `cham_e9.py` từ 27/10 đã chấm cả
+hash test ở 2 phía → nhìn test thêm lần nữa. Sửa: bỏ hash test khi chấm và khi chọn bộ chạy. Lúc đầu tôi phản biện "bỏ
+test thì điểm bị đẩy lên" — sai mục tiêu: phép so là theo cặp cùng hash (sandbox vs dataset), không cần mẫu chưa thấy.
+**Đã thử:** Chỉ bỏ hash test khỏi bộ 300 (thay bằng hash kế tiếp cùng họ) → ARM trượt kiểm đại diện (strace 0,173,
+`sendto` 0,115 > p95): hash "chết" 27 % vs dataset 42 %. Bộ cũ đã sát ngưỡng (33 %) vì chọn "sha nhỏ nhất trong họ" không
+giữ tỉ lệ chết / sống, mẫu có trên Ubuntu cũng ít chết hơn (36 %). Phân tầng thêm (họ, chết / sống) → 16/16 đạt.
+**Kết luận / bài học:** Trước khi chấm bằng mô hình của người khác, hỏi tập chia và quy tắc mở test. Một tầng ẩn lớn (42 %
+hash chết ở ARM) phải vào khoá phân tầng, không trông vào may rủi của cách chọn trong họ.
+**Câu hỏi mở:** Tâm cần giờ từng dòng strace để làm gì (mốc `t_exec_host` hay dòng đầu)? `t_exec_host` chỉ có cho lượt
+chạy từ bản code này — lượt cũ mất vì `data/<sha>` bị xoá sau mỗi lượt.
+
+---
+
 ## 2026-10-28 — Bộ 160 xác nhận cấu hình mỗi chip; khung giờ phải theo `started`, không theo tên thư mục lượt (Quang)
 
 **Bối cảnh:** Đợt 2 đã chạm nhiễu của 10 hash → chạy 40 hash / chip phân tầng (tỉ lệ họ như bộ 300) bằng cấu hình tốt nhất

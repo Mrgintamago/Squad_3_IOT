@@ -11,7 +11,8 @@ So (cùng nguồn, cùng tầm, cùng hash): % ra cùng kết luận; |π sandbo
 --task malfam (mặc định): chỉ có lớp Mirai / DarkNexus / Gafgyt / Generic, train không có Benign (src/offline/data.py)
   → mọi đầu vào đều bị gọi là mã độc, nên không in "% mã độc"; chỉ so đoán cùng họ.
 --task mirai: Benign vs Mirai → chỉ chấm hash nhãn Mirai; in % lần chấm gọi là Mirai ở sandbox / dataset.
-Hash thuộc train của mô hình thì dataset là "trong mẫu" → báo tách train / val / test (split_offline.json).
+Bỏ hash TEST của split_offline.json ở cả 2 phía (D16: test của mô hình chỉ mở 1 lần, đã mở 22/10). Hash train thì
+dataset là "trong mẫu" → báo tách train / val. So theo cặp cùng hash nên hash mô hình đã thấy vẫn so được.
 """
 import json
 import os
@@ -96,10 +97,10 @@ for chip, lab, a, b, note in runs:
     sel = {}
     for r in sorted(idx, key=lambda r: r["started"]):
         if r["chip"] == chip and r.get("has_features") and a <= r["started"][:16] < b \
-                and (not MAL or r.get("label") == "Mirai"):
+                and (not MAL or r.get("label") == "Mirai") and part_of.get(r["sha"]) != "test":
             sel[r["sha"]] = r
     if chip not in ds_cache:
-        hs = sorted({r["sha"] for r in idx if r["chip"] == chip})
+        hs = sorted({r["sha"] for r in idx if r["chip"] == chip and part_of.get(r["sha"]) != "test"})
         loaded = {m: SF.load_runs(m, arch, hs) for m in P.SOURCES}
         ds_cache[chip] = {h: score_run({m: loaded[m].get(h) for m in P.SOURCES}, arch) for h in hs}
     for h, r in sel.items():
