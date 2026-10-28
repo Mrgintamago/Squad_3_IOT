@@ -13,14 +13,23 @@ grep -qx 'RESP_ON=1' ~/sandbox_var/responder.conf 2>/dev/null || { step "LỖI: 
 # TAM_CONF="SLOTS_X86=1 ...": đặt tạm sandbox.conf cho riêng lượt này (vd số máy 1 chip), thoát kể cả lỗi / Ctrl+C là trả lại
 if [ -n "${TAM_CONF:-}" ]; then
   old=$(sandbox conf get $(for kv in $TAM_CONF; do printf '%s ' "${kv%%=*}"; done) | tr '\n' ' ')
-  trap 'sandbox conf set $old >/dev/null; step "trả lại sandbox.conf: $old"' EXIT
+  undo="sandbox conf set $old >/dev/null; step 'trả lại sandbox.conf: $old'; "
   sandbox conf set $TAM_CONF | tee -a "$L"
 fi
+# HX=1: bật máy hàng xóm (net/hang_xom.py) cho riêng lượt này: thêm HX_ON=1 + HX_<CHIP> của repo net/responder.conf
+# vào $SBX_VAR/responder.conf, thoát kể cả lỗi / Ctrl+C là trả lại bản cũ
+R=~/sandbox_var/responder.conf
+if [ "${HX:-0}" = 1 ]; then
+  cp -p "$R" "$R.truoc_hx"
+  undo="${undo:-}mv -f '$R.truoc_hx' '$R'; step 'trả lại responder.conf (tắt hàng xóm)'; "
+  { echo "HX_ON=1"; grep '^HX_[A-Z0-9]*=' ~/Squad_3_IOC/emu/sandbox/net/responder.conf | grep -v '^HX_ON='; } >> "$R"
+fi
+trap 'eval "${undo:-}"' EXIT
 # Ghi đủ để lặp lại: cấu hình responder, bản QEMU / tshark, bản code (commit + file sửa dở + sha256 file chính), sandbox.conf
 step "cấu hình"
-{ grep '^RESP_' ~/sandbox_var/responder.conf; qemu-system-mips --version | head -1; tshark --version | head -1
+{ grep -E '^(RESP_|HX_)' "$R"; qemu-system-mips --version | head -1; tshark --version | head -1
   git -C ~/Squad_3_IOC log -1 --format='code: %h %s' 2>/dev/null; git -C ~/Squad_3_IOC status --short -- emu/sandbox 2>/dev/null | head -20
-  sha256sum ~/Squad_3_IOC/emu/sandbox/cli/sandbox.py ~/Squad_3_IOC/emu/sandbox/net/sandbox_net.sh
+  sha256sum ~/Squad_3_IOC/emu/sandbox/cli/sandbox.py ~/Squad_3_IOC/emu/sandbox/net/sandbox_net.sh ~/Squad_3_IOC/emu/sandbox/net/hang_xom.py
   grep -E '^(SLOTS|RUN_GAP|MAX_PARALLEL|ANALYSIS_DURATION)' ~/sandbox_var/sandbox.conf; } >> "$L" 2>&1
 step "K1 (như R1) + responder"
 # MAXP=2: tối đa 2 máy / chip (chạy lần lượt từng chip): ARM vẫn 2, MIPS 3 → 2

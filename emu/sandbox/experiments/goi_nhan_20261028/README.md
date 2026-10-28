@@ -62,9 +62,45 @@ sandbox thiếu (~2.000 gói / lượt MIPS) khớp cỡ này.
   2. Responder tự sinh gói lạ (đích IP khác trong subnet) theo phân phối đo từ dataset — đơn giản, giữ cô lập hoàn toàn,
      nhưng phải đoán nội dung.
 
+## 4. Gói lạ là gói QUÉT đi ra của máy bên cạnh, không phải trả lời (sửa mục 2–3)
+
+pcap dataset của mẫu im (tx < 1 gói / s, nhận ≥ 5 lạ / s), trung vị theo hash, bỏ hash test:
+
+| | SYN | ACK | Telnet | TTL | cửa sổ pcap |
+|---|---|---|---|---|---|
+| MIPS im (37 hash) | 0,69 | 0,01 | 0,69 | 62,5 | 138 |
+| MIPSEL im (94) | 0,72 | 0,00 | 0,71 | 62,7 | 120 |
+| x86 im (291) | 0,75 | 0,01 | 0,70 | 63,2 | 154 |
+| MIPS quét mạnh (993) | 0,72 | 0,08 | 0,69 | 67,5 | 456 |
+
+Trả lời phải có ACK (SYN-ACK / RST-ACK); đây là SYN Telnet TTL ~63 = Mirai đi quét (TTL 64) qua 1 chặng → **gói đi ra
+của máy cùng đợt**, lọt sang. Không mẫu im nào sạch gói lạ. Hai cách ở mục 3 (chéo / tự sinh **trả lời**) bỏ.
+
+Làm (28/10, chưa chạy lượt nào): `net/hang_xom.py` — đọc gói mỗi máy IoT gửi ra trên `tap0`, xác suất p chép sang
+`tap0` của mỗi máy khác cùng chip (MAC đích = máy nhận, TTL − 1). Chỉ gói IPv4 nguồn = IP máy, đích ngoài 192.168/16
+(không chép gói chuyển tiếp → không vòng; không chép gói tới máy IoT / worker / gateway → máy nhận không giao lên, strace
+không đổi). Một chiều, socket thô mở trong từng netns, không có đường lớp mạng nào giữa các netns. Bật bằng `HX_ON=1` +
+`HX_<CHIP>` trong `responder.conf` (`sandbox_net.sh hx-up / hx-down`, `sandbox run --silent` tự bật / tắt), ghi vào
+`run.json` `fake_net.hang_xom`, convert tách tập `+hx-<6 hex>`.
+
+p từ dataset (`hx_calib.py`): rx của mẫu im / ((số máy CIC − 1) × tx trung bình mọi hash) — ARM 0,206, MIPS 0,322,
+MIPSEL 0,225, x86 0,944. x86 cần gần như mọi gói (máy x86 CIC gửi ít, 4,7 / s, mà mẫu im nhận 8,8 / s): có thể CIC
+chạy nhiều máy x86 hơn 3 hoặc lọt chéo chip — chưa rõ.
+
+Lượt kế tiếp (chờ duyệt): đúng `bo300_20261027/hashes160.txt` (cùng thứ tự, như bộ 160 đêm 28/10), chỉ thêm hàng xóm:
+
+```
+HX=1 HASHES=~/Squad_3_IOC/emu/sandbox/experiments/bo300_20261027/hashes160.txt CHIPS="arm mips mipsel" bash run_resp.sh
+```
+
+x86 bộ 160 chạy 1 máy (strace khớp hơn, worklog 27/10) → hàng xóm không có tác dụng; muốn thử x86 phải lên 3 máy = 2
+thay đổi.
+
 ## Tái lập
 
 ```
 python -I -X utf8 goi_nhan.py <thư mục kéo về bộ 160 (phan_tich.sh, đã bỏ hash test)> ../../../../dataset > goi_nhan.md
 python -I -X utf8 hang_xom.py ../../../../dataset ../../../../outputs/results/offline/split_offline.json > hang_xom.md
+python -I -X utf8 hx_calib.py ../../../../dataset ../../../../outputs/results/offline/split_offline.json
+python3 -I ../../net/hang_xom.py --check
 ```

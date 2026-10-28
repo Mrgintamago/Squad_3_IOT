@@ -1260,6 +1260,14 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=None, inetsim=False
         if not fake:
             log("LỖI: không đọc được thông tin mạng giả (sandbox_net.sh sim-info). Đã cài inetsim? sandbox check")
             return [("failed", None, {"chip": j["chip"], "sha256": j["sha"], "error": "sim-info lỗi"}) for j in jobs]
+    # máy hàng xóm (net/hang_xom.py): 1 tiến trình cho mọi máy trong plan, tắt khi xong lệnh
+    hx = bool(fake and fake.get("hang_xom"))
+    if hx:
+        okk, out = net_sh_quiet(["hx-up"] + [s for c in chips for s in plan[c]])
+        for line in out:
+            log(line)
+        if not okk:
+            return [("failed", None, {"chip": j["chip"], "sha256": j["sha"], "error": "hx-up lỗi"}) for j in jobs]
     disp = {"mode": "waves" if waves else "chips_parallel", "max_parallel": max_parallel, "gap_s": gap,
             "slots": {c: plan[c] for c in chips}, "realtime": realtime,
             "rt_interval": conf.get("RT_INTERVAL", "0.5") if realtime else None}
@@ -1421,6 +1429,8 @@ def dispatch(jobs, plan, max_parallel, conf, waves=True, gap=None, inetsim=False
                 j["rt_proc"].terminate()
         if started:
             stop_workers(sorted(started, key=slot_key), quiet=True)
+        if hx:
+            net_sh_quiet(["hx-down"])
     return results
 
 
