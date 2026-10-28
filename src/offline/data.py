@@ -17,6 +17,8 @@ Nhóm đặc trưng: các nguồn nối bằng "+", VD "sar+pcap+strace".
     lại 1 kiến trúc để test), VD "all:common", "strace:common".
 """
 
+import re
+
 import numpy as np
 import pandas as pd
 
@@ -30,6 +32,20 @@ TASKS = ("family", "binary", "mirai", "malfam")
 LENGTH_COLS = ["n_sar", "n_pcap", "n_strace"]
 _PREFIX = {"sar": "sar_", "pcap": "pcap_", "strace": "strace_sem_", "strace_raw": "strace_raw_"}
 _NOT_FEATURES = {"sar_t0", "sar_t1", "strace_sig"}
+SHIFT_FSETS = ("main", "nonet", "no_inbound", "mean_only", "robust")
+_SUFFIX = re.compile(r"_(mean|std|max)(_\d+)?$")          # hậu tố thống kê (+ số chống trùng)
+_DROP_MEAN_ONLY = re.compile(r"_(std|max)(_\d+)?$")      # bỏ khi chỉ giữ _mean
+# Cột sar_network_* ĐƯỢC GIỮ ở bộ lọc no_inbound (tín hiệu "gửi ra", không phải "nhận vào")
+_NO_INBOUND_NET = (
+    re.compile(r"sar_network_net_dev_\d+_tx(pck|kB)"),
+    re.compile(r"sar_network_net_sock6?_.*"),
+    re.compile(r"sar_network_net_tcp_(active|oseg)"),
+    re.compile(r"sar_network_net_udp_odgm"),
+    re.compile(r"sar_network_net_ip_orq"),
+)
+_NO_INBOUND_PCAP = {"pcap_rst_count", "pcap_rst_flag_number", "pcap_ICMP",
+                    "pcap_ack_count", "pcap_ack_flag_number"}
+_NO_INBOUND_STRACE = {"strace_sem_recv", "strace_sem_recvfrom", "strace_sem_recvmsg"}
 
 
 def aligned(full: pd.DataFrame = None) -> pd.DataFrame:
@@ -103,6 +119,110 @@ def feature_columns(columns, fset: str = "all") -> list:
     elif mod:
         raise ValueError(f"hậu tố không hợp lệ: {mod}")
     return cols
+
+
+def _base_name(name: str) -> str:
+    """Tên gốc của cột: bỏ hậu tố _mean/_std/_max và số chống trùng phía sau."""
+    return _SUFFIX.sub("", name)
+
+
+def _keep_no_inbound(name: str) -> bool:
+    """False nếu cột là tín hiệu "đến" từ bên ngoài (gói vào, ICMP, rst/ack, syscall recv)."""
+    if name.startswith("sar_interrupts_"):
+        return False
+    base = _base_name(name)
+    if name.startswith("sar_network_"):
+        return any(p.fullmatch(base) for p in _NO_INBOUND_NET)
+    return base not in _NO_INBOUND_PCAP and base not in _NO_INBOUND_STRACE
+
+
+def shift_columns(columns, fset: str) -> list:
+    """Cột của 1 bộ lọc đặc trưng cho thí nghiệm domain shift, giữ đúng thứ tự cột.
+
+    5 bộ lọc (SHIFT_FSETS):
+        main       - giữ nguyên toàn bộ cột.
+        nonet      - bỏ sar_network_* và sar_interrupts_* (bộ đếm mạng / ngắt).
+        no_inbound - bỏ tín hiệu "đến" từ bên ngoài: sar_interrupts_*, sar_network_*
+                     không thuộc nhóm gửi ra (xem _NO_INBOUND_NET), rst/ack/ICMP của
+                     pcap và syscall recv* của strace.
+        mean_only  - chỉ giữ _mean, bỏ _std/_max (không dùng thống kê bậc cao).
+        robust     - áp no_inbound rồi mean_only.
+    """
+    columns = list(columns)
+    if fset == "main":
+        return columns
+    if fset == "nonet":
+        return [c for c in columns if not c.startswith(("sar_network_", "sar_interrupts_"))]
+    if fset == "no_inbound":
+        return [c for c in columns if _keep_no_inbound(c)]
+    if fset == "mean_only":
+        return [c for c in columns if not _DROP_MEAN_ONLY.search(c)]
+    if fset == "robust":
+        return shift_columns(shift_columns(columns, "no_inbound"), "mean_only")
+    raise ValueError(f"fset không hợp lệ: {fset} (chọn trong {SHIFT_FSETS})")
+
+
+SHIFT_ENG_COLS = ("sar_eng_tx_kB_per_pck_mean", "sar_eng_cpu_sys_share_mean",
+                  "strace_sem_eng_net_out_mean")
+# Cột mạng gửi ra của sar: số gói và số kB trên mỗi giây (tổng qua mọi card mạng)
+_TX_PCK = re.compile(r"sar_network_net_dev_\d+_txpck_mean")
+_TX_KB = re.compile(r"sar_network_net_dev_\d+_txkB_mean")
+# syscall "gửi ra mạng" của strace (đếm trong cửa sổ 20 syscall)
+_STRACE_NET_OUT = ("strace_sem_socket_mean", "strace_sem_connect_mean", "strace_sem_sendto_mean",
+                   "strace_sem_send_mean", "strace_sem_sendmsg_mean")
+# Cột CPU mức người dùng / hệ thống của sar
+_CPU_USR = "sar_cpu_load_0_usr_mean"
+_CPU_SYS = "sar_cpu_load_0_sys_mean"
+
+
+def _row_sum(df: pd.DataFrame, cols, min_count: int) -> pd.Series:
+    """Tổng theo dòng của các cột CÓ MẶT trong df (bỏ qua cột thiếu).
+
+    min_count = số giá trị không NaN tối thiểu để ra số: 1 -> toàn NaN thì NaN,
+    0 -> toàn NaN thì 0.0 (quy ước của strace: syscall không có = 0)."""
+    cols = [c for c in cols if c in df.columns]
+    if not cols:
+        return pd.Series(np.nan if min_count else 0.0, index=df.index, dtype="float64")
+    return df[cols].sum(axis=1, skipna=True, min_count=min_count).astype("float64")
+
+
+def add_shift_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Bản sao bảng tiền tố kèm 3 đặc trưng kỹ thuật bất biến với tốc độ giả lập.
+
+    Ý tưởng: tốc độ (của QEMU, của máy chạy sandbox) làm mọi bộ đếm theo thời gian
+    co giãn. Các đại lượng dưới đây là tỉ số của 2 tốc độ, hoặc tỉ lệ trong 1 cửa sổ
+    cố định, nên gần như không đổi khi tốc độ giả lập đổi (dùng cho thí nghiệm domain
+    shift, xem SHIFT_ENG_COLS):
+
+        sar_eng_tx_kB_per_pck_mean  - kB trên mỗi gói gửi ra: tổng txkB / tổng txpck.
+        sar_eng_cpu_sys_share_mean  - phần thời gian CPU ở chế độ hệ thống:
+                                      sys / (usr + sys).
+        strace_sem_eng_net_out_mean - tổng số syscall gửi ra mạng trong 1 cửa sổ
+                                      20 syscall (cửa sổ cố định nên không phụ thuộc tốc độ).
+
+    Tên vẫn giữ tiền tố nguồn (sar_/strace_sem_) và hậu tố _mean để feature_columns()
+    và shift_columns() coi chúng như cột đặc trưng bình thường. Không sửa df đầu vào,
+    không đổi thứ tự dòng hay index."""
+    out = df.copy()
+
+    # 1) kB trên mỗi gói gửi ra: mẫu số NaN hoặc 0 -> NaN (không có nghĩa với 0 gói)
+    kB = _row_sum(df, [c for c in df.columns if _TX_KB.fullmatch(c)], min_count=1)
+    pck = _row_sum(df, [c for c in df.columns if _TX_PCK.fullmatch(c)], min_count=1)
+    out["sar_eng_tx_kB_per_pck_mean"] = kB.div(pck.where(pck != 0)).astype("float32")
+
+    # 2) Phần CPU chế độ hệ thống: thiếu 1 trong 2 cột, hoặc tổng = 0 -> NaN
+    if _CPU_USR in df.columns and _CPU_SYS in df.columns:
+        usr = df[_CPU_USR].astype("float64")
+        sys = df[_CPU_SYS].astype("float64")
+        total = usr + sys
+        share = sys.div(total.where(total != 0))
+    else:
+        share = pd.Series(np.nan, index=df.index, dtype="float64")
+    out["sar_eng_cpu_sys_share_mean"] = share.astype("float32")
+
+    # 3) Syscall gửi ra mạng: cột không có / toàn NaN = 0 (quy ước strace)
+    out["strace_sem_eng_net_out_mean"] = _row_sum(df, _STRACE_NET_OUT, min_count=0).astype("float32")
+    return out
 
 
 def get_xy(df: pd.DataFrame, task: str, fset: str = "all"):

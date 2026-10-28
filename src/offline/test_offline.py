@@ -76,6 +76,129 @@ def test_metrics():
     assert (neg > tau).mean() <= 0.05
 
 
+def test_shift_columns_main_nonet():
+    cols = ["Hash", "strace_sem_open_mean", "sar_cpu_all_usr_mean",
+            "sar_network_net_dev_0_rxpck_mean", "sar_interrupts_sum_intr_s_max", "pcap_TCP_mean"]
+    assert data.shift_columns(cols, "main") == cols
+    assert data.shift_columns(cols, "nonet") == ["Hash", "strace_sem_open_mean",
+                                                 "sar_cpu_all_usr_mean", "pcap_TCP_mean"]
+    assert data.shift_columns([], "main") == [] and data.shift_columns([], "nonet") == []
+
+
+def test_shift_columns_no_inbound():
+    giu = ["sar_network_net_dev_0_txpck_mean", "sar_network_net_dev_1_txkB_std_1",
+           "sar_network_net_sock_tcpsck_max", "sar_network_net_sock6_udp6sck_mean",
+           "sar_network_net_tcp_active_mean", "sar_network_net_tcp_oseg_mean",
+           "sar_network_net_udp_odgm_mean", "sar_network_net_ip_orq_mean",
+           "pcap_syn_count_mean", "strace_sem_sendto_mean", "sar_cpu_all_usr_mean", "Hash"]
+    bo = ["sar_network_net_dev_0_rxpck_mean", "sar_network_net_dev_0_txcmp_mean",
+          "sar_network_net_tcp_iseg_mean", "sar_network_net_udp_idgm_mean",
+          "sar_network_net_eicmp_idstunr_mean", "sar_interrupts_sum_intr_s_mean",
+          "pcap_rst_count_mean", "pcap_ICMP_max", "pcap_ack_flag_number_std",
+          "strace_sem_recvfrom_mean", "strace_sem_recv_max", "strace_sem_recvmsg_std"]
+    # trộn giữ/bỏ để kiểm cả nội dung lẫn thứ tự giữ lại
+    cols = [giu[0], bo[0], giu[1], bo[1], giu[2], bo[2], giu[3], bo[3], giu[4], bo[4],
+            giu[5], bo[5], giu[6], bo[6], giu[7], bo[7], giu[8], bo[8], giu[9], bo[9],
+            giu[10], bo[10], giu[11], bo[11]]
+    assert data.shift_columns(cols, "no_inbound") == giu
+    # sar_network_net_dev_10_txpck_max_2 -> tên gốc ..._dev_10_txpck -> vẫn giữ
+    assert data.shift_columns(["sar_network_net_dev_10_txpck_max_2"], "no_inbound") == \
+        ["sar_network_net_dev_10_txpck_max_2"]
+
+
+def test_shift_columns_mean_only_robust():
+    cols = ["Hash", "a_mean", "a_std", "a_max", "b_mean_1", "b_std_1", "b_max_1"]
+    assert data.shift_columns(cols, "mean_only") == ["Hash", "a_mean", "b_mean_1"]
+    assert data.shift_columns(
+        ["pcap_rst_count_mean", "pcap_TCP_mean", "pcap_TCP_max",
+         "strace_sem_open_std", "strace_sem_open_mean"], "robust") == \
+        ["pcap_TCP_mean", "strace_sem_open_mean"]
+
+
+def test_shift_columns_unknown():
+    with pytest.raises(ValueError):
+        data.shift_columns(["Hash"], "xyz")
+
+
+def test_ks_by_column():
+    a = pd.DataFrame({"x": [1.0, 2.0, 3.0], "y": [0.0, 0.0, 0.0], "z": [np.nan, np.nan, np.nan]})
+    b = pd.DataFrame({"x": [1.0, 2.0, 3.0], "y": [5.0, 5.0, 5.0], "z": [1.0, 2.0, 3.0]})
+    ks = metrics.ks_by_column(a, b, ["x", "y", "z"])
+    assert list(ks.index) == ["x", "y", "z"] and ks.name == "ks"
+    assert ks["x"] == 0.0 and ks["y"] == 1.0 and np.isnan(ks["z"])
+    assert metrics.ks_by_column(a, b, []).empty
+
+
+def test_agreement():
+    a = pd.DataFrame({"fset": ["m", "m", "m", "r"], "Hash": ["h1", "h2", "h3", "h1"],
+                      "pred": ["Mirai", "Gafgyt", "Mirai", "Mirai"]})
+    b = pd.DataFrame({"fset": ["m", "m", "m", "r"], "Hash": ["h1", "h2", "h4", "h1"],
+                      "pred": ["Mirai", "Mirai", "Mirai", "Mirai"]})
+    tot = metrics.agreement(a, b, ["fset", "Hash"])
+    assert list(tot.columns) == ["n", "n_agree", "rate"] and len(tot) == 1
+    assert tot.loc[0, "n"] == 3 and tot.loc[0, "n_agree"] == 2
+    assert tot.loc[0, "rate"] == pytest.approx(2 / 3)
+
+    g = metrics.agreement(a, b, ["fset", "Hash"], by=["fset"])
+    assert list(g.columns) == ["fset", "n", "n_agree", "rate"]
+    assert list(g["fset"]) == ["m", "r"]
+    assert list(g["n"]) == [2, 1] and list(g["n_agree"]) == [1, 1]
+    assert list(g["rate"]) == [0.5, 1.0]
+
+    # không dòng nào ghép được -> n 0, rate NaN
+    rong = metrics.agreement(a.iloc[:0], b, ["fset", "Hash"]).loc[0]
+    assert (rong["n"], rong["n_agree"]) == (0, 0) and np.isnan(rong["rate"])
+
+
+def test_add_shift_features_values():
+    df = pd.DataFrame({
+        "Hash": ["a", "b", "c"],
+        "sar_network_net_dev_0_txpck_mean": [1.0, 0.0, np.nan],
+        "sar_network_net_dev_1_txpck_mean": [3.0, 0.0, np.nan],
+        "sar_network_net_dev_0_txkB_mean": [2.0, 1.0, np.nan],
+        "sar_network_net_dev_1_txkB_mean": [6.0, 1.0, np.nan],
+        "sar_cpu_load_0_usr_mean": [30.0, 0.0, np.nan],
+        "sar_cpu_load_0_sys_mean": [10.0, 0.0, 5.0],
+        "strace_sem_sendto_mean": [2.0, 0.0, np.nan],
+        "strace_sem_socket_mean": [1.0, np.nan, np.nan],
+    })
+    cols_before = list(df.columns)
+    out = data.add_shift_features(df)
+
+    # không sửa df gốc, giữ Hash và thứ tự dòng
+    assert list(df.columns) == cols_before
+    assert list(out["Hash"]) == ["a", "b", "c"]
+    assert list(out.columns) == cols_before + list(data.SHIFT_ENG_COLS)
+
+    # a: 8 kB / 4 gói -> 2.0; b: 0 gói -> NaN; c: toàn NaN -> NaN
+    assert out.loc[0, "sar_eng_tx_kB_per_pck_mean"] == pytest.approx(2.0)
+    assert np.isnan(out.loc[1, "sar_eng_tx_kB_per_pck_mean"])
+    assert np.isnan(out.loc[2, "sar_eng_tx_kB_per_pck_mean"])
+    # a: 10 / (30 + 10) -> 0.25; b: 0 / 0 -> NaN; c: usr NaN -> NaN
+    assert out.loc[0, "sar_eng_cpu_sys_share_mean"] == pytest.approx(0.25)
+    assert np.isnan(out.loc[1, "sar_eng_cpu_sys_share_mean"])
+    assert np.isnan(out.loc[2, "sar_eng_cpu_sys_share_mean"])
+    # a: 2 + 1 -> 3.0; b: 0 + thiếu -> 0.0; c: toàn NaN -> 0.0
+    assert list(out["strace_sem_eng_net_out_mean"]) == [3.0, 0.0, 0.0]
+    for c in data.SHIFT_ENG_COLS:
+        assert out[c].dtype == "float32"
+
+
+def test_add_shift_features_missing_columns():
+    out = data.add_shift_features(pd.DataFrame({"Hash": ["a"]}))
+    assert list(out.columns) == ["Hash"] + list(data.SHIFT_ENG_COLS)
+    assert np.isnan(out.loc[0, "sar_eng_tx_kB_per_pck_mean"])
+    assert np.isnan(out.loc[0, "sar_eng_cpu_sys_share_mean"])
+    assert out.loc[0, "strace_sem_eng_net_out_mean"] == 0.0
+
+
+def test_add_shift_features_kept_by_robust():
+    cols = list(data.SHIFT_ENG_COLS)
+    assert data.shift_columns(cols, "robust") == cols
+    assert data.feature_columns(cols, "sar") == cols[:2]
+    assert data.feature_columns(cols, "strace") == cols[2:]
+
+
 SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "lan", "arm_K3_chot")
 
 
