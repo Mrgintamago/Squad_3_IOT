@@ -566,7 +566,7 @@ vm_macs() {
         END { for (i in m) { s = m[i]; gsub(/../, "&:", s); print substr(s, 1, 17), nat[i] ? 1 : 0, i } }' ;;
   esac
 }
-# sync_code: chép code sandbox của laptop (emu/sandbox + hash_list.csv, cả phần sửa chưa commit của file đã có trong git)
+# sync_code: chép code sandbox của laptop (emu/sandbox + hash_list.csv + split_offline.json để tách lượt hash test, cả phần sửa chưa commit của file đã có trong git)
 # vào repo trong Ubuntu (SBX_REPO), để Ubuntu luôn chạy đúng bản trên laptop, không phải git pull trong đó. git archive
 # giữ quyền chạy file; core.autocrlf=false để file ra LF như trong git (laptop Windows/Git Bash không chèn CRLF).
 # 1 lần mỗi lệnh lab.
@@ -584,6 +584,7 @@ sync_code() {
   # GNU tar mặc định đã xoá file cũ rồi mới ghi (inode mới) nên script bash / worker đang chạy dở vẫn đọc bản cũ (thử
   # 2026-10-24: file đang mở thành "(deleted)"). Không --unlink-first: cờ đó xoá cả thư mục đã có → lỗi, mã thoát 2
   git -C "$REPO_DIR" -c core.autocrlf=false archive --format=tar "${rev:-HEAD}" emu/sandbox outputs/results/hash_list.csv \
+      outputs/results/offline/split_offline.json \
     | ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$(target)" "tar -xf - -C '$rrepo'" \
     || { warn "Đồng bộ code sang Ubuntu lỗi ($rrepo ghi được không?): Ubuntu có thể đang chạy code cũ"; return 0; }
   # Lặp lại được: giữ commit đã gửi ở refs/sync/<giờ> (stash create không có ref thì git gc xoá), ghi mã vào .sync_rev

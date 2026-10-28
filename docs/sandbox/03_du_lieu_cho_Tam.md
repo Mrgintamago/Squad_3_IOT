@@ -92,7 +92,7 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
 | Điểm | Vì sao quan trọng | Gợi ý |
 |---|---|---|
-| **Phần I (từ 27/10) chỉ chạy mã độc** | Lượt mới không đo được báo nhầm. Lành tính tự build chạy 25–26/10 (cô lập, INetSim): **E9 báo động 100 %** (180/180, 20/20) → báo sai; features còn ở `outputs/results/sandbox/20261027/lanh_tinh/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
+| **Phần I (từ 27/10) chỉ chạy mã độc** | Lượt mới không đo được báo nhầm. Lành tính tự build chạy 25–26/10 (cô lập, INetSim) — E9 `mirai`, luật "nguồn nào trước" (Tâm đo lại 28/10): **báo động 331 / 367 (90 %)**, cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng với đợt 25/10; features còn ở `outputs/results/sandbox/20261027/lanh_tinh/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
 | **Họ hiếm gần như im lặng** (Gafgyt, DarkNexus, Agent… ~4 % dataset) | Các họ này chỉ quét khi C2 ra lệnh; ở CIC C2 còn sống, ở sandbox không có C2 → vài cửa sổ pcap UDP lúc khởi động, ít syscall, trông như lành tính dù nhãn là mã độc | Báo kết quả tách theo họ; đừng kết luận mô hình kém nếu chỉ trượt ở họ hiếm |
 | **Mẫu "chết"** cả ở dataset lẫn sandbox (ARM 42 % hash dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace) | Không có hành vi để phát hiện; giống dataset nên giữ | Cân nhắc lọc như khi làm với dataset |
 | **ARM rất ít syscall** (trung vị ~34 cửa sổ strace / mẫu, dataset cũng vậy) | Đúng như dataset, không phải lỗi sandbox | — |
@@ -127,5 +127,6 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
      thô); `convert/runs.py` `write_times`.
    - Bỏ hướng dẫn `DATASET_ROOT` → **đã bỏ** (mục 1).
 2. *Gộp các tập thế nào?* Mỗi điều kiện 1 tập; **chưa train trên sandbox** (Phần I chỉ có mã độc → cột miền trùng nhãn);
-   sandbox chỉ là tập đánh giá ngoài, **không có hash test** → bộ 300 chọn lại không có hash test
-   (`emu/sandbox/experiments/bo300_20261027/`), `cham_e9.py` mặc định bỏ hash test.
+   sandbox chỉ là tập đánh giá ngoài, **không phân tích hash test** (không so phân phối, không chấm, không gửi kết quả)
+   → bộ 300 chọn lại không có hash test; hash test chạy riêng làm tập test kín (`hashes300_test_kin.txt`, tập
+   `+testkin`) cho E9 huấn luyện lại; `phan_tich.sh` bỏ hash test ở `index.jsonl` (mọi phân tích), bản xuất không có.

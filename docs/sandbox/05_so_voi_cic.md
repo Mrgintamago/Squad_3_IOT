@@ -95,8 +95,10 @@ Hai mô hình của E9, chấm cùng hash ở sandbox và dataset (bỏ hash tes
 - `mirai` (Benign / Mirai, 5–7 hash Mirai / chip): sandbox gọi là Mirai strace 100 %, sar 81–100 %, pcap 82–96 % (dataset
   100 %). Bộ 160 (28/10, 29–35 hash Mirai / chip): strace 100 %, sar 85–100 %, pcap 78–89 % (dataset 94–100 %). Responder nâng MIPS sar 80 → 93–96 %, pcap 78 → 83–85 % so với lúc chưa có.
 
-Chỗ lệch phân phối còn lại (sar / pcap, nhất là MIPS và x86) thể hiện đúng ở hai nguồn đó. Chưa đo báo nhầm lành tính
-(lần chấm này chỉ có mã độc).
+Chỗ lệch phân phối còn lại (sar / pcap, nhất là MIPS và x86) thể hiện đúng ở hai nguồn đó. Lần chấm này chỉ có mã độc.
+Báo nhầm trên lành tính sandbox cũ (25–26/10, QEMU 8.2, chưa responder; `mirai`, luật "nguồn nào trước", Tâm đo lại
+28/10): 331 / 367 lượt (90 %) — cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491
+(0,94 %). "100 %" (180 / 180, 20 / 20) chỉ là đợt 25/10.
 
 ## 5. Còn làm
 

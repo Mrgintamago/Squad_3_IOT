@@ -17,6 +17,25 @@
 
 ---
 
+## 2026-10-28 — Hash test: chạy nhưng niêm phong; số báo nhầm lành tính phải ghi đợt (Quang)
+
+**Bối cảnh:** Tâm đọc lại tài liệu sandbox, nhận xét 3 điểm: câu "100 % mã độc" của malfam (đã sửa trước đó), hash test,
+và số báo nhầm lành tính.
+**Vấn đề / quyết định:** (1) Với bộ 300, Tâm không bảo bỏ hash test khỏi lượt chạy mà bảo **chạy để riêng làm tập test
+kín** cho E9 huấn luyện lại — tôi đã hiểu thành "bỏ hẳn". Sửa: bộ chính giữ không có test (để phân tích), thêm
+`hashes300_test_kin.txt` 60 hash test cùng cách phân tầng; convert tự gắn `+testkin` vào tên tập để lượt test không bao
+giờ gộp vào tập phân tích (tách ở gốc, không trông vào người chạy nhớ). (2) Báo nhầm lành tính: Tâm đo lại bằng `mirai`,
+luật "nguồn nào trước": toàn bộ `lanh_tinh/` 331 / 367 (90 %), cô lập 190 / 192, INetSim 141 / 175; CIC validation
+14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng đợt 25/10 — tài liệu đã trích như số chung. Số lượt Tâm dùng
+khớp dữ liệu (192 + 175 = 367).
+**Đã thử:** —
+**Kết luận / bài học:** Trích số thì kèm phạm vi (đợt nào, mô hình nào, luật nào). Câu hỏi mở ở mục 28/10 trước ("180/180
+đo bằng mô hình nào") đã có trả lời: `mirai`, luật "nguồn nào trước".
+**Câu hỏi mở:** Cỡ tập test kín 15 / chip đủ cho Tâm chưa (theo tỉ lệ 20 % của tập chia)? Tự đo lại 331 / 367 cần
+viết thêm phần áp luật báo động trên thư mục sandbox (`replay.py` chỉ phát lại val / test của dataset).
+
+---
+
 ## 2026-10-28 — "Không nhìn test" là mọi phân tích, không chỉ chấm mô hình (Quang)
 
 **Bối cảnh:** Sau D16 mới bỏ hash test ở `cham_e9.py` và khi chọn bộ 300; KS-D (`bang_so` / `dist` / `huong`) và bản xuất

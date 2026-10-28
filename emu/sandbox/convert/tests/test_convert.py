@@ -337,6 +337,9 @@ class TestRules(unittest.TestCase):
         self.assertNotEqual(runs.subset(r1), runs.subset(r2))                   # đổi tỉ lệ = tập khác
         self.assertEqual(runs.subset(dict(r1, chip="arm")), runs.subset(dict(r2, chip="arm")))   # chip khác không đổi
         self.assertEqual(runs.subset(dict(base, fake_net=None)), "hw8x3")         # cô lập
+        t = sorted(runs.test_hashes())[0]                                         # hash test của mô hình (D16)
+        self.assertEqual(runs.subset(dict(q62, sha256=t.upper())), "silent+q62+testkin+hw8x3")   # tập kín, riêng
+        self.assertEqual(runs.subset(dict(q62, sha256="0" * 64)), "silent+q62+hw8x3")
 
 
 class TestSarFlatten(unittest.TestCase):

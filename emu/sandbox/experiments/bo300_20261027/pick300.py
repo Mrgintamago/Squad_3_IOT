@@ -4,6 +4,8 @@ trên đúng chip theo (họ, chết / sống) — bỏ Unknown / Benign; "chế
 test của mô hình (test chỉ mở 1 lần — sandbox không được nhìn lại test); trong nhóm chọn ổn định theo sha256.
 Chạy trên laptop (cần dataset); danh sách mẫu trên Ubuntu lấy qua ssh (README).
   python -I -X utf8 pick300.py <hash_list.csv> co_tren_ubuntu.txt <split_offline.json> <dataset> > hashes300.txt
+  ... --test 15 > hashes300_test_kin.txt   CHỈ hash test, 15 / chip, cùng cách phân tầng: chạy để riêng làm tập test kín
+  cho E9 huấn luyện lại — không phân tích, không chấm, không gửi kết quả (D16; convert tự đưa vào tập `+testkin`).
 Dòng ra: <chip> <sha256>  # <họ>[ chết]   (định dạng --only, như hashes10.txt)"""
 import csv
 import json
@@ -15,8 +17,9 @@ import pyarrow.parquet as pq
 sys.stdout.reconfigure(newline="\n")   # Windows: print ra file mặc định CRLF → luôn LF (gửi sang Ubuntu / git)
 
 HL, HAVE, SPLIT, DS = sys.argv[1:5]
+TEST = "--test" in sys.argv
 CHIPS = {"arm": "ARM", "mips": "MIPS", "mipsel": "MIPSEL", "x86": "x86"}
-N = 75
+N = int(sys.argv[sys.argv.index("--test") + 1]) if TEST else 75
 rows = [r for r in csv.DictReader(open(HL, encoding="utf8")) if r["MalwareFamily"] not in ("Unknown", "Benign")]
 test = {h.lower() for h in json.load(open(SPLIT, encoding="utf8"))["test"]}
 have = defaultdict(set)
@@ -25,7 +28,8 @@ for line in open(HAVE, encoding="utf8"):
         c, h = line.split()
         have[c].add(h.lower())
 print(f"# Bộ 300 hash: {N} mẫu thật / chip theo tỉ lệ (họ, chết / sống) của dataset, dataset đủ 3 nguồn, "
-      f"bỏ {len(test)} hash test của split_offline.json (pick300.py)")
+      + ("CHỈ hash test (tập test kín: không phân tích, D16)" if TEST else f"bỏ {len(test)} hash test")
+      + " của split_offline.json (pick300.py)")
 
 
 def windows(chip, table):
@@ -39,7 +43,7 @@ for chip, arch in CHIPS.items():
     pool = defaultdict(list)
     for r in ds:
         h = r["Hash"].lower()
-        if h in have[chip] and h not in test and (r["in_sar"], r["in_pcap"], r["in_strace"]) == ("1", "1", "1"):
+        if h in have[chip] and (h in test) == TEST and (r["in_sar"], r["in_pcap"], r["in_strace"]) == ("1", "1", "1"):
             pool[key[h]].append(h)
     cnt = Counter(key.values())
     groups = [g for g in cnt if pool.get(g)]

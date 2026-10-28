@@ -638,7 +638,7 @@ function NatCard([string]$state) {
     Info "  (đã cắm card NAT tạm: Ubuntu ra được Internet)"
 }
 
-# SyncCode: chép code sandbox của laptop (emu/sandbox + hash_list.csv, cả phần sửa chưa commit của file đã có trong git)
+# SyncCode: chép code sandbox của laptop (emu/sandbox + hash_list.csv + split_offline.json để tách lượt hash test, cả phần sửa chưa commit của file đã có trong git)
 # vào repo trong Ubuntu (SBX_REPO), để Ubuntu luôn chạy đúng bản trên laptop, không phải git pull trong đó. git archive
 # giữ quyền chạy file; core.autocrlf=false để file ra LF như trong git (không thì script bash trong Ubuntu hỏng vì CRLF);
 # gói thành file rồi scp (ống dẫn của PowerShell 5.1 làm hỏng byte). 1 lần mỗi lệnh lab.
@@ -655,7 +655,7 @@ function SyncCode {
     if ($new.Count -gt 0) { Warn "File mới chưa git add nên KHÔNG sang Ubuntu: $($new -join ' ')" }
     $rev = (& git -C $RepoDir stash create 2>$null | Out-String).Trim(); if (-not $rev) { $rev = "HEAD" }
     $tar = Join-Path $env:TEMP "lab_sync.tar"
-    & git -C $RepoDir -c core.autocrlf=false archive --format=tar -o $tar $rev emu/sandbox outputs/results/hash_list.csv
+    & git -C $RepoDir -c core.autocrlf=false archive --format=tar -o $tar $rev emu/sandbox outputs/results/hash_list.csv outputs/results/offline/split_offline.json
     if ($LASTEXITCODE -ne 0) { Warn "git archive lỗi: bỏ qua đồng bộ code"; return }
     $a = (SshArgs) + @("-q", $tar, "$(Target):/tmp/lab_sync.tar"); & scp @a
     $ok = $LASTEXITCODE -eq 0

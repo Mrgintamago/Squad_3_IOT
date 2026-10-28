@@ -17,6 +17,13 @@ Các bản:
 Bản hiện tại trùng 241 / 300 bản 27/10 chiều; chứa 132 / 160 hash của `hashes160.txt` (lượt đêm 28/10 chạy trên bản
 27/10 chiều, gồm 28 hash test — giữ nguyên làm bản ghi lượt đã chạy; chấm mô hình thì bỏ hash test).
 
+## Tập test kín: `hashes300_test_kin.txt` (60 hash, 15 / chip)
+
+Hash **chỉ thuộc phần test** của `split_offline.json`, chọn cùng cách (họ, chết / sống; `pick300.py ... --test 15`).
+Theo Tâm (D16): chạy được nhưng **để riêng làm tập test kín cho E9 huấn luyện lại — không so phân phối, không chấm mô
+hình, không gửi kết quả**. Convert tự đưa các lượt này vào tập `…+testkin+…` (`convert/runs.py` `subset`), `phan_tich.sh`
+bỏ chúng khỏi `index.jsonl` → không lẫn vào phân tích. Không chạy `eval300.py` trên tập này (cũng là so phân phối).
+
 ## Có phải "hàng ngon" không (`eval300.py` → `eval300.md`)
 
 So 75 hash mỗi chip với **mọi** hash mã độc của dataset cùng chip theo số đo của từng hash trong dataset (số cửa sổ
