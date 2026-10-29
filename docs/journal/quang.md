@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-10-29 — x86 chạy lại 1 máy: khớp bộ 160 trong nhiễu; lỗi chọn lượt theo phút (Quang)
+
+**Bối cảnh:** lành tính x86 buổi sáng chạy 3 máy + hàng xóm, trái D17 → chạy lại 10 lành tính + 10 mã độc, 1 máy, rồi
+xuất cấu hình chốt cho Tâm.
+**Vấn đề / quyết định:** mã độc 1 máy 0,028 / 0,289 / 0,246 vs bộ 160 0,017 / 0,263 / 0,235 → giữ D17. Xuất chỉ cấu hình
+chốt; lượt x86 3 máy để lại trên Ubuntu + README thí nghiệm.
+**Đã thử:** khung giờ ghi `14:27` làm lượt mã độc đầu (bắt đầu 14:26:41) rơi vào thư mục lành tính (11 / 9 hash) →
+đặt ranh giới đúng phút log ghi lượt sau bắt đầu và đếm hash / họ mỗi thư mục sau khi xuất. `export_runs.py` chỉ lấy
+`kind == sample` nên index thiếu lành tính → thêm tham số loại lượt. Danh sách file in bằng Python Windows bị CRLF làm
+`tar -T` trên Ubuntu không tìm thấy → đặt stdout LF trong script.
+**Kết luận / bài học:** khung giờ theo phút chỉ an toàn khi 2 phần cách nhau ≥ 1 phút; luôn kiểm số hash và
+`MalwareFamily` của từng thư mục xuất. Lượng strace x86 cùng cấu hình dao động ~1,7 lần giữa các lượt → so x86 cần
+nhiều hash hơn 10.
+**Câu hỏi mở:** E9 báo nhầm trên `x86_benign_1vm` và các thư mục `*_benign_nb` (Tâm chấm).
+
+---
+
 ## 2026-10-29 — Lành tính dưới Phần I: lệch do chương trình; x86 không hợp hàng xóm (Quang)
 
 **Bối cảnh:** Tâm cần biết báo nhầm E9 trên lành tính do chương trình LLM hay do môi trường. Chạy 10 chương trình / chip

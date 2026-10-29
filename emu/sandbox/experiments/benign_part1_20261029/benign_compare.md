@@ -30,7 +30,7 @@ KS-D trung bình trên mọi cột số chung (cửa sổ gộp của 10 hash / 
 
 | Bảng | dataset Benign | cô lập | INetSim | Phần I | 5 cột lệch nhất ở Phần I (KS-D, cô lập → Phần I) |
 |---|---|---|---|---|---|
-| strace | 5016633 cửa sổ | 0.071 (5044, 10 hash) | 0.062 (132, 1 hash) | 0.075 (5966, 10 hash) | Call_sendto 0.59→0.69, Call_socket 0.63→0.65, Call_fcntl64 0.60→0.61, Call_close 0.60→0.61, Call_setsockopt 0.48→0.60 |
-| sar | 246282 cửa sổ | 0.102 (1189, 10 hash) | 0.121 (109, 1 hash) | 0.089 (1181, 10 hash) | power-management.cpu-frequency[0].frequency 1.00→1.00, power-management.cpu-frequency[1].frequency 1.00→1.00, kernel.inode-nr 0.85→0.78, network.net-dev[2].rxkB 0.84→0.75, memory.kstack 0.69→0.72 |
-| pcap | 66097 cửa sổ | 0.278 (145, 10 hash) | 0.324 (7, 1 hash) | 0.392 (356, 10 hash) | AVG 0.69→0.87, Tot size 0.69→0.87, DHCP 0.65→0.86, Tot sum 0.68→0.85, DNS 0.71→0.77 |
+| strace | 5016633 cửa sổ | 0.071 (5044, 10 hash) | 0.062 (132, 1 hash) | 0.075 (4974, 10 hash) | Call_sendto 0.59→0.67, Call_socket 0.63→0.64, Call_fcntl64 0.60→0.63, Call_close 0.60→0.63, Call_setsockopt 0.48→0.61 |
+| sar | 246282 cửa sổ | 0.102 (1189, 10 hash) | 0.121 (109, 1 hash) | 0.092 (1183, 10 hash) | power-management.cpu-frequency[0].frequency 1.00→1.00, power-management.cpu-frequency[1].frequency 1.00→1.00, network.net-dev[2].rxkB 0.84→0.75, network.net-dev[1].rxkB 0.84→0.75, memory.commit 0.70→0.70 |
+| pcap | 66097 cửa sổ | 0.278 (145, 10 hash) | 0.324 (7, 1 hash) | 0.345 (246, 10 hash) | AVG 0.69→0.78, Tot size 0.69→0.78, Tot sum 0.68→0.77, DHCP 0.65→0.76, DNS 0.71→0.67 |
 
