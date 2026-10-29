@@ -35,11 +35,12 @@ step "K1 (như R1) + responder"
 # MAXP=2: tối đa 2 máy / chip (chạy lần lượt từng chip): ARM vẫn 2, MIPS 3 → 2
 # CHIPS="mips": chỉ chạy chip đổi cấu hình (mặc định arm mips)
 # UNTIL=04:35: sau giờ này không bắt đầu mẫu mới (máy phải tắt trước giờ cố định); convert vẫn chạy
-sandbox run ${CHIPS:-arm mips} --only "$H" --silent ${MAXP:+--max-parallel "$MAXP"} ${UNTIL:+--until "$UNTIL"} 2>&1 | tee -a "$L"
+# BENIGN=1: HASHES là danh sách lành tính tự build (sandbox run --benign); CONVERT=0: bỏ convert (gộp 1 lần cuối đợt)
+sandbox run ${CHIPS:-arm mips} --only "$H" --silent $([ "${BENIGN:-0}" = 1 ] && echo --benign) ${MAXP:+--max-parallel "$MAXP"} ${UNTIL:+--until "$UNTIL"} 2>&1 | tee -a "$L"
 if [ "${MIPS1:-0}" = 1 ]; then          # MIPS 1 máy (30 phút): chỉ lượt xác nhận cuối, hiệu chỉnh thì bỏ
   step "K3 (như R3) + responder"
   sandbox run mips --only "$H" --silent --max-parallel 1 2>&1 | tee -a "$L"
 fi
-step "convert $(grep -vc '^#' "$H") hash"
+[ "${CONVERT:-1}" = 1 ] && step "convert $(grep -vc '^#' "$H") hash" &&
 nice -n 19 sandbox convert $(awk '!/^#/{print $2}' "$H") >>"$L" 2>&1   # 1 lần gộp bảng cho cả bộ
 step "XONG"
