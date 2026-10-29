@@ -49,6 +49,12 @@ trong các subnet này, nên máy IoT không có đường chạm tới Ubuntu. 
 unreachable cho một phần đích, `net/responder.conf`); INetSim + dnsmasq (trả lời mọi cổng) chỉ để đối chiếu. Chi tiết và
 so với CIC: `docs/sandbox/05_compare_with_cic.md`.
 
+**Máy hàng xóm** (D17, 28–29/10): ở CIC các máy IoT chung một mạng lớp 2 nên gói quét của máy cùng đợt lọt vào pcap /
+sar máy khác. `net/neighbors.py` chép gói đi ra (đích ngoài 192.168/16) của mỗi máy sang `tap0` các máy cùng chip đang
+chạy, xác suất `NB_<CHIP>` đo từ dataset (ARM 0,206, MIPS 0,322, MIPSEL 0,225); x86 không bật (vượt dataset), chạy 1
+máy. Hiện bật tạm theo lượt (`experiments/responder_20261027/run_resp.sh NB=1`, x86 `TAM_CONF="SLOTS_X86=1"`), sửa
+mặc định khi chạy hết hàng đợi. Kiến trúc: `docs/sandbox/01_architecture.md` mục 3.4.
+
 ## 2. Thư mục
 
 | Thư mục | Chạy ở | Chứa gì | Thay cho gì bên CIC |
@@ -115,9 +121,9 @@ Chỉ được **hiệu chỉnh** (ghi giá trị cuối cùng vào `worker/CHAN
 | Tham số | Mặc định code CIC | Mục tiêu theo dataset |
 |---|---|---|
 | `ANALYSIS_DURATION` | 30 s | sar trải dài ~120 s mỗi mẫu (đoán 110–115 s, phải chạy thử để chốt) |
-| Số máy ảo chạy cùng lúc | 1 mỗi worker, nhân bản nhiều worker | `SLOTS_<CHIP>` / `RUN_GAP_<CHIP>` (ARM 2 máy / 60 s, chip khác 3 / 25 s, ≤ `SLOTS_PER_CHIP`) + chạy theo đợt từng chip: CIC trung vị 3 máy cùng chip chạy chồng (ARM 2), hai lần bắt đầu cách nhau 24–27 s (ARM 60 s); MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu |
+| Số máy ảo chạy cùng lúc | 1 mỗi worker, nhân bản nhiều worker | `SLOTS_<CHIP>` / `RUN_GAP_<CHIP>` (ARM 2 máy / 60 s, chip khác 3 / 25 s, ≤ `SLOTS_PER_CHIP`) + chạy theo đợt từng chip: CIC trung vị 3 máy cùng chip chạy chồng (ARM 2), hai lần bắt đầu cách nhau 24–27 s (ARM 60 s); MIPS/MIPSEL thiếu ~22 dòng sar trong 120 s, ARM/x86 không thiếu. **x86 chạy 1 máy** (máy IoT x86 chậm, 3 máy kém 1 máy cả strace / sar / pcap; D17) |
 | vCPU, RAM của VMware | — | Đủ để khớp các mốc trên |
-| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Chuẩn Phần I: mạng im lặng + responder giả phần Internet trả lời (tỉ lệ đo từ dataset); cô lập (`ALLOW_VM_INTERNET=false`) và INetSim để đối chiếu. Đều khác CIC; ghi vào báo cáo, các tập không trộn |
+| Internet | CIC mặc định có (Internet thật) | **Nhóm: không có Internet thật** (không có phòng lab và người chịu trách nhiệm). Chuẩn Phần I: mạng im lặng + responder giả phần Internet trả lời (tỉ lệ đo từ dataset); cô lập (`ALLOW_VM_INTERNET=false`) và INetSim để đối chiếu. ARM / MIPS / MIPSEL thêm máy hàng xóm (D17). Đều khác CIC; ghi vào báo cáo, các tập không trộn |
 
 ## 5. Đầu ra phải khớp dataset (để `src/` dùng lại được)
 
@@ -256,8 +262,12 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
   syscall mỗi mẫu.
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
   Internet thật (im lặng + responder giả phần trả lời). Hai khác biệt này không tái hiện được hoàn toàn.
-- Đã chốt (27/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, chip khác 3 / 25 s; số máy MIPS đang so lại trên bộ
-  300 hash); tập chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (`docs/sandbox/05_compare_with_cic.md`).
+- Đã chốt (27–29/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, MIPS / MIPSEL 3 / 25 s), riêng x86 1 máy; tập
+  chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), ARM / MIPS / MIPSEL thêm máy hàng xóm (D17).
+  Còn lệch: gói nhận ~½ dataset, cờ RST / ACK / SYN theo chip, DNS x86 (`docs/sandbox/05_compare_with_cic.md` mục 4c).
+- Lành tính: tự sinh bằng LLM (`benign/`) vì CIC chưa công bố bản gốc; đợt 29/10 cho thấy strace / sar lành tính lệch
+  lớp Benign dataset do chương trình, không do môi trường → đo báo nhầm cần lành tính gần CIC hơn
+  (`outputs/results/sandbox/20261029/`).
 - `docs/200lab/system-design/spec.md` vẫn mô tả hướng cũ, cần cập nhật theo hướng này.
 
 ## 10. Dựng môi trường từ đầu (chỉ cần VMware + Ubuntu)
