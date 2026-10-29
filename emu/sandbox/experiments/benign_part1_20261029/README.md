@@ -86,6 +86,47 @@ x86 3 máy + hàng xóm (sáng): 0,075 / 0,089 / 0,392 → 1 máy kéo pcap về
 - Báo nhầm E9: Tâm chấm (Phần I chưa vào mô hình). Số trên gợi ý: nếu báo nhầm ở Phần I gần cô lập / INetSim thì nguồn là
   chương trình LLM.
 
+## Nhận xét so dataset
+
+Mã độc cùng hash (`dist_malware30_day.md`, `dist_x86_rerun.md`), cấu hình chốt, 10 hash / chip:
+
+| | ARM sb / ds | MIPS sb / ds | MIPSEL sb / ds | x86 sb / ds |
+|---|---|---|---|---|
+| KS-D strace / sar / pcap | 0,048 / 0,157 / 0,199 | 0,087 / 0,262 / 0,247 | 0,057 / 0,311 / 0,245 | 0,028 / 0,289 / 0,246 |
+| strace ✅ / ⚠️ / ❌ (15 đặc trưng) | 12 / 2 / 1 | 11 / 3 / 1 | 13 / 2 / 0 | 13 / 2 / 0 |
+| cửa sổ strace / hash | 3 545 / 5 774 | 4 317 / 5 339 | 13 728 / 26 538 | 14 630 / 32 172 |
+| `sendto` / hash | 8 769 / 20 130 | 11 761 / 21 955 | 18 853 / 29 400 | 3 617 / 9 483 |
+| `recvfrom` / hash | 893 / 593 | 458 / 216 | 704 / 220 | 170 / 236 |
+| rxpck card mạng (gói/s) | 0,90 / 3,74 | 7,02 / 17,21 | 8,94 / 14,59 | 1,10 / 8,32 |
+| txpck card mạng (gói/s) | 4,49 / 9,62 | 6,48 / 15,36 | 8,93 / 18,23 | 3,00 / 4,85 |
+| syn | 0,786 / 0,691 | 0,860 / 0,660 | 0,882 / 0,706 | 0,530 / 0,615 |
+| rst | 0,039 / 0,057 | 0,021 / 0,103 | 0,015 / 0,079 | 0,124 / 0,082 |
+| ack | 0,141 / 0,079 | 0,022 / 0,098 | 0,016 / 0,077 | 0,140 / 0,081 |
+| ICMP | 0,024 / 0,052 | 0,019 / 0,076 | 0,021 / 0,063 | 0,042 / 0,058 |
+| DNS | 0,003 / 0,013 | 0,067 / 0,027 | 0,055 / 0,030 | **0,165 / 0,002** |
+| TTL | 64,6 / 67,2 | 63,8 / 66,5 | 63,7 / 66,6 | 64,7 / 65,5 |
+
+- **strace** gần dataset nhất: hình dạng khớp (hầu hết ✅), nhưng ít việc hơn (cửa sổ 0,45–0,8, `sendto` 0,4–0,6
+  dataset) và `recvfrom` gấp 1,5–3 (trừ x86): responder trả lời đủ để mã độc đọc, nhưng mã độc gửi ít hơn.
+- **sar**: lệch chính là gói mạng, nhận / gửi ~½ dataset; hàng xóm đã kéo MIPS / MIPSEL rxpck từ ~1 lên 7–9 gói/s.
+  `proc`, `paging.fault` ❌ ở cả 4 chip. MIPSEL sar chỉ 9 hash (`0199a9ee` sadf không đọc được `sar.out`).
+- **pcap**: thiếu gói trả lời của Internet thật → SYN chiếm phần lớn, TTL thấp hơn ~2–3, ICMP thấp. RST / ACK lệch
+  ngược chiều theo chip: MIPS / MIPSEL thấp ~4–5 lần, ARM / x86 ACK gấp ~1,8 → chỉnh responder riêng từng chip.
+- **x86 DNS 0,165 vs 0,002** (28/10 0,149): lệch lớn nhất còn lại của x86. Giả thuyết chưa kiểm: phân giải được nhưng
+  kết nối tới IP đó không ai trả lời → phân giải lại liên tục.
+
+Lành tính so cả lớp Benign (`benign_compare.md`): KS-D TB thấp chỉ vì nhiều cột luôn 0 ở cả 2 phía; cột lệch nhất:
+
+- strace `Call_sendto` / `socket` / `close` / `setsockopt` / `fcntl64` 0,55–0,77 ở cả cô lập / INetSim / Phần I →
+  chương trình LLM dùng mạng nhiều hơn lành tính CIC.
+- sar `memory.commit` / `anonpg` / `pgtbl`, `queue.ldavg-*` 0,7–0,97, cũng có ở cô lập. Môi trường làm xấu thêm: MIPS
+  `memory.kstack` 0,13 → 0,72, MIPSEL `ldavg-5` 0,56 → 0,83. x86 `cpu-frequency` 1,00 ở mọi điều kiện (nghi do giả
+  lập, chưa kiểm).
+- pcap cô lập 0,26–0,33 → Phần I 0,35–0,45: có mạng thì chương trình kết nối được, nhiều TCP / ACK (ARM `ack` 0,01 →
+  0,93). `DHCP` luôn trong nhóm lệch nhất (giả thuyết: pcap lành tính CIC chủ yếu gói nền, của mình chủ yếu TCP do
+  chương trình).
+- → báo nhầm của E9 trên lành tính Phần I không đổ được cho môi trường; muốn đo báo nhầm sạch cần lành tính gần CIC hơn.
+
 ## Tái lập
 
 ```
@@ -96,6 +137,7 @@ bash ../responder_20261027/analyze.sh <tmp> 2026-10-29T10:30 Squad_3_IOC/emu/san
 python -I -X utf8 benign_compare.py <features _model-claude-haiku-5-5+silent… kéo về> > benign_compare.md
 tmux new -d -s sbxrun 'bash run_x86.sh'                                       # x86 chạy lại, trên Ubuntu
 INDEX=index_x86_rerun.jsonl bash ../responder_20261027/analyze.sh <tmp>         # → dist_x86_rerun.md
+INDEX=index_malware30_day.jsonl bash ../responder_20261027/analyze.sh <tmp>     # → dist_malware30_day.md
 # index_20261029.jsonl = export_runs.py sample benign, từ 29/10 10:30, bỏ hash test
 python -I -X utf8 ../responder_20261027/export_for_tam.py <tmp> runs_20261029.txt ../../../../outputs/results/sandbox/20261029 "arm|benign_nb=arm_benign_nb" …
 ```

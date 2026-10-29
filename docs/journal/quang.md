@@ -28,7 +28,8 @@ chốt; lượt x86 3 máy để lại trên Ubuntu + README thí nghiệm.
 `kind == sample` nên index thiếu lành tính → thêm tham số loại lượt. Danh sách file in bằng Python Windows bị CRLF làm
 `tar -T` trên Ubuntu không tìm thấy → đặt stdout LF trong script.
 **Kết luận / bài học:** khung giờ theo phút chỉ an toàn khi 2 phần cách nhau ≥ 1 phút; luôn kiểm số hash và
-`MalwareFamily` của từng thư mục xuất. Lượng strace x86 cùng cấu hình dao động ~1,7 lần giữa các lượt → so x86 cần
+`MalwareFamily` của từng thư mục xuất. Cột `quality` của `runs.csv` chỉ gom cờ sar thiếu dòng, không
+gom `sar_error` / `strace_cut_byte` → đọc cả các cột cờ khi viết phần chất lượng (lượt MIPSEL `0199a9ee` mất hẳn sar). Lượng strace x86 cùng cấu hình dao động ~1,7 lần giữa các lượt → so x86 cần
 nhiều hash hơn 10.
 **Câu hỏi mở:** E9 báo nhầm trên `x86_benign_1vm` và các thư mục `*_benign_nb` (Tâm chấm).
 
