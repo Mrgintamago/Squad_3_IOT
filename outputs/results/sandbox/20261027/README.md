@@ -73,8 +73,9 @@ lành tính (27/10). Cấu hình lúc đó khác hiện tại: QEMU 8.2, 4 máy 
 
 **Báo sai:** E9 `mirai`, luật "nguồn nào trước" (Tâm đo lại 28/10) báo động **331 / 367 (90 %)** lượt lành tính trong
 `benign/`: cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); trên lành tính validation của CIC chỉ 14 / 1.491
-(0,94 %). Con số "100 %" ghi trước đây (cô lập 180 / 180, INetSim 20 / 20) chỉ đúng với đợt 25/10 (`docs/journal/quang.md`). Câu "không đo được báo nhầm" trong tài liệu chỉ đúng với Phần I hiện tại (từ
-27/10 chỉ chạy mã độc).
+(0,94 %). Con số "100 %" ghi trước đây (cô lập 180 / 180, INetSim 20 / 20) chỉ đúng với đợt 25/10 (`docs/journal/quang.md`). Câu "không đo được báo nhầm" trong tài liệu đúng với Phần I 27–28/10 (chỉ
+chạy mã độc). 29/10 có 1 đợt lành tính nhỏ dưới cấu hình Phần I, cùng hash với `benign/` ở đây
+(`emu/sandbox/experiments/benign_part1_20261029/`, chưa xuất vào thư mục này).
 
 ## 3. Mô hình chấm sẵn
 

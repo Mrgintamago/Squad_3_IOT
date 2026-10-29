@@ -50,6 +50,7 @@ giữ lượt mới nhất của mỗi hash trong tập → 30 hash này trong t
   `pcap_sources.py`: một máy quét mạnh (3 238 SYN / lượt) chép sang 2 máy kia với p 0,944 → chiếm hết pcap. Không có vòng
   chép lại (bản chép mang IP nguồn máy khác, bị lọc). p x86 đo từ dataset nhưng tải tự gửi của x86 sandbox khác hẳn
   (strace chỉ ~1/3 dataset) nên không dùng được → x86 **không bật hàng xóm**, 1 máy như bộ 160.
+- Hệ quả: 10 lành tính x86 của đợt này ở điều kiện **3 máy + hàng xóm**, không phải cấu hình chốt (D17).
 
 **Lành tính** (`benign_compare.py` → `benign_compare.md`): cùng 10 hash / chip ở 3 điều kiện, so với lớp Benign của dataset
 (hash train + val). KS-D TB trên mọi cột số (cột 0 kéo trung bình xuống; xem cột lệch nhất trong file):
