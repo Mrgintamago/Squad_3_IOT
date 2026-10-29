@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-10-30 — Quảng bá của hàng xóm làm mã độc xa dataset; đổi lượt 3 sang x86 (Quang)
+
+**Bối cảnh:** lượt 2: chép thêm DHCP / ARP / multicast của máy cùng chip (`experiments/broadcast_20261029/`).
+**Vấn đề / quyết định:** giả thuyết C4 (dataset DHCP nhiều hơn) đúng về pcap nhưng E9 thấy sar MIPS / MIPSEL lệch gấp
+3–4 lần lượt 1, tệ hơn mọi cấu hình đã chạy → bỏ quảng bá. Lượt 3 ARM "tắt unicast, giữ quảng bá" mất lý do; ARM
+không hàng xóm đã có số (bộ 160) nên không chạy lại; dùng giờ lab cho ô x86 còn thiếu (3 máy + hàng xóm + DNS6).
+**Đã thử:** tìm cơ chế: không bão gói (bản chép như lượt 1), máy nhận không trả lời DHCP, cảnh báo `own address` có
+cả lượt trước → chưa rõ, dừng vì kết luận đã đủ theo đầu ra mô hình.
+**Kết luận / bài học:** một cột pcap lệch (DHCP) không có nghĩa sửa nó có lợi — đổi môi trường kéo theo sar. Lành tính
+tốt lên cùng lúc mã độc xấu đi là dấu hiệu đang trượt theo lối tắt nhãn của dataset, không phải giống hơn.
+**Câu hỏi mở:** vì sao vài trăm khung quảng bá làm `cswch` giảm, `ldavg` tăng trong máy MIPS.
+
+---
+
 ## 2026-10-29 — Sửa DNS AAAA: mã độc gần dataset, lành tính xa hơn vì dataset Benign có NTP hỏng (Quang)
 
 **Bối cảnh:** lượt chỉnh 1 sau điều tra: dnsmasq trả NODATA thay vì REFUSED cho AAAA (`experiments/dns_aaaa_20261029/`).
