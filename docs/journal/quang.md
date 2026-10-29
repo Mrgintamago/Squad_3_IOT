@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-10-29 — Sửa DNS AAAA: mã độc gần dataset, lành tính xa hơn vì dataset Benign có NTP hỏng (Quang)
+
+**Bối cảnh:** lượt chỉnh 1 sau điều tra: dnsmasq trả NODATA thay vì REFUSED cho AAAA (`experiments/dns_aaaa_20261029/`).
+**Vấn đề / quyết định:** mã độc MIPS / MIPSEL / x86 gần dataset hơn theo đầu ra E9 (sar \|Δlogit\| −24 đến −55 %), ARM
+(không có `sysntpd`) không đổi — đối chứng tự nhiên. Nhưng lành tính x86 bị gọi Mirai 48 → 100 % (sar): ở CIC,
+Benign hỏi DNS 2–3× mã độc và x86 `kernel_file_nr` 256 vs 224 — đúng dấu NTP hỏng. Giữ DNS6 (mỗi điều kiện 1 môi
+trường, không giả theo nhãn); báo Tâm như lối tắt đĩa / MHz.
+**Đã thử:** —
+**Kết luận / bài học:** sửa lỗi sandbox đúng có thể làm lành tính tệ hơn khi dataset có lối tắt theo nhãn; luôn so
+giá trị ds mã độc vs ds Benign của cột đổi trước khi kết luận "sandbox xấu đi". Chip không có cơ chế bị sửa (ARM)
+dùng làm đối chứng khác ngày chạy.
+**Câu hỏi mở:** Tâm có bỏ các cột NTP (`kernel_file_nr`, pcap `DNS`) khỏi E9 / ghi khi đọc báo nhầm không.
+
+---
+
 ## 2026-10-29 — Điều tra: chỉnh theo KS-D trung bình là đo sai chỗ (Quang)
 
 **Bối cảnh:** sau 3 đợt chạy, trước khi chỉnh responder tiếp, điều tra dataset / chip để biết lệch nào quan trọng và

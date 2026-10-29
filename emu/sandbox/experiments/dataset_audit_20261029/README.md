@@ -79,6 +79,8 @@ Cột gây lệch (mã độc): sar `softnet_1_total` (gói nhận xử lý, sb 
 | 2 | Hàng xóm chép thêm broadcast / multicast (p = 1) cho máy cùng chip; x86 chạy 3 máy + hàng xóm như CIC | CIC chung lớp 2 | `DHCP` pcap, `rxmcst` / `softnet` sar gần hơn; x86 so với 3 dòng bảng dưới (cùng 20 hash) → chốt D17 phần x86 |
 | 3 | ARM: tắt chép unicast (giữ quảng bá nếu lượt 2 tốt) | pcap ARM xấu đi, sar không lợi | pcap ARM về ≤ bộ 160 |
 
+Kết quả: lượt 1 (`../dns_aaaa_20261029/`) — sar `mirai` MIPS 7,35 → 3,31, MIPSEL 6,88 → 4,48, x86 13,03 → 10,14, ARM không đổi; lành tính x86 / MIPSEL bị gọi Mirai nhiều hơn (lối tắt NTP của dataset Benign) → giữ DNS6. Lượt 2: `../broadcast_20261029/` (đang chạy).
+
 x86 đã có đủ số, không chạy lại riêng (20 hash chung, |Δlogit| `mirai`, % gọi Mirai):
 
 | x86, 20 hash | sar | Mirai % sar | pcap | Mirai % pcap |
@@ -91,7 +93,7 @@ x86 đã có đủ số, không chạy lại riêng (20 hash chung, |Δlogit| `m
 nhiễu ít (+19 điểm), khác ngày chạy → chưa phân thắng thua; 3 máy + hàng xóm gần CIC hơn (D14: x86 3 máy).
 
 **Cho Tâm (phía mô hình, sandbox không nên giả):** `disk[0].*` (await, avgqu-sz) và `power-management.*` là lối tắt
-đợt thu (D5); `set_tid_address` / `set_thread_area` mã hoá tĩnh / động. Bỏ khỏi E9 hoặc ghi rõ khi đọc báo nhầm.
+đợt thu (D5); `set_tid_address` / `set_thread_area` mã hoá tĩnh / động. Thêm (lượt 1): Benign dataset mang dấu NTP hỏng (pcap `DNS` 2–3×, x86 `kernel_file_nr` 256 vs 224). Bỏ khỏi E9 hoặc ghi rõ khi đọc báo nhầm.
 
 **Lành tính:** muốn đo báo nhầm sạch thì sinh lại theo hành vi đo được của lành tính CIC (in trạng thái ra console,
 UDP / DHCP là chính, ít TCP đầu lần chạy).
@@ -104,6 +106,7 @@ python -I -X utf8 materialize.py <kéo về> <groups> "nb2_mips=<subset>@<từ>@
 python -I -X utf8 e9_contrib.py <contrib.parquet> <nhóm>=<thư mục>[:benign] …          # 60 nhóm, xem worklog 29/10
 python -I -X utf8 shift_report.py <contrib.parquet> > shift_report.md
 python -I -X utf8 same_hash.py <contrib.parquet> > same_hash.md
+python -I -X utf8 round_compare.py <contrib.parquet> <chip>:<mốc>,<mới>[:benign] … > <lượt>/compare.md
 ssh <ubuntu> 'python3 - ~/sandbox_var/samples ~/sandbox_var/benign/build' < elf_kind.py > elf_kind.tsv
 python -I -X utf8 sar_env.py <20261029/runs> <20261029/runs> > sar_env.md
 python -I -X utf8 speed.py <nhóm>=<thư mục> … > speed.md
