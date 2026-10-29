@@ -1,6 +1,6 @@
 # So mọi lượt mẫu thật của sandbox với dataset gốc, theo đợt (26/10)
 
-- `export_runs.py`: chạy trên Ubuntu (`ssh … 'python3 - ~/sandbox_var' < export_runs.py > index.jsonl`), liệt kê lượt mẫu thật.
+- `export_runs.py`: chạy trên Ubuntu (`ssh … 'python3 - ~/sandbox_var [sample benign]' < export_runs.py > index.jsonl`; mặc định chỉ `sample`, thêm `benign` để lấy cả lượt lành tính), liệt kê lượt mẫu thật.
 - Kéo `runs/<chip>/<lượt>/features/` của các lượt đó về laptop (tar qua ssh, ~150 MB), rồi
   `python -I -X utf8 compare.py <thư mục> dataset > report.md`. Không cần bật máy ảo.
 - `compare.py` có van RAM: đọc dataset từng row group (cột Hash trước, bỏ row group không có hash cần), số cột mỗi lần

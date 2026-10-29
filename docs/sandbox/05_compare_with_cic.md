@@ -20,7 +20,7 @@ Nhãn cột "Nguồn": **[code]** đọc từ code CIC công bố · **[dataset]
 | Mạng | **Internet thật** qua NAT Docker **[code]**; trong dataset: máy IoT nhận RST / SYN-ACK / ICMP unreachable / time exceeded, TTL 56–63 **[dataset: sar `net-tcp`, `net-eicmp`, pcap]** | **Không** cho Internet thật (cô lập hoàn toàn). Giả phía Internet trả lời ở gateway: mạng im lặng + **responder** (DNS trả đủ; RST / SYN-ACK / ICMP unreachable cho một phần đích, tỉ lệ hiệu chỉnh từ dataset; TTL như Internet); ARM / MIPS / MIPSEL thêm **máy hàng xóm** (gói quét của máy cùng chip lọt sang như mạng lớp 2 chung của CIC, D17) | **giả lập** — chỗ lệch lớn nhất còn lại |
 | C2 của mã độc | C2 còn sống ở một phần mẫu → họ hiếm (Gafgyt, DarkNexus, Agent) nhận lệnh rồi quét **[dataset: pcap]** | Không có C2 → họ hiếm gần như im lặng (Mirai không cần C2 để quét) | ❌ ở họ hiếm (~4 % dataset) |
 | Lưu lượng tấn công (flood) | Không thấy trong dataset (0 hash có cửa sổ UDP tốc độ cao) **[dataset]** | Không có | ✅ |
-| Lành tính | Đợt riêng, cách mã độc nhiều tháng (01/2026 vs 04–09/2025) **[dataset]** | 1 đợt nhỏ 29/10 (10 chương trình LLM / chip, cùng khung giờ với mã độc, tập `model-…`), chỉ để đo báo nhầm | khác chương trình (LLM ≠ GPT-4.1-mini) |
+| Lành tính | Đợt riêng, cách mã độc nhiều tháng (01/2026 vs 04–09/2025) **[dataset]** | 1 đợt nhỏ 29/10 (10 chương trình LLM / chip, chạy liền trước 10 mã độc cùng cấu hình, tập `model-…`; xuất ở `outputs/results/sandbox/20261029/`), chỉ để đo báo nhầm. strace / sar lệch Benign dataset như nhau ở cô lập / INetSim / Phần I → lệch do chương trình (mục 4c) | khác chương trình (LLM ≠ GPT-4.1-mini) |
 | Realtime | Không có | Phần I không realtime (bộ đọc RAM làm chậm máy IoT) | ✅ |
 
 Đã thử và bỏ: **INetSim** (trả lời mọi kết nối bằng dịch vụ giả) — RST / ACK giả quá nhiều, mã độc gửi ít hẳn → strace
@@ -100,13 +100,40 @@ Hai mô hình của E9, chấm cùng hash ở sandbox và dataset (bỏ hash tes
 Chỗ lệch phân phối còn lại (sar / pcap, nhất là MIPS và x86) thể hiện đúng ở hai nguồn đó. Lần chấm này chỉ có mã độc.
 Báo nhầm trên lành tính sandbox cũ (25–26/10, QEMU 8.2, chưa responder; `mirai`, luật "nguồn nào trước", Tâm đo lại
 28/10): 331 / 367 lượt (90 %) — cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491
-(0,94 %). "100 %" (180 / 180, 20 / 20) chỉ là đợt 25/10.
+(0,94 %). "100 %" (180 / 180, 20 / 20) chỉ là đợt 25/10. Lành tính dưới cấu hình Phần I (29/10, mục 4c): chưa chấm.
+
+## 4c. Kết quả 28–29/10: bộ 160, máy hàng xóm, đợt lành tính + mã độc
+
+KS-D TB strace / sar / pcap so dataset cùng hash (bỏ hash test, D16).
+
+| Bước | ARM | MIPS | MIPSEL | x86 |
+|---|---|---|---|---|
+| Bộ 160 (28/10, 31–40 hash / chip, cấu hình tốt nhất mỗi chip, x86 1 máy) | 0,030 / 0,108 / 0,179 ¹ | 0,038 / 0,243 / 0,191 | 0,022 / 0,251 / 0,196 | 0,015 / 0,216 / 0,199 |
+| Máy hàng xóm lượt 2 (29/10 đêm, 99 hash so cặp bộ 160): pcap bộ 160 → hàng xóm | 0,173 → 0,180 | 0,191 → 0,228 | 0,196 → 0,221 | — |
+| Đợt 29/10 (10 hash / chip, cấu hình chốt D17) | 0,048 / 0,157 / 0,199 | 0,087 / 0,262 / 0,247 | 0,057 / 0,311 / 0,245 | 0,028 / 0,289 / 0,246 |
+
+¹ bỏ hash `043794c7` (strace gấp 15,6 dataset). Các dòng khác bộ hash → so trong cùng dòng, không so chéo dòng; cùng
+hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
+
+- **Máy hàng xóm (D17):** CIC chung mạng lớp 2 → gói quét của máy cùng đợt lọt vào máy khác. Bật cho ARM / MIPS /
+  MIPSEL: sar rxpck MIPS / MIPSEL 1,2 → ~9 gói/s (dataset 17–18), Rate / IAT gần hơn, strace không đổi; nhưng pcap TB
+  MIPS / MIPSEL cao hơn (syn / TTL xấu đi). x86 tắt: gói nhận vượt dataset 3,5 lần, pcap 0,238 → 0,393; 3 máy kém 1 máy.
+  Chi tiết: `emu/sandbox/experiments/inbound_packets_20261028/` mục 4–6, `docs/sandbox/01_architecture.md` mục 3.4.
+- **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
+  (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
+  MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
+- **Lành tính** (cùng 10 chương trình / chip ở cô lập, INetSim, Phần I, so cả lớp Benign): strace `sendto` / `socket` /
+  `close` lệch 0,55–0,77, sar bộ nhớ / tải 0,7–0,97 ở cả 3 điều kiện → do chương trình LLM; có mạng thì pcap xa thêm
+  (0,26–0,33 → 0,35–0,45).
+
+Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/README.md` mục "Nhận xét so dataset".
 
 ## 5. Còn làm
 
-1. ✅ K⁗: MIPS ICMP unreachable 0,003 → 0,05 (pcap ICMP 0,2 → 2,9 %, KS-D pcap tốt nhất; mặc định repo đã đổi). Có thể
-   tăng tiếp ~0,12 để chạm 7 %.
-2. So số máy trên bộ 300 hash phân tầng (`experiments/set300_20261027/`, chờ duyệt).
-3. Thử MIPSEL, x86.
-4. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
-5. Chạy hết hàng đợi khi các bước trên khớp.
+1. ✅ K⁗: MIPS ICMP unreachable 0,003 → 0,05 (mặc định repo đã đổi).
+2. ✅ MIPSEL, x86 (27/10); bộ 160 phân tầng (28/10); x86 giữ 1 máy.
+3. ✅ Máy hàng xóm ARM / MIPS / MIPSEL, x86 không (D17); đợt lành tính + mã độc cùng cấu hình (29/10).
+4. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
+   nhân DNS x86.
+5. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
+6. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `SLOTS_X86` (D17).

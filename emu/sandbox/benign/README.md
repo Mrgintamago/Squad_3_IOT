@@ -23,7 +23,7 @@ generate.py không gắn với nhà cung cấp nào và không giữ khoá API.
 Lịch sử: gỡ 27/10 (Phần I chỉ mẫu thật), dựng lại 29/10 để chạy lành tính dưới cấu hình Phần I theo yêu cầu của Tâm
 (báo nhầm E9). Lượt 24–26/10 (QEMU 8.2, 4 máy / chip, có realtime) chỉ còn features ở
 `outputs/results/sandbox/20261027/benign/`. Build lại 29/10 ra **đúng sha256 cũ 257/257** → ghép cặp theo hash được
-(`emu/sandbox/experiments/benign_part1_20261029/`).
+(`emu/sandbox/experiments/benign_part1_20261029/`, dữ liệu xuất ở `outputs/results/sandbox/20261029/`).
 
 ## Lưu gì
 
