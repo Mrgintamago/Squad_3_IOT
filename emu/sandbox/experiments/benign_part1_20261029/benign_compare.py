@@ -28,7 +28,8 @@ for chip in ["arm", "mips", "mipsel", "x86"]:
         ds = ds[(ds.MalwareFamily == "Benign") & ds.Hash.isin(seen)]
         cols = [c for c in ds.columns if c not in META and pd.api.types.is_numeric_dtype(ds[c])]
         conds = {"iso": f"{OLD}/{chip}/{t}.parquet", "inet": f"{OLD}+inetsim/{chip}/{t}.parquet",
-                 "p1": glob.glob(f"{new_dir}/*/{chip}/{t}.parquet")}
+                 # x86 có 2 tập Phần I: ưu tiên tập không hàng xóm (1 máy, cấu hình chốt D17)
+                 "p1": sorted(glob.glob(f"{new_dir}/*/{chip}/{t}.parquet"), key=lambda p: "+nb-" in p)}
         res, ks = {}, {}
         for k, p in conds.items():
             p = p[0] if isinstance(p, list) and p else p
