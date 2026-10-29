@@ -5,7 +5,7 @@
 #   mặc định: mọi thư mục con của emu/sandbox/benign/src  →  ~/sandbox_var/benign/build. Thiếu toolchain thì tự tải
 #   (toolchains.sh, cần Internet; có rồi thì bỏ qua). lab tự gọi trước khi chạy lành tính lần đầu
 # Đích: <đích>/<chip>/<tên>  +  <đích>/manifest.tsv (tên, chip, sha256 file ELF, sha256 file .c, nhãn Benign, mô hình)
-# convert/ dùng manifest.tsv để gán nhãn Benign; mô hình (= tên thư mục nguồn) khác gpt-4.1-mini → tập riêng. Đưa vào chạy: chép file vào samples/inbox rồi `sandbox queue`.
+# convert/ dùng manifest.tsv để gán nhãn Benign; mô hình (= tên thư mục nguồn) khác gpt-4.1-mini → tập riêng. Chạy: `sandbox run --benign --silent --only <danh sách sha256> [chip...]`.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
