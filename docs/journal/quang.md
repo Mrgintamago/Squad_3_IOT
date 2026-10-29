@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-10-29 — Điều tra: chỉnh theo KS-D trung bình là đo sai chỗ (Quang)
+
+**Bối cảnh:** sau 3 đợt chạy, trước khi chỉnh responder tiếp, điều tra dataset / chip để biết lệch nào quan trọng và
+có tái tạo được không (`experiments/dataset_audit_20261029/`).
+**Vấn đề / quyết định:** mô hình E9 chỉ nhìn phần đầu lần chạy và dựa vào cột mà bộ đo cũ không có; đo bằng đóng góp
+TreeSHAP của chính E9 (cùng hash) thì hàng xóm ARM xấu, x86 tốt — ngược KS-D. Báo nhầm lành tính chủ yếu do chương
+trình (lành tính CIC không TCP, in console) và lối tắt đợt thu trong dataset (đĩa, tần số CPU), không do sandbox.
+Lỗi thật của sandbox: dnsmasq trả REFUSED cho AAAA → musl coi phân giải hỏng → NTP OpenWrt hỏi DNS 40–73 lần / lượt.
+**Đã thử:** REA cho luồng C2 x86: mẫu bị strip, đọc tay quá tốn → pcap thô + log dnsmasq trả lời nhanh hơn và chắc hơn.
+**Kết luận / bài học:** trước khi chỉnh môi trường, hỏi "mô hình nhìn cột nào, ở tầm nào" và đo bằng đầu ra mô hình,
+không bằng trung bình đều các cột. Lệch "do mã độc" (DNS x86) có thể là tiến trình hệ thống của image — xem pcap thô
+trước khi đọc code mã độc. Cột khác giữa Benign và mã độc trong dataset mà không liên quan hành vi (đĩa, MHz) là lối
+tắt, sandbox không nên giả.
+**Câu hỏi mở:** nguồn multicast 3,2 / s ở `br-lan` dataset; Tâm có bỏ `disk[0].*` / `power-management.*` khỏi E9 không.
+
+---
+
 ## 2026-10-29 — x86 chạy lại 1 máy: khớp bộ 160 trong nhiễu; lỗi chọn lượt theo phút (Quang)
 
 **Bối cảnh:** lành tính x86 buổi sáng chạy 3 máy + hàng xóm, trái D17 → chạy lại 10 lành tính + 10 mã độc, 1 máy, rồi
