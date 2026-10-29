@@ -37,15 +37,21 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 | `inetsim` | Có mạng giả INetSim (bản cũ, đối chiếu); thiếu cả `silent` lẫn `inetsim` = cô lập |
 | `q62` | QEMU 6.2 như CIC (không có = QEMU 8.2 của Ubuntu 24.04, các lượt trước 27/10) |
 | `hw<vCPU>x<số máy>` | Phần cứng lúc chạy: `hw4x3` = máy ảo 4 vCPU, 3 máy IoT cùng chip (máy chủ quá tải); `hw8x4` = 8 vCPU, 4 máy |
+| `dns6` | DNS AAAA trả NODATA thay vì REFUSED (D18): không còn `sysntpd` hỏi DNS lặp lại; tập trước tối 29/10 không có |
 | `nb-<6 ký tự>` | Có máy hàng xóm (D17): gói đi ra của máy cùng chip chạy cùng lúc lọt sang như ở CIC; mã = bộ xác suất (`run.json` → `fake_net.neighbors`) |
 | `model-<tên>` (đứng đầu) | Lành tính tự build bằng mô hình `<tên>` (D7); `run.json` `note` = `benign <mô hình>/<chương trình>` |
 | `+sealed` (cuối) | Hash test của `split_offline.json`: tập test kín, không phân tích (D16) |
 | `selftest` | Busybox kiểm môi trường — không dùng |
 
-**Tập nên dùng (Phần I):** vẫn đang hiệu chỉnh trên bộ 165 / 160 hash (28–29/10), **chưa chạy hết**. Cấu hình hiện tại
-(D17): ARM / MIPS / MIPSEL `_silent+resp-<mã>+nb-<mã>+q62+hw8x<số máy>` (im lặng + responder + hàng xóm, QEMU 6.2, ARM 2
-máy / MIPS, MIPSEL 3 máy); x86 `_silent+resp-<mã>+q62+hw8x1` (1 máy, không hàng xóm). Lành tính cùng cấu hình:
-`_model-claude-haiku-5-5+silent+resp-…+nb-…` / x86 `…+q62+hw8x1` (29/10, xuất ở `outputs/results/sandbox/20261029/`). Tập
+**Tập nên dùng (Phần I):** hiệu chỉnh xong 30/10 (D18), **chưa chạy hết**. Cấu hình chốt:
+- MIPS / MIPSEL `_silent+resp-<mã>+nb-<mã>+dns6+q62+hw8x3` (im lặng + responder + hàng xóm + DNS6, QEMU 6.2);
+- ARM `_silent+resp-<mã>+dns6+q62+hw8x2` (không hàng xóm);
+- x86 `_silent+resp-<mã>+dns6+q62+hw8x1` (1 máy).
+
+Bản xuất 29/10 (`outputs/results/sandbox/20261029/`, cấu hình D17, chưa `dns6`) vẫn dùng được để đánh giá, nhưng sar
+MIPS / MIPSEL / x86 lệch dataset hơn. Lưu ý khi đọc báo nhầm lành tính: Benign dataset mang dấu NTP hỏng (pcap `DNS`
+2–3× mã độc, x86 `kernel_file_nr` 256 vs 224). Sandbox `dns6` không có dấu này, nên lành tính sandbox bị gọi Mirai
+nhiều hơn (`emu/sandbox/experiments/dns_aaaa_20261029/` mục 3). Tập
 `_inetsim+hw8x4` (26/10) là bản cũ: INetSim làm lệch strace so với dataset (RST / ACK giả, thiếu `sendto`) → chỉ đối chiếu.
 Độ giống dataset từng đặc trưng: [`05_compare_with_cic.md`](05_compare_with_cic.md).
 
@@ -106,7 +112,7 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 | Phía mạng còn lệch: pcap thiếu gói Internet gửi về (ICMP ~0,3 % vs dataset ~7 % cửa sổ MIPS), sar mạng nhận ít hơn | Đặc trưng pcap / sar mạng lệch dataset hơn strace | Mô hình dựa nhiều vào pcap thì kỳ vọng lệch nhiều hơn |
 
 **Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh và đợt lành tính + mã độc 29/10 (`outputs/results/sandbox/20261029/`) — chỉ đánh giá ngoài (D16).
-Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên như mục 2 (D17).
+Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên như mục 2 (D18).
 Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/<giờ>/features/`.
 
 ## 7. Câu hỏi cho Tâm (đã trả lời 28/10 → D16)

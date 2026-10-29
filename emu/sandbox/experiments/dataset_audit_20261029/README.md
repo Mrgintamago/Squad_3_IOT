@@ -79,7 +79,7 @@ Cột gây lệch (mã độc): sar `softnet_1_total` (gói nhận xử lý, sb 
 | 2 | Hàng xóm chép thêm broadcast / multicast (p = 1) cho máy cùng chip; x86 chạy 3 máy + hàng xóm như CIC | CIC chung lớp 2 | `DHCP` pcap, `rxmcst` / `softnet` sar gần hơn; x86 so với 3 dòng bảng dưới (cùng 20 hash) → chốt D17 phần x86 |
 | 3 | ARM: tắt chép unicast (giữ quảng bá nếu lượt 2 tốt) | pcap ARM xấu đi, sar không lợi | pcap ARM về ≤ bộ 160 |
 
-Kết quả: lượt 1 (`../dns_aaaa_20261029/`) — sar `mirai` MIPS 7,35 → 3,31, MIPSEL 6,88 → 4,48, x86 13,03 → 10,14, ARM không đổi; lành tính x86 / MIPSEL bị gọi Mirai nhiều hơn (lối tắt NTP của dataset Benign) → giữ DNS6. Lượt 2: `../broadcast_20261029/` — quảng bá làm mã độc xấu đi (sar MIPS 3,31 → 13,38, MIPSEL 4,48 → 12,20) → bỏ; lượt 3 ARM mất lý do (ARM không hàng xóm đã có ở bộ 160), thay bằng x86 3 máy + hàng xóm + DNS6 (`../x86_nb_20261030/`).
+Kết quả: lượt 1 (`../dns_aaaa_20261029/`) — sar `mirai` MIPS 7,35 → 3,31, MIPSEL 6,88 → 4,48, x86 13,03 → 10,14, ARM không đổi; lành tính x86 / MIPSEL bị gọi Mirai nhiều hơn (lối tắt NTP của dataset Benign) → giữ DNS6. Lượt 2: `../broadcast_20261029/` — quảng bá làm mã độc xấu đi (sar MIPS 3,31 → 13,38, MIPSEL 4,48 → 12,20) → bỏ; lượt 3 ARM mất lý do (ARM không hàng xóm đã có ở bộ 160), thay bằng x86 3 máy + hàng xóm + DNS6 (`../x86_nb_20261030/`): sar 17,80 / pcap 5,16, kém 1 máy + DNS6 (10,14 / 4,89) vì máy chậm đưa NTP vào cửa sổ đo. Chốt D18: DNS6 mọi chip; hàng xóm chỉ MIPS / MIPSEL; ARM không hàng xóm (pcap 2,78 vs 3,70–4,15 ở 4 lượt có hàng xóm); x86 1 máy không hàng xóm.
 
 x86 đã có đủ số, không chạy lại riêng (20 hash chung, |Δlogit| `mirai`, % gọi Mirai):
 

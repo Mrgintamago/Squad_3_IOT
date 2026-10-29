@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-10-30 — D18: chốt mạng Phần I theo đầu ra E9; x86 3 máy thua vì chậm (Quang)
+
+**Bối cảnh:** xong 3 lượt chỉnh sau điều tra (DNS AAAA, quảng bá, x86 3 máy + hàng xóm + DNS6).
+**Vấn đề / quyết định:** D18 thay phần mạng của D17: DNS6 mọi chip, hàng xóm chỉ MIPS / MIPSEL, ARM bỏ hàng xóm (pcap
+3,7–4,2 ở 4 lượt có vs 2,8 không có — dùng số sẵn có, không chạy lại), x86 1 máy không hàng xóm.
+**Đã thử:** x86 3 máy như CIC ở 3 biến thể (không / có hàng xóm, có DNS6): sar luôn 14,5–18,9 vs 1 máy + DNS6 10,14.
+pcap thô: 3 máy làm máy x86 khởi động chậm nên `sysntpd` hỏi DNS + gửi NTP trong 120 s đo; 1 máy thì xong trước.
+**Kết luận / bài học:** "giống CIC về cấu hình" (3 máy) không bằng "giống CIC về đặc trưng": máy chủ của CIC nhanh
+hơn, nên số máy phải chọn theo tốc độ đo được, không theo số máy của CIC. Lượt đã định trước (ARM bỏ unicast) mất lý do
+khi lượt trước đổi kết luận → thay bằng ô còn thiếu thay vì chạy cho đủ kế hoạch.
+**Câu hỏi mở:** đổi mặc định repo (`DNS_AAAA`, `NB_*`, `SLOTS_X86`) lúc chạy hết hàng đợi; lối tắt NTP / đĩa / MHz báo Tâm.
+
+---
+
 ## 2026-10-30 — Quảng bá của hàng xóm làm mã độc xa dataset; đổi lượt 3 sang x86 (Quang)
 
 **Bối cảnh:** lượt 2: chép thêm DHCP / ARP / multicast của máy cùng chip (`experiments/broadcast_20261029/`).
