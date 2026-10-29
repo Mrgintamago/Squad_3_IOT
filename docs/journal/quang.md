@@ -17,6 +17,24 @@
 
 ---
 
+## 2026-10-29 — Lành tính dưới Phần I: lệch do chương trình; x86 không hợp hàng xóm (Quang)
+
+**Bối cảnh:** Tâm cần biết báo nhầm E9 trên lành tính do chương trình LLM hay do môi trường. Chạy 10 chương trình / chip
+dưới cấu hình Phần I, cùng khung giờ với mã độc; x86 lần đầu thử hàng xóm (cần 3 máy).
+**Vấn đề / quyết định:** ELF build lại trùng sha256 cũ 257/257 → ghép được cặp cùng hash với cô lập / INetSim 25–26/10.
+strace / sar của cùng 10 chương trình cách Benign dataset gần như bằng nhau ở cả 3 điều kiện, cột lệch nhất giống nhau
+(`Call_sendto` / `socket` / `close` KS-D 0,6–0,77) → lệch nằm ở chương trình. x86: p 0,944 đo từ dataset nhưng tải tự
+gửi x86 sandbox khác hẳn → một máy quét mạnh tràn sang 2 máy kia, gói nhận gấp 3,5 dataset; 3 máy cũng kém 1 máy →
+x86 giữ 1 máy, không hàng xóm (D17).
+**Đã thử:** x86 3 máy + hàng xóm (pcap KS-D 0,238 → 0,393).
+**Kết luận / bài học:** Xác suất chép đo từ dataset chỉ đúng khi máy hàng xóm gửi giống dataset; x86 sandbox gửi
+~1/3 dataset nhưng phân bố lệch (vài mẫu quét rất mạnh) nên p cao khuếch đại đúng phần đuôi. Gỡ tính năng mà giữ
+nguồn + build tái lập được thì dữ liệu cũ vẫn ghép lại được.
+**Câu hỏi mở:** E9 báo nhầm bao nhiêu trên lành tính Phần I (Tâm chấm)? Lành tính LLM khác lành tính CIC ở mạng
+(`sendto` / `socket`) — có nên sinh lại theo đúng prompt CIC nếu tìm được nguyên văn?
+
+---
+
 ## 2026-10-29 — Lượt hàng xóm 2: hết RST, nhưng hàng xóm chỉ bù được phần SYN (Quang)
 
 **Bối cảnh:** Lượt 2 sau khi sửa MAC (`hashes165_nb.txt`), so cặp 99 hash với bộ 160 và lượt 1.

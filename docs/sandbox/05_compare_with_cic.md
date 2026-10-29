@@ -17,10 +17,10 @@ Nhãn cột "Nguồn": **[code]** đọc từ code CIC công bố · **[dataset]
 | Thời gian phân tích | sar ~120 s / mẫu → `ANALYSIS_DURATION` ~110–120 s **[dataset]** (code công bố để 30 s) | 120 s | ✅ |
 | Lấy log | Boot lại pha 2, `curl` gửi lên **[code]** | Đọc thẳng ổ đĩa ảo (cùng file; mẫu phá máy vẫn lấy được) | khác cách, cùng file |
 | Số máy cùng chip, nhịp bắt đầu | ARM trung vị 2 máy, cách 60 s; MIPS / MIPSEL / x86 3 máy, cách 24–27 s; mỗi đợt 1 chip **[dataset]** | `SLOTS_<CHIP>` / `RUN_GAP_<CHIP>`: ARM 2 / 60 s, chip khác 3 / 25 s; theo đợt từng chip | ✅ (đang so lại số máy MIPS) |
-| Mạng | **Internet thật** qua NAT Docker **[code]**; trong dataset: máy IoT nhận RST / SYN-ACK / ICMP unreachable / time exceeded, TTL 56–63 **[dataset: sar `net-tcp`, `net-eicmp`, pcap]** | **Không** cho Internet thật (cô lập hoàn toàn). Giả phía Internet trả lời ở gateway: mạng im lặng + **responder** (DNS trả đủ; RST / SYN-ACK / ICMP unreachable cho một phần đích, tỉ lệ hiệu chỉnh từ dataset; TTL như Internet) | **giả lập** — chỗ lệch lớn nhất còn lại |
+| Mạng | **Internet thật** qua NAT Docker **[code]**; trong dataset: máy IoT nhận RST / SYN-ACK / ICMP unreachable / time exceeded, TTL 56–63 **[dataset: sar `net-tcp`, `net-eicmp`, pcap]** | **Không** cho Internet thật (cô lập hoàn toàn). Giả phía Internet trả lời ở gateway: mạng im lặng + **responder** (DNS trả đủ; RST / SYN-ACK / ICMP unreachable cho một phần đích, tỉ lệ hiệu chỉnh từ dataset; TTL như Internet); ARM / MIPS / MIPSEL thêm **máy hàng xóm** (gói quét của máy cùng chip lọt sang như mạng lớp 2 chung của CIC, D17) | **giả lập** — chỗ lệch lớn nhất còn lại |
 | C2 của mã độc | C2 còn sống ở một phần mẫu → họ hiếm (Gafgyt, DarkNexus, Agent) nhận lệnh rồi quét **[dataset: pcap]** | Không có C2 → họ hiếm gần như im lặng (Mirai không cần C2 để quét) | ❌ ở họ hiếm (~4 % dataset) |
 | Lưu lượng tấn công (flood) | Không thấy trong dataset (0 hash có cửa sổ UDP tốc độ cao) **[dataset]** | Không có | ✅ |
-| Lành tính | Đợt riêng, cách mã độc nhiều tháng (01/2026 vs 04–09/2025) **[dataset]** | Không chạy lành tính (Phần I chỉ mẫu thật) | — |
+| Lành tính | Đợt riêng, cách mã độc nhiều tháng (01/2026 vs 04–09/2025) **[dataset]** | 1 đợt nhỏ 29/10 (10 chương trình LLM / chip, cùng khung giờ với mã độc, tập `model-…`), chỉ để đo báo nhầm | khác chương trình (LLM ≠ GPT-4.1-mini) |
 | Realtime | Không có | Phần I không realtime (bộ đọc RAM làm chậm máy IoT) | ✅ |
 
 Đã thử và bỏ: **INetSim** (trả lời mọi kết nối bằng dịch vụ giả) — RST / ACK giả quá nhiều, mã độc gửi ít hẳn → strace
