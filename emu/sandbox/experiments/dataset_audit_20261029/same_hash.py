@@ -1,5 +1,5 @@
 """Đánh giá lại cấu hình (D17) bằng thước đầu ra mô hình, CÙNG hash giữa các nhóm.
-python -I -X utf8 same_hash.py <contrib.parquet> > same_hash.md"""
+python -I -X utf8 same_hash.py <contrib.parquet> [<chip>:<nhóm>,<nhóm> ...] > same_hash.md"""
 import sys
 import duckdb
 sys.stdout.reconfigure(newline="\n")
@@ -12,6 +12,8 @@ con.sql(f"""CREATE TABLE p AS SELECT s."group" g, s.chip, s.hash, s.task, s.mod,
 SETS = [("arm", ["arm_set160", "nb1_arm", "nb2_arm"]), ("mips", ["mips_set160", "nb1_mips", "nb2_mips"]),
         ("mipsel", ["mipsel_set160", "nb1_mipsel", "nb2_mipsel"]),
         ("x86", ["x86_set160_1vm", "d29_x86_malware_1vm", "x86_3vm_day", "x86_3vm_nb_day"])]
+if sys.argv[2:]:                                  # <chip>:<nhóm>,<nhóm>,... thay bộ mặc định
+    SETS = [(a.split(":")[0], a.split(":")[1].split(",")) for a in sys.argv[2:]]
 print("# Cấu hình so cùng hash (thước đầu ra E9)\n")
 print("|Δlogit| TB sandbox vs dataset (mirai / malfam); `Mirai %` = mirai gọi Mirai (hash Mirai, dataset gọi Mirai);"
       " `cùng họ` = malfam cùng kết luận. Chỉ các hash có ở MỌI nhóm của dòng chip.\n")

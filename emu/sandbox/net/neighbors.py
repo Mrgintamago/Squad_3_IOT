@@ -8,7 +8,9 @@ nhận → máy nhận đưa gói lên tầng IP, trả RST/ACK cho gần mọi 
 Cô lập: chỉ chép, một chiều, không có đường lớp mạng nào giữa các netns (socket AF_PACKET mở trong từng netns rồi
 quay về netns gốc). Chỉ chép gói IPv4 do chính máy gửi (IP nguồn = IP máy) tới đích ngoài 192.168.0.0/16 → không chép
 gói máy chuyển tiếp lại (không vòng), không chép gói tới máy IoT / worker / gateway nào (không đổi strace máy nhận).
-Chạy root (sandbox_net.sh nb-up):  python3 -I neighbors.py <máy>=<p>@<IP máy IoT> ...
+--bcast (29/10, experiments/dataset_audit_20261029 C4): thêm khung quảng bá / multicast máy gửi (DHCP, ARP, ICMPv6…) sang
+MỌI máy cùng chip, nguyên khung (cùng lớp 2: không qua router, không giảm TTL) — ở CIC máy khác cùng nhận các khung này.
+Chạy root (sandbox_net.sh nb-up):  python3 -I neighbors.py [--bcast] <máy>=<p>@<IP máy IoT> ...
 """
 import os
 import random
@@ -65,9 +67,16 @@ def wanted(frame, vmip):
             and frame[30:32] != PRIV)
 
 
+def multicast(frame):
+    """Khung quảng bá / multicast (bit thấp nhất của byte đầu MAC đích)."""
+    return len(frame) >= 14 and frame[0] & 1
+
+
 def main():
+    args = sys.argv[1:]
+    bcast = "--bcast" in args
     slots = {}                                   # máy → (p, IP máy dạng 4 byte)
-    for a in sys.argv[1:]:
+    for a in (x for x in args if x != "--bcast"):
         s, rest = a.split("=")
         p, ip = rest.split("@")
         slots[s] = (float(p), socket.inet_aton(ip))
@@ -95,14 +104,17 @@ def main():
                 k.close()
                 del socks[s]
                 continue
-            if addr[2] == PACKET_OUTGOING or not wanted(frame, slots[s][1]):
-                continue                         # gói đi VÀO máy (kể cả bản chép), gói không cần chép
+            if addr[2] == PACKET_OUTGOING:
+                continue                         # gói đi VÀO máy (kể cả bản chép)
+            bc = bcast and multicast(frame)
+            if not bc and not wanted(frame, slots[s][1]):
+                continue                         # gói không cần chép
             up.add(s)                            # máy đã gửi gói = QEMU đang chạy
             n_in[s] += 1
             for t, kt in list(socks.items()):
-                if t == s or chip[t] != chip[s] or t not in up or random.random() >= slots[s][0]:
+                if t == s or chip[t] != chip[s] or t not in up or (not bc and random.random() >= slots[s][0]):
                     continue
-                f = copy_for(frame)
+                f = frame if bc else copy_for(frame)
                 if f:
                     try:
                         kt.send(f)
@@ -120,6 +132,7 @@ def _check():
     assert not wanted(fr[:30] + socket.inet_aton("192.168.64.3") + fr[34:], ip)
     c = copy_for(fr)
     assert c[:22] == fr[:22] and c[22] == 63 and ip_csum(c[14:34]) == 0 and c[34:] == fr[34:]
+    assert not multicast(fr) and multicast(b"\xff" * 6 + fr[6:]) and multicast(b"\x33\x33" + fr[2:])
     print("neighbors: _check OK")
 
 

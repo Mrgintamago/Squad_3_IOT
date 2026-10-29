@@ -120,6 +120,11 @@ nb_param() {   # nb_param <chip>: xác suất chép gói hàng xóm của chip (
   v="$(sed -n "s/^NB_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
   [[ "$v" =~ ^(0(\.[0-9]+)?|1)$ ]] && echo "$v"
 }
+nb_bcast() {   # nb_bcast: mã 0 nếu NB_BCAST=1 (hàng xóm chép thêm khung quảng bá / multicast, net/neighbors.py --bcast)
+  local f="$SBX_VAR/responder.conf"
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && [ "$(sed -n 's/^NB_BCAST=//p' "$f" | tail -1)" = 1 ]
+}
 dns_aaaa() {   # dns_aaaa: in "nodata" nếu DNS_AAAA=nodata (AAAA trả NOERROR rỗng thay vì REFUSED), mã 1 nếu không
   local f="$SBX_VAR/responder.conf"
   [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
@@ -707,7 +712,8 @@ case "$cmd" in
     fi
     nb=""
     if [ "$SILENT" = 1 ]; then   # máy hàng xóm bật: ghi xác suất chép từng chip
-      nb="$(for ch in "${SBX_CHIPS[@]}"; do v="$(nb_param "$ch")" || continue; printf '"%s": "%s", ' "$ch" "$v"; done | sed 's/, $//')"
+      bc=""; nb_bcast && bc="+bc"     # +bc: chép cả quảng bá → giá trị khác → tập nb-<mã> khác
+      nb="$(for ch in "${SBX_CHIPS[@]}"; do v="$(nb_param "$ch")" || continue; printf '"%s": "%s%s", ' "$ch" "$v" "$bc"; done | sed 's/, $//')"
       [ -z "$nb" ] || nb=", \"neighbors\": {$nb}"
     fi
     dns_aaaa >/dev/null && nb="$nb, \"dns_aaaa\": \"nodata\""
@@ -721,6 +727,7 @@ case "$cmd" in
     nb=()
     for c in "${slots[@]}"; do p="$(nb_param "$(sbx_slot_chip "$c")")" || continue; nb+=("$c=$p@$(sbx_vmip "$c")"); done
     [ ${#nb[@]} -gt 0 ] || { say "  máy hàng xóm TẮT"; exit 0; }
+    nb_bcast && nb=(--bcast "${nb[@]}")
     mkdir -p "$(dirname "$NB_PID")" "$SBX_VAR/run"
     setsid python3 -I "$SBX_DIR/net/neighbors.py" "${nb[@]}" >> "$SBX_VAR/run/neighbors.log" 2>&1 < /dev/null &
     echo $! > "$NB_PID"
