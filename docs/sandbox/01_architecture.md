@@ -89,7 +89,8 @@ Máy IoT có "chạm" Ubuntu không:
  Không có card / IP nào trong dải 192.168.n.x  →  không có "cáp" nào từ máy IoT tới Ubuntu, laptop hay Internet.
 ```
 
-- Mỗi máy IoT có **dải IP riêng** (`n` khác nhau) và 2 phòng riêng (mục 2) → máy này không thấy máy kia.
+- Mỗi máy IoT có **dải IP riêng** (`n` khác nhau) và 2 phòng riêng (mục 2) → máy này không gửi được gì tới máy kia. Chỉ
+  có **bản chép** một chiều gói quét của máy cùng chip (máy hàng xóm, mục 3.4).
 - Mọi gói máy IoT gửi ra chỉ đi được tới `gw0` (`.1`). Ở đó tường lửa (iptables) quyết định trả lời gì; **không gói nào
   được chuyển đi tiếp** (`ip_forward = 0`, không có đường).
 - Log `strace.log` / `sar.out` **không đi qua mạng**: worker đọc thẳng từ ổ đĩa ảo sau khi tắt máy IoT.
@@ -131,12 +132,43 @@ sau theo kết quả đã chọn (Linux ghi nhớ kết nối — conntrack). C�
 - Chế độ đối chiếu: `--inetsim` (INetSim trả lời **mọi** cổng — làm mã độc gửi ít đi, lệch dataset) và không cờ = cô lập
   (không ai trả lời gì).
 
-### 3.4 Bảo đảm cô lập
+### 3.4 Máy hàng xóm (D17, ARM / MIPS / MIPSEL)
+
+Ở CIC các máy IoT chạy cùng đợt chung **một mạng lớp 2** và **cùng MAC** (QEMU không đặt MAC), nên gói quét đi ra của máy
+B lọt vào card mạng của máy A. tshark của A ghi gói đó vào pcap, card của A đếm vào sar; nhân của A thấy MAC đích không
+phải của mình (là gateway bên B) nên bỏ ở tầng 2 → không trả lời, strace không đổi. Trong dataset khoảng 45 % gói pcap
+MIPS là gói như vậy (SYN Telnet, TTL ~63); mẫu gần như im vẫn nhận ~10 gói lạ / giây.
+
+```
+ máy B (QEMU) ──gói SYN ra──► tap0 (netns sbx-mips-2) ──► gw0 (responder / im lặng) như mục 3.3
+                                 │
+                                 │ neighbors.py (Ubuntu, root): socket AF_PACKET trên tap0 của từng máy
+                                 │   chép với xác suất p, TTL − 1, GIỮ MAC đích gốc
+                                 ▼
+ máy A (QEMU) ◄── bản chép ── tap0 (netns sbx-mips) ── tshark ghi vào network.pcap của A; nhân A bỏ (MAC khác)
+```
+
+| Điểm | Cách |
+|---|---|
+| Chép gói nào | Chỉ IPv4 do **chính máy gửi** (IP nguồn = IP máy), tới đích **ngoài 192.168.0.0/16**, gửi ra (không chép gói đi vào máy, kể cả bản chép → không có vòng). Không chép gói tới gateway / worker / máy IoT → strace máy nhận không đổi |
+| Chép sang đâu | Mọi máy **cùng chip** đang chạy (đã gửi gói), mỗi máy nhận với xác suất `NB_<CHIP>` |
+| Xác suất | Đo từ dataset (`experiments/inbound_packets_20261028/neighbor_calib.py`): ARM 0,206, MIPS 0,322, MIPSEL 0,225. x86 tắt (p 0,944 đo được làm gói nhận gấp 3,5 dataset, D17) |
+| Bật / tắt | `NB_ON` + `NB_<CHIP>` trong `$SBX_VAR/responder.conf`; `sandbox run --silent` tự `sandbox_net.sh nb-up` (1 tiến trình cho mọi máy của lượt) và `nb-down` khi xong; `run_resp.sh NB=1` bật cho riêng 1 lượt rồi trả lại. Thông số ghi ở `run.json` → `fake_net.neighbors`, tên tập thêm `+nb-<mã>` |
+| Log | `$SBX_VAR/run/neighbors.log`: mỗi phút số gói ra / bản chép vào từng máy |
+
+Giới hạn đã biết:
+- ARM: card ra (`eth1`) không thuộc bridge, không promiscuous → bản chép gần như không vào máy, **sar ARM không tăng**
+  (pcap vẫn có vì tshark bắt ở `tap0`). MIPS / MIPSEL: `eth0` là cổng `br-lan` nên nhận và đếm.
+- Lượng gói hàng xóm phụ thuộc mẫu chạy cùng lúc (một máy quét mạnh chiếm phần lớn) → đổi bộ hash là đổi nền gói lạ.
+- Lượt 1 (28/10) từng đổi MAC đích = MAC máy nhận → máy nhận trả RST cho mọi SYN, strace MIPS −34 %; bỏ từ lượt 2.
+
+### 3.5 Bảo đảm cô lập
 
 | Lớp | Cách |
 |---|---|
 | Cấu trúc | Máy IoT chỉ có cáp tới `gw0`; Ubuntu không có IP trong dải của máy IoT; `ip_forward = 0` |
 | Tường lửa phòng máy IoT | Gói từ máy IoT vào worker chỉ được tới cổng 8011 (tải mẫu); đi qua `br0` chỉ được ra `gw0` |
+| Máy hàng xóm | Chỉ chép khung một chiều giữa các `tap0` (socket mở trong từng netns rồi quay về netns gốc); không tạo card, route hay đường IP nào giữa các phòng |
 | Card NAT của Ubuntu | Rút khi chạy mẫu (lab tự cắm lúc cài phần mềm rồi rút); không có route ra ngoài |
 | Kiểm thật trước mỗi lượt | Đặt một máy dò vào đúng vị trí máy IoT, thử kết nối đi mọi nơi: chỉ tới được cổng 8011; Ubuntu, laptop, máy IoT khác, Internet đều phải bị chặn. Không đạt → không chạy mẫu |
 
@@ -168,6 +200,7 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | Giữ nguyên image, lệnh QEMU, worker CIC | Chính chúng sinh ra cột dataset (số card = số cột sar…) | Không tối ưu được gì bên trong máy IoT |
 | QEMU 6.2 / tshark 3.6 như worker CIC (D15) | Như Dockerfile CIC; sar MIPS gần dataset hơn ~13 % | Thêm `/opt/jammy` 1,8 GB; bản lúc CIC chạy không chắc chắn |
 | Mạng im lặng + responder (D15) | Giống "Internet thật nhìn từ máy IoT" mà vẫn cô lập; INetSim trả lời quá nhiều → mã độc gửi ít đi | Không giả được gói Internet gửi về không phải trả lời (sar nhận thiếu 85–95 %), không có C2 thật (họ hiếm im lặng) |
+| Máy hàng xóm cho ARM / MIPS / MIPSEL (D17) | Gói lạ ở CIC là gói quét của máy cùng đợt; sar nhận MIPS / MIPSEL 1,2 → 9,9 gói/s (ds 17–18), strace không đổi | pcap: gói thêm toàn SYN → tỉ lệ syn vượt, TTL lệch (thiếu gói trả lời là việc của responder); ARM sar không đổi; x86 không dùng được |
 | Số máy / nhịp theo chip như CIC; phần cứng máy ảo tính động (D14) | CIC không công bố máy chủ; số máy đọc được từ dataset | x86 máy IoT chậm hơn CIC (3 máy chỉ ~½ dataset; 1 máy ~70 %) |
 | Lấy log từ ổ đĩa ảo thay vì boot lại như CIC | Mẫu phá máy IoT vẫn lấy được log | Khác cách CIC (cùng file) |
 | Phần I không realtime (D9 cho Phần II) | Bộ đọc realtime ăn 40–75 % vCPU / máy → máy IoT chậm | Phải chạy xong mới có dữ liệu |
@@ -180,6 +213,6 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | Máy ảo | Ubuntu 24.04 (kernel 7.0), 8 vCPU / 12 GB, ổ 50 GB |
 | QEMU / tshark | 6.2 / 3.6 (gói Ubuntu 22.04, `/opt/jammy-qemu/switch.sh on`) |
 | Thời gian / mẫu | 120 s |
-| Số máy, nhịp | ARM 2 máy cách 60 s · MIPS / MIPSEL / x86 3 máy cách 25 s (x86 đang thử 1 máy) |
-| Mạng | Im lặng + responder, `emu/sandbox/net/responder.conf` |
+| Số máy, nhịp | ARM 2 máy cách 60 s · MIPS / MIPSEL 3 máy cách 25 s · x86 1 máy (D17; mặc định `SLOTS_X86` còn 3 tới lượt chạy hết) |
+| Mạng | Im lặng + responder + máy hàng xóm ARM / MIPS / MIPSEL (D17), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
 | Kết quả so dataset | [`05_compare_with_cic.md`](05_compare_with_cic.md) mục 4 · `emu/sandbox/experiments/summary_20261027.md` |
