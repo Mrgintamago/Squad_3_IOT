@@ -76,9 +76,19 @@ Cột gây lệch (mã độc): sar `softnet_1_total` (gói nhận xử lý, sb 
 | Lượt | Đổi | Lý do | Dự kiến |
 |---|---|---|---|
 | 1 | dnsmasq `--local=/#/` (AAAA → NODATA) | Lỗi sandbox, mọi chip, cả lành tính | DNS pcap về gần dataset; chương trình phân giải được tên (lành tính có thể nhiều TCP hơn) |
-| 2 | Hàng xóm chép thêm broadcast / multicast (p = 1) cho máy cùng chip | CIC chung lớp 2 | `DHCP` pcap, `rxmcst` / `softnet` sar gần hơn |
+| 2 | Hàng xóm chép thêm broadcast / multicast (p = 1) cho máy cùng chip; x86 chạy 3 máy + hàng xóm như CIC | CIC chung lớp 2 | `DHCP` pcap, `rxmcst` / `softnet` sar gần hơn; x86 so với 3 dòng bảng dưới (cùng 20 hash) → chốt D17 phần x86 |
 | 3 | ARM: tắt chép unicast (giữ quảng bá nếu lượt 2 tốt) | pcap ARM xấu đi, sar không lợi | pcap ARM về ≤ bộ 160 |
-| 4 | x86: 3 máy + hàng xóm vs 1 máy, cùng ≥ 20 hash | Thước mô hình ngược KS-D | Chốt lại D17 phần x86 |
+
+x86 đã có đủ số, không chạy lại riêng (20 hash chung, |Δlogit| `mirai`, % gọi Mirai):
+
+| x86, 20 hash | sar | Mirai % sar | pcap | Mirai % pcap |
+|---|---|---|---|---|
+| 1 máy (bộ 160, 28/10) | 13,03 | 77 | 5,22 | 73 |
+| 3 máy (29/10) | 18,89 | 56 | 6,65 | 72 |
+| 3 máy + hàng xóm (29/10) | 14,48 | 65 | 3,16 | 92 |
+
+3 máy không hàng xóm thua cả hai. 1 máy vs 3 máy + hàng xóm: sar chênh trong nhiễu (nhưng −12 điểm Mirai), pcap hơn
+nhiễu ít (+19 điểm), khác ngày chạy → chưa phân thắng thua; 3 máy + hàng xóm gần CIC hơn (D14: x86 3 máy).
 
 **Cho Tâm (phía mô hình, sandbox không nên giả):** `disk[0].*` (await, avgqu-sz) và `power-management.*` là lối tắt
 đợt thu (D5); `set_tid_address` / `set_thread_area` mã hoá tĩnh / động. Bỏ khỏi E9 hoặc ghi rõ khi đọc báo nhầm.
