@@ -119,6 +119,12 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   MIPSEL: sar rxpck MIPS / MIPSEL 1,2 → ~9 gói/s (dataset 17–18), Rate / IAT gần hơn, strace không đổi; nhưng pcap TB
   MIPS / MIPSEL cao hơn (syn / TTL xấu đi). x86 tắt: gói nhận vượt dataset 3,5 lần, pcap 0,238 → 0,393; 3 máy kém 1 máy.
   Chi tiết: `emu/sandbox/experiments/inbound_packets_20261028/` mục 4–6, `docs/sandbox/01_architecture.md` mục 3.4.
+- **Hiệu chỉnh theo đầu ra E9 (29–30/10, D18):** đo \|Δlogit\| TreeSHAP cùng hash (`experiments/dataset_audit_20261029/`).
+  - DNS AAAA NODATA: sar MIPS 7,35 → 3,31, MIPSEL 6,88 → 4,48, x86 13,03 → 10,14 (hết `sysntpd` hỏi DNS lặp).
+  - Chép quảng bá: xấu đi (MIPS 13,38) → bỏ.
+  - ARM bỏ hàng xóm (pcap 3,7–4,2 có hàng xóm vs 2,8 không có).
+  - x86 3 máy kém 1 máy ở mọi biến thể (máy chậm → NTP rơi vào cửa sổ đo).
+  - Lành tính đi ngược mã độc vì Benign dataset có dấu NTP hỏng (lối tắt).
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
@@ -133,7 +139,9 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 1. ✅ K⁗: MIPS ICMP unreachable 0,003 → 0,05 (mặc định repo đã đổi).
 2. ✅ MIPSEL, x86 (27/10); bộ 160 phân tầng (28/10); x86 giữ 1 máy.
 3. ✅ Máy hàng xóm ARM / MIPS / MIPSEL, x86 không (D17); đợt lành tính + mã độc cùng cấu hình (29/10).
-4. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
-   nhân DNS x86.
-5. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
-6. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `SLOTS_X86` (D17).
+4. ✅ Điều tra theo đầu ra E9 + 3 lượt chỉnh (DNS AAAA, quảng bá, x86 3 máy) → D18: DNS6 mọi chip, hàng xóm chỉ
+   MIPS / MIPSEL, x86 1 máy.
+5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
+   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18).
+6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
+7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` (D18).
