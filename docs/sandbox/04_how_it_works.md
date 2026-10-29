@@ -70,13 +70,14 @@ Sơ đồ card mạng, thuật ngữ (netns, tap, bridge, veth, iptables = tư�
 | `sim-up <máy> [--silent \| --inetsim]` (`sim_up_chip`) | Lúc bắt đầu mỗi mẫu: bật dnsmasq + INetSim trong `sbxg-<máy>`, luật REDIRECT; `--silent` thêm responder (`gw_responder`, đọc `net/responder.conf`, hoặc `$SBX_VAR/responder.conf` nếu có) và DROP phần còn lại |
 | `sim-down <máy>` | Lấy log xong: tắt dịch vụ, xoá luật, về cô lập |
 | `verify`, `probe` | Kiểm luật đúng; kiểm thật bằng máy dò đặt ở vị trí máy IoT |
-| `sim-info --silent` | In thông số mạng (gồm responder từng chip) → `run.json` `fake_net` |
+| `sim-info --silent` | In thông số mạng (gồm responder, hàng xóm từng chip) → `run.json` `fake_net` |
+| `nb-up <máy...>` / `nb-down` | Bật / tắt máy hàng xóm (`net/neighbors.py`, 1 tiến trình root cho mọi máy của lượt) khi `NB_ON=1`; `sandbox run --silent` tự gọi (`01_architecture.md` mục 3.4, D17) |
 
 ## 5. `sandbox run` — chạy mẫu thật (Phần I)
 
 | # | Bước | Vì sao |
 |---|---|---|
-| 1 | Kiểm `SAMPLE_RUN_APPROVED=yes` | Chỉ chạy mã độc khi GVHD cho phép |
+| 1 | Kiểm `SAMPLE_RUN_APPROVED=yes` (`--benign`: bỏ qua bước 1–3, lấy chương trình lành tính tự build trong `benign/build/manifest.tsv` đúng sha256, lọc `--only`) | Chỉ chạy mã độc khi GVHD cho phép; lành tính có nguồn trong git |
 | 2 | `sandbox queue`: zip trong inbox → giải nén **trong Ubuntu** (7z, mật khẩu) → nhận chip bằng `file` → `samples/queue/<chip>/<sha256>`; bỏ họ Unknown (D12) | Không giải nén mẫu trên laptop; xếp theo chip như CIC |
 | 3 | Lấy việc: mẫu ngoài Mirai trước (họ hiếm), `--only <file>` chỉ lấy đúng các hash trong file (đưa mẫu đã chạy lại hàng đợi), `--limit N` mỗi chip | `--only`: so 2 cấu hình phải cùng mẫu |
 | 4 | Kiểm mạng riêng + **kiểm thật cô lập** trên mọi máy sẽ dùng | Không đạt → từ chối chạy |
