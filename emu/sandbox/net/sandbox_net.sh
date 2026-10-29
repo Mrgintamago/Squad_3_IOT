@@ -120,6 +120,11 @@ nb_param() {   # nb_param <chip>: xác suất chép gói hàng xóm của chip (
   v="$(sed -n "s/^NB_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
   [[ "$v" =~ ^(0(\.[0-9]+)?|1)$ ]] && echo "$v"
 }
+dns_aaaa() {   # dns_aaaa: in "nodata" nếu DNS_AAAA=nodata (AAAA trả NOERROR rỗng thay vì REFUSED), mã 1 nếu không
+  local f="$SBX_VAR/responder.conf"
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && grep -qx 'DNS_AAAA=nodata' "$f" && echo nodata
+}
 NB_PID=/run/iot-sandbox/neighbors.pid
 nb_down() { [ -r "$NB_PID" ] && kill "$(cat "$NB_PID")" 2>/dev/null; rm -f "$NB_PID"; }
 gw_responder() {   # gw_responder <tên mảng lệnh netns> <slot>: thêm luật responder (trước luật im lặng)
@@ -379,9 +384,13 @@ sim_up_chip() {
 
   local gxs=(ip netns exec "$gns")
   # DNS giả: trả .1 cho MỌI tên (dnsmasq, không có upstream). Máy IoT đặt resolv.conf 8.8.8.8 → REDIRECT về đây.
+  # Không có upstream nên AAAA bị REFUSED → musl coi cả lần phân giải hỏng (sysntpd OpenWrt hỏi lại 40–73 lần / lượt,
+  # experiments/dataset_audit_20261029 C5). DNS_AAAA=nodata: --local=/#/ → AAAA trả NOERROR rỗng như tên không có IPv6.
   command -v dnsmasq >/dev/null || die "Chưa cài dnsmasq-base (sandbox check cài gói)."
+  local dq=()
+  dns_aaaa >/dev/null && dq=(--local=/#/)
   "${gxs[@]}" dnsmasq --conf-file=/dev/null --bind-interfaces --listen-address="$gw" --port=53 \
-      --no-resolv --no-hosts --no-poll --address="/#/$gw" \
+      --no-resolv --no-hosts --no-poll --address="/#/$gw" "${dq[@]}" \
       --pid-file="$r/dnsmasq.pid" --log-facility="$d/dns.log" --log-queries \
       --user=inetsim --group=inetsim || die "$c: dnsmasq không chạy được trong $gns"
   # INetSim: các dịch vụ TCP/UDP giả, bind .1
@@ -701,6 +710,7 @@ case "$cmd" in
       nb="$(for ch in "${SBX_CHIPS[@]}"; do v="$(nb_param "$ch")" || continue; printf '"%s": "%s", ' "$ch" "$v"; done | sed 's/, $//')"
       [ -z "$nb" ] || nb=", \"neighbors\": {$nb}"
     fi
+    dns_aaaa >/dev/null && nb="$nb, \"dns_aaaa\": \"nodata\""
     printf '{"tool": "inetsim+dnsmasq", "silent": %s, "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", %s}%s}\n' \
       "$([ "$SILENT" = 1 ] && echo true || echo false)" \
       "$(dpkg-query -W -f='${Version}' inetsim 2>/dev/null)" "$(dpkg-query -W -f='${Version}' dnsmasq-base 2>/dev/null)" \

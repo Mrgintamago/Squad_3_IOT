@@ -86,6 +86,9 @@ def subset(info):
     nb = ((info.get("fake_net") or {}).get("neighbors") or {}).get(info.get("chip"))
     if nb:
         net += "+nb-" + hashlib.sha256(nb.encode()).hexdigest()[:6]
+    # DNS AAAA trả NOERROR rỗng thay vì REFUSED (29/10, net/responder.conf DNS_AAAA): tập riêng
+    if (info.get("fake_net") or {}).get("dns_aaaa") == "nodata":
+        net += "+dns6"
     qv = re.search(r"version (\d+)\.(\d+)", " ".join((info.get("provenance") or {}).get("qemu") or []))
     if qv and qv.groups() != ("8", "2"):
         net += f"+q{qv.group(1)}{qv.group(2)}"

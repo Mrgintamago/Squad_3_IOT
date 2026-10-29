@@ -339,6 +339,8 @@ class TestRules(unittest.TestCase):
         h1 = dict(r1, fake_net=dict(r1["fake_net"], neighbors={"mips": "0.322"}))
         self.assertRegex(runs.subset(h1), r"^silent\+resp-[0-9a-f]{6}\+nb-[0-9a-f]{6}\+q62\+hw8x3$")   # hàng xóm: tập riêng
         self.assertEqual(runs.subset(dict(h1, chip="arm")), runs.subset(dict(r1, chip="arm")))  # chip không bật: như cũ
+        d6 = dict(h1, fake_net=dict(h1["fake_net"], dns_aaaa="nodata"))
+        self.assertRegex(runs.subset(d6), r"^silent\+resp-[0-9a-f]{6}\+nb-[0-9a-f]{6}\+dns6\+q62\+hw8x3$")   # DNS AAAA: tập riêng
         self.assertEqual(runs.subset(dict(base, fake_net=None)), "hw8x3")         # cô lập
         t = sorted(runs.test_hashes())[0]                                         # hash test của mô hình (D16)
         self.assertEqual(runs.subset(dict(q62, sha256=t.upper())), "silent+q62+sealed+hw8x3")   # tập kín, riêng

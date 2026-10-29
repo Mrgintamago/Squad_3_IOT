@@ -18,16 +18,18 @@ if [ -n "${TAM_CONF:-}" ]; then
 fi
 # NB=1: bật máy hàng xóm (net/neighbors.py) cho riêng lượt này: thêm NB_ON=1 + NB_<CHIP> của repo net/responder.conf
 # vào $SBX_VAR/responder.conf, thoát kể cả lỗi / Ctrl+C là trả lại bản cũ
+# DNS6=1: AAAA trả NOERROR rỗng (DNS_AAAA=nodata) cho riêng lượt này, trả lại như NB
 R=~/sandbox_var/responder.conf
-if [ "${NB:-0}" = 1 ]; then
-  cp -p "$R" "$R.before_nb"
-  undo="${undo:-}mv -f '$R.before_nb' '$R'; step 'trả lại responder.conf (tắt hàng xóm)'; "
-  { echo "NB_ON=1"; grep '^NB_[A-Z0-9]*=' ~/Squad_3_IOC/emu/sandbox/net/responder.conf | grep -v '^NB_ON='; } >> "$R"
+if [ "${NB:-0}" = 1 ] || [ "${DNS6:-0}" = 1 ]; then
+  cp -p "$R" "$R.before_run"
+  undo="${undo:-}mv -f '$R.before_run' '$R'; step 'trả lại responder.conf'; "
 fi
+[ "${NB:-0}" = 1 ] && { echo "NB_ON=1"; grep '^NB_[A-Z0-9]*=' ~/Squad_3_IOC/emu/sandbox/net/responder.conf | grep -v '^NB_ON='; } >> "$R"
+[ "${DNS6:-0}" = 1 ] && echo "DNS_AAAA=nodata" >> "$R"
 trap 'eval "${undo:-}"' EXIT
 # Ghi đủ để lặp lại: cấu hình responder, bản QEMU / tshark, bản code (commit + file sửa dở + sha256 file chính), sandbox.conf
 step "cấu hình"
-{ grep -E '^(RESP_|NB_)' "$R"; qemu-system-mips --version | head -1; tshark --version | head -1
+{ grep -E '^(RESP_|NB_|DNS_)' "$R"; qemu-system-mips --version | head -1; tshark --version | head -1
   git -C ~/Squad_3_IOC log -1 --format='code: %h %s' 2>/dev/null; git -C ~/Squad_3_IOC status --short -- emu/sandbox 2>/dev/null | head -20
   sha256sum ~/Squad_3_IOC/emu/sandbox/cli/sandbox.py ~/Squad_3_IOC/emu/sandbox/net/sandbox_net.sh ~/Squad_3_IOC/emu/sandbox/net/neighbors.py
   grep -E '^(SLOTS|RUN_GAP|MAX_PARALLEL|ANALYSIS_DURATION)' ~/sandbox_var/sandbox.conf; } >> "$L" 2>&1
