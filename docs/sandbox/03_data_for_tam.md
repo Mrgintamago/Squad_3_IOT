@@ -24,7 +24,7 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 | strace | Cửa sổ trượt 20 syscall, bước 1; cùng danh sách cột `Call_*` theo chip (ARM 131, MIPS 127, MIPSEL 129, x86 132) |
 | sar | 1 dòng / giây, cột kiểu `sadf -j` làm phẳng, giải mã bằng sysstat 12.7.9 như dataset (ARM 463, MIPS / MIPSEL 394, x86 411 cột, đúng thứ tự) |
 | pcap | Cửa sổ 10 gói, 39 đặc trưng kiểu CICIoT2023 (42 cột) |
-| Nhãn | `Hash` = SHA-256 mẫu; họ theo `outputs/results/hash_list.csv`; selftest (busybox) = `Benign` |
+| Nhãn | `Hash` = SHA-256 mẫu; họ theo `outputs/results/hash_list.csv`; lành tính tự build và selftest (busybox) = `Benign` |
 
 ## 2. Tên tập = điều kiện chạy (không trộn tập, D7)
 
@@ -37,10 +37,15 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 | `inetsim` | Có mạng giả INetSim (bản cũ, đối chiếu); thiếu cả `silent` lẫn `inetsim` = cô lập |
 | `q62` | QEMU 6.2 như CIC (không có = QEMU 8.2 của Ubuntu 24.04, các lượt trước 27/10) |
 | `hw<vCPU>x<số máy>` | Phần cứng lúc chạy: `hw4x3` = máy ảo 4 vCPU, 3 máy IoT cùng chip (máy chủ quá tải); `hw8x4` = 8 vCPU, 4 máy |
+| `nb-<6 ký tự>` | Có máy hàng xóm (D17): gói đi ra của máy cùng chip chạy cùng lúc lọt sang như ở CIC; mã = bộ xác suất (`run.json` → `fake_net.neighbors`) |
+| `model-<tên>` (đứng đầu) | Lành tính tự build bằng mô hình `<tên>` (D7); `run.json` `note` = `benign <mô hình>/<chương trình>` |
+| `+sealed` (cuối) | Hash test của `split_offline.json`: tập test kín, không phân tích (D16) |
 | `selftest` | Busybox kiểm môi trường — không dùng |
 
-**Tập nên dùng (Phần I):** đang hiệu chỉnh trên 20 hash (27/10), **chưa có tập lớn để dùng**. Cấu hình sẽ chạy hết:
-`_silent+resp-<mã>+q62+hw8x<số máy>` (im lặng + responder, QEMU 6.2, ARM 2 máy / chip khác 3 máy). Tập
+**Tập nên dùng (Phần I):** vẫn đang hiệu chỉnh trên bộ 165 / 160 hash (28–29/10), **chưa chạy hết**. Cấu hình hiện tại
+(D17): ARM / MIPS / MIPSEL `_silent+resp-<mã>+nb-<mã>+q62+hw8x<số máy>` (im lặng + responder + hàng xóm, QEMU 6.2, ARM 2
+máy / MIPS, MIPSEL 3 máy); x86 `_silent+resp-<mã>+q62+hw8x1` (1 máy, không hàng xóm). Lành tính cùng cấu hình:
+`_model-claude-haiku-5-5+silent+resp-…+nb-…` (29/10, `emu/sandbox/experiments/benign_part1_20261029/`). Tập
 `_inetsim+hw8x4` (26/10) là bản cũ: INetSim làm lệch strace so với dataset (RST / ACK giả, thiếu `sendto`) → chỉ đối chiếu.
 Độ giống dataset từng đặc trưng: [`05_compare_with_cic.md`](05_compare_with_cic.md).
 
@@ -57,7 +62,7 @@ Dữ liệu cũ (`*_hw4x3*`, `*+rt*`, 25–26/10, máy chủ quá tải): giữ 
 
 | Trường | Dùng để |
 |---|---|
-| `kind` (`sample` / `selftest`), `status`, `chip`, `slot` | Lọc |
+| `kind` (`sample` / `benign` / `selftest`), `note` (lành tính: `benign <mô hình>/<chương trình>`), `status`, `chip`, `slot` | Lọc |
 | `fake_net` (gồm `redirect.responder`) | Điều kiện mạng (đã thể hiện trong tên tập) |
 | `provenance` | bản code (`code_sync` + `code_sha256`; `repo_commit` là repo cũ trên Ubuntu, đừng dùng), hash worker / image, QEMU, tshark, `vcpu`, `mem_total_mb`, `pip_freeze` |
 | `dispatch`, `concurrent_at_start`, `host_at_start` | Số máy cùng lúc, máy nào chạy cùng, tải máy chủ (load / vCPU, RAM trống) lúc mẫu bắt đầu |
@@ -92,7 +97,7 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 
 | Điểm | Vì sao quan trọng | Gợi ý |
 |---|---|---|
-| **Phần I (từ 27/10) chỉ chạy mã độc** | Lượt mới không đo được báo nhầm. Lành tính tự build chạy 25–26/10 (cô lập, INetSim) — E9 `mirai`, luật "nguồn nào trước" (Tâm đo lại 28/10): **báo động 331 / 367 (90 %)**, cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng với đợt 25/10; features còn ở `outputs/results/sandbox/20261027/benign/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
+| **Lành tính Phần I: 1 đợt nhỏ (29/10)** | 10 chương trình claude-haiku-5-5 / chip, cùng khung giờ với 10–20 mã độc / chip, cùng hash với lượt cô lập / INetSim 25–26/10 (ELF build lại trùng sha256). strace / sar của lành tính cách Benign dataset như nhau ở cả 3 điều kiện → lệch do chương trình LLM, không do môi trường (`benign_part1_20261029/`). Lành tính tự build chạy 25–26/10 (cô lập, INetSim) — E9 `mirai`, luật "nguồn nào trước" (Tâm đo lại 28/10): **báo động 331 / 367 (90 %)**, cô lập 190 / 192 (99 %), INetSim 141 / 175 (81 %); lành tính validation CIC 14 / 1.491 (0,94 %). "100 %" (180 / 180, 20 / 20) chỉ đúng với đợt 25/10; features còn ở `outputs/results/sandbox/20261027/benign/` | FP: dùng lớp Benign của dataset; hoặc các tập lành tính 25–26/10 (cấu hình cũ: QEMU 8.2, chưa responder) |
 | **Họ hiếm gần như im lặng** (Gafgyt, DarkNexus, Agent… ~4 % dataset) | Các họ này chỉ quét khi C2 ra lệnh; ở CIC C2 còn sống, ở sandbox không có C2 → vài cửa sổ pcap UDP lúc khởi động, ít syscall, trông như lành tính dù nhãn là mã độc | Báo kết quả tách theo họ; đừng kết luận mô hình kém nếu chỉ trượt ở họ hiếm |
 | **Mẫu "chết"** cả ở dataset lẫn sandbox (ARM 42 % hash dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace) | Không có hành vi để phát hiện; giống dataset nên giữ | Cân nhắc lọc như khi làm với dataset |
 | **ARM rất ít syscall** (trung vị ~34 cửa sổ strace / mẫu, dataset cũng vậy) | Đúng như dataset, không phải lỗi sandbox | — |
@@ -100,8 +105,8 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 | Mẫu phá máy IoT (cờ `strace_nul_tail_bytes`, sar hỏng) | strace bị cụt đuôi | Lọc theo cờ trong `run.json` nếu cần |
 | Phía mạng còn lệch: pcap thiếu gói Internet gửi về (ICMP ~0,3 % vs dataset ~7 % cửa sổ MIPS), sar mạng nhận ít hơn | Đặc trưng pcap / sar mạng lệch dataset hơn strace | Mô hình dựa nhiều vào pcap thì kỳ vọng lệch nhiều hơn |
 
-**Khi nào có dữ liệu dùng được:** hiện chỉ có 20 hash (10 ARM + 10 MIPS) chạy ở nhiều cấu hình để hiệu chỉnh — không dùng
-cho mô hình. Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên `_silent+resp-<mã>+q62+hw8x<số máy>`.
+**Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh — chỉ đánh giá ngoài (D16).
+Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên như mục 2 (D17).
 Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/<giờ>/features/`.
 
 ## 7. Câu hỏi cho Tâm (đã trả lời 28/10 → D16)
