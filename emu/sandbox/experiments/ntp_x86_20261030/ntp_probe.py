@@ -55,9 +55,9 @@ def diag(tag):   # ntpd hỏi DNS ở đâu (loopback / ra mạng), socket UDP v
 diag("chẩn đoán đầu")
 end = time.time() + watch
 while time.time() < end:
-    p.sendline("echo U=$(cut -d' ' -f1 /proc/uptime) P=$(pidof ntpd)X")
-    p.expect(r"U=(\S+) P=(.*?)X\r")
-    print(el(), "uptime", p.match.group(1), "ntpd", p.match.group(2) or "-")
+    p.sendline("echo U=$(cut -d' ' -f1 /proc/uptime) P=$(pidof ntpd) R=$(grep -m1 nameserver /tmp/resolv.conf)X")
+    p.expect(r"U=(\S+) P=(.*?) R=(.*?)X\r")
+    print(el(), "uptime", p.match.group(1), "ntpd", p.match.group(2) or "-", "|", p.match.group(3))
     p.expect("# ")
     time.sleep(5)
 diag("chẩn đoán cuối")
