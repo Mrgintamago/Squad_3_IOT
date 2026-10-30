@@ -121,6 +121,8 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   Chi tiết: `emu/sandbox/experiments/inbound_packets_20261028/` mục 4–6, `docs/sandbox/01_architecture.md` mục 3.4.
 - **Hiệu chỉnh theo đầu ra E9 (29–30/10, D18):** đo \|Δlogit\| TreeSHAP cùng hash (`experiments/dataset_audit_20261029/`).
   - DNS AAAA NODATA: sar MIPS 7,35 → 3,31, MIPSEL 6,88 → 4,48, x86 13,03 → 10,14 (hết `sysntpd` hỏi DNS lặp).
+  - x86 thêm tới 44 hash: DNS6 không khác (sar 10,23 → 11,00). x86 lệch do `sysntpd` chạy trong cửa sổ đo (sar 6 không
+    NTP vs 12,6–14,9 có NTP), không do DNS6 (`experiments/x86_more_20261030/`).
   - Chép quảng bá: xấu đi (MIPS 13,38) → bỏ.
   - ARM bỏ hàng xóm (pcap 3,7–4,2 có hàng xóm vs 2,8 không có).
   - x86 3 máy kém 1 máy ở mọi biến thể (máy chậm → NTP rơi vào cửa sổ đo).
