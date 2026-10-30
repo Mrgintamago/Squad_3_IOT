@@ -17,6 +17,18 @@
 
 ---
 
+## 2026-10-30 — DNS6 không giúp x86; x86 lệch vì NTP trong cửa sổ đo (Quang)
+
+**Bối cảnh:** D18 ghi DNS6 làm x86 sar giảm 13,03 → 10,14, nhưng 20 hash, so cặp CI95 chạm 0.
+**Vấn đề / quyết định:** chạy thêm tới 44 hash; DNS6 vẫn giữ cho x86 (vô hại, giống cấu hình chip khác).
+**Đã thử:** 44 hash: 10,23 → 11,00, không khác. Tách theo có / không NTP: sar 6 không NTP vs 12,6–14,9 có NTP, DNS6 không
+đổi tỉ lệ (28 vs 25 / 44). NTP theo thứ tự trong đợt, không theo hash; máy chủ rảnh.
+**Kết luận / bài học:** so mức giảm trung bình với nhiễu từng hash là sai thước; phải so cặp và đủ hash. Mức giảm 20
+hash là trùng hợp: mốc tình cờ nhiều lượt có NTP. Ở x86 phải khử NTP trong cửa sổ đo mới gần dataset.
+**Câu hỏi mở:** vì sao NTP xuất hiện theo thứ tự trong đợt; khử bằng tắt `sysntpd` trong ảnh x86 hay chờ nó xong.
+
+---
+
 ## 2026-10-30 — D18: chốt mạng Phần I theo đầu ra E9; x86 3 máy thua vì chậm (Quang)
 
 **Bối cảnh:** xong 3 lượt chỉnh sau điều tra (DNS AAAA, quảng bá, x86 3 máy + hàng xóm + DNS6).
