@@ -1,6 +1,6 @@
 """Thăm dò sysntpd trong máy x86 (không chạy mẫu): boot đúng lệnh QEMU + các bước mạng của analysis.py, rồi mỗi 5 s ghi
 uptime khách, PID ntpd; cuối cùng in logread phần ntpd / procd. Chạy trong netns của máy (sandbox_worker.sh --run).
-  sudo bash cli/sandbox_worker.sh x86 --run python ntp_probe.py <số giây theo dõi>
+  sudo bash cli/sandbox_worker.sh x86 --run python ntp_probe.py <số giây theo dõi> [off: tắt sysntpd như NTP_OFF]
 """
 import os
 import shutil
@@ -12,7 +12,7 @@ from zipfile import ZipFile
 import pexpect
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "worker"))
-from service.analysis import ARCH_CONFIGS  # noqa: E402
+from service.analysis import ARCH_CONFIGS, NTP_OFF_CMD  # noqa: E402
 
 arch = ARCH_CONFIGS["x86"]
 watch = int(sys.argv[1]) if len(sys.argv) > 1 else 240
@@ -28,6 +28,10 @@ p.expect("Please press Enter to activate this console.", timeout=120)
 p.sendline("")
 p.expect("# ")
 print(el(), "shell")
+if sys.argv[2:] == ["off"]:
+    p.sendline(NTP_OFF_CMD)
+    p.expect("# ")
+    print(el(), "đã tắt sysntpd")
 cap = subprocess.Popen(["tshark", "-q", "-i", "tap0", "-w", d + "/net.pcap"], stderr=subprocess.DEVNULL)
 fwd = p.expect([pexpect.TIMEOUT, arch.boot_ready_prompt])        # như _configure_network: chờ tối đa qemu_timeout
 print(el(), "forwarding" if fwd else "không thấy forwarding (chờ hết qemu_timeout)")
