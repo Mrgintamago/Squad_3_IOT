@@ -20,15 +20,17 @@ fi
 # vào $SBX_VAR/responder.conf, thoát kể cả lỗi / Ctrl+C là trả lại bản cũ
 # DNS6=1: AAAA trả NOERROR rỗng (DNS_AAAA=nodata) cho riêng lượt này, trả lại như NB
 # NTPOFF="x86": tắt sysntpd trong máy các chip này trước khi đo (NTP_OFF), trả lại như NB
+# NTPLATE="x86": hoãn sysntpd tới khi resolv.conf về 127.0.0.1 (NTP_LATE), trả lại như NB
 # BCAST=1 (cùng NB=1): hàng xóm chép thêm khung quảng bá / multicast (NB_BCAST=1, neighbors.py --bcast)
 R=~/sandbox_var/responder.conf
-if [ "${NB:-0}" = 1 ] || [ "${DNS6:-0}" = 1 ] || [ -n "${NTPOFF:-}" ]; then
+if [ "${NB:-0}" = 1 ] || [ "${DNS6:-0}" = 1 ] || [ -n "${NTPOFF:-}" ] || [ -n "${NTPLATE:-}" ]; then
   cp -p "$R" "$R.before_run"
   undo="${undo:-}mv -f '$R.before_run' '$R'; step 'trả lại responder.conf'; "
 fi
 [ "${NB:-0}" = 1 ] && { echo "NB_ON=1"; grep '^NB_[A-Z0-9]*=' ~/Squad_3_IOC/emu/sandbox/net/responder.conf | grep -v '^NB_ON='; } >> "$R"
 [ "${DNS6:-0}" = 1 ] && echo "DNS_AAAA=nodata" >> "$R"
 [ -n "${NTPOFF:-}" ] && echo "NTP_OFF=\"$NTPOFF\"" >> "$R"
+[ -n "${NTPLATE:-}" ] && echo "NTP_LATE=\"$NTPLATE\"" >> "$R"
 [ "${NB:-0}" = 1 ] && [ "${BCAST:-0}" = 1 ] && echo "NB_BCAST=1" >> "$R"
 trap 'eval "${undo:-}"' EXIT
 # Ghi đủ để lặp lại: cấu hình responder, bản QEMU / tshark, bản code (commit + file sửa dở + sha256 file chính), sandbox.conf
