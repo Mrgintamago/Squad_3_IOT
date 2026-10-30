@@ -452,7 +452,8 @@ def _rt_agent_ports():
     return ports if len(ports) == 2 and all(1024 < p < 65536 for p in ports) else None
 
 
-NTP_OFF_CMD = "/etc/init.d/sysntpd stop"
+# uci: S98sysntpd / trigger reload sau đó không bật lại ntpd (lúc vào shell S98 thường chưa chạy); stop: nếu đã chạy
+NTP_OFF_CMD = "uci set system.ntp.enabled=0; uci commit system; /etc/init.d/sysntpd stop"
 
 
 def _ntp_off():
