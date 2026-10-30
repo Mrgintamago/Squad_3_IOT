@@ -130,6 +130,11 @@ dns_aaaa() {   # dns_aaaa: in "nodata" nếu DNS_AAAA=nodata (AAAA trả NOERROR
   [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
   [ -r "$f" ] && grep -qx 'DNS_AAAA=nodata' "$f" && echo nodata
 }
+ntp_off() {   # ntp_off: in các chip tắt sysntpd trong máy (NTP_OFF="x86 ..."), rỗng nếu không
+  local f="$SBX_VAR/responder.conf"
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && sed -n 's/^NTP_OFF=//p' "$f" | tail -1 | tr -d '"'
+}
 NB_PID=/run/iot-sandbox/neighbors.pid
 nb_down() { [ -r "$NB_PID" ] && kill "$(cat "$NB_PID")" 2>/dev/null; rm -f "$NB_PID"; }
 gw_responder() {   # gw_responder <tên mảng lệnh netns> <slot>: thêm luật responder (trước luật im lặng)
@@ -717,6 +722,7 @@ case "$cmd" in
       [ -z "$nb" ] || nb=", \"neighbors\": {$nb}"
     fi
     dns_aaaa >/dev/null && nb="$nb, \"dns_aaaa\": \"nodata\""
+    [ -n "$(ntp_off)" ] && nb="$nb, \"ntp_off\": \"$(ntp_off)\""
     printf '{"tool": "inetsim+dnsmasq", "silent": %s, "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", %s}%s}\n' \
       "$([ "$SILENT" = 1 ] && echo true || echo false)" \
       "$(dpkg-query -W -f='${Version}' inetsim 2>/dev/null)" "$(dpkg-query -W -f='${Version}' dnsmasq-base 2>/dev/null)" \

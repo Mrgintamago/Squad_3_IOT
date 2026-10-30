@@ -89,6 +89,9 @@ def subset(info):
     # DNS AAAA trả NOERROR rỗng thay vì REFUSED (29/10, net/responder.conf DNS_AAAA): tập riêng
     if (info.get("fake_net") or {}).get("dns_aaaa") == "nodata":
         net += "+dns6"
+    # tắt sysntpd trong máy trước khi đo (30/10, NTP_OFF): tập riêng
+    if info.get("chip") in ((info.get("fake_net") or {}).get("ntp_off") or "").split():
+        net += "+ntpoff"
     qv = re.search(r"version (\d+)\.(\d+)", " ".join((info.get("provenance") or {}).get("qemu") or []))
     if qv and qv.groups() != ("8", "2"):
         net += f"+q{qv.group(1)}{qv.group(2)}"
