@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-10-31 — Thước E9 và thước phân phối không cùng chiều ở pcap và D19 (Quang)
+
+**Bối cảnh:** luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng, đủ mẫu, phân tầng; từ 29/10 chỉ chốt theo
+\|Δlogit\| E9 mà chưa có dòng quyết định riêng (D20 ghi bù).
+**Vấn đề / quyết định:** kiểm lại 20 quyết định bằng KS-D trên đúng phần E9 nhìn, 15 cột E9 dựa nhiều nhất. sar cùng
+chiều 10 / 14, pcap chỉ 6 / 14. DNS6 làm pcap `DNS` khớp nhưng `TCP` / `syn` xa thêm (tỉ lệ trong cửa sổ); D19 xấu đi
+nhẹ theo KS (`softnet`, `memory_dirty`, `IAT`, `Rate`). Chưa đổi D19, chờ bàn.
+**Đã thử:** W/σ không dùng được cho sar x86 (cột dataset gần hằng → 17–130).
+**Kết luận / bài học:** 1 thước tổng theo mô hình bỏ sót lệch ở vùng cây không chia; phải đặt 2 thước cạnh nhau mỗi lượt.
+Thước lấy chính mô hình được đánh giá thì kết quả đánh giá ngoài nghiêng về mô hình đó (như chỉnh trên val).
+**Câu hỏi mở:** khi 2 thước ngược, chọn theo cái nào; KS cần nhiễu chạy lại (cùng hash, khác giờ) để biết 0,02–0,03
+có phải lệch thật; báo Tâm hạn chế (1) của D20.
+
+---
+
 ## 2026-10-31 — D19: x86 tắt sysntpd; hoãn ntpd giúp lành tính nhưng không giúp mã độc (Quang)
 
 **Bối cảnh:** x86 lệch dataset do `sysntpd` trong cửa sổ đo (journal 30/10).
