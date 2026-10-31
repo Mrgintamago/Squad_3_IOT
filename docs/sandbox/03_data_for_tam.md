@@ -38,15 +38,16 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 | `q62` | QEMU 6.2 như CIC (không có = QEMU 8.2 của Ubuntu 24.04, các lượt trước 27/10) |
 | `hw<vCPU>x<số máy>` | Phần cứng lúc chạy: `hw4x3` = máy ảo 4 vCPU, 3 máy IoT cùng chip (máy chủ quá tải); `hw8x4` = 8 vCPU, 4 máy |
 | `dns6` | DNS AAAA trả NODATA thay vì REFUSED (D18): không còn `sysntpd` hỏi DNS lặp lại; tập trước tối 29/10 không có |
+| `ntpoff` / `ntplate` | x86: tắt `sysntpd` trước khi đo (D19) / hoãn tới khi `resolv.conf` về 127.0.0.1 (đã thử, không chọn); tập trước 31/10 không có |
 | `nb-<6 ký tự>` | Có máy hàng xóm (D17): gói đi ra của máy cùng chip chạy cùng lúc lọt sang như ở CIC; mã = bộ xác suất (`run.json` → `fake_net.neighbors`) |
 | `model-<tên>` (đứng đầu) | Lành tính tự build bằng mô hình `<tên>` (D7); `run.json` `note` = `benign <mô hình>/<chương trình>` |
 | `+sealed` (cuối) | Hash test của `split_offline.json`: tập test kín, không phân tích (D16) |
 | `selftest` | Busybox kiểm môi trường — không dùng |
 
-**Tập nên dùng (Phần I):** hiệu chỉnh xong 30/10 (D18), **chưa chạy hết**. Cấu hình chốt:
+**Tập nên dùng (Phần I):** hiệu chỉnh xong 31/10 (D18, D19), **chưa chạy hết**. Cấu hình chốt:
 - MIPS / MIPSEL `_silent+resp-<mã>+nb-<mã>+dns6+q62+hw8x3` (im lặng + responder + hàng xóm + DNS6, QEMU 6.2);
 - ARM `_silent+resp-<mã>+dns6+q62+hw8x2` (không hàng xóm);
-- x86 `_silent+resp-<mã>+dns6+q62+hw8x1` (1 máy).
+- x86 `_silent+resp-<mã>+dns6+ntpoff+q62+hw8x1` (1 máy, tắt `sysntpd`).
 
 Bản xuất 29/10 (`outputs/results/sandbox/20261029/`, cấu hình D17, chưa `dns6`) vẫn dùng được để đánh giá, nhưng sar
 MIPS / MIPSEL / x86 lệch dataset hơn. Lưu ý khi đọc báo nhầm lành tính: Benign dataset mang dấu NTP hỏng (pcap `DNS`
