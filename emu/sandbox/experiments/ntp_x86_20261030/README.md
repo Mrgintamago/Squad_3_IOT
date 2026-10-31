@@ -11,7 +11,8 @@ chắn). Ở sar thì 2 cách kéo ngược nhau:
 
 Lành tính vẫn còn rất xa dataset (0 %), do môi trường lệch chỗ khác (`benign_env.md`).
 
-**Chốt off (D19, 31/10):** ưu tiên mẫu thật trước, chưa cần cải thiện lành tính.
+**Chốt off (D19, 31/10):** ưu tiên mẫu thật trước, chưa cần cải thiện lành tính. Chạy lại cùng phiên (mục 4): off vẫn
+tốt hơn DNS6 theo E9, sar giờ chắc chắn. KS-D vẫn ngược như lần đầu. Phiên này máy chủ bận nên không đo được nhiễu chạy lại.
 
 ## 1. Vì sao ntpd lúc ồn lúc im (`ntp_probe.py`, boot không mẫu)
 
@@ -76,6 +77,37 @@ Vòng chờ kẹt ở 23 / 54 lượt (43 %): `qemu.log` không có dòng `[1]+ 
 Có ntpd hỏi DNS qua loopback (như dataset) thì lành tính gần dataset hơn, mã độc lại xa hơn.
 `idgm` vẫn là 1,0 /s, dataset là 1,93 /s, nên chưa giống hẳn trạng thái im của dataset.
 
+## 4. Chạy lại cùng phiên: DNS6 rồi DNS6 + off (`run_round.sh rerun`, 31/10)
+
+Mục đích: (a) nhiễu chạy lại (cùng hash, cùng cấu hình, khác giờ); (b) so DNS6 / off trong cùng 1 phiên để biết D19 là thật
+hay nhiễu. 44 hash mã độc ở mục 2, 12:00–16:50, 88 / 88 đạt, cấu hình đã trả lại (`SLOTS_X86="3"`, 0 dòng `NTP_` / `DNS_AAAA`).
+
+**Máy chủ bận cả phiên.** Laptop chạy game (`vmware-vmx` tranh CPU, tải 65 %). Máy khách x86 boot 54–74 s, mọi lượt 1 máy
+trước đó 38–41 s (`boot_time.md`). Lượt dài hơn ~30 s, gói pcap còn ~1 / 3, `ldavg` gấp đôi. Vì thế (a) không đo được nhiễu
+chạy lại, chỉ đo được ảnh hưởng của máy chủ bận:
+
+| Cùng cấu hình, đêm → phiên bận | sar mirai | pcap mirai | Mirai % sar / pcap | KS-D sar / pcap |
+|---|---|---|---|---|
+| DNS6 | 11,00 → 20,35 | 4,90 → 10,09 | 81 / 80 → 44 / 53 | 0,153 → 0,213 / 0,305 → 0,196 |
+| DNS6 + off | 9,05 → 18,42 | 2,86 → 4,13 | 89 / 96 → 51 / 88 | 0,178 → 0,226 / 0,334 → 0,245 |
+
+sar xa thêm ~9,4 (CI95 −11,1 … −7,7), gấp 5 lần mức D19 đổi. Cột đổi nhiều nhất: `ldavg_5` / `ldavg_15`, `memory_dirty`,
+`tcpsck`, `softnet`. KS nền sar 0,036, pcap 0,097.
+
+(b) So cặp cùng phiên, 44 hash (dương = off gần dataset hơn):
+
+| Thước | sar | pcap |
+|---|---|---|
+| E9 \|Δlogit\| | 20,35 → 18,42, +1,99, CI95 +0,82 … +3,15 (**chắc**) | 10,09 → 4,13, +6,16, CI95 +5,03 … +7,28 (**chắc**) |
+| KS-D 15 cột | 0,213 → 0,226 (+0,013, dưới nền 0,036) | 0,196 → 0,245 (`Rate`, `IAT`, `syn`; `DNS` 0,14 → 0,04) |
+
+Lần đầu (2 đêm, máy chủ rảnh): E9 sar +1,95, CI95 −0,46 … +4,36; pcap +2,37; KS sar +0,025, pcap +0,029. Phiên này lặp
+lại đúng chiều của cả 2 thước. E9 nói off tốt hơn, sar giờ chắc. KS sar đổi dưới nền, KS pcap xấu đi ở nhịp gói (`Rate`,
+`IAT`): bỏ gói DNS / NTP của ntpd thì khoảng cách giữa các gói còn lại khác dataset hơn. **Giữ D19.**
+
+Bài học: so lượt chỉ hợp lệ khi máy chủ rảnh. Trước khi so một lượt mới, chạy `boot_time.py` và bỏ các giờ boot x86
+1 máy > 45 s. Nhiễu chạy lại thật vẫn chưa đo, cần 1 phiên đêm với máy chủ rảnh.
+
 ## Tái lập
 
 ```
@@ -86,4 +118,8 @@ python -I -X utf8 ../dataset_audit_20261029/materialize.py <kéo về> <groups> 
 python -I -X utf8 ../dataset_audit_20261029/e9_contrib.py ntp.parquet ntpoff_x86=<groups>/ntpoff_x86 ntpoff_x86_benign=<groups>/ntpoff_x86_benign:benign
 # gộp với r4 (x86_more_20261030) → r5; late: tương tự với +ntplate, gộp r5 → r6
 python -I -X utf8 ../dataset_audit_20261029/round_compare.py r6.parquet x86:x86_dns6_44,ntpoff_x86,ntplate_x86 x86:ntpoff_x86_benign,ntplate_x86_benign:benign > compare.md
+# mục 4: tmux new -d -s sbxrun 'bash run_round.sh rerun' (88 lượt ~4,8 h); kéo về lượt started ≥ 2026-10-31T12:00, materialize
+# dns6_x86_r2 / ntpoff_x86_r2, e9_contrib, gộp r6 (bỏ dòng ds trùng) → r7
+python -I -X utf8 ../dataset_audit_20261029/ks_check.py r7_out.parquet x86_dns6_44=<groups>/dns6_x86+<groups>/more_dns6_x86 ntpoff_x86=<groups>/ntpoff_x86 dns6_x86_r2=<groups>/dns6_x86_r2 ntpoff_x86_r2=<groups>/ntpoff_x86_r2 -- x86:x86_dns6_44,dns6_x86_r2 x86:ntpoff_x86,ntpoff_x86_r2 x86:dns6_x86_r2,ntpoff_x86_r2 x86:x86_dns6_44,ntpoff_x86 > ks_rerun.md
+ssh <ubuntu> 'python3 - ~/sandbox_var x86 2026103' < boot_time.py > boot_time.md
 ```
