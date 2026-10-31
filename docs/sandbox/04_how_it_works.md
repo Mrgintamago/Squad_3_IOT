@@ -89,15 +89,19 @@ Sơ đồ card mạng, thuật ngữ (netns, tap, bridge, veth, iptables = tư�
 Từ laptop, lượt chạy luôn nằm trong **tmux `sbxrun`** (`SbRun`): rớt SSH không giết lượt chạy, lab gắn lại để xem; nút Dừng
 / Ctrl+C → `sandbox` báo worker dừng, chờ dọn tối đa 120 s.
 
-## 6. Trong máy IoT (worker CIC, `analysis.py`, không sửa chuỗi lệnh)
+## 6. Trong máy IoT (worker CIC, `analysis.py`, chuỗi lệnh CIC giữ nguyên)
 
 1. Giải nén image mới cho **mỗi** mẫu, bật QEMU đúng lệnh CIC (RAM, không `-smp`, card mạng) → không mẫu nào thấy dấu
    vết mẫu trước.
-2. Trong máy: `cd /` (trừ ARM), `ifconfig`, tải mẫu từ worker, `chmod`, `tshark -i tap0` (ở Ubuntu), `sar -o sar.out 1`,
+2. Chip có trong `NTP_OFF="<chip> ..."` (`responder.conf`, D19: x86): ngay khi vào shell, trước mọi lệnh CIC, chạy
+   `uci set system.ntp.enabled=0; uci commit system; /etc/init.d/sysntpd stop`. *Vì sao:* lệnh CIC ghi
+   `nameserver 8.8.8.8` vào `resolv.conf`, làm ntpd hỏi DNS ra mạng trong cửa sổ đo, còn dataset mã độc thì im
+   (`emu/sandbox/experiments/ntp_x86_20261030/`). Chuỗi lệnh CIC phía sau giữ nguyên.
+3. Trong máy: `cd /` (trừ ARM), `ifconfig`, tải mẫu từ worker, `chmod`, `tshark -i tap0` (ở Ubuntu), `sar -o sar.out 1`,
    `strace -f -tt -T -y -yy -s 2048 -o /strace.log ./exec`; chạy `ANALYSIS_DURATION` = 120 s (dataset: sar ~120 dòng).
-3. Hết giờ: dừng tshark, `kill -9` strace rồi sar, `sync` và **chờ dấu `SBX_SYNCED`** (tối đa 60 s), chờ
+4. Hết giờ: dừng tshark, `kill -9` strace rồi sar, `sync` và **chờ dấu `SBX_SYNCED`** (tối đa 60 s), chờ
    `POST_ANALYSIS_WAIT` = 5 s, tắt QEMU. *Vì sao:* tắt khi `sync` chưa xong làm mất đuôi file (từng 6/180 lượt).
-4. **Lấy log từ ổ đĩa ảo** (`EXFILTRATE=disk`: `e2fsck -E journal_only` + `debugfs` đọc `strace.log`, `sar.out`) thay
+5. **Lấy log từ ổ đĩa ảo** (`EXFILTRATE=disk`: `e2fsck -E journal_only` + `debugfs` đọc `strace.log`, `sar.out`) thay
    vì boot lại pha 2 như CIC. *Vì sao:* mẫu phá máy IoT thì pha 2 không gửi được; đọc đĩa vẫn lấy được cùng file.
 
 ## 7. `sandbox convert` — log thô → bảng giống dataset
@@ -107,9 +111,9 @@ Từ laptop, lượt chạy luôn nằm trong **tmux `sbxrun`** (`SbRun`): rớt
 | strace | Tách tên syscall từng dòng → cửa sổ trượt 20, bước 1, đếm theo cột `Call_*` của chip | Đúng cách dataset chia |
 | sar | `sadf -j … -- -A` sysstat 12.7.9 (ARM nâng định dạng bằng `sadf -c` trước) → làm phẳng tên cột | Đúng tập / thứ tự cột dataset (D8) |
 | pcap | Cửa sổ 10 gói, 39 đặc trưng CICIoT2023 | Như bài báo CIC |
-| Tên tập | `_<silent|inetsim>[+resp-<mã>][+q62][+agent|+rt|+selftest]+hw<vCPU>x<số máy>` | D7: không trộn điều kiện / phần cứng |
+| Tên tập | `_[model-<tên>+]<silent|inetsim>[+resp-<mã>][+nb-<mã>][+dns6][+ntpoff|+ntplate][+q62][+agent|+rt|+selftest]+hw<vCPU>x<số máy>[+sealed]`, nghĩa từng phần: `03_data_for_tam.md` mục 2 | D7: không trộn điều kiện / phần cứng |
 | Nhiều hash một lần | `sandbox convert <sha> <sha> …` gộp bảng 1 lần (20 hash: 67 s thay 10,5 phút) | Gộp bảng là phần chậm |
-| Trùng | Mỗi (chip, hash, tập) giữ lượt **mới nhất** | Chạy lại thì lấy bản mới |
+| Trùng | Mỗi (chip, hash, tập) giữ lượt **mới nhất** | Chạy lại thì lấy bản mới. Lượt mới chạy lúc máy chủ bận cũng thay lượt cũ, nên kiểm boot trước khi xuất (D20) |
 | sar hỏng | Vẫn ghi strace / pcap, `convert.sar.error` | Như hash `in_sar = 0` của dataset |
 
 Ra: `features/_<tập>/<chip>/{strace,sar,pcap}.parquet` — cùng bố cục `dataset/<chip>/` mà `src/config.py` đọc.
