@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-10-31 — Máy chủ bận làm x86 lệch gấp 5 lần mọi thay đổi cấu hình (Quang)
+
+**Bối cảnh:** chạy lại 44 hash x86 cùng phiên (DNS6 rồi DNS6 + off) để đo nhiễu chạy lại và so D19 trong cùng điều kiện.
+**Vấn đề / quyết định:** cả 2 nhóm đều xa dataset gấp đôi lượt đêm (sar 11,00 → 20,35, 9,05 → 18,42), ngay từ lượt đầu.
+Script, cấu hình, responder giống lượt late; nguyên nhân là laptop chạy game, máy khách x86 boot 54–74 s thay vì 38–41 s,
+mã độc gửi còn ~1 / 3 số gói, `ldavg` gấp đôi. So cùng phiên vẫn dùng được: off tốt hơn DNS6 ở E9 (sar chắc), KS ngược
+như lần đầu → giữ D19.
+**Đã thử:** nghi `sandbox_net.sh` đổi (hash khác lượt 00:35), nhưng lượt late 03:32 cùng bản vẫn bình thường; nghi lab
+reset lúc 13h, nhưng lượt lệch từ 12:00.
+**Kết luận / bài học:** sar x86 nhạy với tải máy chủ hơn mọi núm đã chỉnh. Mỗi lượt phải kiểm boot (`boot_time.py`)
+trước khi so; so cặp chỉ hợp lệ khi 2 bên cùng điều kiện máy chủ. Có thể các nhóm "ban ngày" trước đây cũng bị ảnh hưởng.
+**Câu hỏi mở:** nhiễu chạy lại thật (máy chủ rảnh) vẫn chưa đo; có nên để worker tự dừng / ghi cờ khi boot > 45 s.
+
+---
+
 ## 2026-10-31 — Thước E9 và thước phân phối không cùng chiều ở pcap và D19 (Quang)
 
 **Bối cảnh:** luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng, đủ mẫu, phân tầng; từ 29/10 chỉ chốt theo
