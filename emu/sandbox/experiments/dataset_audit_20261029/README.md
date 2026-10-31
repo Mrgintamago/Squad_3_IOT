@@ -98,6 +98,35 @@ nhiễu ít (+19 điểm), khác ngày chạy → chưa phân thắng thua; 3 m�
 **Lành tính:** muốn đo báo nhầm sạch thì sinh lại theo hành vi đo được của lành tính CIC (in trạng thái ra console,
 UDP / DHCP là chính, ít TCP đầu lần chạy).
 
+## E. Kiểm chéo thước E9 bằng thước phân phối (31/10, `ks_check.py` → `ks_check.md`)
+
+Luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng; D18 / D19 chỉ chốt theo |Δlogit| E9. Kiểm lại 14
+quyết định mã độc + 6 lành tính bằng KS-D trên đúng phần E9 nhìn (sar 120 s, pcap 50 cửa sổ đầu), 15 cột gốc E9
+`mirai` dựa nhiều nhất mỗi nguồn, TB theo % gain; nền = dataset vs dataset 2 bộ hash khác nhau.
+
+- **Cùng chiều:** sar 10 / 14 quyết định mã độc. Gồm DNS6 ở cả 4 chip, bỏ chép quảng bá, ARM bỏ hàng xóm, x86 3 máy.
+  pcap chỉ 6 / 14.
+- **Ngược chiều:**
+  - pcap DNS6 MIPS / MIPSEL / x86: `DNS` khớp hẳn (KS 0,50 → 0,04), nhưng `TCP`, `syn_flag_number`, `Header_Length`
+    xa thêm (bớt gói DNS thì tỉ lệ TCP trong cửa sổ tăng). E9 thấy tốt hơn, KS-D TB thấy xấu hơn (0,22 → 0,32).
+  - **D19 (`ntpoff`):**
+    - sar KS 0,153 → 0,178: `softnet` 0,60 → 0,74, `memory_dirty` 0,06 → 0,18, `ldavg`.
+    - pcap KS 0,305 → 0,334: `IAT`, `Rate` 0,18 → 0,28.
+    - Theo thước phân phối, D19 hơi xấu đi.
+- **Mức lệch:**
+  - ARM sar 0,02, dưới nền 0,03, coi như khớp.
+  - sar MIPS / MIPSEL / x86 0,11–0,18, gấp 2–4 nền.
+  - pcap mọi chip 0,21–0,43, gấp 3–4 nền.
+  - W/σ sar x86 rất lớn (17–130) do cột dataset gần hằng (tần số CPU), nên chỉ đọc KS.
+- **Tỉ lệ họ** (bộ hash so cặp, train + val): ARM 31, MIPS 35, MIPSEL 30, x86 44 hash. Mirai 93–97 %, còn lại là
+  DarkNexus / Gafgyt / Generic. TVD với dataset 0,02–0,03, 0 hash test. Lành tính: 1 chương trình / tác vụ / chip
+  (10 tác vụ), chưa so được với loại chương trình của Benign dataset.
+
+Vì sao 2 thước khác nhau:
+- KS-D gộp mọi dòng, mọi cột như nhau theo gain.
+- E9 nhìn đặc trưng cộng dồn theo tầm, và chỉ nhạy ở ngưỡng cây chia. Lệch ở vùng cây không chia thì E9 không thấy.
+- Các lượt so cũng khác ngày chạy (vd `memory_dirty`), chưa có nhiễu chạy lại cho KS.
+
 ## Tái lập
 
 ```
@@ -111,6 +140,7 @@ ssh <ubuntu> 'python3 - ~/sandbox_var/samples ~/sandbox_var/benign/build' < elf_
 python -I -X utf8 sar_env.py <20261029/runs> <20261029/runs> > sar_env.md
 python -I -X utf8 speed.py <nhóm>=<thư mục> … > speed.md
 python -I -X utf8 pcap_mix.py <nhóm>=<thư mục>[:benign] … > pcap_mix.md
+python -I -X utf8 ks_check.py <contrib_out.parquet> <nhóm>=<thư mục>[+<thư mục>] … -- <chip>:<mốc>,<mới>[:benign] … > ks_check.md
 ```
 
 `contrib.parquet` (50 MB) không lên git, tính lại được từ các thư mục xuất. Giới hạn: lành tính so với mẫu 150 hash
