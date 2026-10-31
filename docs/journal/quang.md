@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-10-31 — Các lượt D18 không cùng tốc độ máy chủ (Quang)
+
+**Bối cảnh:** sau khi thấy máy chủ bận làm x86 lệch mạnh, đo boot máy IoT mọi lượt 28–31/10 để biết các so sánh
+trước có cùng điều kiện không.
+**Vấn đề / quyết định:** không cùng. MIPS boot: hàng xóm lượt 2 (mốc DNS6) 38 s, DNS6 30–35 s, quảng bá 59–86 s. Bỏ
+quảng bá (sar MIPS 3,31 → 13,38) có thể một phần do máy chậm; DNS6 tốt lên có thể một phần do máy nhanh hơn. Chưa đổi
+D18, ghi vào hạn chế (3) của D20 và "Còn làm" 9 ở `05`.
+**Đã thử:** —
+**Kết luận / bài học:** mỗi lượt so phải ghi kèm tốc độ máy chủ (boot), không chỉ cấu hình; `run.json` đã có đủ
+(`started`, `t_exec_host`, `host_during`) nên kiểm lại được không cần chạy lại.
+**Câu hỏi mở:** quảng bá tự làm máy chậm (thêm khung cho máy IoT xử lý) hay máy chủ bận lúc đó; muốn tách phải chạy lại
+quảng bá lúc máy chủ rảnh.
+
+---
+
 ## 2026-10-31 — Máy chủ bận làm x86 lệch gấp 5 lần mọi thay đổi cấu hình (Quang)
 
 **Bối cảnh:** chạy lại 44 hash x86 cùng phiên (DNS6 rồi DNS6 + off) để đo nhiễu chạy lại và so D19 trong cùng điều kiện.

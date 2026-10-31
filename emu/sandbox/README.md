@@ -265,8 +265,11 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
   Internet thật (im lặng + responder giả phần trả lời). Hai khác biệt này không tái hiện được hoàn toàn.
 - Đã chốt (27–29/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, MIPS / MIPSEL 3 / 25 s), riêng x86 1 máy; tập
-  chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18).
+  chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18),
+  x86 tắt `sysntpd` (D19, 31/10). Đo theo \|Δlogit\| E9 kèm KS-D (D20).
   Còn lệch: gói nhận ~½ dataset, cờ RST / ACK / SYN theo chip (`docs/sandbox/05_compare_with_cic.md` mục 4c).
+- Máy chủ bận làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20). Chưa đo được nhiễu chạy lại lúc máy chủ
+  rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
 - Lành tính: tự sinh bằng LLM (`benign/`) vì CIC chưa công bố bản gốc; đợt 29/10 cho thấy strace / sar lành tính lệch
   lớp Benign dataset do chương trình, không do môi trường → đo báo nhầm cần lành tính gần CIC hơn
   (`outputs/results/sandbox/20261029/`).
@@ -431,6 +434,16 @@ khẩu nằm ở `~/sandbox_var/samples/rejected/` kèm file `.reason.txt` ghi l
 
 **Chạy mẫu thật** chỉ khi lab/GVHD đã cho phép: sửa `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf`.
 Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và từ chối nếu không đạt.
+
+**Trong lúc chạy lượt để so với dataset, để laptop rảnh** (không game, render, build nặng). Máy IoT là QEMU giả lập
+nên laptop bận thì máy IoT chậm, và số đo lệch hơn mọi thay đổi cấu hình (D20). Xong lượt, kiểm boot theo giờ:
+
+```
+ssh wang@<ip ubuntu> 'python3 - ~/sandbox_var x86 20261031' < emu/sandbox/experiments/ntp_x86_20261030/boot_time.py
+```
+
+So với lượt cùng chip, cùng số máy lúc rảnh (x86 1 máy 37–42 s, ARM 2 máy 22–24 s, MIPS / MIPSEL 3 máy 30–42 s).
+Giờ nào chậm hơn rõ thì bỏ các lượt trong giờ đó.
 
 ### 10.9 Lỗi hay gặp
 

@@ -113,6 +113,8 @@ quyết định mã độc + 6 lành tính bằng KS-D trên đúng phần E9 nh
     - sar KS 0,153 → 0,178: `softnet` 0,60 → 0,74, `memory_dirty` 0,06 → 0,18, `ldavg`.
     - pcap KS 0,305 → 0,334: `IAT`, `Rate` 0,18 → 0,28.
     - Theo thước phân phối, D19 hơi xấu đi.
+    - Chạy lại DNS6 / off cùng phiên (`../ntp_x86_20261030/` mục 4): lặp lại đúng kiểu này. E9 sar +1,99 (CI95 +0,82 …
+      +3,15), pcap +6,16; KS sar +0,013 (dưới nền 0,036), pcap +0,049 (`Rate`, `IAT`).
 - **Mức lệch:**
   - ARM sar 0,02, dưới nền 0,03, coi như khớp.
   - sar MIPS / MIPSEL / x86 0,11–0,18, gấp 2–4 nền.
@@ -125,7 +127,9 @@ quyết định mã độc + 6 lành tính bằng KS-D trên đúng phần E9 nh
 Vì sao 2 thước khác nhau:
 - KS-D gộp mọi dòng, mọi cột như nhau theo gain.
 - E9 nhìn đặc trưng cộng dồn theo tầm, và chỉ nhạy ở ngưỡng cây chia. Lệch ở vùng cây không chia thì E9 không thấy.
-- Các lượt so cũng khác ngày chạy (vd `memory_dirty`), chưa có nhiễu chạy lại cho KS.
+- Các lượt so cũng khác ngày chạy và khác tốc độ máy chủ (vd `memory_dirty`, `ldavg`). Lần đo nhiễu chạy lại 31/10
+  trúng lúc máy chủ bận: cùng cấu hình mà sar E9 11,00 → 20,35, KS sar 0,153 → 0,213. Nên chưa có nhiễu chạy lại lúc
+  máy chủ rảnh cho KS (`docs/sandbox/05_compare_with_cic.md` mục 4c, bảng boot theo lượt).
 
 ## Tái lập
 

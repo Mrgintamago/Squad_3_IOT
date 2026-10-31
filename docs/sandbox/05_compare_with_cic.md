@@ -128,8 +128,25 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - x86 3 máy kém 1 máy ở mọi biến thể (máy chậm → NTP rơi vào cửa sổ đo).
   - x86 tắt `sysntpd` trước khi đo (D19, 31/10, `experiments/ntp_x86_20261030/`): lệnh `resolv.conf` 8.8.8.8 của CIC
     làm ntpd hỏi DNS ra mạng ở 57–64 % lượt. 44 hash: sar / pcap 11,00 / 4,90 → 9,05 / 2,86 (pcap chắc chắn). Hoãn
-    ntpd thay vì tắt: pcap như nhau, sar kém hơn, lành tính tốt hơn → chưa chọn (ưu tiên mã độc).
+    ntpd thay vì tắt: pcap như nhau, sar kém hơn, lành tính tốt hơn → chưa chọn (ưu tiên mã độc). Chạy lại DNS6 rồi off
+    trong cùng 1 phiên (31/10 chiều): off vẫn tốt hơn, sar +1,99 (CI95 +0,82 … +3,15), pcap +6,16.
   - Lành tính đi ngược mã độc vì Benign dataset có dấu NTP hỏng (lối tắt).
+- **Kiểm chéo bằng KS-D (31/10, D20):** KS-D 15 cột E9 dựa nhiều nhất, trên đúng phần E9 nhìn
+  (`experiments/dataset_audit_20261029/` mục E). Cùng chiều E9 ở sar 10 / 14 quyết định, pcap 6 / 14. Ngược ở DNS6 pcap
+  (`DNS` khớp nhưng `TCP` / `syn` xa thêm) và D19 (pcap `Rate` / `IAT` xa thêm). Lần chạy lại cùng phiên cũng ra đúng
+  kiểu ngược này.
+- **Máy chủ bận (31/10):** laptop chạy game trong lượt chạy lại x86. Máy IoT boot 54–74 s thay vì 37–42 s, gói pcap còn
+  ~1 / 3, sar `mirai` 11,00 → 20,35 cùng cấu hình. Lệch này lớn hơn mọi núm đã chỉnh, nên chỉ so lượt chạy lúc máy chủ
+  rảnh (D20). Boot theo lượt (giây, trung vị):
+
+  | Lượt | ARM | MIPS | MIPSEL | x86 |
+  |---|---|---|---|---|
+  | Hàng xóm lượt 2 (29/10 01–05h) | 23–24 | 38 | 41–42 | — |
+  | Đợt lành tính + mã độc (29/10 10–15h, bản xuất) | 27–32 | 46 | 44 | 42 |
+  | DNS6 (29/10 17–21h) | 22–23 | 30–35 | 33 | 37–41 |
+  | Quảng bá (29/10 22h → 30/10) | 35 | 59–86 | 60 | 47–52 (3 máy) |
+  | x86 thêm hash, NTP off / late (30–31/10) | — | — | — | 36–41 |
+  | x86 chạy lại, máy chủ bận (31/10 12–17h) | — | — | — | 54–74 |
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
@@ -149,4 +166,9 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
    nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D19).
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
-7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` (D18).
+7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
+   `NTP_OFF` (D18, D19).
+8. Đo nhiễu chạy lại thật (cùng hash, cùng cấu hình, máy chủ rảnh) cho cả E9 và KS. Lần thử 31/10 không dùng được vì
+   máy chủ bận.
+9. Kiểm lại quyết định so giữa các lượt khác tốc độ: quảng bá (MIPS boot 59–86 s) có xấu vì chép quảng bá hay vì máy
+   chậm; DNS6 (30–35 s) có tốt lên một phần nhờ máy nhanh hơn lượt mốc (38 s).

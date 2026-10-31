@@ -205,6 +205,7 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | Lấy log từ ổ đĩa ảo thay vì boot lại như CIC | Mẫu phá máy IoT vẫn lấy được log | Khác cách CIC (cùng file) |
 | Phần I không realtime (D9 cho Phần II) | Bộ đọc realtime ăn 40–75 % vCPU / máy → máy IoT chậm | Phải chạy xong mới có dữ liệu |
 | Tách tập theo điều kiện (D7) | Mạng, QEMU, phần cứng đều đổi phân phối | Nhiều tập nhỏ |
+| Chỉ so lượt chạy lúc máy chủ rảnh (D20) | Máy IoT là QEMU giả lập trên laptop: laptop bận thì máy IoT chậm, mã độc gửi ít gói hơn. x86 31/10 chiều boot 54–74 s (rảnh 37–42 s), sar xa dataset gấp đôi, lệch hơn mọi núm đã chỉnh | Không chạy việc nặng trên laptop trong lượt; sau lượt kiểm boot (`experiments/ntp_x86_20261030/boot_time.py`), tải ghi ở `run.json` `host_during` |
 
 ## 6. Cấu hình hiện tại
 
