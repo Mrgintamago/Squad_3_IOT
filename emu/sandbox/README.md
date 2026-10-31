@@ -52,8 +52,9 @@ so với CIC: `docs/sandbox/05_compare_with_cic.md`.
 **Máy hàng xóm** (D17, 28–29/10): ở CIC các máy IoT chung một mạng lớp 2 nên gói quét của máy cùng đợt lọt vào pcap /
 sar máy khác. `net/neighbors.py` chép gói đi ra (đích ngoài 192.168/16) của mỗi máy sang `tap0` các máy cùng chip đang
 chạy, xác suất `NB_<CHIP>` đo từ dataset (MIPS 0,322, MIPSEL 0,225). ARM không bật (D18: pcap xấu đi theo E9), x86
-không bật (vượt dataset), chạy 1 máy. DNS AAAA trả NODATA (D18, `DNS_AAAA=nodata`). Hiện bật tạm theo lượt
-(`experiments/responder_20261027/run_resp.sh DNS6=1`, MIPS / MIPSEL thêm `NB=1`, x86 `TAM_CONF="SLOTS_X86=1"`), sửa
+không bật (vượt dataset), chạy 1 máy, tắt `sysntpd` trước khi đo (D19, `NTP_OFF="x86"`). DNS AAAA trả NODATA (D18,
+`DNS_AAAA=nodata`). Hiện bật tạm theo lượt (`experiments/responder_20261027/run_resp.sh DNS6=1`, MIPS / MIPSEL thêm
+`NB=1`, x86 `TAM_CONF="SLOTS_X86=1" NTPOFF=x86`), sửa
 mặc định khi chạy hết hàng đợi. Kiến trúc: `docs/sandbox/01_architecture.md` mục 3.4.
 
 ## 2. Thư mục

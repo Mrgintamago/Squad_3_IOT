@@ -126,6 +126,9 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - Chép quảng bá: xấu đi (MIPS 13,38) → bỏ.
   - ARM bỏ hàng xóm (pcap 3,7–4,2 có hàng xóm vs 2,8 không có).
   - x86 3 máy kém 1 máy ở mọi biến thể (máy chậm → NTP rơi vào cửa sổ đo).
+  - x86 tắt `sysntpd` trước khi đo (D19, 31/10, `experiments/ntp_x86_20261030/`): lệnh `resolv.conf` 8.8.8.8 của CIC
+    làm ntpd hỏi DNS ra mạng ở 57–64 % lượt. 44 hash: sar / pcap 11,00 / 4,90 → 9,05 / 2,86 (pcap chắc chắn). Hoãn
+    ntpd thay vì tắt: pcap như nhau, sar kém hơn, lành tính tốt hơn → chưa chọn (ưu tiên mã độc).
   - Lành tính đi ngược mã độc vì Benign dataset có dấu NTP hỏng (lối tắt).
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
@@ -144,6 +147,6 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 4. ✅ Điều tra theo đầu ra E9 + 3 lượt chỉnh (DNS AAAA, quảng bá, x86 3 máy) → D18: DNS6 mọi chip, hàng xóm chỉ
    MIPS / MIPSEL, x86 1 máy.
 5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
-   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18).
+   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D19).
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
 7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` (D18).

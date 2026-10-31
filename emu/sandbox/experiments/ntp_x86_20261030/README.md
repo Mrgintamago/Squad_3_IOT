@@ -11,6 +11,8 @@ chắn). Ở sar thì 2 cách kéo ngược nhau:
 
 Lành tính vẫn còn rất xa dataset (0 %), do môi trường lệch chỗ khác (`benign_env.md`).
 
+**Chốt off (D19, 31/10):** ưu tiên mẫu thật trước, chưa cần cải thiện lành tính.
+
 ## 1. Vì sao ntpd lúc ồn lúc im (`ntp_probe.py`, boot không mẫu)
 
 - Lệnh của CIC ghi `nameserver 8.8.8.8` vào `/etc/resolv.conf` (→ `/tmp/resolv.conf`) lúc ~35 s; netifd ghi lại

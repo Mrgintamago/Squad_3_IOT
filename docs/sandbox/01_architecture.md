@@ -214,5 +214,5 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | QEMU / tshark | 6.2 / 3.6 (gói Ubuntu 22.04, `/opt/jammy-qemu/switch.sh on`) |
 | Thời gian / mẫu | 120 s |
 | Số máy, nhịp | ARM 2 máy cách 60 s · MIPS / MIPSEL 3 máy cách 25 s · x86 1 máy (D17, D18; mặc định `SLOTS_X86` còn 3 tới lượt chạy hết) |
-| Mạng | Im lặng + responder + DNS AAAA NODATA (D18) + máy hàng xóm MIPS / MIPSEL (D17, D18), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
+| Mạng | Im lặng + responder + DNS AAAA NODATA (D18) + máy hàng xóm MIPS / MIPSEL (D17, D18) + x86 tắt `sysntpd` (D19, `NTP_OFF`), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
 | Kết quả so dataset | [`05_compare_with_cic.md`](05_compare_with_cic.md) mục 4 · `emu/sandbox/experiments/summary_20261027.md` |

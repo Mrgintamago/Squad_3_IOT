@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-10-31 — D19: x86 tắt sysntpd; hoãn ntpd giúp lành tính nhưng không giúp mã độc (Quang)
+
+**Bối cảnh:** x86 lệch dataset do `sysntpd` trong cửa sổ đo (journal 30/10).
+**Vấn đề / quyết định:** probe cho thấy lệnh CIC ghi `nameserver 8.8.8.8` vào `resolv.conf` lúc ~35 s, netifd ghi lại
+127.0.0.1 sau đó (không phải lượt nào cũng ghi lại); ntpd bật lúc resolv còn 8.8.8.8 thì hỏi DNS + NTP ra mạng (ồn),
+không thì hỏi dnsmasq qua loopback (im, như dataset mã độc). Thử 2 cách, mỗi lượt 1 thay đổi so với DNS6: tắt hẳn (off)
+và hoãn tới khi resolv về 127.0.0.1 (late). Chốt off vì ưu tiên mẫu thật.
+**Đã thử:** late làm pcap tốt như off, nhưng vòng chờ kẹt 43 % lượt (resolv không về 127.0.0.1 → ntpd không bật, vòng
+`sleep` + `grep` sinh 2 tiến trình/s). Lượt late bật lại được ntpd (`idgm` ≈ 1, gần dataset hơn off) thì mã độc sar
+lại xa hơn (11,57 vs 9,07 off), lành tính gần hơn (logit Mirai sar −4 … 0 vs +6,7).
+**Kết luận / bài học:** giống dataset ở 1 cột (`idgm`) chưa chắc giống ở đầu ra mô hình; phải đo bằng E9. Dataset
+mã độc và Benign ở 2 trạng thái ntpd khác nhau, nên 1 cấu hình chung không vừa cả 2 nhãn. Sửa vòng chờ late không gỡ
+được đánh đổi này nên không chạy thêm.
+**Câu hỏi mở:** khi quay lại lành tính: off làm `idgm` 0 (dataset 1,93), có cần giả luồng UDP loopback không.
+
+---
+
 ## 2026-10-30 — DNS6 không giúp x86; x86 lệch vì NTP trong cửa sổ đo (Quang)
 
 **Bối cảnh:** D18 ghi DNS6 làm x86 sar giảm 13,03 → 10,14, nhưng 20 hash, so cặp CI95 chạm 0.
