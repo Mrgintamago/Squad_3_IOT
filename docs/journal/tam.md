@@ -17,6 +17,16 @@
 
 ---
 
+## 2026-11-01 — Chấm E9 trên đợt lành tính + mã độc cùng khung giờ; bỏ nhóm disk không giảm báo nhầm (Tâm)
+
+**Bối cảnh:** Quang xuất đợt 29/10 (`outputs/results/sandbox/20261029/`): mỗi chip 10 lành tính LLM rồi 10 mã độc, cùng cấu hình, cùng giờ. Đây là lần đầu đo báo nhầm mà 2 nhóm chỉ khác nhãn. Điều tra dataset của Quang (29/10) chỉ ra lối tắt đợt thu ở CIC: `disk await` Benign gấp ~5 lần mã độc, MHz x86, dấu NTP hỏng ở Benign.
+**Vấn đề / quyết định:** chấm `mirai` theo cấu hình E11 (α chọn trên val CIC, không mở test, mã độc chỉ Hash train + val). Thêm biến thể `activity_nodisk` để kiểm lối tắt disk.
+**Đã thử:** báo nhầm lành tính 29/10 (luật any): main 39/40, activity 15/40, activity_nodisk 16/40; Mirai bắt được 36/36 ở cả 3. strace báo cả 36 Mirai ở tầm 2 (~0,1 s): đây là kiểu build (95 % mã độc tĩnh, lành tính động), không phải hành vi. Bỏ disk làm báo nhầm sar tăng (sandbox 27/10: 28,9 % → 39,5 %, n=367), AUC sar val CIC vẫn 0,998.
+**Kết luận / bài học:** (1) tín hiệu đợt thu nằm rải trên nhiều cột sar, bỏ từng nhóm không hết, cần cách khác (đo theo tháng trong từng chip, cột ổn định khi chạy lại). (2) "Mirai bắt được 100 %" trên sandbox chưa là bằng chứng hành vi khi strace tách được ở 20 syscall đầu. (3) Gộp nhánh của Quang làm E10 / E11 hỏng vì đổi tên thư mục, và fixture test bỏ qua thay vì báo lỗi nên pytest vẫn xanh: test dựa vào dữ liệu có trong git nên báo lỗi khi thiếu dữ liệu.
+**Câu hỏi mở:** thước chỉnh sandbox của Quang (D18) dùng đầu ra E9, mà E9 dựa vào cột lối tắt: có nên đo thêm bằng mô hình bỏ cột lối tắt? Bên lành tính sinh lại theo hành vi lành tính CIC (in console, UDP / DHCP) có đáng làm không?
+
+---
+
 ## 2026-10-28 — E11: báo nhầm lành tính sandbox có 3 nguyên nhân, mỗi nguồn một kiểu (Tâm)
 
 **Bối cảnh:** E9 `mirai` báo động 90 % lần chạy lành tính sandbox (367 lần, 25–26/10), 0,94 % trên lành tính val CIC. E10 cho thấy chọn đặc trưng không đổi được. E11 (`src/offline/exp_shortcut.py`) thử bỏ từng kênh lối tắt, mỗi biến thể chỉ đổi 1 nguồn như E9; chỉ train + val.
