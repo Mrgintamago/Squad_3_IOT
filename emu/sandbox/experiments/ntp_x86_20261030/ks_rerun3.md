@@ -1,6 +1,3 @@
-... x86 ['dns6_x86_r3', 'ntpoff_x86_r3'] xong
-... x86 ['dns6_x86_r2', 'dns6_x86_r3'] xong
-... x86 ['x86_dns6_44', 'dns6_x86_r3'] xong
 # Kiểm chéo thước E9 bằng KS-D / Wasserstein (phần E9 nhìn, 15 cột gốc `mirai` mỗi nguồn)
 
 KS / W = TB theo % gain của 15 cột. Nền = dataset so với dataset (2 bộ hash mã độc khác nhau, cùng số hash).
