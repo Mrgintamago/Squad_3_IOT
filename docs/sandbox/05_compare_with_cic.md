@@ -137,7 +137,8 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   kiểu ngược này.
 - **Máy chủ bận (31/10):** laptop chạy game trong lượt chạy lại x86. Máy IoT boot 54–74 s thay vì 37–42 s, gói pcap còn
   ~1 / 3, sar `mirai` 11,00 → 20,35 cùng cấu hình. Lệch này lớn hơn mọi núm đã chỉnh, nên chỉ so lượt chạy lúc máy chủ
-  rảnh (D20). Boot theo lượt (giây, trung vị):
+  rảnh (D20). Đêm 31/10 → 1/11 laptop chỉ mở trình duyệt mà boot vẫn 46–61 s, sar xa thêm ~9 như lúc chạy game; D19
+  lặp lại lần 3 (sar +2,80, pcap +5,52), vượt nhiễu chạy lại giữa 2 phiên chậm (sar 0,2–1,0). Boot theo lượt (giây, trung vị):
 
   | Lượt | ARM | MIPS | MIPSEL | x86 |
   |---|---|---|---|---|
@@ -147,6 +148,7 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   | Quảng bá (29/10 22h → 30/10) | 35 | 59–86 | 60 | 47–52 (3 máy) |
   | x86 thêm hash, NTP off / late (30–31/10) | — | — | — | 36–41 |
   | x86 chạy lại, máy chủ bận (31/10 12–17h) | — | — | — | 54–74 |
+  | x86 chạy lại lần 3, laptop mở trình duyệt (31/10 23h → 1/11 03h) | — | — | — | 49–54 |
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
@@ -168,7 +170,8 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
 7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
    `NTP_OFF` (D18, D19).
-8. Đo nhiễu chạy lại thật (cùng hash, cùng cấu hình, máy chủ rảnh) cho cả E9 và KS. Lần thử 31/10 không dùng được vì
-   máy chủ bận.
+8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
+   (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Tìm vì sao lượt 29–31/10
+   boot 37–41 s mà 1/11 46–61 s khi laptop chỉ mở trình duyệt.
 9. Kiểm lại quyết định so giữa các lượt khác tốc độ: quảng bá (MIPS boot 59–86 s) có xấu vì chép quảng bá hay vì máy
    chậm; DNS6 (30–35 s) có tốt lên một phần nhờ máy nhanh hơn lượt mốc (38 s).

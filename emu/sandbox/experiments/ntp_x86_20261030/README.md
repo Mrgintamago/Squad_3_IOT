@@ -12,7 +12,8 @@ chắn). Ở sar thì 2 cách kéo ngược nhau:
 Lành tính vẫn còn rất xa dataset (0 %), do môi trường lệch chỗ khác (`benign_env.md`).
 
 **Chốt off (D19, 31/10):** ưu tiên mẫu thật trước, chưa cần cải thiện lành tính. Chạy lại cùng phiên (mục 4): off vẫn
-tốt hơn DNS6 theo E9, sar giờ chắc chắn. KS-D vẫn ngược như lần đầu. Phiên này máy chủ bận nên không đo được nhiễu chạy lại.
+tốt hơn DNS6 theo E9, sar giờ chắc chắn. KS-D vẫn ngược như lần đầu. Lần 3 (đêm 31/10 → 1/11, mục 5) lặp lại lần nữa và
+đo được nhiễu chạy lại cùng điều kiện máy chủ: E9 sar ±1,2, nhỏ hơn mức D19 đổi; KS ngược nằm trong nhiễu chạy lại.
 
 ## 1. Vì sao ntpd lúc ồn lúc im (`ntp_probe.py`, boot không mẫu)
 
@@ -108,6 +109,35 @@ lại đúng chiều của cả 2 thước. E9 nói off tốt hơn, sar giờ ch
 Bài học: so lượt chỉ hợp lệ khi máy chủ rảnh. Trước khi so một lượt mới, chạy `boot_time.py` và bỏ các giờ boot x86
 1 máy > 45 s. Nhiễu chạy lại thật vẫn chưa đo, cần 1 phiên đêm với máy chủ rảnh.
 
+## 5. Chạy lại lần 3: đêm 31/10 → 1/11 (23:07–03:33)
+
+Cùng `run_round.sh rerun`, 88 / 88 đạt. Laptop mở trình duyệt để làm việc (CPU 20–45 %, cắm sạc, chế độ hiệu năng).
+Boot x86 1 máy 46–61 s (trung vị theo giờ 49–54 s), vẫn chậm hơn các lượt 29–31/10 (37–41 s) dù laptop không chạy game. QEMU
+6.2 và lần khởi động máy ảo Ubuntu không đổi giữa các phiên. Cột `host_during.busy_pct` ghi 12,7–13,0 % ở cả phiên rảnh
+lẫn phiên bận (đo trong Ubuntu, không thấy laptop bận), nên chỉ boot là dấu hiệu tin được.
+
+So cặp E9 \|Δlogit\| `mirai`, 44 hash (dương = cái sau gần dataset hơn):
+
+| Cặp | sar | pcap | Ý nghĩa |
+|---|---|---|---|
+| DNS6 → off, lần 3 | +2,80, CI95 +1,95 … +3,66 | +5,52, CI95 +4,18 … +6,86 | D19 lần 3, cùng chiều |
+| DNS6 lần 2 → lần 3 | +0,20, CI95 −1,02 … +1,43 | +1,50, CI95 +0,10 … +2,90 | nhiễu chạy lại (cả 2 phiên máy chủ chậm) |
+| off lần 2 → lần 3 | +1,02, CI95 +0,19 … +1,84 | +0,87, CI95 +0,14 … +1,59 | nhiễu chạy lại |
+| DNS6 29–30/10 (boot 37–41 s) → lần 3 | −9,21, CI95 −10,96 … −7,46 | −3,57 | đêm rảnh → phiên chậm |
+| off đêm 30/10 → 31/10 (boot 39–41 s) → lần 3 | −8,36, CI95 −9,89 … −6,83 | −0,42 | đêm rảnh → phiên chậm |
+
+KS-D 15 cột (`ks_rerun3.md`): DNS6 → off sar 0,209 → 0,217, pcap 0,247 → 0,302; DNS6 lần 2 → lần 3 (nhiễu) sar 0,213 →
+0,209, pcap 0,196 → 0,247. Mức KS đổi vì D19 (sar +0,008, pcap +0,055) ngang nhiễu chạy lại (0,004 / 0,051). E9 đổi
+vì D19 (+2,8 / +5,5) lớn hơn nhiễu (0,2–1,0 / 0,9–1,5).
+
+Kết luận:
+
+- **D19 giữ:** 3 phiên cùng chiều theo E9, vượt nhiễu chạy lại. KS không thấy khác, không phải thấy ngược.
+- **Tốc độ máy chủ:** boot ~50 s đã làm sar xa thêm ~9, gần bằng lúc chạy game (63–89 s, ~9,4). Không phải cứ laptop
+  bận nhiều mới lệch: chỉ có các phiên boot 38–41 s là gần dataset. Chưa rõ vì sao các lượt 29–31/10 nhanh hơn (cùng QEMU,
+  cùng lần khởi động Ubuntu). Ngưỡng 45 s ở D20 giữ nguyên.
+- Nhiễu chạy lại lúc máy chủ rảnh vẫn chưa đo; nhiễu đo ở đây là 2 phiên cùng chậm.
+
 ## Tái lập
 
 ```
@@ -121,5 +151,6 @@ python -I -X utf8 ../dataset_audit_20261029/round_compare.py r6.parquet x86:x86_
 # mục 4: tmux new -d -s sbxrun 'bash run_round.sh rerun' (88 lượt ~4,8 h); kéo về lượt started ≥ 2026-10-31T12:00, materialize
 # dns6_x86_r2 / ntpoff_x86_r2, e9_contrib, gộp r6 (bỏ dòng ds trùng) → r7
 python -I -X utf8 ../dataset_audit_20261029/ks_check.py r7_out.parquet x86_dns6_44=<groups>/dns6_x86+<groups>/more_dns6_x86 ntpoff_x86=<groups>/ntpoff_x86 dns6_x86_r2=<groups>/dns6_x86_r2 ntpoff_x86_r2=<groups>/ntpoff_x86_r2 -- x86:x86_dns6_44,dns6_x86_r2 x86:ntpoff_x86,ntpoff_x86_r2 x86:dns6_x86_r2,ntpoff_x86_r2 x86:x86_dns6_44,ntpoff_x86 > ks_rerun.md
-ssh <ubuntu> 'python3 - ~/sandbox_var x86 2026103' < boot_time.py > boot_time.md
+ssh <ubuntu> 'python3 - ~/sandbox_var x86 2026103' < boot_time.py > boot_time.md     # + '202611' cho phiên 1/11
+# mục 5: như mục 4, kéo lượt started ≥ 2026-10-31T23:00 → dns6_x86_r3 / ntpoff_x86_r3, gộp r7 → r8, ks_check → ks_rerun3.md
 ```

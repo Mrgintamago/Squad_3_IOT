@@ -268,8 +268,8 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
   chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18),
   x86 tắt `sysntpd` (D19, 31/10). Đo theo \|Δlogit\| E9 kèm KS-D (D20).
   Còn lệch: gói nhận ~½ dataset, cờ RST / ACK / SYN theo chip (`docs/sandbox/05_compare_with_cic.md` mục 4c).
-- Máy chủ bận làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20). Chưa đo được nhiễu chạy lại lúc máy chủ
-  rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
+- Máy chủ chậm làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20; 1/11 chỉ mở trình duyệt, boot ~50 s, vẫn lệch
+  ~9). Chỉ boot cho biết máy chủ chậm, `host_during.busy_pct` không thấy. Chưa đo được nhiễu chạy lại lúc máy chủ rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
 - Lành tính: tự sinh bằng LLM (`benign/`) vì CIC chưa công bố bản gốc; đợt 29/10 cho thấy strace / sar lành tính lệch
   lớp Benign dataset do chương trình, không do môi trường → đo báo nhầm cần lành tính gần CIC hơn
   (`outputs/results/sandbox/20261029/`).
