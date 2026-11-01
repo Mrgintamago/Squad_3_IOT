@@ -221,7 +221,7 @@ def test_sar_activity_columns_edge():
     assert data.sar_activity_columns(["sar_X_mean"]) == ["sar_X_mean"]
 
 
-SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "lan", "arm_K3_chot")
+SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "runs", "arm_K3_final")
 
 
 @pytest.fixture

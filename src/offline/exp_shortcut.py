@@ -149,7 +149,7 @@ def first_alarm(sb_rows, alphas) -> pd.DataFrame:
 
 
 def paired_network(per_run) -> pd.DataFrame:
-    """Cùng chương trình lành tính (cùng Hash) chạy ở mạng cô lập và INetSim (lanh_tinh/<bộ> và <bộ>+inetsim): chỉ đổi
+    """Cùng chương trình lành tính (cùng Hash) chạy ở mạng cô lập và INetSim (benign/<bộ> và <bộ>+inetsim): chỉ đổi
     mạng. Đếm cặp theo (báo động cô lập, báo động INetSim) cho từng luật -> tách tác động của môi trường mạng (B3)."""
     b = per_run[per_run["kind"] == "benign"].copy()
     b["net"] = np.where(b["run"].str.contains("+inetsim", regex=False), "inetsim", "co_lap")
@@ -207,7 +207,7 @@ def run() -> dict:
         E.SF.spec("strace", arch)
     sb_skip = {}
     for name, (kind, _, pre, _) in sb.items():
-        sub = "lan" if kind == "malware" else "lanh_tinh"
+        sub = "runs" if kind == "malware" else "benign"
         keep = set(pre[("sar", 1)]["Hash"]) if kind == "malware" else None
         b, frames = _skip_root(os.path.join(X.SANDBOX, sub, name), keep)
         sb_skip[name] = (b, frames, X._scheduled(b, start_strace=P.SKIP_ROWS))
