@@ -41,3 +41,11 @@ activity,mirai,sar,20,1308,10682,2670,0.9984
 activity,mirai,sar,30,1308,10682,2670,0.9987
 activity,mirai,sar,60,1308,10682,2670,0.9990
 activity,mirai,sar,120,1308,10682,2670,0.9989
+activity_nodisk,mirai,sar,1,1269,10682,2670,0.9950
+activity_nodisk,mirai,sar,2,1269,10682,2670,0.9965
+activity_nodisk,mirai,sar,5,1269,10682,2670,0.9983
+activity_nodisk,mirai,sar,10,1269,10682,2670,0.9983
+activity_nodisk,mirai,sar,20,1269,10682,2670,0.9987
+activity_nodisk,mirai,sar,30,1269,10682,2670,0.9985
+activity_nodisk,mirai,sar,60,1269,10682,2670,0.9989
+activity_nodisk,mirai,sar,120,1269,10682,2670,0.9987

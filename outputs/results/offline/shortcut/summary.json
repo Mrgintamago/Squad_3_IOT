@@ -1,11 +1,12 @@
 {
  "split_id": "12c71c5d",
- "minutes": 3.8,
+ "minutes": 6.4,
  "task": "mirai",
  "variants": {
   "main": null,
   "bo100": "strace",
-  "activity": "sar"
+  "activity": "sar",
+  "activity_nodisk": "sar"
  },
  "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
  "time_model": "U",
@@ -20,6 +21,9 @@
   "swap",
   "power",
   "serial"
+ ],
+ "sar_batch_groups": [
+  "disk"
  ],
  "skip_rows": 119,
  "by_variant": {
@@ -116,6 +120,36 @@
    "sb_malware_any_alarm": 1.0,
    "sb_malware_n_runs": 22,
    "sb_benign_sar_alarm_by_2s": 0.14168937329700274
+  },
+  "activity_nodisk": {
+   "val_auc_sar_mean": 0.9978752924672718,
+   "val_auc_sar_h1": 0.9950213011174199,
+   "val_strace_fpr_run": 0.009389671361502348,
+   "val_strace_caught_10s": 0.7608142493638677,
+   "val_strace_feasible": true,
+   "val_sar_fpr_run": 0.009389671361502348,
+   "val_sar_caught_10s": 0.9609838846480068,
+   "val_sar_feasible": true,
+   "val_pcap_fpr_run": 0.009389671361502348,
+   "val_pcap_caught_10s": 0.7794741306191688,
+   "val_pcap_feasible": true,
+   "val_any_fpr_run": 0.008048289738430584,
+   "val_any_caught_10s": 0.9558948261238338,
+   "val_any_feasible": true,
+   "val_2of3_fpr_run": 0.009389671361502348,
+   "val_2of3_caught_10s": 0.8736217133163698,
+   "val_2of3_feasible": true,
+   "sb_benign_strace_alarm": 0.6321525885558583,
+   "sb_benign_sar_alarm": 0.39509536784741145,
+   "sb_benign_pcap_alarm": 0.6730245231607629,
+   "sb_benign_any_alarm": 0.7329700272479565,
+   "sb_benign_n_runs": 367,
+   "sb_malware_strace_alarm": 1.0,
+   "sb_malware_sar_alarm": 0.7272727272727273,
+   "sb_malware_pcap_alarm": 0.8636363636363636,
+   "sb_malware_any_alarm": 1.0,
+   "sb_malware_n_runs": 22,
+   "sb_benign_sar_alarm_by_2s": 0.20435967302452315
   }
  }
 }
