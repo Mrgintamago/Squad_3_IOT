@@ -133,10 +133,36 @@ vì D19 (+2,8 / +5,5) lớn hơn nhiễu (0,2–1,0 / 0,9–1,5).
 Kết luận:
 
 - **D19 giữ:** 3 phiên cùng chiều theo E9, vượt nhiễu chạy lại. KS không thấy khác, không phải thấy ngược.
-- **Tốc độ máy chủ:** boot ~50 s đã làm sar xa thêm ~9, gần bằng lúc chạy game (63–89 s, ~9,4). Không phải cứ laptop
-  bận nhiều mới lệch: chỉ có các phiên boot 38–41 s là gần dataset. Chưa rõ vì sao các lượt 29–31/10 nhanh hơn (cùng QEMU,
-  cùng lần khởi động Ubuntu). Ngưỡng 45 s ở D20 giữ nguyên.
+- **Tốc độ máy IoT:** boot ~50 s đã làm sar xa thêm ~9, gần bằng phiên chiều 31/10 (54–74 s, ~9,4). Nguyên nhân ở
+  mục 6. Ngưỡng 45 s ở D20 giữ nguyên.
 - Nhiễu chạy lại lúc máy chủ rảnh vẫn chưa đo; nhiễu đo ở đây là 2 phiên cùng chậm.
+
+## 6. Vì sao máy IoT chậm: Ubuntu chạy tiếp từ trạng thái tạm dừng (1/11)
+
+Mục 4–5 tưởng do laptop bận, nhưng 29–31/10 laptop cũng mở trình duyệt. Log VMware (`D:\A\vmware*.log`) chia đúng theo
+lúc máy ảo được bật:
+
+| Phiên VMware (giờ VN) | Bật thế nào | Boot x86 có mẫu |
+|---|---|---|
+| 30/10 23:31 → 31/10 08:16 | bật mới | 38–41 s |
+| 31/10 11:59 → 13:02 | chạy tiếp từ `.vmss` (laptop sleep) | 54 s |
+| 31/10 13:06 → 20:19 | chạy tiếp (laptop khởi động lại, `WM_ENDSESSION`) | 62–74 s |
+| 31/10 23:07 → 1/11 11:11 | chạy tiếp | 46–61 s |
+
+Journal Ubuntu: cả 4 phiên cùng 1 lần khởi động Linux. Không đổi giữa phiên nhanh và chậm: chế độ VMware (ULM trên
+Hyper-V), QEMU 6.2, clocksource `tsc`, dịch vụ trong Ubuntu.
+
+Thử (`run_probe.sh 3 10`, boot x86 không mẫu, giây tới shell):
+
+| Lúc | Shell sau | CPU laptop |
+|---|---|---|
+| 30–31/10, phiên bật mới (`ntp_probe_*.log` cũ) | 14,1–16,8 s | — |
+| 1/11 11:06, phiên chạy tiếp | 22,7–29,0 s | ~25 % |
+| 1/11 11:13, sau khi tắt hẳn Ubuntu rồi bật lại | 17,5–20,5 s (ngay sau boot), 16,3–17,3 s | 50–66 % |
+
+Tắt hẳn rồi bật lại là về gần mức cũ dù laptop bận hơn. Nguyên nhân chính là máy ảo chạy tiếp từ trạng thái tạm dừng;
+game ở phiên chiều 31/10 chỉ làm chậm thêm (54–74 s so với ~50 s). Chưa rõ cơ chế bên trong VMware (bộ nhớ khôi phục
+từ `.vmem` lười, `lazy = 1`, là một khả năng). Luật mới ở D20: trước lượt đo tắt hẳn Ubuntu rồi bật lại.
 
 ## Tái lập
 

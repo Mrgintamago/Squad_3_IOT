@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-11-01 — Máy IoT chậm vì Ubuntu chạy tiếp từ trạng thái tạm dừng, không vì laptop bận (Quang)
+
+**Bối cảnh:** entry dưới quy x86 chậm cho laptop bận (game, rồi trình duyệt). Nhưng 29–31/10 laptop cũng mở trình duyệt
+mà vẫn nhanh, nên giải thích đó không đứng.
+**Vấn đề / quyết định:** log VMware chia đúng theo cách bật máy ảo: phiên bật mới 30/10 23:31 nhanh (boot 38–41 s), mọi
+phiên sau khi VMware chạy tiếp từ `.vmss` (laptop sleep 08:16, khởi động lại 13:02) chậm. Boot x86 không mẫu: chạy tiếp
+23–29 s, tắt hẳn rồi bật lại 16–17 s (cũ 14–17 s) dù CPU laptop 50–66 %. Luật mới ở D20: bật lại Ubuntu trước lượt đo.
+**Đã thử:** loại chế độ VMware (cả 4 phiên đều ULM trên Hyper-V), QEMU, clocksource `tsc`, dịch vụ trong Ubuntu; `uptime -s`
+lệch 6,5 h với journal vì đồng hồ không chạy lúc tạm dừng (ban đầu tưởng Ubuntu khởi động lại).
+**Kết luận / bài học:** đừng quy nguyên nhân theo thứ đang thấy (laptop bận) khi chưa đối chiếu với phiên tốt; tìm mốc
+thay đổi trong log trước. "Laptop bận" ở D20 trước đó là sai phần lớn.
+**Câu hỏi mở:** cơ chế bên trong VMware (bộ nhớ khôi phục lười từ `.vmem`?); các lượt D18 chậm (quảng bá 59–86 s) có phải
+phiên chạy tiếp không — log VMware cũ đã bị xoay vòng, không kiểm lại được.
+
 ## 2026-11-01 — Laptop chỉ hơi bận cũng làm x86 lệch như chơi game (Quang)
 
 **Bối cảnh:** chạy lại 44 hash x86 lần 3 qua đêm để đo nhiễu chạy lại lúc máy chủ rảnh. Laptop vẫn mở trình duyệt để làm
