@@ -1,4 +1,4 @@
-# Đợt 1 (27/10 tối): 10 hash / chip cho cả 4 chip = net_silent_20261026/hashes10.txt (ARM, MIPS) + bo300_20261027/hashes10_mipsel_x86.txt
+# Đợt 1 (27/10 tối): 10 hash / chip cho cả 4 chip = net_silent_20261026/hashes10.txt (ARM, MIPS) + set300_20261027/hashes10_mipsel_x86.txt
 arm 2e3a8f4554cd24964841de3f6dc2761d45051324d5aa11aac0f952cc944602ac  # Agent
 arm 11573492dc283467377178c19e872dbc04f70326e03133fe1416432475f5c246  # DarkNexus
 arm 60ff52e680830f87c828fc62c8a7da9b5c9c5f69db8e325701e04e08d989b399  # Gafgyt

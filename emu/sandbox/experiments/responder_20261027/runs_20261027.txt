@@ -1,0 +1,38 @@
+# Mọi lần chạy mẫu thật 27/10 trên 20 hash (khung giờ từ audit_20261027/audit_raw.md + log run_*.sh). Dùng cho numbers_table.py.
+# chip | nhãn | từ | đến | đổi gì so với lần trước
+arm | R1 | 2026-10-27T01:22 | 2026-10-27T01:36 | Bỏ INetSim → mạng im lặng; 2 máy / 60 s; QEMU 8.2
+arm | R2 | 2026-10-27T01:47 | 2026-10-27T02:00 | Đối chiếu: cô lập (không ai trả lời gì)
+arm | A | 2026-10-27T10:51 | 2026-10-27T11:04 | QEMU 8.2 → 6.2
+arm | K | 2026-10-27T12:29 | 2026-10-27T12:43 | + responder theo sar (RST 45 %, SYN-ACK 45 % đích) + tshark 3.6
+arm | K′ | 2026-10-27T13:57 | 2026-10-27T14:12 | Hạ theo `recvfrom`: RST / SYN-ACK 11 %
+arm | K″ | 2026-10-27T15:29 | 2026-10-27T15:43 | SYN-ACK 11 % → 2 %
+arm | K‴ (chốt) | 2026-10-27T16:36 | 2026-10-27T16:49 | RST 11 % → 5 %
+arm | Lặp 1 | 2026-10-27T17:20 | 2026-10-27T17:34 | Chạy lại y nguyên K‴
+arm | Lặp 2 | 2026-10-27T17:49 | 2026-10-27T18:02 | Chạy lại y nguyên K‴
+mips | R1 | 2026-10-27T01:36 | 2026-10-27T01:47 | Bỏ INetSim → mạng im lặng; 3 máy / 25 s; QEMU 8.2
+mips | R3 | 2026-10-27T02:00 | 2026-10-27T02:27 | Đối chiếu: 1 máy
+mips | A | 2026-10-27T11:04 | 2026-10-27T11:16 | QEMU 8.2 → 6.2 (3 máy)
+mips | K | 2026-10-27T12:43 | 2026-10-27T12:55 | + responder theo sar (RST 55 % đích, bỏ 72 % DNS) + tshark 3.6
+mips | K′ | 2026-10-27T14:12 | 2026-10-27T14:23 | Hạ theo `recvfrom`: RST 4,4 %
+mips | K″ (chốt) | 2026-10-27T15:43 | 2026-10-27T15:56 | Trả DNS đủ (bỏ 72 % → 0)
+mips | K‴ | 2026-10-27T16:49 | 2026-10-27T17:04 | Đối chiếu: 2 máy thay 3
+mips | Lặp 1 | 2026-10-27T17:34 | 2026-10-27T17:47 | Chạy lại y nguyên K″
+mips | Lặp 2 | 2026-10-27T18:02 | 2026-10-27T18:15 | Chạy lại y nguyên K″
+mips | K⁗ | 2026-10-27T18:24 | 2026-10-27T18:38 | ICMP unreachable 0,3 % → 5 % đích
+mipsel | Lần 1 (theo MIPS) | 2026-10-27T19:12 | 2026-10-27T19:37 | Lần đầu: im lặng + responder RST 4,8 %, SYN-ACK 0,2 %, ICMP 5 %; 3 máy / 25 s
+x86 | Lần 1 (theo ARM) | 2026-10-27T19:12 | 2026-10-27T19:37 | Lần đầu: im lặng + responder RST 5 %, SYN-ACK 2 %, ICMP 2 %; 3 máy / 25 s
+arm | Đợt 1 | 2026-10-27T20:01 | 2026-10-27T20:15 | SYN-ACK 2 % → 0,5 % đích
+mips | Đợt 1 | 2026-10-27T20:15 | 2026-10-27T20:27 | ICMP unreachable 5 % → 12 % đích
+mipsel | Đợt 1 | 2026-10-27T20:27 | 2026-10-27T20:38 | RST 4,8 % → 1,5 % đích
+x86 | Đợt 1 | 2026-10-27T20:38 | 2026-10-27T21:06 | 1 máy thay 3 (tỉ lệ responder giữ nguyên)
+mips | A (1 máy) | 2026-10-27T11:16 | 2026-10-27T11:43 | QEMU 6.2, 1 máy (đối chiếu số máy)
+mips | K (1 máy) | 2026-10-27T12:55 | 2026-10-27T13:26 | Như K, 1 máy
+mips | K′ (1 máy) | 2026-10-27T14:23 | 2026-10-27T14:54 | Như K′, 1 máy
+arm | Đợt 2 | 2026-10-27T22:47 | 2026-10-27T23:00 | SYN-ACK 0,5 % → 1 % đích (giữa 2 % và 0,5 %)
+mips | Đợt 2 | 2026-10-27T23:00 | 2026-10-27T23:11 | Chạy lại y nguyên Đợt 1 (ICMP 12 %) để đo nhiễu
+mipsel | Đợt 2 | 2026-10-27T23:11 | 2026-10-27T23:22 | RST 1,5 % → 3 % đích (giữa 4,8 % và 1,5 %)
+x86 | Đợt 2 | 2026-10-27T23:22 | 2026-10-27T23:50 | ICMP unreachable 2 % → 15 % đích, 1 máy
+arm | Bộ 160 | 2026-10-28T00:32 | 2026-10-28T01:23 | 40 hash phân tầng (bo300/hashes160.txt), K‴ (SYN-ACK 2 %)
+mips | Bộ 160 | 2026-10-28T01:24 | 2026-10-28T02:02 | 40 hash phân tầng, K⁗ (ICMP 5 %)
+mipsel | Bộ 160 | 2026-10-28T02:03 | 2026-10-28T02:42 | 40 hash phân tầng, RST 3 %
+x86 | Bộ 160 | 2026-10-28T02:42 | 2026-10-28T04:34 | 40 hash phân tầng, ICMP 15 %, 1 máy

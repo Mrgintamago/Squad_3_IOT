@@ -1,6 +1,6 @@
 # Dịch ngược tĩnh bộ mẫu đại diện bằng REA (27/10)
 
-Mục đích: trước khi làm responder "Internet trả lời" (đề xuất k, `so_dataset_20261026/README.md`), biết mỗi họ mã độc
+Mục đích: trước khi làm responder "Internet trả lời" (đề xuất k, `dataset_compare_20261026/README.md`), biết mỗi họ mã độc
 ra mạng thế nào: C2 là IP hay domain, DNS ghi cứng, quét cổng nào, có module tấn công nào.
 
 ## Cách làm (không chạy mẫu, không mất dữ liệu)
@@ -15,7 +15,7 @@ ra mạng thế nào: C2 là IP hay domain, DNS ghi cứng, quét cổng nào, c
   `REA_GHIDRA_LANGUAGE_ID` không vượt được; `inspect-binary-layout` cần pwntools). 15 mẫu này lấy chuỗi bằng `strings`
   trên bản sao đã gỡ UPX, cùng bộ giải XOR. Không vá REA.
 - `pcap_ports.tsv`: cổng đích trong pcap lượt chạy mới nhất của từng mẫu (tshark, chỉ đọc).
-- `summarize.py` → `ket_qua.md`. JSON thô (1,7 MB) ở Ubuntu `~/rea_work/out/`.
+- `summarize.py` → `results.md`. JSON thô (1,7 MB) ở Ubuntu `~/rea_work/out/`.
 
 Giới hạn của bảng: khoá XOR dò bằng điểm chuỗi dấu hiệu (đúng chắc với Mirai, họ khác có thể là nhiễu); "IP" dạng
 `1.8.1.11` là số phiên bản thư viện; dấu hiệu hành vi là có chuỗi, chưa đọc code. 6 DarkNexus nén lạ (không UPX):
