@@ -49,7 +49,7 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 - ARM `_silent+resp-<mã>+dns6+q62+hw8x2` (không hàng xóm);
 - x86 `_silent+resp-<mã>+dns6+ntpoff+q62+hw8x1` (1 máy, tắt `sysntpd`). D19 đã chạy lại cùng phiên 31/10 và vẫn đúng chiều.
 
-**Lượt chạy lúc máy chủ chậm (31/10 12:00–16:50 và 31/10 23:07 → 1/11 03:33, 44 hash x86):** tập x86 `+dns6` và
+**Lượt chạy lúc máy IoT chậm (31/10 12:00–16:50 và 31/10 23:07 → 1/11 03:33, 44 hash x86):** tập x86 `+dns6` và
 `+dns6+ntpoff` trên Ubuntu giữ lượt mới nhất mỗi hash, nên 44 hash này hiện là lượt 1/11 (boot 46–61 s, sar xa dataset
 gần gấp đôi). Khi xuất cho mô hình, lấy lượt 29–31/10 (boot 37–41 s) (`experiments/ntp_x86_20261030/` mục 4–5).
 
@@ -114,7 +114,7 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 | **Mẫu "chết"** cả ở dataset lẫn sandbox (ARM 42 % hash dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace) | Không có hành vi để phát hiện; giống dataset nên giữ | Cân nhắc lọc như khi làm với dataset |
 | **ARM rất ít syscall** (trung vị ~34 cửa sổ strace / mẫu, dataset cũng vậy) | Đúng như dataset, không phải lỗi sandbox | — |
 | **Chạy lại cùng mẫu lệch nhau ~15–30 %** số syscall (mã độc quét IP ngẫu nhiên) | Không so từng mẫu với dataset theo giá trị | So phân phối (KS-D) như `05_compare_with_cic.md` |
-| **Lượt chạy lúc máy chủ bận** (laptop chạy việc nặng) | Máy IoT chậm → mã độc gửi ít gói hơn, `ldavg` cao. x86 31/10: sar xa dataset 11 → 20 (\|Δlogit\| E9), lệch hơn mọi thay đổi cấu hình | Boot = `t_exec_host` − `started` (`run.json`); so với lượt cùng chip, cùng số máy (x86 1 máy rảnh 37–42 s). Không dùng `host_during.busy_pct`: đo trong Ubuntu, không thấy laptop bận. Lọc hoặc báo riêng |
+| **Lượt chạy lúc máy IoT chậm** (Ubuntu chạy tiếp từ trạng thái tạm dừng của VMware; laptop chạy việc nặng) | Mã độc gửi ít gói hơn, `ldavg` cao. x86 31/10: sar xa dataset 11 → 20 (\|Δlogit\| E9), lệch hơn mọi thay đổi cấu hình | Boot = `t_exec_host` − `started` (`run.json`); so với lượt cùng chip, cùng số máy (x86 1 máy rảnh 37–42 s). Không dùng `host_during.busy_pct`: đo trong Ubuntu, không thấy laptop bận. Lọc hoặc báo riêng |
 | Mẫu phá máy IoT (cờ `strace_nul_tail_bytes`, sar hỏng) | strace bị cụt đuôi | Lọc theo cờ trong `run.json` nếu cần |
 | Phía mạng còn lệch: pcap thiếu gói Internet gửi về (ICMP ~0,3 % vs dataset ~7 % cửa sổ MIPS), sar mạng nhận ít hơn | Đặc trưng pcap / sar mạng lệch dataset hơn strace | Mô hình dựa nhiều vào pcap thì kỳ vọng lệch nhiều hơn |
 

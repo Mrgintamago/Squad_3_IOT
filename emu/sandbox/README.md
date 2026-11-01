@@ -268,8 +268,8 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
   chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18),
   x86 tắt `sysntpd` (D19, 31/10). Đo theo \|Δlogit\| E9 kèm KS-D (D20).
   Còn lệch: gói nhận ~½ dataset, cờ RST / ACK / SYN theo chip (`docs/sandbox/05_compare_with_cic.md` mục 4c).
-- Máy chủ chậm làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20; 1/11 chỉ mở trình duyệt, boot ~50 s, vẫn lệch
-  ~9). Chỉ boot cho biết máy chủ chậm, `host_during.busy_pct` không thấy. Chưa đo được nhiễu chạy lại lúc máy chủ rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
+- Máy IoT chậm làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20). Nguyên nhân chính: Ubuntu chạy tiếp từ
+  trạng thái tạm dừng của VMware, bật lại là hết. Chỉ boot cho biết, `host_during.busy_pct` không thấy. Chưa đo được nhiễu chạy lại lúc máy chủ rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
 - Lành tính: tự sinh bằng LLM (`benign/`) vì CIC chưa công bố bản gốc; đợt 29/10 cho thấy strace / sar lành tính lệch
   lớp Benign dataset do chương trình, không do môi trường → đo báo nhầm cần lành tính gần CIC hơn
   (`outputs/results/sandbox/20261029/`).
@@ -435,8 +435,10 @@ khẩu nằm ở `~/sandbox_var/samples/rejected/` kèm file `.reason.txt` ghi l
 **Chạy mẫu thật** chỉ khi lab/GVHD đã cho phép: sửa `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf`.
 Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và từ chối nếu không đạt.
 
-**Trong lúc chạy lượt để so với dataset, để laptop rảnh** (không game, render, build nặng). Máy IoT là QEMU giả lập
-nên laptop bận thì máy IoT chậm, và số đo lệch hơn mọi thay đổi cấu hình (D20). Xong lượt, kiểm boot theo giờ:
+**Trước lượt chạy để so với dataset, tắt hẳn Ubuntu rồi bật lại**, đừng để VMware chạy tiếp từ trạng thái tạm dừng
+(laptop sleep / tắt thì VMware tự tạm dừng máy ảo). Sau khi chạy tiếp, máy IoT chậm hẳn (boot x86 không mẫu 23–29 s so
+với 14–17 s) tới khi bật lại, và số đo lệch hơn mọi thay đổi cấu hình (D20). Trong lượt, không để laptop sleep, không chạy
+việc nặng (game, render, build). Xong lượt, kiểm boot theo giờ:
 
 ```
 ssh wang@<ip ubuntu> 'python3 - ~/sandbox_var x86 20261031' < emu/sandbox/experiments/ntp_x86_20261030/boot_time.py

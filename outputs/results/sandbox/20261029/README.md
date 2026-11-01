@@ -133,8 +133,8 @@ Khi chấm theo hash, nhớ hash `0199a9ee` thiếu nguồn sar (pipeline ghép 
 
 **Tốc độ máy chủ** (boot máy IoT, trung vị, so với lượt máy chủ rảnh cùng chip / số máy): ARM 27–32 s (rảnh 22–24),
 MIPS 46 (30–38), MIPSEL 44 (33–41), x86 42 (37–41). Buổi sáng 29/10 chậm hơn lượt rảnh ~10–30 %. Lành tính và mã độc
-cùng chip chạy liền nhau ở cùng tốc độ, nên so 2 nhóm trong 1 chip vẫn công bằng. Từ 31/10 mới biết máy chủ bận ảnh
-hưởng mạnh (D20, `docs/sandbox/05_compare_with_cic.md` mục 4c).
+cùng chip chạy liền nhau ở cùng tốc độ, nên so 2 nhóm trong 1 chip vẫn công bằng. Từ 31/10 mới biết máy IoT chậm ảnh
+hưởng mạnh (nguyên nhân chính: Ubuntu chạy tiếp từ trạng thái tạm dừng của VMware) (D20, `docs/sandbox/05_compare_with_cic.md` mục 4c).
 
 ## 7. Chưa làm
 
