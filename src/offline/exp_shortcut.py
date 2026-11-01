@@ -9,6 +9,8 @@ Biến thể (mỗi biến thể chỉ đổi 1 nguồn; luật 'any' / '2of3' g
   bo100     strace bỏ 100 syscall đầu (exp_stream._skip_table, chấm từ syscall SKIP_ROWS như E9): bỏ dấu vết khởi động
   activity  sar bỏ nhóm trạng thái máy (data.sar_activity_columns: memory, filesystems, kernel, hugepages, swap, power,
             serial): các nhóm này mô tả image / máy, mang được tháng thu thập (E0: sar_filesystems_0_Iused đứng đầu)
+  activity_nodisk  như activity, bỏ thêm nhóm disk (data.SAR_BATCH_GROUPS): disk await / avgqu-sz của Benign CIC gấp ~5
+            lần mã độc -> lối tắt đợt thu (điều tra dataset của Quang 29/10)
 Cùng cách làm của E10 (exp_shift): lgbm cấu hình E9 học trên TRAIN, π / α trên VALIDATION (α pooled, giờ strace U), không
 mở test, bỏ Hash test của sandbox; báo động sandbox chỉ tính lần chấm có thật lúc chạy sống.
 
@@ -42,8 +44,10 @@ P = E.P
 EXP = "shortcut"
 TASK = "mirai"
 SOURCES = E.SOURCES
-VARIANTS = {"main": None, "bo100": "strace", "activity": "sar"}   # biến thể -> nguồn bị đổi
+VARIANTS = {"main": None, "bo100": "strace", "activity": "sar", "activity_nodisk": "sar"}   # biến thể -> nguồn bị đổi
 STARTS = {"bo100": P.SKIP_ROWS}                                   # strace bắt đầu chấm từ dòng này (như E9)
+DROP_GROUPS = {"activity": data.SAR_STATE_GROUPS,                # biến thể sar -> nhóm cột sar bị bỏ
+               "activity_nodisk": data.SAR_STATE_GROUPS + data.SAR_BATCH_GROUPS}
 BENIGN, MIRAI = data.BENIGN, data.MIRAI
 
 
@@ -74,7 +78,7 @@ def _skip_root(path: str, keep: set = None) -> tuple:
 def _cols(variant: str, df: pd.DataFrame, mod: str) -> list:
     cols = data.feature_columns(df.columns, mod)
     cols = [c for c in cols if c not in data.SHIFT_ENG_COLS]
-    return data.sar_activity_columns(cols) if variant == "activity" else cols
+    return data.sar_activity_columns(cols, DROP_GROUPS[variant]) if variant in DROP_GROUPS else cols
 
 
 # ----------------------------------------------------------------------
@@ -225,6 +229,7 @@ def run() -> dict:
     out = {"split_id": split["split_id"], "minutes": round((time.time() - t0) / 60, 1), "task": TASK,
            "variants": VARIANTS, "model": f"{E.MODEL} {E.LGBM_KW}", "time_model": X.TM, "alpha_mode": "pooled",
            "test": "không mở", "sandbox": X.SANDBOX, "sar_state_groups": data.SAR_STATE_GROUPS,
+           "sar_batch_groups": data.SAR_BATCH_GROUPS,
            "skip_rows": P.SKIP_ROWS, "by_variant": _summary(qual, alarm, alarm_sb, first)}
     report.save_json(out, EXP, "summary")
     return out

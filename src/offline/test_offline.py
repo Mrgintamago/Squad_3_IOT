@@ -221,6 +221,15 @@ def test_sar_activity_columns_edge():
     assert data.sar_activity_columns(["sar_X_mean"]) == ["sar_X_mean"]
 
 
+def test_sar_activity_columns_bo_them_nhom():
+    cols = ["Hash", "sar_disk_0_await_mean", "sar_memory_memused_mean", "sar_cpu_load_0_usr_mean"]
+    # mặc định giữ disk (như E11 'activity')
+    assert data.sar_activity_columns(cols) == ["Hash", "sar_disk_0_await_mean", "sar_cpu_load_0_usr_mean"]
+    # bỏ thêm nhóm disk (lối tắt đợt thu: disk await Benign ~5x mã độc)
+    assert data.sar_activity_columns(cols, data.SAR_STATE_GROUPS + data.SAR_BATCH_GROUPS) == \
+        ["Hash", "sar_cpu_load_0_usr_mean"]
+
+
 SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "runs", "arm_K3_final")
 
 

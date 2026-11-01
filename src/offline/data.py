@@ -227,17 +227,21 @@ def add_shift_features(df: pd.DataFrame) -> pd.DataFrame:
 
 # Nhóm cột sar mô tả TRẠNG THÁI của ảnh / máy (không phải hoạt động của chương trình)
 SAR_STATE_GROUPS = ("memory", "filesystems", "kernel", "hugepages", "swap", "power", "serial")
+# Nhóm cột sar là hoạt động nhưng mang lối tắt theo đợt thu của CIC (D5): disk await / avgqu-sz của Benign gấp ~5 lần
+# mã độc dù Benign ghi ít hơn -> máy chủ khác lúc thu (Quang, emu/sandbox/experiments/dataset_audit_20261029/)
+SAR_BATCH_GROUPS = ("disk",)
 _SAR_GROUP = re.compile(r"^sar_([a-z]+)_")
 
 
-def sar_activity_columns(columns) -> list:
+def sar_activity_columns(columns, drop_groups=SAR_STATE_GROUPS) -> list:
     """Cột sar chỉ còn HOẠT ĐỘNG: bỏ các cột mô tả trạng thái, giữ đúng thứ tự cột.
 
     Các nhóm trong SAR_STATE_GROUPS mô tả trạng thái của ảnh / máy - dung lượng bộ nhớ,
     mức dùng inode và đĩa, bảng của kernel - nên chúng có thể mang dấu vết của thời kỳ
     thu thập (D5) thay vì hành vi của chương trình: probe theo tháng của bước audit xếp
     sar_filesystems_0_Iused lên đầu. Bỏ các nhóm này để xem mô hình còn học được gì từ
-    hoạt động thật sự.
+    hoạt động thật sự. drop_groups: các nhóm bị bỏ (mặc định SAR_STATE_GROUPS; thêm SAR_BATCH_GROUPS
+    để bỏ cả nhóm mang lối tắt theo đợt thu).
 
     Tên không bắt đầu bằng "sar_" (Hash, strace_*, pcap_*, n_avail_sar, ...) luôn được
     giữ; tên "sar_" không khớp regex lấy nhóm cũng được giữ."""
@@ -245,7 +249,7 @@ def sar_activity_columns(columns) -> list:
     out = []
     for c in columns:
         m = _SAR_GROUP.match(c) if isinstance(c, str) else None
-        if m and m.group(1) in SAR_STATE_GROUPS:
+        if m and m.group(1) in drop_groups:
             continue
         out.append(c)
     return out

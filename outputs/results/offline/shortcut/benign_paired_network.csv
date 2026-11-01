@@ -3,6 +3,10 @@ activity,strace,110,71,72,0,1,71
 activity,sar,110,41,23,23,5,18
 activity,pcap,110,105,30,76,1,29
 activity,any,110,103,53,51,1,52
+activity_nodisk,strace,110,71,72,0,1,71
+activity_nodisk,sar,110,62,33,30,1,32
+activity_nodisk,pcap,110,105,30,76,1,29
+activity_nodisk,any,110,103,55,49,1,54
 bo100,strace,110,31,37,5,11,26
 bo100,sar,110,108,86,23,1,85
 bo100,pcap,110,105,30,76,1,29
