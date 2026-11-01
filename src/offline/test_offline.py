@@ -230,6 +230,28 @@ def test_sar_activity_columns_bo_them_nhom():
         ["Hash", "sar_cpu_load_0_usr_mean"]
 
 
+def test_e11_combine_nhom_khong_sar():
+    from offline import exp_shortcut as S
+    rows = pd.DataFrame({"fset": ["main", "main", "main", "bo100", "activity"],
+                         "source": ["strace", "sar", "pcap", "strace", "sar"],
+                         "pi": [0.1, 0.2, 0.3, 0.4, 0.5]})
+    out = S._combine(rows)
+    # luật không sar: strace của biến thể gốc + pcap của 'main', không có dòng sar
+    for fset, strace_pi in (("main_nosar", 0.1), ("bo100_nosar", 0.4)):
+        g = out[out["fset"] == fset].set_index("source")["pi"].to_dict()
+        assert g == {"strace": strace_pi, "pcap": 0.3}
+    # nhóm cũ không đổi: bo100 = strace bo100 + sar, pcap của main
+    assert out[out["fset"] == "bo100"].set_index("source")["pi"].to_dict() == {"strace": 0.4, "sar": 0.2, "pcap": 0.3}
+
+
+def test_e11_bundle_ghep_nhu_combine():
+    from offline import exp_shortcut as S
+    models = {("main", "strace", 1): "ms", ("main", "sar", 1): "ma", ("main", "pcap", 1): "mp",
+              ("bo100", "strace", 1): "bs", ("activity", "sar", 1): "as"}
+    # bundle bo100_nosar: strace bo100 + pcap main, không sar
+    assert S._bundles(models)["bo100_nosar"]["mirai"] == {("strace", 1): "bs", ("pcap", 1): "mp"}
+
+
 SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "runs", "arm_K3_final")
 
 

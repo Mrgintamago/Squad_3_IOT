@@ -242,13 +242,13 @@ def _rules(task):
     return list(SOURCES) + ["any"] + (["2of3"] if task == "mirai" else [])
 
 
-def alarm_val(val, info, pcap_t, starts: dict = None):
+def alarm_val(val, info, pcap_t, starts: dict = None, skip_rules: dict = None):
     """Luật báo động theo cả lần chạy trên validation CIC (π bỏ-một-ra, α pooled) - như E9, cho mọi giả định giờ của
     strace (luật 'sar', 'pcap' chỉ ở U vì có giờ riêng). Số báo cáo chính dùng TM. starts: {nhóm: số dòng strace bỏ
-    đầu} cho biến thể bo100 (E11)."""
+    đầu} cho biến thể bo100 (E11). skip_rules: {nhóm: luật không tính} (E11: nhóm không có nguồn sar)."""
     info_d = info.to_dict("index")
     y_d, arch_d = info["MalwareFamily"].to_dict(), info["Arch"].to_dict()
-    starts = starts or {}
+    starts, skip_rules = starts or {}, skip_rules or {}
     rows, alphas, sched = [], {}, {}
     for tm in P.TIME_MODELS:
         for (fset, task), s in val.groupby(["fset", "task"], sort=False):
@@ -257,7 +257,7 @@ def alarm_val(val, info, pcap_t, starts: dict = None):
                 sched[(start, tm)] = E._schedules(info_d, val["Hash"].unique(), start, tm, pcap_t)
             ev = E._events(s, sched[(start, tm)], "pi_loo")
             for rule in _rules(task):
-                if rule in P.OWN_CLOCK and tm != "U":
+                if (rule in P.OWN_CLOCK and tm != "U") or rule in skip_rules.get(fset, ()):
                     continue
                 series = {hh: P.stat_series(e, rule) for hh, e in ev.items()}
                 a = E._choose_alpha(task, series, y_d, arch_d, "pooled")
@@ -316,10 +316,11 @@ def agree_ci(mg, n_boot=N_BOOT, seed=cfg.OFFLINE_SEED):
     return pd.DataFrame(rows)
 
 
-def save_bundles(bundles, alphas, alarm):
-    """Bundle cùng dạng E9 (replay.Scorer đọc được với mọi giả định giờ); α chọn trên validation."""
+def save_bundles(bundles, alphas, alarm, model_dir=MODEL_DIR, strace_start: dict = None):
+    """Bundle cùng dạng E9 (replay.Scorer đọc được với mọi giả định giờ); α chọn trên validation. strace_start: {nhóm:
+    số dòng strace bỏ đầu} (E11 bo100), ghi vào bundle cho người đọc bundle bỏ đúng số dòng."""
     for fset, by_task in bundles.items():
-        d = os.path.join(MODEL_DIR, fset)
+        d = os.path.join(model_dir, fset)
         os.makedirs(d, exist_ok=True)
         for task, models in by_task.items():
             at = alarm[(alarm["fset"] == fset) & (alarm["task"] == task) & (alarm["group"] == "tat_ca")]
@@ -328,7 +329,8 @@ def save_bundles(bundles, alphas, alarm):
             obj = {"task": task, "fset": fset, "grids": P.GRIDS, "models": models, "lgbm": E.LGBM_KW,
                    "calibration": "alpha_on_loo_val",
                    "alpha_by_tm": a_tm,
-                   "infeasible": [(r["rule"], r["time_model"]) for _, r in at[~at["feasible"].astype(bool)].iterrows()]}
+                   "infeasible": [(r["rule"], r["time_model"]) for _, r in at[~at["feasible"].astype(bool)].iterrows()],
+                   **({"strace_start": strace_start[fset]} if strace_start and fset in strace_start else {})}
             with open(os.path.join(d, f"bundle_{task}.pkl"), "wb") as f:
                 pickle.dump(obj, f)
 
