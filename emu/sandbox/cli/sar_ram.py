@@ -4,7 +4,7 @@
 Ý tưởng: `sar -o sar.out` ghi vào page cache của kernel máy IoT NGAY; chỉ việc ghi xuống đĩa mới trễ (dirty_expire
 ~30 s). Page cache là RAM máy IoT = vùng nhớ QEMU trên Ubuntu. Không đổi gì trong máy IoT.
 
-Cách ghép (thínghiệm experiments/realtime_read/rt_ram.py, kết quả ket_qua_ram_2026-10-21.md):
+Cách ghép (thínghiệm experiments/realtime_read/rt_ram.py, kết quả results_ram_2026-10-21.md):
   - Bố cục (data_start, cỡ bản ghi S, số CPU...) lấy từ FILE ĐĨA khi đã có; chưa có (~18–40 s đầu khi nhiều QEMU chạy
     cùng lúc) thì lấy trang đầu file từ RAM (magic sysstat, giờ tạo file trong lượt này) + cỡ bản ghi theo chip (LAYOUT).
   - Mỗi trang file 4 KB ↔ đúng 1 trang RAM. Ghim trang bằng header bản ghi tìm trong RAM: bản ghi R_STATS có

@@ -12,7 +12,7 @@ Chốt (grilling 27/10, Q1–Q8): mạng im lặng + responder chỉ bằng ipta
 - `calib.py` → `calib.md` (bộ đếm sar + pcap của dataset, mọi hash mã độc) → `responder.conf` ban đầu.
 - `run_resp.sh`: K1 = R1 (ARM 2 máy / 60 s + MIPS 3 máy / 25 s), K3 = R3 (MIPS 1 máy), QEMU 6.2 + tshark 3.6, cùng
   `hashes10.txt`. 30/30 lượt đạt (12:28–13:37).
-- So: `dist_k.md` (KS-D / W/σ, nền dataset cố định), `report_k.md` (compare.py), `huong.py` (hướng lệch, bảng dưới).
+- So: `dist_k.md` (KS-D / W/σ, nền dataset cố định), `report_k.md` (compare.py), `direction.py` (hướng lệch, bảng dưới).
 
 ## Kết quả
 
@@ -24,7 +24,7 @@ KS-D TB (strace / sar / pcap), A = QEMU 6.2 im lặng không responder:
 | MIPS 3 máy | 0,046 / 0,299 / 0,264 | 0,116 / 0,346 / 0,300 |
 | MIPS 1 máy | 0,026 / 0,236 / 0,284 | 0,113 / 0,342 / 0,297 |
 
-**Responder như hiện tại làm xấu đi**, cả strace (đang khớp dưới nền thì bật ra ⚠️ / ❌). Hướng lệch (`huong.py`,
+**Responder như hiện tại làm xấu đi**, cả strace (đang khớp dưới nền thì bật ra ⚠️ / ❌). Hướng lệch (`direction.py`,
 tổng mỗi hash; cờ = phần cửa sổ pcap):
 
 | | ARM A | ARM K | ARM dataset | MIPS A 1 máy | MIPS K 1 máy | MIPS dataset |
@@ -49,7 +49,7 @@ tổng mỗi hash; cờ = phần cửa sổ pcap):
 
 ## K′ (13:57–15:03): hạ rst / synack (MIPS × 0,08, ARM × 0,24), giữ dns_drop / unreach / TTL
 
-30/30 đạt. Chạy bằng `phan_tich.sh` → `dist_kp.md`, `report_kp.md`, `huong_kp.md`.
+30/30 đạt. Chạy bằng `analyze.sh` → `dist_kp.md`, `report_kp.md`, `direction_kp.md`.
 
 | Chip / máy | KS-D strace / sar / pcap: A | K | K′ |
 |---|---|---|---|
@@ -77,7 +77,7 @@ tổng mỗi hash; cờ = phần cửa sổ pcap):
 
 ## K″ (15:29–15:55, chỉ K1: ARM 2 máy + MIPS 3 máy, ~26 phút): ARM synack 0,11 → 0,02; MIPS dns_drop 0,72 → 0
 
-20/20 đạt. `dist_k2.md`, `report_k2.md`, `huong_k2.md`, `index_k2.jsonl`. Log ghi cấu hình + sha256 code (mục Tái lập).
+20/20 đạt. `dist_k2.md`, `report_k2.md`, `direction_k2.md`, `index_k2.jsonl`. Log ghi cấu hình + sha256 code (mục Tái lập).
 
 | Chip / máy | KS-D strace / sar / pcap: A | K′ | **K″** |
 |---|---|---|---|
@@ -104,8 +104,8 @@ tổng mỗi hash; cờ = phần cửa sổ pcap):
 
 ## K‴ (16:35–17:06): ARM rst 0,11 → 0,05 (2 máy); MIPS giữ K″, 3 máy → 2 máy — mỗi chip đổi 1 thứ
 
-20/20 đạt, lượt đầu tiên có `provenance.code_sync`. `dist_k3.md`, `report_k3.md`, `huong_k3.md`, `index_k3.jsonl`,
-`bo_hash_mips.md` (so lại khi bỏ hash `ed6baf48`, `bo_hash.py`).
+20/20 đạt, lượt đầu tiên có `provenance.code_sync`. `dist_k3.md`, `report_k3.md`, `direction_k3.md`, `index_k3.jsonl`,
+`per_hash_mips.md` (so lại khi bỏ hash `ed6baf48`, `per_hash.py`).
 
 | Chip | KS-D strace / sar / pcap K″ | K‴ |
 |---|---|---|
@@ -119,7 +119,7 @@ tổng mỗi hash; cờ = phần cửa sổ pcap):
   còn hoạt động (3 máy cao hơn 6–39 %), dù máy chủ lúc 2 máy nhẹ hơn (bận 16–26 % vs 23–38 %, steal 0). Ngược với lượt A
   (1 máy > 3 máy). → **nhiễu giữa 2 lần chạy cùng cấu hình** (Mirai quét IP ngẫu nhiên, trúng đích có trả lời khác nhau)
   lấn tác động của số máy; 10 hash × 1 lượt không đủ để kết luận số máy.
-- `ed6baf48` không đổi kết luận nào (bảng `bo_hash_mips.md`).
+- `ed6baf48` không đổi kết luận nào (bảng `per_hash_mips.md`).
 - Đề xuất: đo **nhiễu lặp lại** (chạy lại đúng 1 cấu hình 2–3 lần) trước khi so số máy; so số máy trên bộ 300 (nhiều hash
   hơn → trung bình ổn hơn).
 
@@ -139,10 +139,10 @@ Bước sau: xem K″ / K‴; `run_slots.sh` (MIPS 2 máy, ARM 4 máy / 25 s) đ
 | Thứ | Ở đâu |
 |---|---|
 | Thông số responder của từng lượt | `run.json` → `fake_net.redirect.responder` (ghi lúc chạy, theo chip); lịch sử K / K′ / K″ trong chú thích `responder.conf` |
-| Bộ lượt đã phân tích | `index_k.jsonl` (K), `index_kp.jsonl` (K′) → `INDEX=index_kp.jsonl bash phan_tich.sh <tmp>` cho lại đúng `dist_kp.md` (dist.py seed cố định theo chip + bộ hash) |
+| Bộ lượt đã phân tích | `index_k.jsonl` (K), `index_kp.jsonl` (K′) → `INDEX=index_kp.jsonl bash analyze.sh <tmp>` cho lại đúng `dist_kp.md` (dist.py seed cố định theo chip + bộ hash) |
 | Bản code đã chạy | Từ K″: log `~/sandbox_var/tmp/resp_*.log` mục "cấu hình" (sha256 `sandbox.py`, `sandbox_net.sh`, sandbox.conf, QEMU / tshark). Từ lần đồng bộ sau 27/10 15:40: `run.json` → `provenance.code_sync` (commit `refs/sync/*` trên laptop = đúng cây code đã gửi) + `provenance.code_sha256` (cli / net / convert) |
 | QEMU 6.2 / tshark 3.6 | `setup/jammy_qemu.sh` + `setup/jammy_packages.txt` + `setup/jammy_qemu_sha256.txt` |
-| Bộ hash | `../net_silent_20261026/hashes10.txt`; bộ 300: `../bo300_20261027/hashes300.txt` |
+| Bộ hash | `../net_silent_20261026/hashes10.txt`; bộ 300: `../set300_20261027/hashes300.txt` |
 
 Giới hạn: `provenance.repo_commit` của mọi lượt trước đó ghi `94c0d66` (repo git cũ trên Ubuntu; lab đồng bộ bằng
 `git archive`, không đẩy `.git`) → **không** dùng để biết bản code. K / K′ chạy trên cây code chưa commit của 27/10 (chỉ

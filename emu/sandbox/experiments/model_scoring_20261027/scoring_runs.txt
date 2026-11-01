@@ -1,0 +1,16 @@
+# Các lần chạy đem chấm bằng mô hình (khung giờ từ responder_20261027/runs_20261027.txt). chip | nhãn | từ | đến | ghi chú
+arm | R1 (chưa responder) | 2026-10-27T01:22 | 2026-10-27T01:36 | đối chứng: im lặng, QEMU 8.2
+arm | Chốt (Lặp 2) | 2026-10-27T17:49 | 2026-10-27T18:02 | im lặng + responder K‴, QEMU 6.2
+mips | R1 (chưa responder) | 2026-10-27T01:36 | 2026-10-27T01:47 | đối chứng
+mips | Chốt (K⁗) | 2026-10-27T18:24 | 2026-10-27T18:38 | im lặng + responder, ICMP 5 %
+mipsel | Lần 1 | 2026-10-27T19:12 | 2026-10-27T19:37 | im lặng + responder (theo MIPS)
+x86 | Lần 1 (3 máy) | 2026-10-27T19:12 | 2026-10-27T19:37 | im lặng + responder (theo ARM)
+x86 | Đợt 1 (1 máy) | 2026-10-27T20:38 | 2026-10-27T21:06 | như trên, 1 máy
+arm | Đợt 2 | 2026-10-27T22:47 | 2026-10-27T23:00 | SYN-ACK 1 %
+mips | Đợt 2 | 2026-10-27T23:00 | 2026-10-27T23:11 | ICMP 12 % (chạy lại)
+mipsel | Đợt 2 | 2026-10-27T23:11 | 2026-10-27T23:22 | RST 3 %
+x86 | Đợt 2 | 2026-10-27T23:22 | 2026-10-27T23:50 | ICMP 15 %, 1 máy
+arm | Bộ 160 | 2026-10-28T00:32 | 2026-10-28T01:23 | 40 hash phân tầng, SYN-ACK 2 %
+mips | Bộ 160 | 2026-10-28T01:24 | 2026-10-28T02:02 | 40 hash phân tầng, ICMP 5 %
+mipsel | Bộ 160 | 2026-10-28T02:03 | 2026-10-28T02:42 | 40 hash phân tầng, RST 3 %
+x86 | Bộ 160 | 2026-10-28T02:42 | 2026-10-28T04:34 | 40 hash phân tầng, ICMP 15 %, 1 máy

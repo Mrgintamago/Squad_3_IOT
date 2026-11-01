@@ -1,0 +1,2107 @@
+{
+ "cmd": "claude -p --model haiku --tools \"\" --setting-sources \"\" --strict-mcp-config --no-session-persistence --settings C:\\Users\\xuanq\\AppData\\Local\\Temp\\claude\\D--DATN-Squad-3-IOC\\e3f499e5-9860-4822-acce-67d9ccc9efa3\\scratchpad\\nohooks.json --append-system-prompt-file D:\\DATN\\Squad_3_IOC\\emu\\sandbox\\benign\\system_context.txt",
+ "model": "claude-haiku-5-5",
+ "programs": {
+  "claude-haiku-5-5_0000": {
+   "generated": "2026-10-24T12:56:11Z",
+   "prompt_sha256": "5e2eecfa1abfa95d53f8f4354cced0f7bdb971995ffb5f1ece4a7d32b5d34396",
+   "returncode": 0,
+   "src_sha256": "370227e9366e78c8cc88230b2b73b924669593d23694a304352ab69b25fb9190",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0001": {
+   "generated": "2026-10-24T12:56:11Z",
+   "prompt_sha256": "9782eaad94d9b16c0fb64020ef7e5110f26bde96691d7211a24ab58449150415",
+   "returncode": 0,
+   "src_sha256": "1e8755af422939f86bda5a475d4c121626b99d587e72815eb1b6e54169ff1d89",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0002": {
+   "generated": "2026-10-24T12:56:23Z",
+   "prompt_sha256": "9f80b9f7669f2a2c974c8d47c3c723e8a6df9ce02e803eb03043dbef19691cb0",
+   "returncode": 0,
+   "src_sha256": "b93294e21749ca51a1a405e41fb2769a42c6551fc181e60842b087a431837bcd",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0003": {
+   "generated": "2026-10-24T12:56:46Z",
+   "prompt_sha256": "0d66663714fb1bee6d05326b9c4382fac446dacb87d7f05192ffed155e4a9211",
+   "returncode": 0,
+   "src_sha256": "5693b1992654a0e5b6f70b95a1100c63fdb154acf3dd92e3df603a96d8d81ce7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0004": {
+   "generated": "2026-10-24T12:57:22Z",
+   "prompt_sha256": "95dbb5bc930c6e95bee616120dd919abb96ae83c9f6937748a9875d71a50f3d9",
+   "returncode": 0,
+   "src_sha256": "c915b4a03e20c7db871c945b7347c6f57e4151d21619cb8646239973a273ff72",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0005": {
+   "generated": "2026-10-24T12:57:22Z",
+   "prompt_sha256": "4d5829cf91d8f9d9798c6d041bfa049e376543d7579ef0b8502a9811cb707854",
+   "returncode": 0,
+   "src_sha256": "5d5c229e637ec1867edded95b721c8a2f5b7532ffbf1967f282a12cb08042c34",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0006": {
+   "generated": "2026-10-24T12:57:22Z",
+   "prompt_sha256": "6ea22628ddd0a4bd76580b78baf3099300e20cbee94d2448760467f2db8409ae",
+   "returncode": 0,
+   "src_sha256": "9faa45e3307e0cec6c248f40a72c39886551aca8eb65e62b8603acc74e39c013",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0007": {
+   "generated": "2026-10-24T12:57:58Z",
+   "prompt_sha256": "c7e70ff446cf10a5d118fdffbda807bc30420cd06fae21a27a1b0f4ed77cd21f",
+   "returncode": 0,
+   "src_sha256": "9808f5466b80f210ce967986bd761aaecc3646e6a5e817c868287c459cb62c9a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0008": {
+   "generated": "2026-10-24T12:58:11Z",
+   "prompt_sha256": "474aca0ee2824b0785e29bf5d232ca014f2f5753491fe9fa59c30244f36c490b",
+   "returncode": 0,
+   "src_sha256": "3ec2a0b17f0d08b28715d61f58f30dadc1ed82ba5ae9e5d13004b4993b3fcb53",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0009": {
+   "generated": "2026-10-24T12:58:21Z",
+   "prompt_sha256": "bab0a972b27428ae56e08f777a533d7cd648c6d781f5b69c6dc98c99c267b116",
+   "returncode": 0,
+   "src_sha256": "286be0c65ca964ebb0c72a8cd3f3771c3ce8f4ff66f209766c2308839938ffe1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0010": {
+   "generated": "2026-10-24T12:58:21Z",
+   "prompt_sha256": "234e5f8c2feed4a14d36f44b5b8569f75a4de2cdbce05b57b7b75e4c63297cf3",
+   "returncode": 0,
+   "src_sha256": "80184f3ad9394b380497f3c6cb3cf43b9de6df0e5e026212bd2f5b0cc62e9507",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0011": {
+   "generated": "2026-10-24T12:59:01Z",
+   "prompt_sha256": "48d3f6047fcf87d8f08dc75f6933cb95578a85e34d6699d5282e533f802e09ad",
+   "returncode": 0,
+   "src_sha256": "677430ae36959f6cec3c33c09ea9a870b53c6f89e802f8bbf355778e488ee7b2",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0012": {
+   "generated": "2026-10-24T12:59:18Z",
+   "prompt_sha256": "a0a25c146bdb183c8fb92f193f538369bc182b2d9d7fc1a5bfc7e581384570a0",
+   "returncode": 0,
+   "src_sha256": "968eb2506379e6e922343d036e2210f632297f49628b13fdf9b1963a9cf821e8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0013": {
+   "generated": "2026-10-24T12:59:18Z",
+   "prompt_sha256": "e70bf0029a53aef374ea9c8b0d43fc9762ae830cdb321abb67d3b3881a6daf27",
+   "returncode": 0,
+   "src_sha256": "6a519b92ed04062ab2446f842a4b191fc53a4a3f22a9f9528208b529cb6fc7ef",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0014": {
+   "generated": "2026-10-24T12:59:18Z",
+   "prompt_sha256": "4db9b23aa0b0f14fe30d1c33033d17c292100b3330743d000bdb12f0e254105d",
+   "returncode": 0,
+   "src_sha256": "dd3b87b7fcc246e4de6a21186695f1f9a3a99afcb9c59d846a02a23af72ff613",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0015": {
+   "generated": "2026-10-24T13:00:11Z",
+   "prompt_sha256": "f75ecb0b5d2f2b8c57c9d448fbdd42ca266595be0ca1c6fe6e00719f151f3e82",
+   "returncode": 0,
+   "src_sha256": "acf35ef963c8363d11736d6912ffd24a28aadc984509326178aff745b9ab3a3c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0016": {
+   "generated": "2026-10-24T13:00:11Z",
+   "prompt_sha256": "9ed7ffc75a12c60f38331694e37f707b639b7d9163c1dc33f1fe1f950a5effe1",
+   "returncode": 0,
+   "src_sha256": "072ba6b4c8ad68c96476ade012f4c9257b60784e9d2afbd43f7cf8006c5994fe",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0017": {
+   "generated": "2026-10-24T13:00:11Z",
+   "prompt_sha256": "cfe0c213955db2a74f14e356ccfe170ac11250ad349fd068952d6e24132c505a",
+   "returncode": 0,
+   "src_sha256": "f5451fb56fd17756116e3c9022e3e9d5687e71c09199bc7fca0825f220f18589",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0018": {
+   "generated": "2026-10-24T13:00:11Z",
+   "prompt_sha256": "1e05a5e6a5431ed51bb3c34b6894f46f46783ea062ceddae1977302f4d0d4f39",
+   "returncode": 0,
+   "src_sha256": "52647e166ff82cceb2197d759a2ec8ed9977b55f65b858c74c7335f3e3b4bcc3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0019": {
+   "generated": "2026-10-24T13:00:17Z",
+   "prompt_sha256": "cfbae7e30a5414efc0388e01be3b84c590c317975b56f6ebec698e761b198a59",
+   "returncode": 0,
+   "src_sha256": "f24b4558c58f943e424a318b440f0f3fa41cdc89620ddfc33baca330148831c3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0020": {
+   "generated": "2026-10-24T13:00:46Z",
+   "prompt_sha256": "5ba421aac3b73810b044ab489bbb4c564f8f20f90f8c4b91b1e3b51082cf1889",
+   "returncode": 0,
+   "src_sha256": "1ebaacf8e30632b60e0581ff4625a0784eb44ba18035f1051555e6a639f0ded2",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0021": {
+   "generated": "2026-10-24T13:01:08Z",
+   "prompt_sha256": "78a7702a1c342f60fc2c36df526984fda3f65f4ebac292ca1a5d710dd668f851",
+   "returncode": 0,
+   "src_sha256": "8ef78578db873bca23c4c853524f2192c81040f3f754bb653dfc5bef0b99ffbc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0022": {
+   "generated": "2026-10-24T13:01:08Z",
+   "prompt_sha256": "ad3524f403f8d45c5babcaef7e318951fcb88bc7f7222e7bfa68550ca99e72c1",
+   "returncode": 0,
+   "src_sha256": "9c12d176f6c04ee4453e574cb6b55094dff0155414ad1ae691712c61de1c627d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0023": {
+   "generated": "2026-10-24T13:01:08Z",
+   "prompt_sha256": "de08e958420fd28df4fcb54baf849fbbad906dd05dfc1de1fe4ab33256f9f4ea",
+   "returncode": 0,
+   "src_sha256": "7b0aae785ca27942ddf42d5a6411a3d6193d4c994c301fcc3a9b5bfecfda601e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0024": {
+   "generated": "2026-10-24T13:01:19Z",
+   "prompt_sha256": "3ccb92bdd9c275b1c240d52f542548072e6ae4152591805739e7cf608697d0a8",
+   "returncode": 0,
+   "src_sha256": "5afbdb51e5a2ceba8b2eadaef202459b23d3cfd2b654cf61134586c0d39be401",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0025": {
+   "generated": "2026-10-24T13:01:42Z",
+   "prompt_sha256": "ceeed34d81bf93dbd4e833123f20bd68c8de034b49edae03e17f103d84505909",
+   "returncode": 0,
+   "src_sha256": "32c6c96bd6cbf53682c74fc502d19f7b5dee9cf577d962c67c65138c15a11793",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0026": {
+   "generated": "2026-10-24T13:02:02Z",
+   "prompt_sha256": "48fd1f6a733e6edac0d33e182ead61b0e95c1977bc37f5949502279c625b0489",
+   "returncode": 0,
+   "src_sha256": "ea1865dbca2e0426181a09dddf016742b83996e1e91f1323fb4f92b57210ea90",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0027": {
+   "generated": "2026-10-24T13:02:02Z",
+   "prompt_sha256": "645f44188d64860c75a0fc5810666f0ae69bac6bd01b61909d1e60c77654205d",
+   "returncode": 0,
+   "src_sha256": "9b4e2ae9ffc47869aea247312bce5ab35267b1fa34cca3fa633a2b26d171f515",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0028": {
+   "generated": "2026-10-24T13:02:03Z",
+   "prompt_sha256": "96504e4eee34863d305226951a8753adf98a65f9b1414d0c5c4f8e5cf7fb3488",
+   "returncode": 0,
+   "src_sha256": "47ca17e4daff8f09a7cf59ac76bd7b0f596f8516131959a04684364a7876e749",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0029": {
+   "generated": "2026-10-24T13:02:19Z",
+   "prompt_sha256": "48309975638da2338f2549f1d4988dcdf6b410a57cf4fb15dc4a5ba3fc148230",
+   "returncode": 0,
+   "src_sha256": "48f22f1563a95451331a77c70b35fe9a817248d6731cbe47c09a4341b9a438d2",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0030": {
+   "generated": "2026-10-24T13:02:40Z",
+   "prompt_sha256": "5b94244d9a7ef49c4f2f9325807eb611f31aae7b0f126f94c2bfe4821e0223e6",
+   "returncode": 0,
+   "src_sha256": "502fbc68e153057ade72d80728eb26407216f810411d2ef3749b87bf15a1522f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0031": {
+   "generated": "2026-10-24T13:03:08Z",
+   "prompt_sha256": "4efb61918555dd721a8ff7bed9f03677d456c1fdb165414c577f2211fdc417b9",
+   "returncode": 0,
+   "src_sha256": "89a01d54457d38bfd07e934618b7e81c0ab9f68f09bcbb4315528fd42e8f3cd5",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0032": {
+   "generated": "2026-10-24T13:03:08Z",
+   "prompt_sha256": "ac513565074b791bac15a317b98c42db140a3d5bd5be98b87c23c083b20c1d7b",
+   "returncode": 0,
+   "src_sha256": "e2148bd4a5dbc71b0b9f78bfdb80eb8e20aa878a3c1800dba4df989a141868e3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0033": {
+   "generated": "2026-10-24T13:03:20Z",
+   "prompt_sha256": "d2c913b6b5de6cfe0ecf3cad2164b1db82e329a0612fad9830121a2d7efe99c1",
+   "returncode": 0,
+   "src_sha256": "7cb3c307a37386a6880a3c637047c3b52b768e6a0d7193ee25b0f67db4e7fdda",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0034": {
+   "generated": "2026-10-24T13:03:30Z",
+   "prompt_sha256": "53df3e01394320bb26095275c3970a816dfa980b9f0a30027ec34265c08cf66c",
+   "returncode": 0,
+   "src_sha256": "6417b18216e40904defe146db9b9bbca7315d82a3d729cbabb32de1f664e8c6a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0035": {
+   "generated": "2026-10-24T13:03:58Z",
+   "prompt_sha256": "b68914cff0a366c127d420731d09bcd97b00cdbb08b93a8516e4274c4fa12ede",
+   "returncode": 0,
+   "src_sha256": "9c44bbf4d701913d983e713663a91b0a1bf714a52254130abf3bbb9761ed225e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0036": {
+   "generated": "2026-10-24T13:04:02Z",
+   "prompt_sha256": "ab42bebe8450c137060a53be2eb55af9f5af4eab81d504abc6586517374a2c7f",
+   "returncode": 0,
+   "src_sha256": "77a04ca50e8cbbefd1ddeaa8b3a584c08c55bf32d2851fc16d2e4b1f7d28a4f4",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0037": {
+   "generated": "2026-10-24T13:04:32Z",
+   "prompt_sha256": "b79d895cb3c0db4faca67a104cf947fc69dadb52cbc57477a2702b926a2938bc",
+   "returncode": 0,
+   "src_sha256": "9350065d2699441a25178f564a394ae79f653f7255d134a569c15474956b26ff",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0038": {
+   "generated": "2026-10-24T13:04:32Z",
+   "prompt_sha256": "6ab120ca254cb6bafa742ea749f07453b3193f9ab1b55c8a51eded00f1e64cc6",
+   "returncode": 0,
+   "src_sha256": "377cdb4fd5173b64d8c92d069c913f30e7c04347b8bdb222d12d5e225f342eda",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0039": {
+   "generated": "2026-10-24T13:04:55Z",
+   "prompt_sha256": "bdb32b3dbdd8f0ae4908a9fd60f6e5c93074df9b2581119074030a762629b0f3",
+   "returncode": 0,
+   "src_sha256": "98a7473a0fdc1673cac0620c3bb566d5d0b648bcffc22049549320d78e77ac0a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0040": {
+   "generated": "2026-10-24T13:04:55Z",
+   "prompt_sha256": "58a9232cd6b9bb7729547321cc5ecc5a28d283e9d9fb575c787a157ab7b5d8fa",
+   "returncode": 0,
+   "src_sha256": "c386cf99fdb8c746c2ca45eb33aaf9d1781c7dcae89b8a8cb5a404b8e34f9fb7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0041": {
+   "generated": "2026-10-24T13:05:06Z",
+   "prompt_sha256": "c4299ff88bf66929bf1ad2a4fce0ec47fb8993ddc3b347b43a7cc07762d79dc7",
+   "returncode": 0,
+   "src_sha256": "758cf1f1477689ad7b9f742edd78d4414a55cda273ef90ce2eaae08d3e122281",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0042": {
+   "generated": "2026-10-24T13:05:26Z",
+   "prompt_sha256": "b2f338c2c1cde261889cc41911cfcf6d61c15615fa60d4d11821625a75f98142",
+   "returncode": 0,
+   "src_sha256": "3d3199110763e1f941f17838e08c0227e03c8dd4d93b2165ad155b85f16085b8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0043": {
+   "generated": "2026-10-24T13:05:29Z",
+   "prompt_sha256": "7ee1b0584c5560c92c2958a1d759f8fb46ebba1e79987d71900cca98b8d2ce97",
+   "returncode": 0,
+   "src_sha256": "e718f6675f478ed1a98eb0f9a98f35d1742d2d8ac19f6be993fdac80cdf97d31",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0044": {
+   "generated": "2026-10-24T13:05:53Z",
+   "prompt_sha256": "433974b559552e3444aad34c411e7e8b434ea60b6241de667ad1bb5f5a2ffde5",
+   "returncode": 0,
+   "src_sha256": "8dbd57f8647ae19918272ff4d48100b29be1f9e0a162cb4c5a3f573a37630544",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0045": {
+   "generated": "2026-10-24T13:06:03Z",
+   "prompt_sha256": "53872a11a20bb9e42208b05f74d0495920b4e8c84bc751c64d7767d34cc1cd4c",
+   "returncode": 0,
+   "src_sha256": "34cf065700bb6d5ccbeecdb77695fee59c4715ee95ecfaa10166a3389837e3a5",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0046": {
+   "generated": "2026-10-24T13:06:06Z",
+   "prompt_sha256": "f7515ad05e6ca37622a238d009942b396370391ac7d3a6ead35ad44303c37f0a",
+   "returncode": 0,
+   "src_sha256": "b9e63c85b39cdbf260af7f8d2070504c273e1d51998d397fcf2e3edaf0bbd9ae",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0047": {
+   "generated": "2026-10-24T13:06:39Z",
+   "prompt_sha256": "d98fea60b49bc6222257bcebd4c8436b297e3ff78c5141b7b3203e5bc5c89241",
+   "returncode": 0,
+   "src_sha256": "9c8992e6dc5b5ae9ca6e9a1c229950c7b37f9c6af187e115e5fc95e0fed1363c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0048": {
+   "generated": "2026-10-24T13:07:14Z",
+   "prompt_sha256": "dff4b838b36b20687d73e58ba3ecc3274cd49219947c4c23c854d3d39b267cfa",
+   "returncode": 0,
+   "src_sha256": "f89974e022de9fab44487f4809ea011b637fb7b0ff95d7c4aa10505a54be8c7d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0049": {
+   "generated": "2026-10-24T13:07:14Z",
+   "prompt_sha256": "3486c11dee7cd68ed43571001d3603fdb560af65f6d7fa8072b8e039c3e7311f",
+   "returncode": 0,
+   "src_sha256": "ece77cb1499f1013def182095538b47ac9d30035be7535ab0f1b1e27ea4b175a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0050": {
+   "generated": "2026-10-24T13:07:14Z",
+   "prompt_sha256": "ccb2e5cca1f93720195269d442bb725cdac501e841ae2312b965c8684583b876",
+   "returncode": 0,
+   "src_sha256": "6421a2e61474809253fae834c9885a83a1e20796782cd14d1d40127586b39e3d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0051": {
+   "generated": "2026-10-24T13:07:15Z",
+   "prompt_sha256": "663e184c8d1b887c8450ab01eca55d0c520f789af82a57a48d28fda37895751a",
+   "returncode": 0,
+   "src_sha256": "88a5c2207d197bdd5b2e0aa9280816f649a486d443ff425ddec5371e2e0dd850",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0052": {
+   "generated": "2026-10-24T13:07:26Z",
+   "prompt_sha256": "daf1afc988e60115088daaeb72be95f73e843d6fc64c60bbb4049703e5ac5b2e",
+   "returncode": 0,
+   "src_sha256": "fdf6d96abf29c7264b659da6a40a793a87a14fe995cc7370b3a81d33ba81644f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0053": {
+   "generated": "2026-10-24T13:07:32Z",
+   "prompt_sha256": "af78930a67f508b88456a1579993206cae816877e367c86acf434074a47e820b",
+   "returncode": 0,
+   "status": "no_code"
+  },
+  "claude-haiku-5-5_0054": {
+   "generated": "2026-10-24T13:07:58Z",
+   "prompt_sha256": "5bfbab23867199f04021b9b35062ea4537c9304fed13af6a4775d02a190186b1",
+   "returncode": 0,
+   "src_sha256": "6e3deff865d8012dfbfba24c2fe625559cd77eee56687258f359373ca8d57942",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0055": {
+   "generated": "2026-10-24T13:08:01Z",
+   "prompt_sha256": "7d48c56e74e78b328703a936411590210d864e395321361125292d9615215e28",
+   "returncode": 0,
+   "src_sha256": "f87bb75cb0f9377f1ea9d33bb275d021f9c1294a1c8e91e88984eabd8f388b19",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0056": {
+   "generated": "2026-10-24T13:08:59Z",
+   "prompt_sha256": "a7781942d24760c9a8f00eb43be825d04f0a53540daa533022a5b74f138cc38a",
+   "returncode": 0,
+   "src_sha256": "4762dfcb7ed4f6efcd2848fd0be32b4f188517511203585c5f01a148a25a44a5",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0057": {
+   "generated": "2026-10-24T13:08:59Z",
+   "prompt_sha256": "63dcd4db781d065d32e9a90466e135d8e4d95dce09e48f12508fa915e96dbac0",
+   "returncode": 0,
+   "src_sha256": "895493eb25e87a5d7c7bf8f324f99fff0d389c59a291ae3bd44a26ab17b82e0f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0058": {
+   "generated": "2026-10-24T13:09:01Z",
+   "prompt_sha256": "d0debd6e31b1a5d3eb67d09b6b56cc1576b3f741392ed4e678c81bbdd2263900",
+   "returncode": 0,
+   "src_sha256": "a3011a3dc23792b6096f60ed8951bb4d5dbbe43d4a68fbed834dab861a1aedca",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0059": {
+   "generated": "2026-10-24T13:09:01Z",
+   "prompt_sha256": "30ee4845f280d3087a35a07ff027d076c3c43984b2cba15f9d8d7781e40ff59d",
+   "returncode": 0,
+   "src_sha256": "42238df0878cd4b504bc553ba77b236aa0803465df230905f6ec84d31e052d48",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0060": {
+   "generated": "2026-10-24T13:09:08Z",
+   "prompt_sha256": "972b7a250770ef88b18072261454b2c507d4a7ed6b3458ab667ac4438350201e",
+   "returncode": 0,
+   "src_sha256": "3c879c2e8125b8092496673b06cb74cd0ffea3d77fce82814c720ffceecdab9f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0061": {
+   "generated": "2026-10-24T13:09:34Z",
+   "prompt_sha256": "af1e35d6cc9584fefc3364bac05f6931488994f23f87d4af4b19ac276390b52f",
+   "returncode": 0,
+   "src_sha256": "ffe11e1004f2c003e5a2dc2a7f78a97711e64b3d5001f13b62399ddb9325349a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0062": {
+   "generated": "2026-10-24T13:09:48Z",
+   "prompt_sha256": "486b688348dba62ad1ca2ff35abb52cdf87a0f5829d55b4788de2fbed2757c8d",
+   "returncode": 0,
+   "src_sha256": "35d176492f80efaa0c7f2713dae9080bd386915450d9ddae3e0b7a254ffa634e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0063": {
+   "generated": "2026-10-24T13:10:03Z",
+   "prompt_sha256": "24febcc167ac11eefa6f69457d198aeabf649524fb3a9c7b52f6f86f32029e85",
+   "returncode": 0,
+   "src_sha256": "4dd1904ea1534711e2ba175bac0774bafcbc4a5325f15c59bccc514ca7f7d508",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0064": {
+   "generated": "2026-10-24T13:10:26Z",
+   "prompt_sha256": "389a023b9ada150d9be0fd4c22b5c1eedc821b3684af557cdb43964a40cf93cd",
+   "returncode": 0,
+   "src_sha256": "1dd09f578b4022edf73431a2dab821d08d1806cdf5a2f7637de6d8db8e2c4e60",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0065": {
+   "generated": "2026-10-24T13:10:26Z",
+   "prompt_sha256": "eb219d701925e01427bc6be039f01388f755c720f9f88bc75f739d42d8166886",
+   "returncode": 0,
+   "src_sha256": "73cdea1d330a5a1d936969b31290d67f3d2c9094bc206bf65fd6afa24209276e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0066": {
+   "generated": "2026-10-24T13:10:51Z",
+   "prompt_sha256": "d8eddddbbf947ce45f6fd38a05f08b2af166d74b871e6b9120b1beac200c08ca",
+   "returncode": 0,
+   "src_sha256": "3448e83aadcb5909f4ebeab72a02929e7ca360a0e43c473ba6031eede2562047",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0067": {
+   "generated": "2026-10-24T13:10:56Z",
+   "prompt_sha256": "552402958d0d4fa99e7243f0c55778981acca7bc0822d59b6684ff887b192c85",
+   "returncode": 0,
+   "src_sha256": "6cb6f2ddeabb35052364a43e39e579921a9b672d36f934bc4e68489d17862eb9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0068": {
+   "generated": "2026-10-24T13:11:16Z",
+   "prompt_sha256": "d8a65322417af3962985456b4131c382c7905af3911c084e550eb2d86f8eeba6",
+   "returncode": 0,
+   "src_sha256": "3d14b7ffc9f1773908b1e5eb6098cbafc669f40019551b65463ccfec88eedbd7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0069": {
+   "generated": "2026-10-24T13:11:47Z",
+   "prompt_sha256": "17f0fb3c3fe8b310d0db73bda65365fec9b97651113d555456d75ade8e4e0e2d",
+   "returncode": 0,
+   "src_sha256": "164e601e60f22f1b52cc5fa6d23e72bcb72701c33c57b9b1231df1c7885a8477",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0070": {
+   "generated": "2026-10-24T13:11:47Z",
+   "prompt_sha256": "2573cc498e15a788c0ffd26db6c0975a506a2058541a59e35144d085ae9108a6",
+   "returncode": 0,
+   "src_sha256": "3f68ccb4f17b842f882c7bc1c64106f1d83a4d7450f5c1a0c219efc6a169cf4a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0071": {
+   "generated": "2026-10-24T13:11:55Z",
+   "prompt_sha256": "41d12521f678d5faf3bf96eb5a9e3430b4067682026a4043f8bb09742646810a",
+   "returncode": 0,
+   "src_sha256": "268757ceba3ae0feb1d360d79d8fc859ba71b9960b757e2d10d097a9caac16a1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0072": {
+   "generated": "2026-10-24T13:12:21Z",
+   "prompt_sha256": "baaf7c1af55a228e6d06d13e7a8ab86aa6ae5d768a2dc495025e5546f527a798",
+   "returncode": 0,
+   "src_sha256": "dccc540ed03b21b7edad724d594683e30b6d274b7f1ffae6ae42193d1fb04a2b",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0073": {
+   "generated": "2026-10-24T13:12:30Z",
+   "prompt_sha256": "f6692f0e4c660931df99dc16d131716d656e68dce814d5732d9462f560de7b06",
+   "returncode": 0,
+   "src_sha256": "64c77c8909ab6d2231915d6629ed377aabb16479db73b130f5dacffe8714e3d0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0074": {
+   "generated": "2026-10-24T13:12:52Z",
+   "prompt_sha256": "803e6d12f896ec7a4a1ef7b32e16c0889d15d58b2eef2729a2e62e21c99b882e",
+   "returncode": 0,
+   "src_sha256": "8c04406d2794a85ee1482b3993ad1a69f6aedf97ceac724453597d405648d242",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0075": {
+   "generated": "2026-10-24T13:12:52Z",
+   "prompt_sha256": "382b730f4079260a5dc771ed1677e5bacb48c2c5910f7806f69c45bb959b239d",
+   "returncode": 0,
+   "src_sha256": "649cf3c6eccf7982db3d27cc33eb5851c7e90512d32a8bb021e623ae61da8a2e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0076": {
+   "generated": "2026-10-24T13:13:14Z",
+   "prompt_sha256": "254038a9e50fed8c147d2bde006d7998788e64efa43e8e2736b1c64e82ef5218",
+   "returncode": 0,
+   "src_sha256": "3aeb480512fdf5de88acae1be2f8150ec5d5cf7809b6fe5cf3323e595f42ad49",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0077": {
+   "generated": "2026-10-24T13:13:20Z",
+   "prompt_sha256": "89dc0f8390f2f3ca0b43592d5b0d0f9ebf200e3428817e2efca82b1a94e807c1",
+   "returncode": 0,
+   "src_sha256": "ba6b706c2ef36cf53236d5a7a2fc4c623b469764dd4576210c1d4fa339166c51",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0078": {
+   "generated": "2026-10-24T13:13:45Z",
+   "prompt_sha256": "6a3b9844f597d7a035dd040f172167dafbcd8b078412454a030e7b9595f66f33",
+   "returncode": 0,
+   "src_sha256": "a0019acfb1e5e826ddd67311528aa9e874dab9a4b5b3a4aa1fc8d53f0c5a384e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0079": {
+   "generated": "2026-10-24T13:14:05Z",
+   "prompt_sha256": "0236d57473ab9fe5dcae9746aedc377a4970e8c4ccaa4e41fcc26031ce9af701",
+   "returncode": 0,
+   "src_sha256": "526aa068582aa5d56ebc4a31e34a55d8c75a0c5025e6bc9a9ef7f6315032e9fe",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0080": {
+   "generated": "2026-10-24T13:14:05Z",
+   "prompt_sha256": "935c09741748f47c605d03622210fd035ba84b69ce6f12c40e81ba9699512c61",
+   "returncode": 0,
+   "src_sha256": "51204a5bfbdca2586172c710f24911eab1220727fa3a93a36a94669e0d312838",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0081": {
+   "generated": "2026-10-24T13:14:11Z",
+   "prompt_sha256": "7a3f07840605947ff1a041bf18a93b4cb1b27bf9e72e22dafae4d1b97d419063",
+   "returncode": 0,
+   "src_sha256": "24c3f3f9a33232a9e7919ae7d4aeaecaaef1d762da930e9f9c9fee43ef2e0108",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0082": {
+   "generated": "2026-10-24T13:14:38Z",
+   "prompt_sha256": "674f29ea7257f30ce6443435de72236e29e6de913c4ee30a3e2b4daeebc0e458",
+   "returncode": 0,
+   "src_sha256": "9e8fc721996ec3d686ae6dd2bb6d50d58a7805a1334173b4dfa855be99321307",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0083": {
+   "generated": "2026-10-24T13:14:51Z",
+   "prompt_sha256": "c299b88d37fbdc4520b6b574c0886c8028fa7564da72246fac6120b50f15005f",
+   "returncode": 0,
+   "src_sha256": "76e8cc9486e4f580098ab6848d0ce2190bd7e5531f7fec40128912c713333122",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0084": {
+   "generated": "2026-10-24T13:14:55Z",
+   "prompt_sha256": "a2195d8a6a8cb97df8e88befd520f4c5c12d43dbefd1a6c693cd303d28e4b6e7",
+   "returncode": 0,
+   "src_sha256": "f68e34e6b075ff27f5899dcf21686d0c06238e0b60f41fedbf32355e602bd280",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0085": {
+   "generated": "2026-10-24T13:15:19Z",
+   "prompt_sha256": "e70e692194ce39598e347bf52fb5567fe98203b63058e7d98b726f61a6a3e7ac",
+   "returncode": 0,
+   "src_sha256": "26fd198c95ce699795448585da10483d66ee28966b0c8d6783cea4b9fc9a7728",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0086": {
+   "generated": "2026-10-24T13:15:23Z",
+   "prompt_sha256": "d536c40f43e33524e80a2e469ef790d72b19b43e22858bef66455064a6357df9",
+   "returncode": 0,
+   "src_sha256": "613723ec6c12765d5e5ff1dcee02c52cb5f30bb98d4b7f0349d4173fd98f7ee7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0087": {
+   "generated": "2026-10-24T13:16:01Z",
+   "prompt_sha256": "48515a8a4de7e411ab3d24d9ac6e7fbc30eefe58baff7f68ee84236c6898f8e1",
+   "returncode": 0,
+   "src_sha256": "9f8d04ee489e83b5bf038d94b817b517e3b7f899604758805aced6296c144f40",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0088": {
+   "generated": "2026-10-24T13:16:01Z",
+   "prompt_sha256": "54cfbe13b6067022cb799c87585f322ca23cf0be68f0c824bf186142bc3cb713",
+   "returncode": 0,
+   "src_sha256": "3aa6794e6fb0bfb0f1efbd9f708c8fadac82f93477384a39c91f3226db42a465",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0089": {
+   "generated": "2026-10-24T13:16:18Z",
+   "prompt_sha256": "c60b226b4094ed039d3dcadc054a36f3b2ea184f119c68c25254cacf2f605fab",
+   "returncode": 0,
+   "src_sha256": "2a3bb502185de2b72d03254a4c9ce8e6202395d8fbae3f0d38cf7f261d1a4c9f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0090": {
+   "generated": "2026-10-24T13:16:18Z",
+   "prompt_sha256": "fa6a63a17be52a4a4faa07edb1ceb7644eacb8862edc2125e44de4bd5de1de60",
+   "returncode": 0,
+   "src_sha256": "93df915f8ce13b14e44a95c833686e13828cbc8d021e2283de5e538432129ebd",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0091": {
+   "generated": "2026-10-24T13:16:55Z",
+   "prompt_sha256": "5d6f2d58cc53d86c089b5e7ba37d0ba3fa99b82a255d18f0765d496e39901779",
+   "returncode": 0,
+   "src_sha256": "a52447a1d668cb86dec9ec1ca8316bb22a95f45dfe6b661df071e5966da5b68b",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0092": {
+   "generated": "2026-10-24T13:16:57Z",
+   "prompt_sha256": "365c007da82c13aa907a583d82b82f1883ebd47e34bd7c232783c418f9fb7bc6",
+   "returncode": 0,
+   "src_sha256": "728cd9cbf9e47362b637d4be14d8a77b26324784e3af72c90418dadba056a314",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0093": {
+   "generated": "2026-10-24T13:17:01Z",
+   "prompt_sha256": "534bece0585fcd6d11933f41e6e88a45b020df34a824e96c441cd824a3c3baf6",
+   "returncode": 0,
+   "src_sha256": "2f2d4de4e8e3bb514f404b6ff32aa2233433601d17047954a313ec0fc2c1ee7f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0094": {
+   "generated": "2026-10-24T13:17:02Z",
+   "prompt_sha256": "e5d0aa6409c0fc7b3c28f2ac7ef954a34d3b8c9f2682c9ae1f598e9af4e3c4f7",
+   "returncode": 0,
+   "src_sha256": "e7b1312fc34e47eb4f90e01450cd2d07caff52905fa98e6d22951e523bc3661c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0095": {
+   "generated": "2026-10-24T13:17:57Z",
+   "prompt_sha256": "e2f01431a170e5cdaa62912922cd42a6a3e32af265c34a33a61011747aad8143",
+   "returncode": 0,
+   "src_sha256": "c11c2a64013bf9d40a80c930c9283152c3753a085e852b1e0d14b6b10904dbbe",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0096": {
+   "generated": "2026-10-24T13:18:01Z",
+   "prompt_sha256": "e260d89bba23b56eba20ff3824a681506a013be17af605491df556bb5a49ab94",
+   "returncode": 0,
+   "src_sha256": "ba23743f989a257f29991b25cdb974b5a1e7b5f48b3f5adaf03e8a9ec1cb8bb6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0097": {
+   "generated": "2026-10-24T13:18:01Z",
+   "prompt_sha256": "b6c5f8bd8c4c4929692031367ee650eacb17eaa8bd0c9f0fb88c74f3b6df2f82",
+   "returncode": 0,
+   "src_sha256": "4900bed2f51f116775e9bfc4db6f9bb2fd51ec2e4020f168e0ec4b9123ed7d33",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0098": {
+   "generated": "2026-10-24T13:18:01Z",
+   "prompt_sha256": "a52d47c18466239809e7995266f2d6c66db733adda350383310dd6905c76c274",
+   "returncode": 0,
+   "src_sha256": "d03b916e08b205407b027d12923d2e0e108566e302ecc566c36cf7e1e9b833e0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0099": {
+   "generated": "2026-10-24T13:18:43Z",
+   "prompt_sha256": "c379106bf601678dbe3584f92341c4c5b58167cff32ed3d9bf7c51616804aacb",
+   "returncode": 0,
+   "src_sha256": "3fdf965fca473ae2ef0d4eba00f00c0814268564c302f827e3b033219df2e9fb",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0100": {
+   "generated": "2026-10-24T13:18:50Z",
+   "prompt_sha256": "36a1ccdde50315df4958c0e02e596a9901c09638c07505de70df1b2992323ab3",
+   "returncode": 0,
+   "src_sha256": "55404c49658a36605521bfb94a240ff607c88180183cd4127bc20f56a9316014",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0101": {
+   "generated": "2026-10-24T13:18:58Z",
+   "prompt_sha256": "4e4d3e57534a58a75d82381c04d29452ff56fa9ffd3fcc2fbee4e3fd3be710cc",
+   "returncode": 0,
+   "src_sha256": "9ae3dcd078ba11aadec95c93a0abea465336e2e1af0d8357dc0d8e1d8283afbc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0102": {
+   "generated": "2026-10-24T13:18:59Z",
+   "prompt_sha256": "23182919b438b8f59144a0b7490c6f0588adb45fc24c8e6a6eeedb95ddd37b87",
+   "returncode": 0,
+   "src_sha256": "80fc29486b633e8d93edf85dc5f30f3b0b537ce5cbb1c79949a6c53768bf0f7f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0103": {
+   "generated": "2026-10-24T13:19:30Z",
+   "prompt_sha256": "0821cfd470b5c69dbc9f9071e2c62406a2f7ff92f2d02d250d3e9c3af8f95fb7",
+   "returncode": 0,
+   "src_sha256": "5388a7af41422462e0afc70447e0a9a4840d2cab6073602b7d775e0a98a22955",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0104": {
+   "generated": "2026-10-24T13:19:50Z",
+   "prompt_sha256": "e398cc8df823b25819135cb85c4f6752ec8bb2faeeb289fc19ecfce33cb08433",
+   "returncode": 0,
+   "src_sha256": "abcc763c3b1beb6a46cc2367d219e254cf4fc8c4b51c360e92a87129cda4199c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0105": {
+   "generated": "2026-10-24T13:19:50Z",
+   "prompt_sha256": "15c6bc8269846ed3f079cf545902d3016f2811241bc6932e98ecba29ae6278ca",
+   "returncode": 0,
+   "src_sha256": "dbcb1e66e5fb5e1ce6f8aff63e451f8d693c2106d51140cd6293dad45cc51587",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0106": {
+   "generated": "2026-10-24T13:20:17Z",
+   "prompt_sha256": "1e4489be46d3030bab377c2288415d42c3b462475378d3678b7e9293ed7e01dc",
+   "returncode": 0,
+   "src_sha256": "3e4e5ead9cbb6d0313cd487739aeaa3c5b51ea63a402ccee4af3b5cc93194b00",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0107": {
+   "generated": "2026-10-24T13:20:17Z",
+   "prompt_sha256": "0efb3ccdba9909c497664d7c012b3a309f082e515bf1cd4a77cdc72e03b2f65d",
+   "returncode": 0,
+   "src_sha256": "fbf895d01d0a63f21d114c05a2e144291d06616a7e6c4242f32a296b14a7e5c9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0108": {
+   "generated": "2026-10-24T13:20:51Z",
+   "prompt_sha256": "9221d2d5fff221281a9a1ebb6d605086a3da7cd2c8e577c28755eab691376bfd",
+   "returncode": 0,
+   "src_sha256": "3921a395a18eb1d9e7ecbcc1aecff783a495a820e7be0f3d001ca990b3a3426b",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0109": {
+   "generated": "2026-10-24T13:20:51Z",
+   "prompt_sha256": "06707b04d946f8ce10ab9b99077896a1f85d109982bfee065c77d5893f1dcf79",
+   "returncode": 0,
+   "src_sha256": "436ab2a0bd94d0247d917ec57c740c7415ea482542778543d90f5a44352710c7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0110": {
+   "generated": "2026-10-24T13:20:52Z",
+   "prompt_sha256": "aaab72af4437403e3f4702aa7b028cce2ac87745bf024f700af7c205fd8e9a14",
+   "returncode": 0,
+   "src_sha256": "d7fbed23c82e7636172a37bf873db9089d2041f6eb8e6fe8efbcce8c1103dabf",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0111": {
+   "generated": "2026-10-24T13:21:06Z",
+   "prompt_sha256": "65ffedad53765d7590632119f51631b6f942fc34b8b3c351b7e5867bf266a52a",
+   "returncode": 0,
+   "src_sha256": "45cb7bfada513688b4ef56dd85c04c85c375f135ce0c03bc9c59f31b57fde0f9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0112": {
+   "generated": "2026-10-24T13:21:58Z",
+   "prompt_sha256": "7fc95dfe1a1e0f00bbb6bd8f9fabfbec7da0dd02a00c59d6306905d35ebc4808",
+   "returncode": 0,
+   "src_sha256": "964250f5ae45b09d58dea32839e34dfabe12c9fc45601a8c52e81953e6ed1682",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0113": {
+   "generated": "2026-10-24T13:21:58Z",
+   "prompt_sha256": "99465ef9b776203516a41196d2e1a0968b3c3fd56d4d1daaafaeb62d2a6afce6",
+   "returncode": 0,
+   "src_sha256": "bfa8c7d0156d1c62ddeefcae0a8be0e2ca99bf72f6f61e3c811181fe8c482fe6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0114": {
+   "generated": "2026-10-24T13:21:58Z",
+   "prompt_sha256": "a8c60d7580cc85ddb0362f36491970b50fbb474b72cf4a7390eb275925539608",
+   "returncode": 0,
+   "src_sha256": "abeaa68b4b468ee1098323799388bb8df5cdd34671fffb7b020e77b94f2ad805",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0115": {
+   "generated": "2026-10-24T13:21:58Z",
+   "prompt_sha256": "08f2c579b5d48638d0ca817201790c7aaed5e8d656f3aa7ecb2b0050e539e7b9",
+   "returncode": 0,
+   "src_sha256": "4d3fb55fa34a41ead7d92cd455841e40be5312a30eb43a14e610d9f38230ab85",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0116": {
+   "generated": "2026-10-24T13:22:41Z",
+   "prompt_sha256": "873c8a31c699b2d353d9901fb1a19d1be88f095e42c79827bff09db1df96bd15",
+   "returncode": 0,
+   "src_sha256": "06af7b395082921f033df9c7bbd00c498fdd50d49c0b4deae842d9e6435c982c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0117": {
+   "generated": "2026-10-24T13:22:41Z",
+   "prompt_sha256": "ecd89b647e3f4e97091ae2c9df12dea51ad2111110435ae73b7a946041cd7164",
+   "returncode": 0,
+   "src_sha256": "9744e503e4a3d89f9568be8b7f0f75fedc546b54232a023317b2573cd6a54aa7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0118": {
+   "generated": "2026-10-24T13:23:02Z",
+   "prompt_sha256": "b178695b6bb4bddd169ef21ddc1c6d0ebe98f8d96f26f4ed5f450779ef4555fe",
+   "returncode": 0,
+   "src_sha256": "744e81775c3fafb7a76dbe9fd72924da09bcdf56dab04c13b062eac82179423e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0119": {
+   "generated": "2026-10-24T13:23:09Z",
+   "prompt_sha256": "7f41cd6343b750e2f0ab7230217f87ea7f0463b4c1c477a7fcf3e87a6b48f632",
+   "returncode": 0,
+   "src_sha256": "26e9da241dad2a3acca417b8406bc6bbcb4e890476e24d04bef8f2a20f3aeced",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0120": {
+   "generated": "2026-10-24T13:23:20Z",
+   "prompt_sha256": "ede9387d136287a2411133288ac3bef7956e26c2c9825649fadbcf317c6ec9e6",
+   "returncode": 0,
+   "src_sha256": "a66449b00ca5806feeea2a9b7e656b97a8b5f3d09fc9d8e1fea974cb284385f9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0121": {
+   "generated": "2026-10-24T13:23:39Z",
+   "prompt_sha256": "936616d524a26e7221ffdd5de3df4618b123eed3688b200e6c961ddc85e3a743",
+   "returncode": 0,
+   "src_sha256": "39e1fc7b75f440b80ffdd43db669ad31b6f4c8b7ae24b58e76502fe73a99861e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0122": {
+   "generated": "2026-10-24T13:24:07Z",
+   "prompt_sha256": "d0fcfe563e20958774e1b32c191e18af3c946684e4a4294ab530464c48242b38",
+   "returncode": 0,
+   "src_sha256": "a363262d722ae38f75e82a243b0f6e421a674a5da3f7029285af5b5dd6d2121e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0123": {
+   "generated": "2026-10-24T13:24:07Z",
+   "prompt_sha256": "d1a681fb5302b2c03a905d6f61fb3d18eeaaf57f05f95d402131bf3eea676615",
+   "returncode": 0,
+   "src_sha256": "4d12ed16b9ba1c12a368f36c271beaff7f595fc962df29b2c559810ae3105dfc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0124": {
+   "generated": "2026-10-24T13:24:22Z",
+   "prompt_sha256": "f57ec1cb8c49f7c02463b12b128860462944e7f0bfde120c0773dfc1ccd7d48e",
+   "returncode": 0,
+   "src_sha256": "ae63be9bd274e99c6e17a410576fc4c5f4ffd5189ccf41fbc7577c83ae4ec643",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0125": {
+   "generated": "2026-10-24T13:24:39Z",
+   "prompt_sha256": "b84ebfdaa8f169a65aa7fd518ad43fc502a595f57a8de42eb615bce543bd37c9",
+   "returncode": 0,
+   "src_sha256": "321c580a4a5771456a9c871eda60c629c837cb78c0b15155796f628ceea82e99",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0126": {
+   "generated": "2026-10-24T13:24:47Z",
+   "prompt_sha256": "975ad49125e928258f8f01b823d94d413d6be9ef2599ed52ba97ac1d9f0dfc6e",
+   "returncode": 0,
+   "src_sha256": "48a4948e794221ce24dc3c5fe840c6e4eceece49e98a49434e1e9c11e37ec26c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0127": {
+   "generated": "2026-10-24T13:24:47Z",
+   "prompt_sha256": "457fd0565f5e831367b3b0adff73555f277a6056822f3f4cae051cd55383ca69",
+   "returncode": 0,
+   "src_sha256": "ad2cbe5e4cb2d9384e72aac88fc220cbd163318c768dc95e87deab6fe2e66d83",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0128": {
+   "generated": "2026-10-24T13:25:14Z",
+   "prompt_sha256": "926c6f639b72c52e092e56aa33298c5a945194faac32f01fbad1c462ea9cb3c2",
+   "returncode": 0,
+   "src_sha256": "9a00827f74549e1c94b9e219a61bb27682133a9a42e4b9898996bfd6f703a8e0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0129": {
+   "generated": "2026-10-24T13:25:54Z",
+   "prompt_sha256": "28d34ee3909a7b5080333640ed34281aca57cd44441bd80de203a5c5c364257d",
+   "returncode": 0,
+   "src_sha256": "aae16415ecd8c179b4819403821ad0f7d58e535693b0755b9b527f8309a64614",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0130": {
+   "generated": "2026-10-24T13:25:54Z",
+   "prompt_sha256": "d2b1fa9a1e200feafb0e5618527ab5014adccc904ffe1ebf04f15f17a22bbe47",
+   "returncode": 0,
+   "src_sha256": "37f21addf527aba5bd91d6c521027d684e9f52f608dbf0f752ab776bd42ab998",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0131": {
+   "generated": "2026-10-24T13:25:54Z",
+   "prompt_sha256": "91a38d79f2f067bef60b8e63ac5adc14cd8443b3766050205735322b93e9e208",
+   "returncode": 0,
+   "src_sha256": "a651233694b4b0edcea5e910a92864cf1ce5aac58fc2f463a479724dc0a8f133",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0132": {
+   "generated": "2026-10-24T13:26:11Z",
+   "prompt_sha256": "6d32632f388a17b9e5ef6cc15168c072ff6185a9bb0a77af13af506f3b933670",
+   "returncode": 0,
+   "src_sha256": "2a336d3d5cbfa26bcf6fa3c5e1168b3487487a0b6693c82480f9633cc4b681cd",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0133": {
+   "generated": "2026-10-24T13:26:35Z",
+   "prompt_sha256": "400e8e997405a58f3a3e23a36c4e9b42317d78c1c8ee50c4b3740cc0f3fcf205",
+   "returncode": 0,
+   "src_sha256": "5313b60c1a27aeea3e7d53ae99b40974aba59c6769667eec06e6764d08e940d1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0134": {
+   "generated": "2026-10-24T13:26:35Z",
+   "prompt_sha256": "d195f3d2df7d3ca692a9ffc3f657b9894a067d4239b8aec1bd95de27c1f664c5",
+   "returncode": 0,
+   "src_sha256": "31660d89fc6004080c97740c3fb3314dcc65ed9f38e98baa6b6faf521b121b65",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0135": {
+   "generated": "2026-10-24T13:27:01Z",
+   "prompt_sha256": "36152e5af5d26f4166ab902d4d9ccc6c590919b4e60c421b23f8b9c7e47b1222",
+   "returncode": 0,
+   "src_sha256": "56d0ce7bd97b8673142bf2b504b4241f1a4a86b5cb981c9b88276ae042e5b5ba",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0136": {
+   "generated": "2026-10-24T13:27:03Z",
+   "prompt_sha256": "9cfd9e5e03669db2795e31521e83bcbced30a8036437ba2cd25dbefa0493e93c",
+   "returncode": 0,
+   "src_sha256": "9bae902e98e8c7ff53d562b9b5bd4dd6b8158baa3e8a32e60caf21360e50aa04",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0137": {
+   "generated": "2026-10-24T13:27:22Z",
+   "prompt_sha256": "a39891b2a52aebcfc5d2043013e10258662090a4cfee4d1175a6d6edac2ea611",
+   "returncode": 0,
+   "src_sha256": "1961ccca0616cffea3bac4c22bc00f5935fb085fb711bbc1a32e10f414e1a7f0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0138": {
+   "generated": "2026-10-24T13:27:24Z",
+   "prompt_sha256": "1045244046bf8b1c58685a85142883c77ed14391a15073ffc618726d035f4c68",
+   "returncode": 0,
+   "src_sha256": "616c009e996aa11c878545d6f8c7dfecde76813fc96dd77508f3a4cd56e2e5e6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0139": {
+   "generated": "2026-10-24T13:28:07Z",
+   "prompt_sha256": "7a7373080db6578dcf1ac137c1c6788d92d97fdf995bdd2e630b745778568d8e",
+   "returncode": 0,
+   "src_sha256": "7cbe12aeb09b16334b0fd10a05da81b7e098e27e9115cc26237cfe98f798dbe1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0140": {
+   "generated": "2026-10-24T13:28:07Z",
+   "prompt_sha256": "8f0a6958c9c2fd29e192c384ad326f57506661507cdb2c33d431da83c28359cc",
+   "returncode": 0,
+   "src_sha256": "49f96130e9d0de605ce4fa6d04c9c277c6224554150d6d4c38a96d35466d9d66",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0141": {
+   "generated": "2026-10-24T13:28:19Z",
+   "prompt_sha256": "a5a1816dc2f0700c5156eadacefdffcb765c1b4f4674c5e631fe24b2a11c1caf",
+   "returncode": 0,
+   "src_sha256": "2f85df8ae6df455163fdd939f2134bbdb1375031fda13f36dd4aca2c944ee6d6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0142": {
+   "generated": "2026-10-24T13:28:24Z",
+   "prompt_sha256": "54728ea12117aa12e2bcff00583cae71f48ae677c8b3acd54e407ebcae03f0a9",
+   "returncode": 0,
+   "src_sha256": "ce7cfa631df2aae86c2a72768814dbe8fa016c1f856b4b486b5ca1f55884819d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0143": {
+   "generated": "2026-10-24T13:28:36Z",
+   "prompt_sha256": "7621728ebb25973623ae52c80c949a7afa02578b8038b729de14754029541da8",
+   "returncode": 0,
+   "src_sha256": "38a7877fe947c2f22e7d8a5003d375b879b24aa0f6c17808023b3c74e77cce54",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0144": {
+   "generated": "2026-10-24T13:28:36Z",
+   "prompt_sha256": "c8c28f880aad6a0cdc1aaecd04cb17ea2a01e054a75f01a720536811cd04dd35",
+   "returncode": 0,
+   "status": "no_code"
+  },
+  "claude-haiku-5-5_0145": {
+   "generated": "2026-10-24T13:29:17Z",
+   "prompt_sha256": "1fc9bef2d943e1b12dd24ea3ea3675804fd3f6c46764dad616b1be12492fea19",
+   "returncode": 0,
+   "src_sha256": "8866dc6feef5475a6ee5b9bf5e6897841bc96ff3890385f33b5786fb797d64f8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0146": {
+   "generated": "2026-10-24T13:29:17Z",
+   "prompt_sha256": "4c476fff496824f488696de0770611ddd3a5460c8898d31448e9faa7ccee996c",
+   "returncode": 0,
+   "src_sha256": "d8c12efe4eb40211201e6daaf8ddee67abf98e4f9583d698d04a625bcc4329cd",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0147": {
+   "generated": "2026-10-24T13:29:17Z",
+   "prompt_sha256": "d5b5905adcaa507ed7571525e646a60d4dc3ca15d806a2ac825f517f89f601ba",
+   "returncode": 0,
+   "src_sha256": "85c692b7108227d597e9a23b14f9faaf828a5238394ef165d28a631a808c38c3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0148": {
+   "generated": "2026-10-24T13:29:35Z",
+   "prompt_sha256": "a47c019d07980da4f9faaef467022e6c1b010015d958e1150bce250ec62348a3",
+   "returncode": 0,
+   "src_sha256": "a8f363fa9b3f510a2bec3514d9326f27a1524d6aec58d51fbcab08d1b293c009",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0149": {
+   "generated": "2026-10-24T13:30:21Z",
+   "prompt_sha256": "cc86a3992cf0b04f560591d62b6e8d8c74b5b78b37ef4e7f746766976ed7075d",
+   "returncode": 0,
+   "src_sha256": "7b11a5a529957b16f54406180f36b9620ac2aca5c70c9ddb20b5392fec1b1ec6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0150": {
+   "generated": "2026-10-24T13:30:22Z",
+   "prompt_sha256": "f17ea68d97c82fbcd6ee4e1f3736202dc0037526b2f53b036b0216ce65aa3469",
+   "returncode": 0,
+   "src_sha256": "34acb2a85d5f84e0f70b367a90bf8a07d9db444b4edfd017b9abd40192a69700",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0151": {
+   "generated": "2026-10-24T13:30:22Z",
+   "prompt_sha256": "e379202b8112b7b5d58615abf49c1a6d33e9a55e45fa979ea329c98105cca831",
+   "returncode": 0,
+   "src_sha256": "3fb7ad918c2e3be4bef7fee2a38b9720c4e99e410f7f84fc43a7b3e0f20d2de7",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0152": {
+   "generated": "2026-10-24T13:30:31Z",
+   "prompt_sha256": "135f66c56b6be09e05d1d466721d4f9f73a26c8caf5fc754e01644ecae38d91a",
+   "returncode": 0,
+   "src_sha256": "f3329fdc2da162cd03b84771a59aeaeec0e1e3cddd60eead98a6c414f8543c0d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0153": {
+   "generated": "2026-10-24T13:31:12Z",
+   "prompt_sha256": "ee910a619c5cfaf399733f341c24c81ddbbf87386a6b99c96fe142b7b94f1945",
+   "returncode": 0,
+   "src_sha256": "100f9f8921aabcb3e93ccc41d474676b9252e1fa0b7f484113329c8b05d570dc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0154": {
+   "generated": "2026-10-24T13:31:15Z",
+   "prompt_sha256": "adcac88475a10bcff91e28c33b3694eb64b304272fd25a0f334657c4326b7fc1",
+   "returncode": 0,
+   "src_sha256": "ee0edeeae45558e5ecdf492d8da1f15f203d0d8197d18aabee91b16ba513dc18",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0155": {
+   "generated": "2026-10-24T13:31:15Z",
+   "prompt_sha256": "48b5e9d986afe508d0ce1143a32373892fb3253fd25a7f8cfd6c3c2782b9a1c1",
+   "returncode": 0,
+   "src_sha256": "e919831350bd495db901a658ad2b829de219ae6ab1af6b0be618d1c73b952e6e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0156": {
+   "generated": "2026-10-24T13:31:29Z",
+   "prompt_sha256": "ff1623196bb41d2c28196fc6483032402ebeb622cb95777f1b8bd0fbeaa71759",
+   "returncode": 0,
+   "src_sha256": "2b465037ddb35cdd164e60c6fe0bf5b866c6655575d6fc3eca51a36f627b95f3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0157": {
+   "generated": "2026-10-24T13:32:04Z",
+   "prompt_sha256": "6b1d95b3553667467d01ad05d4f55c3494e8ff80af9f807be5a287f16604a196",
+   "returncode": 0,
+   "src_sha256": "9cbad25619eb910ad260befacca12f98ffed2a6e91c9af55e58391592c715198",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0158": {
+   "generated": "2026-10-24T13:32:17Z",
+   "prompt_sha256": "80ac11f6cc199e2d667216fcbad64e2cf9f90875b5dee3731d63c02126d0c69b",
+   "returncode": 0,
+   "src_sha256": "35e47685f5d6d1b416287dc996c51bcf205b5ad7a90181181360418644af43e8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0159": {
+   "generated": "2026-10-24T13:32:17Z",
+   "prompt_sha256": "c3b88ef4bacd4a45537053aad4aacd3bdf18a711c5a93b748d54d5d232b2be42",
+   "returncode": 0,
+   "src_sha256": "c56b48a1fd7dc50f15c989bbe5d797728ac1cfdf99c4d21ee5f5386fb1a5b7c4",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0160": {
+   "generated": "2026-10-24T13:32:28Z",
+   "prompt_sha256": "25c078eb245a4f133187be9af4afaf7e736b69b627e7f6b937b5e70a97ad9ebe",
+   "returncode": 0,
+   "src_sha256": "dc27ba9a3a1c12c47db0c12933c2413fb1b5743c82438b1d1b011abb9c16847f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0161": {
+   "generated": "2026-10-24T13:33:05Z",
+   "prompt_sha256": "fa50570b02c97c7498e675c3d99c32bfaaa67a90ceffeeb69618a6e448531863",
+   "returncode": 0,
+   "src_sha256": "88c446b9221417e05b7bd5c92404f6fc3faf957eb6f6f44054d29b6e598d0ed6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0162": {
+   "generated": "2026-10-24T13:33:05Z",
+   "prompt_sha256": "9ec11be5c4dec9fd81581e8718a39fd00f477403d7315c9dfa9a1671546fc497",
+   "returncode": 0,
+   "src_sha256": "bacffb48d31e969b3940db4e47fc6e88b1f7f2a0fba79b432a1b60824b7b9bf9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0163": {
+   "generated": "2026-10-24T13:33:35Z",
+   "prompt_sha256": "d76bd0aad9feb1bb5e9fa5c422672d7ab67fe95273faf8abead7706320af94f9",
+   "returncode": 0,
+   "src_sha256": "4cfd329b5d6d54e75d41c626e3baff56dcfb2b6d8f25dec317350db1d06fd992",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0164": {
+   "generated": "2026-10-24T13:33:35Z",
+   "prompt_sha256": "e87c0c05fa6444810ab3f8b15499c5e3ea0a314334ec38f62171b8c28ed11ead",
+   "returncode": 0,
+   "src_sha256": "612221ff447e71330646f07cf13a3fb6a532ace9cdf4bf9f0a14fd92015df4db",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0165": {
+   "generated": "2026-10-24T13:33:56Z",
+   "prompt_sha256": "46cf57c02f460654a882fde49fe07b5a9025a77f23d37ec23bfb42dc3a3d598d",
+   "returncode": 0,
+   "src_sha256": "f1827d6084f9df4aa86e5f6e5c71db350a9f40bc9217875f2bf09122088d0890",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0166": {
+   "generated": "2026-10-24T13:33:56Z",
+   "prompt_sha256": "0b2240e4876fcc4019be7456486795bc0469c0f54797caa698d52adf8217e7e3",
+   "returncode": 0,
+   "src_sha256": "1ce214059657834aabaf0ca59f3409fb5ca697e9ff48a444afd5e8d652844bb4",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0167": {
+   "generated": "2026-10-24T13:34:15Z",
+   "prompt_sha256": "4ccf33c821056876110805c45da7c0c94a361ea7243814d380f0c7b8b62f2275",
+   "returncode": 0,
+   "src_sha256": "0ebd9e72e4715f6b6e165ce02aa03a281374ba55eeb1c3a65aa64526532c1fb8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0168": {
+   "generated": "2026-10-24T13:34:35Z",
+   "prompt_sha256": "e6e3a6694e0e716673f6e11bb6dfe63cfec233f41247bf4eb68d75d982ba370e",
+   "returncode": 0,
+   "src_sha256": "3fa6ab2386ab1a5ae9d826a5702e35015ac85d2d62b85dbe5fb14a47ef99cd9d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0169": {
+   "generated": "2026-10-24T13:34:35Z",
+   "prompt_sha256": "6fa685dd38cb40778e96cee5e190183a036050d6bc05413f4ce22a87bc77e956",
+   "returncode": 0,
+   "src_sha256": "652ce7d19c94c96e08dda60ce54dfd2982903236c0b961589b9e10e5931e9970",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0170": {
+   "generated": "2026-10-24T13:34:53Z",
+   "prompt_sha256": "bbcbd0594f57a784c0f084276271209f09f03283860fb21814e87c3ba560a62d",
+   "returncode": 0,
+   "src_sha256": "33b1a1398c5a6688e497dc68dfeefafd20fbb55674e2339e263a9ba0f269e7bc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0171": {
+   "generated": "2026-10-24T13:34:53Z",
+   "prompt_sha256": "cce9b191e56d8af89d56427047cb8b0a30c5a7090c436bd7b897398f44164380",
+   "returncode": 0,
+   "src_sha256": "e972874fab6c10c7eb009f9e66ed5faa90b15e17447b1e98e9abf7e1b578e047",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0172": {
+   "generated": "2026-10-24T13:35:40Z",
+   "prompt_sha256": "3e64e35a7d34c20a32a846c29bee4074041facacf1bebef3c101130396f04290",
+   "returncode": 0,
+   "src_sha256": "64a6b6126ecc0e6f6e2b349107e329665daf5edb7b39a7e42dfb9ecc66e510cc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0173": {
+   "generated": "2026-10-24T13:35:40Z",
+   "prompt_sha256": "20c57079aaecff0e9e1c8353cc4320522466acfa8ddd038d760ce4a23c34bcb2",
+   "returncode": 0,
+   "src_sha256": "67b08a709df5b4ecfb238656dadda4cc048c4b8cef8c02890067773d84e626c4",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0174": {
+   "generated": "2026-10-24T13:36:05Z",
+   "prompt_sha256": "774dc258b7113d7196877e1001a85f46ed9189acb391844c30f1ffe5f0f2abf6",
+   "returncode": 0,
+   "src_sha256": "f84776916f09ab955284e4689803ab4f512acae48aacd251913376b444f7c8ef",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0175": {
+   "generated": "2026-10-24T13:36:05Z",
+   "prompt_sha256": "422a087275ec1b3719c2051e6b1d435fdd09d9c1045aa5677cbdf23cf59b3157",
+   "returncode": 0,
+   "src_sha256": "959408510e144fcc83c6c85780506510ff674b9231f2bcd0bf88a726e69aecf2",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0176": {
+   "generated": "2026-10-24T13:36:10Z",
+   "prompt_sha256": "d6f55d373c7a805edd6aaa7fa952d9ea8525fc286ec94fa6133882aa7a467023",
+   "returncode": 0,
+   "src_sha256": "7b1ac3b1560d78ba1bc055aee8e022e380a3b9d83656a13a759463e209289dc9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0177": {
+   "generated": "2026-10-24T13:36:35Z",
+   "prompt_sha256": "9175470287d81c36863421b9adf22d41466a14edf604aaef03d1199eea968d7f",
+   "returncode": 0,
+   "src_sha256": "d85652586e580aa06ae2abf5d30b3269c38de0259c57f51980c88636ba31c803",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0178": {
+   "generated": "2026-10-24T13:37:07Z",
+   "prompt_sha256": "e9b9ae0237f647f72ae1386d977ccba2df17906e18ecfcc8efea0145d2199cd4",
+   "returncode": 0,
+   "src_sha256": "892219b05c88dc019140992bebf344b2c58348f57118d40e1edd4441806fb816",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0179": {
+   "generated": "2026-10-24T13:37:14Z",
+   "prompt_sha256": "196b2a029b5eb0451a9d48fef0da642c5ddcc165cfcada7c95a7c29741ab96f1",
+   "returncode": 0,
+   "src_sha256": "f37adf08a84918373e826ee3ccc1fad3d2c6c32aeb910ae5ed4fe5faff556139",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0180": {
+   "generated": "2026-10-24T13:37:14Z",
+   "prompt_sha256": "be241bbf9e097515a56ca8637dac66195fd2bc5a9188aa548dc9fb99f0745eee",
+   "returncode": 0,
+   "src_sha256": "9c33a0a8e0776e70a90c018dadd33ba4af873f56915d402a9b17076bd16d9e04",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0181": {
+   "generated": "2026-10-24T13:37:29Z",
+   "prompt_sha256": "0f6e744de3bd72ceb1edfa5098df051234849e3e22bbe3619fbc7967ed92cd35",
+   "returncode": 0,
+   "src_sha256": "56a06cc2cd8c7c960804b0372d652ca0866c6a9a319d21a2b0e8d75a54684a47",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0182": {
+   "generated": "2026-10-24T13:38:01Z",
+   "prompt_sha256": "bd1a54dae6efd4594c075e09afd2c7189dc0831c93baaa0ad21582dd400df856",
+   "returncode": 0,
+   "src_sha256": "7ae8a8349931b0755eddc33c8e21f402cf0914831ae5dd882c3c035a8820f51e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0183": {
+   "generated": "2026-10-24T13:38:01Z",
+   "prompt_sha256": "d64d24831d18a0263ba1139bf3b16530b2934a9097324e5f2223282748c376b4",
+   "returncode": 0,
+   "src_sha256": "f5b82763f39cdd5a5d9bb795c1bd0b95852e53657ed1977e16284c715b548b80",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0184": {
+   "generated": "2026-10-24T13:38:49Z",
+   "prompt_sha256": "904a34a3a2c817bfe3ed95aae9274e6c37a82626bae244a5e2e8191225e07748",
+   "returncode": 0,
+   "src_sha256": "3989a2a1da99b8a3ed3233cadcfe3e6baf9ea0bb79122ed29eae50814d56e389",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0185": {
+   "generated": "2026-10-24T13:38:49Z",
+   "prompt_sha256": "acc8313f2002b64caabf3451ff8e43411c713b9301c9bc4d554ea3338da0a788",
+   "returncode": 0,
+   "src_sha256": "a717bad0eae184778edca47c84487030c2add369ddd0ff6d80b58a0ed50a7780",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0186": {
+   "generated": "2026-10-24T13:38:57Z",
+   "prompt_sha256": "6d1b9cf7bba94761247e6da6f9b4e810330ebebd5910627ec7352fcacc6deeb2",
+   "returncode": 0,
+   "src_sha256": "0b38c99495a1a48e68e045ad2223b1fc951ba1d9df0ec8d0ae8dcc359216d9f9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0187": {
+   "generated": "2026-10-24T13:39:10Z",
+   "prompt_sha256": "528469c94f1fe1d0f6c20eec39b0e389a59d16567805b01cf0f5c990e689b499",
+   "returncode": 0,
+   "src_sha256": "fda34edac4b9664c27638360294327adad9586be90e134fb82b6c9e17086da77",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0188": {
+   "generated": "2026-10-24T13:39:12Z",
+   "prompt_sha256": "f5611ec4527f9794e4323e59b97f22e99e4e170be843b1526b552dedc1746a05",
+   "returncode": 0,
+   "src_sha256": "6b9ab0634c43b8fe64c1bc60aeb2d4f81aaa39b588bced9c2f26158242a4c9eb",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0189": {
+   "generated": "2026-10-24T13:39:45Z",
+   "prompt_sha256": "e5d4bfe3e95842fe52e16912f342e145252ef3b1b2dcaf29d8c08066ae38d3f6",
+   "returncode": 0,
+   "src_sha256": "3cbb169540f7a4a10f36e2fe4783a0cca7888e9a62cbf8069fd76f35f267dbbd",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0190": {
+   "generated": "2026-10-24T13:39:45Z",
+   "prompt_sha256": "96797334d33c2f613aa3d0fc0d2e6a8ceb597ab6cc442359a4964736e07e73f1",
+   "returncode": 0,
+   "src_sha256": "58b80b3ed444be99440cbeb96b350ab992f17c3fb394eaa4b4846df5df08027d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0191": {
+   "generated": "2026-10-24T13:40:06Z",
+   "prompt_sha256": "71793a18af61e2ea7f46d7dccf0fcbb5014f5a97139ce024eb33afa40948f49b",
+   "returncode": 0,
+   "src_sha256": "467fc57dd1f35ff3a857b7a6f3f1c09b1d1f49d4766b13ea89f3b0ef5ec2f5f9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0192": {
+   "generated": "2026-10-24T13:40:06Z",
+   "prompt_sha256": "d810bf7d4e2fddbd8c6b179ff7c68281ef75f4560dc74b26c46e752f4eba37a9",
+   "returncode": 0,
+   "src_sha256": "07871c5628a3ebea23ae90e84f4889a2459e6cca3ed8714c5866163728053438",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0193": {
+   "generated": "2026-10-24T13:40:50Z",
+   "prompt_sha256": "d0637a2d0365ed6a1e12f2e07ab0dd81472afcebf48e5d3b0e70f14fddc1ef69",
+   "returncode": 0,
+   "status": "no_code"
+  },
+  "claude-haiku-5-5_0194": {
+   "generated": "2026-10-24T13:40:50Z",
+   "prompt_sha256": "b6c6575d181bbca70af7388785a903fa78288005ffc47b6c6a1904dfb4eb8b2c",
+   "returncode": 0,
+   "src_sha256": "553462cd7c75f9950be0cd0684e0c5bdd1349ac9bc7559c0367b4567048a18c2",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0195": {
+   "generated": "2026-10-24T13:41:01Z",
+   "prompt_sha256": "086b2ba7115c491817ee38d5b714813c61fa042c8c44009242bfbe8900e77db7",
+   "returncode": 0,
+   "src_sha256": "d207c1913e24e70fdb3e9721234755f29281e60d9e1b80cadf0363e6aa3c48eb",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0196": {
+   "generated": "2026-10-24T13:41:01Z",
+   "prompt_sha256": "9feae9c8942904a41746dc4d17caffd3bab2c7a981d1417b7eb1a2613c3fccd0",
+   "returncode": 0,
+   "src_sha256": "902662f961b11b03d61841a3093cfed35b4c367da24bca7b084cd4d9abfa9a84",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0197": {
+   "generated": "2026-10-24T13:41:35Z",
+   "prompt_sha256": "fcd00e4d316841ab318bbcc7218428bebfd382a8e5ea90b761228ba03f91540f",
+   "returncode": 0,
+   "src_sha256": "4c1984eb3273370137d2847b45b0289f35f9a80b2d82875bd56e2c7a1590a4fb",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0198": {
+   "generated": "2026-10-24T13:41:35Z",
+   "prompt_sha256": "4a1b4578afde18fc35c8326ae9cb8223e19e3833a3b1668d34ff6e9a68165227",
+   "returncode": 0,
+   "src_sha256": "5eac9c51757e2507fcd15ab8fc4e09af2a96354c7454d092eb13fe609d3f48ed",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0199": {
+   "generated": "2026-10-24T13:42:02Z",
+   "prompt_sha256": "284adb0f931daaca38fc64cfe4487f6b52cf8344234d8976a08fb1cbeccbafd5",
+   "returncode": 0,
+   "src_sha256": "56106e878523938d21b16b2045c555340501e5acc3e1bdce4e02a5a9d3c16384",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0200": {
+   "generated": "2026-10-24T13:42:02Z",
+   "prompt_sha256": "2d33e7d5947bd2de74d8f654c9bee4545b587a296a21ed7af1bde4b73547fd47",
+   "returncode": 0,
+   "src_sha256": "329bf45b920858db312edf9c877bf4b59b540f3b768342d33638dbe8b1983661",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0201": {
+   "generated": "2026-10-24T13:42:35Z",
+   "prompt_sha256": "d653eef966dab9dfb2d3516ea89ab25950c51cecfde1c794dedb3e7f42706d89",
+   "returncode": 0,
+   "src_sha256": "d94a4df7dc1f3181d6442ab53168adfb63dba26e55fb12c35965e777d98f4abc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0202": {
+   "generated": "2026-10-24T13:42:35Z",
+   "prompt_sha256": "f553fa51a195a01001c1c169189598d628ec011e1d461a8950a93b577c564348",
+   "returncode": 0,
+   "src_sha256": "23a8e9a9fda749488e3573487fb62f5e7dc014fc6ffd92be78f66ec47d3b4315",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0203": {
+   "generated": "2026-10-24T13:42:39Z",
+   "prompt_sha256": "9ff10968e48440c1bd9266953793a4a1f4931141317ad25236618f223f8c8aa9",
+   "returncode": 0,
+   "src_sha256": "54e0c5705cb3b047cfef2ba4907a0a6881443dd2289d29e994096aea3cb454f6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0204": {
+   "generated": "2026-10-24T13:43:05Z",
+   "prompt_sha256": "233f90ec67e526693e1d51a80510ad7f0a2e88ffc375b4301bf461fdf1ab31ab",
+   "returncode": 0,
+   "src_sha256": "bace837457e36067932f47335cfe87b6817fff5841bc560fe7401db69852a76b",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0205": {
+   "generated": "2026-10-24T13:43:05Z",
+   "prompt_sha256": "c94f17b1b787e97139f3275ab6ff7cba8933ac879ff76ee658fd27a6b212f6e0",
+   "returncode": 0,
+   "src_sha256": "0060a22d9740b590537cef681b365cbac551f369922bd040f2c0736acd3dce91",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0206": {
+   "generated": "2026-10-24T13:43:26Z",
+   "prompt_sha256": "4eb8d6e11b6679fd8036fb375874328c7cd294d10947c465221cc33b294b2fdd",
+   "returncode": 0,
+   "src_sha256": "e8b37db5e3a529d66066af9d76084abb6a6dfad5f5d5deb3106ffb584575c084",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0207": {
+   "generated": "2026-10-24T13:43:42Z",
+   "prompt_sha256": "bece2746f6f57fb71d1b1f10d25fbb2383cff211da727ea4ce3dd8cb212a3486",
+   "returncode": 0,
+   "src_sha256": "b48e8d00401770acd7203fe9b1e69ed0c969885a54e09db504d61af5af255135",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0208": {
+   "generated": "2026-10-24T13:43:42Z",
+   "prompt_sha256": "7433a16b00ba8e458fd6293559d94437b8cd0429647bdbc4c3673b08ac540a05",
+   "returncode": 0,
+   "src_sha256": "5798ae1a06ca32837b05e8271c2c4ec037c2794c16820a9a1dd595be76bc6dfc",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0209": {
+   "generated": "2026-10-24T13:44:22Z",
+   "prompt_sha256": "f2d9bad471fab6f196d0e52c6ae636b0df73af58a5fafbfd34bea5b414afdd7f",
+   "returncode": 0,
+   "src_sha256": "905ed3debe49cab3280237fd86d58a3fb96784e53ed3782f86c50bbce6576331",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0210": {
+   "generated": "2026-10-24T13:44:22Z",
+   "prompt_sha256": "4233c41b9873c90d9c96edf6f20bd47d1401bba14a28b9e8dca83792121266e7",
+   "returncode": 0,
+   "src_sha256": "25fbbfcc58e115a5884054ac7695dea868f693884fe1886cf25b096f7364154c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0211": {
+   "generated": "2026-10-24T13:44:33Z",
+   "prompt_sha256": "a87e11ebc5c530da250452911ec024fcf85ddb702b5a59962263944bd8dec745",
+   "returncode": 0,
+   "src_sha256": "60575bb8d465427853855e2b2f52ed3273f32aca74c8df5550510b5b5511563c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0212": {
+   "generated": "2026-10-24T13:44:33Z",
+   "prompt_sha256": "2b04eed94d77dc24b2c91a07a319918cdc5b9f4813c778e88df39d0cd7cec607",
+   "returncode": 0,
+   "src_sha256": "d0019ef51fbcd864ceefe30ed78a97c9e3199536294c78f1835f76c86f8f1fc1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0213": {
+   "generated": "2026-10-24T13:45:07Z",
+   "prompt_sha256": "d93fcbeededfe9081c226dd85ed348d9a1426dbf462370d7cb111b47bc3d07ac",
+   "returncode": 0,
+   "src_sha256": "cfa7effd987fa2698b3fd084f17d6c6e0818f1943577729fe9796301d81f5b63",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0214": {
+   "generated": "2026-10-24T13:45:14Z",
+   "prompt_sha256": "d8c7920f517a06e0ba8a8cb29e458386168af96b97febac9b83f503b5d08d28e",
+   "returncode": 0,
+   "src_sha256": "409a401ea74c56ce45d532163922614b5ae8ed6839b090437b03a5f34ab77722",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0215": {
+   "generated": "2026-10-24T13:45:31Z",
+   "prompt_sha256": "38dbfa32aa8660a8de9d22dfdaffa90626d4ff187953ca5a7cd6bb63806ea326",
+   "returncode": 0,
+   "src_sha256": "d9813b2687c1bc7ed8eb70ad00134245e2929ed1353c2e7861cda7c5473260b0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0216": {
+   "generated": "2026-10-24T13:45:31Z",
+   "prompt_sha256": "58f6fd1defacdfcc77089dd68438458ebe5348e9819a27cdb0e1a056ed24b6a2",
+   "returncode": 0,
+   "src_sha256": "ed0381312fa82ecf197a05c35e4d8632132305bd7cc2b9b1f698b97ed9e943f2",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0217": {
+   "generated": "2026-10-24T13:45:52Z",
+   "prompt_sha256": "b837269414f080402f3c32d41f961f7fa1f1c6771b7dbb115be8c39971a49378",
+   "returncode": 0,
+   "src_sha256": "fff8f93111311119e3fc4eef9f31c26d7b971c7668e4695c8f2c28bb9437e0e8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0218": {
+   "generated": "2026-10-24T13:46:07Z",
+   "prompt_sha256": "f9fa91960171cc3d0a60cdc2f5c0786fa5b0a71ead8cfba3c2af5adbfe3fbfd3",
+   "returncode": 0,
+   "src_sha256": "e6fafd6b43034775008cb935e68e1a318a472f1a96e7dc1d73d809123bcbe2f8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0219": {
+   "generated": "2026-10-24T13:46:21Z",
+   "prompt_sha256": "67fbb94d2c32f5d13f9285234e445443b3d0ecb164b9d779052cfe03cdcadc32",
+   "returncode": 0,
+   "src_sha256": "07edbe6031a59c34abd52fec186ba50b67010945c44999bf0e0f47a828af0774",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0220": {
+   "generated": "2026-10-24T13:46:37Z",
+   "prompt_sha256": "c56583de10e391c7fd7ed6a075122861db9939fdc062cdcbad04591ab1805df1",
+   "returncode": 0,
+   "src_sha256": "5e1195531a535e4d778fc17b3c6435975c0451766bd475eb71bb513d59e725ce",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0221": {
+   "generated": "2026-10-24T13:46:37Z",
+   "prompt_sha256": "d33664c0d6db4fa04590fe7ce60bb0782922f090e0c3d63a9e5f5144fe7311f4",
+   "returncode": 0,
+   "src_sha256": "89c81c807b21ca64a8e57ee2614711e433087d8aa2ecb2aa99f052442fb3bec0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0222": {
+   "generated": "2026-10-24T13:47:16Z",
+   "prompt_sha256": "d7fb8656c0a062260676f228d76e5079b966c902143b6645fb6d134d201e79c8",
+   "returncode": 0,
+   "src_sha256": "97fcff983d758c6bdf0a9b22cddf43dc27b22218c07cd9c9a7b694c581fb8a1d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0223": {
+   "generated": "2026-10-24T13:47:19Z",
+   "prompt_sha256": "495e82963c4499e10a9cfb9a9ca035e30f6bc737050d64cb065c14f736cd0703",
+   "returncode": 0,
+   "src_sha256": "a5809beb39876faf12d7ee9226d63a5b086e4770c7adf87eccf99b9970256701",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0224": {
+   "generated": "2026-10-24T13:47:19Z",
+   "prompt_sha256": "6b892b36ae87872f22d9a2cba671a3bd71e79bf77806f84375676b7d2bb535d5",
+   "returncode": 0,
+   "src_sha256": "afab5793f27da08369e067fe22b50e43d48b7540587477942eef38b72d684f00",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0225": {
+   "generated": "2026-10-24T13:47:44Z",
+   "prompt_sha256": "5caf96a89f6c40033bce085822f164cc8e41bc89c8fd9eee513800ef6e47a5b4",
+   "returncode": 0,
+   "src_sha256": "bafe6d466caf8b8b2675fce3f3118a5d894b7feaa234306ec98a5865cf93e47f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0226": {
+   "generated": "2026-10-24T13:48:05Z",
+   "prompt_sha256": "4a2ea940c7d845f5b4a4009e1c44c8db49675026f13d2b5aff4790133f154479",
+   "returncode": 0,
+   "src_sha256": "89edbca85b34ff9d2919ae9bf2d26666feba6f04336a0579950839cc6226ebec",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0227": {
+   "generated": "2026-10-24T13:48:09Z",
+   "prompt_sha256": "840b5d2a4b642d97f7897b819e0f7ff3bc91f89942f14a512544a436262368c4",
+   "returncode": 0,
+   "src_sha256": "5297976bb2d365d8a73d7447de82a87998b16b7e03499742a5ff5e44e2d141b9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0228": {
+   "generated": "2026-10-24T13:48:26Z",
+   "prompt_sha256": "c108cf032bc14d957162c394aa5ab2bfbeca23f707f6474314051e4414e9254b",
+   "returncode": 0,
+   "src_sha256": "8cb6e6515cf05c8b82c3a4029576361177441cc72e6953ce0f5d6bf6473b4760",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0229": {
+   "generated": "2026-10-24T13:48:26Z",
+   "prompt_sha256": "537a931251adfc221ba25742eaf5cb2066e6f9d3a66f698e18f74a471bab709d",
+   "returncode": 0,
+   "src_sha256": "47879467ce7f98daafe521f93edf7a5c94dd834438a96a2a1f7f5f903abe7468",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0230": {
+   "generated": "2026-10-24T13:49:08Z",
+   "prompt_sha256": "5941d2542a562550e1608e6c693ae95a3d206d722a9e4466ac4d9318e33a6ebd",
+   "returncode": 0,
+   "src_sha256": "737806cf36276c40ea3071f031ac997500460bb3cef922b93cc1b54fabb5c63a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0231": {
+   "generated": "2026-10-24T13:49:08Z",
+   "prompt_sha256": "41c1646514ad1a7651f28978487fffebb0d7d85e2bb7549f52120a8a3398eb12",
+   "returncode": 0,
+   "src_sha256": "b2304d0376e20dfb42225cf28b616b4f1bf2c399189eb1587f41e2f77ff1f58c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0232": {
+   "generated": "2026-10-24T13:49:26Z",
+   "prompt_sha256": "133dab4ceac2f444662248b19e639c28913589e36b1ef86a390107c6a0f33770",
+   "returncode": 0,
+   "src_sha256": "c764108a279d3039c773089bf749f692aa7b82cf8e175729e6db93e5ce53b781",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0233": {
+   "generated": "2026-10-24T13:49:51Z",
+   "prompt_sha256": "39f6075af40e1b65d7bbc71fe2e165e03b05a10f61d0f235fc077c7c1bca378d",
+   "returncode": 0,
+   "src_sha256": "eea987823d809c014cc90d6fa4d3aae808cefcca0950e8a737c75b34d19e2051",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0234": {
+   "generated": "2026-10-24T13:50:00Z",
+   "prompt_sha256": "6e69e17f13805e29cb84be255ef3a1a6adfe9d8a5128542213a98a8ae92637d1",
+   "returncode": 0,
+   "src_sha256": "107042952d4d2a1706ae9def6a706c0234bb68cafb9fa1aa4741a2fbd412d4eb",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0235": {
+   "generated": "2026-10-24T13:50:04Z",
+   "prompt_sha256": "ea068f4c84aa4ab98fb2310ceb46c4ec326d0a186201b68967c6a93e3b160a27",
+   "returncode": 0,
+   "src_sha256": "7efb252c16bad9eadaf3b8822f93c9d6e55d4d9a1f449187521e89808332a737",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0236": {
+   "generated": "2026-10-24T13:50:20Z",
+   "prompt_sha256": "df7015572264391599d6ea24e7e5d303590cbdcbd53931c099b05d3f84474349",
+   "returncode": 0,
+   "src_sha256": "24c26f5a8949f3cfaa67e575854dd7d000864faab137aeb3bbe2405ac05ff733",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0237": {
+   "generated": "2026-10-24T13:50:29Z",
+   "prompt_sha256": "59bb0d17376245cf4b51fa5b928d881008197c7599bf8714ce4216ef0434401c",
+   "returncode": 0,
+   "src_sha256": "326db3be4dd228acb646ca5c66147d3cc8fe3a89a4f6e4513edee6c440f56dd4",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0238": {
+   "generated": "2026-10-24T13:50:50Z",
+   "prompt_sha256": "4b3b059225ae465dc132396b110abc655b491bd31c7ad563e3b59ac17f3748e5",
+   "returncode": 0,
+   "src_sha256": "ee52c997b16dd4fc51450f16cc7f37e90d1e29f88ce243c461362e08a2132982",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0239": {
+   "generated": "2026-10-24T13:51:04Z",
+   "prompt_sha256": "0d94627b1c853c7b18e2679145fee5e3efe3b4b64060075d8f8a82c347819412",
+   "returncode": 0,
+   "src_sha256": "1b4934e2bf337a1a6f69f17bb5cb668388855933c63d639d09107df4d87a300f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0240": {
+   "generated": "2026-10-24T13:51:04Z",
+   "prompt_sha256": "3c0064e1514846d427a95813833dc0b3ab5e456f3559452935c88bd3e00da214",
+   "returncode": 0,
+   "src_sha256": "5dbaf15b7cecb7eb2497b2b4eaf51ab687f3d6392fd4d3ddf49f2e51f1f57142",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0241": {
+   "generated": "2026-10-24T13:51:12Z",
+   "prompt_sha256": "5856d04e8e7801f07317bd8da43900966c6acb71472e2a763ab34847ac78d367",
+   "returncode": 0,
+   "src_sha256": "fe28e3eae3443729a329cc8fca8c4827489bc02d44f51a7ab69fb346d232abc0",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0242": {
+   "generated": "2026-10-24T13:51:34Z",
+   "prompt_sha256": "d15b069518acf32af022b743988ce34984556cd4ff6b63c465a465d02fba6f3a",
+   "returncode": 0,
+   "src_sha256": "7abb9c84426ab6fb9db90218492ffb41d93ae8d89a000340260726b538ef97a1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0243": {
+   "generated": "2026-10-24T13:51:51Z",
+   "prompt_sha256": "73aae8103bd0da4fb67366957537bb15dbd114aab9b6b5a9ac6da0b795f6cf13",
+   "returncode": 0,
+   "src_sha256": "b6a4a81638611c2ff26ab4b990754148ed8059b726f17ad8d599576cc627b919",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0244": {
+   "generated": "2026-10-24T13:52:09Z",
+   "prompt_sha256": "77af12d3306a5bb04b03222abb82be9e61c192e44dbcd707d1feff11895482ea",
+   "returncode": 0,
+   "src_sha256": "1a6f1a821a6ccceba092595268e39fc74517b7eea330e200a97c107a86d230da",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0245": {
+   "generated": "2026-10-24T13:52:09Z",
+   "prompt_sha256": "c007101d8e7ee8c256435122ad3a86f49569d98a0137a720628c82293a94d859",
+   "returncode": 0,
+   "src_sha256": "95e5477ef79179e83dc7c9ee9a3d772d10fbbad5c7d867e57b29334971a30c35",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0246": {
+   "generated": "2026-10-24T13:52:23Z",
+   "prompt_sha256": "47d8de05f403c97363411cae50daad4030c2d791d67f8d331dfa444008e99d3a",
+   "returncode": 0,
+   "src_sha256": "faa92c5ec04bbf07271da9e21f31bf28f0e4fe01aa0e4f33da6cddb27a1decaf",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0247": {
+   "generated": "2026-10-24T13:52:40Z",
+   "prompt_sha256": "c80bc74dd18dacf02f30e970910ff1a7ccddb6091c79b03914b9ff62c9916dbf",
+   "returncode": 0,
+   "src_sha256": "b56d92c594368951ac7c7e1127086e24804b9833a755725682f5055c4a0f54de",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0248": {
+   "generated": "2026-10-24T13:53:12Z",
+   "prompt_sha256": "97ef770eedc3a9fb9ce80d184cd9fdcd4aae309c68223b85b1c606cb993211a1",
+   "returncode": 0,
+   "src_sha256": "bf782c78a23b318294892ebea8d0a17ee7e73dcfb74cf1701d7599905f414210",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0249": {
+   "generated": "2026-10-24T13:53:12Z",
+   "prompt_sha256": "f6ba69a98075450eb4b6dda9f6b88e69dea3221c047c81185a2e36413cc12129",
+   "returncode": 0,
+   "src_sha256": "b5b211ce3bf009af5983dc677d97c4fe14e479b71c9bde42a3d5379e2cb3e61a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0250": {
+   "generated": "2026-10-24T13:53:12Z",
+   "prompt_sha256": "91c6e9c3a49827957f6e9100a87f2405e9d68a6f604aa1d3084ece09d94adff1",
+   "returncode": 0,
+   "src_sha256": "7aa57bd6ec8b99c5587b8868eca263e6b2e9198390a74133a537e93a2eb1d0f1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0251": {
+   "generated": "2026-10-24T13:53:39Z",
+   "prompt_sha256": "3c51f6cbfc4380c97f6059251319e5dcfe08d7125bf2f3888d1461f1f2f435a6",
+   "returncode": 0,
+   "src_sha256": "a59d9d83533b9d90b00d78a505b14e9aaa68156f8732c9fefc89df1c5ea8e300",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0252": {
+   "generated": "2026-10-24T13:53:55Z",
+   "prompt_sha256": "fc312a4d047925300bd35734a17aeaa8c1d999408188eb520b61a9927c10361e",
+   "returncode": 0,
+   "src_sha256": "741e73ddae62584aa301979edc7c22139c40bfc919f6530e9af316f26b52ae71",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0253": {
+   "generated": "2026-10-24T13:54:06Z",
+   "prompt_sha256": "e9738c18d715faa5f8f616d2735f5935c6de93582094759c9dedefd243ce0f9a",
+   "returncode": 0,
+   "src_sha256": "51ad127e78982c60b4044a65a5525118ca5f76715cf97f789601118323c8c4a1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0254": {
+   "generated": "2026-10-24T13:54:06Z",
+   "prompt_sha256": "de5211d15555d9b2f28943c52a573eef0aee3fcdfe95d85bc1ee2efce2db4026",
+   "returncode": 0,
+   "src_sha256": "93aa0f474cb68a316c7afd7c002dce1ca81fa75a01e49a31da80240fb8af8b89",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0255": {
+   "generated": "2026-10-24T13:54:34Z",
+   "prompt_sha256": "4b98fead0c2cef9f082685a0a1410576a2db02d7bfd7426dd61410dcfe54a058",
+   "returncode": 0,
+   "src_sha256": "6a993508d312f0fd3bb95200292e50c2a5a6d13acfc3cb231d80d73dc7debac9",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0256": {
+   "generated": "2026-10-24T13:54:34Z",
+   "prompt_sha256": "80232b1f23f42f3a6860041c32435c654f906b98069b6703337b22f94fa2087c",
+   "returncode": 0,
+   "src_sha256": "3106c226e9f61f61cb44ab113987f98b8e2179ad03217da40968d67952389552",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0257": {
+   "generated": "2026-10-24T13:54:42Z",
+   "prompt_sha256": "d03bb21a2bf7e9ac161226b0bbe484a482e1428eb96539696eef4d5fdea6ae0c",
+   "returncode": 0,
+   "src_sha256": "3cb02acc3f8bdb969a57f3badd4a4719055751cacde1f035e13d6d27b83a8b66",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0258": {
+   "generated": "2026-10-24T13:54:51Z",
+   "prompt_sha256": "0682c79854e617a42fa240e8619fa25d700fe87bfc290a7f05c1b4bd51fcfa83",
+   "returncode": 0,
+   "src_sha256": "34377bae0c7603e48641e3565406ef53aa4f08e5ee822a6ef025e9541071ce85",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0259": {
+   "generated": "2026-10-24T13:55:13Z",
+   "prompt_sha256": "a5e5d8c6199011cf754e422b16935b0f6b334ba0cdeafdf102714f42af53e0b1",
+   "returncode": 0,
+   "src_sha256": "5e5c2ba039259cfad91a2411dd89716c82fddbb667a4dc5333b3bcef5050552e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0260": {
+   "generated": "2026-10-24T13:55:36Z",
+   "prompt_sha256": "2e5766c1c0605427d81313a46bcf4dd9816317057fe1c24cd44c6423ff8b1c47",
+   "returncode": 0,
+   "src_sha256": "ee6103036406c5071b45d1edaa20a44da03d404a9a07aa184aa7f50b6887626e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0261": {
+   "generated": "2026-10-24T13:55:36Z",
+   "prompt_sha256": "313979a9ea6f1932fbb56139857a477e02f1654c512da3ace566fd4849c36336",
+   "returncode": 0,
+   "src_sha256": "8e7deec834529ba1d14f3ba22200c099c57e57f9f186880656c124be24328b65",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0262": {
+   "generated": "2026-10-24T13:55:44Z",
+   "prompt_sha256": "d795432af809b89ddbfd94dc4d80d2b0ef01ae8f94636ec31b0f84e849b3a696",
+   "returncode": 0,
+   "src_sha256": "6849e87cd1a31e84f9c908a1a4b1ad70b8aef66a0626b9b227e8223b8b1e6862",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0263": {
+   "generated": "2026-10-24T13:56:09Z",
+   "prompt_sha256": "496d3eb5287576364e7a3570fc05b5a6784894e718b27fcb4b3bdee31100772f",
+   "returncode": 0,
+   "src_sha256": "aa19b2ebfd3cb7fceb455e2c045b6688aaca600d31a0658f641474c251d224da",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0264": {
+   "generated": "2026-10-24T13:56:20Z",
+   "prompt_sha256": "b285a5b756d88c85196abd229ce1035f685a83afddd9e21d5dcd4cbec340b474",
+   "returncode": 0,
+   "src_sha256": "766407fb6ceb006773afe20caa5c9fb6e57ece9a5e74d0d10a0e03b20a2b777a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0265": {
+   "generated": "2026-10-24T13:56:39Z",
+   "prompt_sha256": "ea9b73aeda48e9227a0516a07c0143ecfc88fa3a2cb990d79c61b2bef5194bfb",
+   "returncode": 0,
+   "src_sha256": "77c60b02513fdb31c5774679de9f25c772405ee26aa9937c785f518f9da19270",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0266": {
+   "generated": "2026-10-24T13:56:39Z",
+   "prompt_sha256": "c05a80e0ad03dcf014b66091df442287b2f6ed3149fa1b8e365b8dbca625e245",
+   "returncode": 0,
+   "src_sha256": "9807dd4de1f01f8a536bf7b9120f9b1e765421b88bbc7443bbd3f6ea0221137d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0267": {
+   "generated": "2026-10-24T13:57:08Z",
+   "prompt_sha256": "db3c167f3afaea6a0363d122421119e246c5d4211ba2cbd6ad2fb18ad2d87303",
+   "returncode": 0,
+   "src_sha256": "e856d87904ec8b7e2e9121dd0490d05717c42848b2efdea74ee9376018278920",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0268": {
+   "generated": "2026-10-24T13:57:24Z",
+   "prompt_sha256": "99cbf4705a3f53b795fa53147baaf3fc21fc44d81a75bf063f4596747544cfc3",
+   "returncode": 0,
+   "src_sha256": "7b30a371b6c74292845523f55035100eeaf9122568c518190caad02afe5f708a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0269": {
+   "generated": "2026-10-24T13:57:35Z",
+   "prompt_sha256": "5720d695aa7f0c7bf1f4fa3a2a6c21d0c7bcced5718a37765642bbdf6f809933",
+   "returncode": 0,
+   "src_sha256": "5de3b2592835702219ce20cb187e162b72082ab668ae1d94415c5fe97b43892a",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0270": {
+   "generated": "2026-10-24T13:57:35Z",
+   "prompt_sha256": "eebd9f6401d29fa1386c2ad5920309df238408cbaac573da8c766b949a898779",
+   "returncode": 0,
+   "src_sha256": "049d35a26a7023c47eb6bed45efef7fdf754cab36c2d7b63179d547f2ca228e6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0271": {
+   "generated": "2026-10-24T13:57:53Z",
+   "prompt_sha256": "a1844e5cba547052db42bd10dae5e79427497f854a2e6b05a3874a55c0599ba6",
+   "returncode": 0,
+   "src_sha256": "88d1246d102dc84f99fdf92b622acdce4582e56b2f4379c348cf65670bdb5cc6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0272": {
+   "generated": "2026-10-24T13:58:09Z",
+   "prompt_sha256": "2a73e42172c2f7d36112f35d812feea42bf979a9c596790bec2f5cdf917e98a5",
+   "returncode": 0,
+   "src_sha256": "032648996624dddf751f3507f223b217edc1d7db297aad9b1a8a7b715a31bdc3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0273": {
+   "generated": "2026-10-24T13:58:38Z",
+   "prompt_sha256": "69c2f3eb261dc6f5baf8617c964cbc012e21b29964fb8eb7f4a9cc78f1ca7dac",
+   "returncode": 0,
+   "src_sha256": "e57679cb94357682f1f103653e0a297ec7947e77919f3f089f9b1bd63eaaca07",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0274": {
+   "generated": "2026-10-24T13:58:38Z",
+   "prompt_sha256": "fbd377eead02cbb1863d85c3108284f84bd8a298f106e6945b8368a293a37790",
+   "returncode": 0,
+   "src_sha256": "17d84d345ed4f25f35811696c7bc0a47c48d0ed295bbea5d3db785154267b949",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0275": {
+   "generated": "2026-10-24T13:58:38Z",
+   "prompt_sha256": "f46f7d4c8e7d57915a1ad20a4ff2e4824426c32aba8d35ec5c88b7bb44fa9fc2",
+   "returncode": 0,
+   "src_sha256": "3e1f2b4bb140d8eec159cf694e9910d5b95168905263d31ab017cbcb831c5f4c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0276": {
+   "generated": "2026-10-24T13:59:12Z",
+   "prompt_sha256": "55a55924ff94fd46989ec18f4a13615398ced0b2a701326d8dcd0e53da600989",
+   "returncode": 0,
+   "src_sha256": "ea2f01ff9096af2aeef5e15f84b0caa709dad223d35154601effd3a4aa349221",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0277": {
+   "generated": "2026-10-24T13:59:12Z",
+   "prompt_sha256": "e1ccaa3e3b483fbf3c79d6bea78599551864573b072d98aeebe65a14fca96c01",
+   "returncode": 0,
+   "src_sha256": "2af4930d7cc1fa3999d466af42b26215eca047406a002db165a728acf8961e78",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0278": {
+   "generated": "2026-10-24T13:59:23Z",
+   "prompt_sha256": "eb6241fa2c268adef926936fb47a690b70da806c53a17595776389e6a4d03f1a",
+   "returncode": 0,
+   "src_sha256": "a120121eaf17727cb3d4384fa90bf6cadacb703726a1e5f842958b05248bc011",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0279": {
+   "generated": "2026-10-24T13:59:29Z",
+   "prompt_sha256": "effd8b92a75b1d2b0cdc5c104e2ad073f132fe3e052884e3346b965bd146feb2",
+   "returncode": 0,
+   "src_sha256": "02c1f93958ff1b18a786c6f1013d3df3f174ebb3febe47799f84b1117ae0f8ca",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0280": {
+   "generated": "2026-10-24T13:59:52Z",
+   "prompt_sha256": "b20f2139ebc97908976b7538b9850c06d3cb9b2cb51b885e4d8ed28345de2478",
+   "returncode": 0,
+   "src_sha256": "9308a462c68e0532879d1e0d5f6485fbd75aaf1b39a975ea9dfe6089b17fc198",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0281": {
+   "generated": "2026-10-24T14:00:27Z",
+   "prompt_sha256": "b7a9966421f7ea0c216e93caceb5ed831ab4fbfac6aa79c27b84b223f9c94fd9",
+   "returncode": 0,
+   "src_sha256": "83ee280592f9770d1c8b1106022888cae030b7968c1fefb6494ebd10b0e668d6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0282": {
+   "generated": "2026-10-24T14:00:33Z",
+   "prompt_sha256": "188f707a90ef69a8325c74fe76cbb095ffd34a3bab899d320567dbe052e43454",
+   "returncode": 0,
+   "src_sha256": "fc05a30491ce4ee4ab03f28bfa466bd0f8140dd5376792603bf3ef997ba8849c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0283": {
+   "generated": "2026-10-24T14:00:35Z",
+   "prompt_sha256": "81957c39418c075013b51162ecf1a258614b0a3f2566c0054f511c0581de016f",
+   "returncode": 0,
+   "src_sha256": "192af201f64a1f20564644045cc0ff68b951627f9cf4c7cdcd5e869516abb7a8",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0284": {
+   "generated": "2026-10-24T14:00:35Z",
+   "prompt_sha256": "29cb315406258c516fa31ae1b7f66b35bee8cdbc77a83781d7ef48ddbcb9b237",
+   "returncode": 0,
+   "src_sha256": "1bd318ef060579ec1c97a176ec1ab1144cd15c80cd95edcb4ce6aacd087e52cb",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0285": {
+   "generated": "2026-10-24T14:01:16Z",
+   "prompt_sha256": "5a0902073ae5a68bf1982e7769b90ac656167e03bd4021c2edf458d2a246a44c",
+   "returncode": 0,
+   "src_sha256": "a14338627fa1db44949c2bc1515e5354845673ed27f23fb7fec14687b484bc3d",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0286": {
+   "generated": "2026-10-24T14:01:30Z",
+   "prompt_sha256": "f84ad6ab64cc836bff71c20e84ed32d6206fcf79afa6ba7a208d2792e85d174b",
+   "returncode": 0,
+   "src_sha256": "226477b167d695a07297ec412477d4291436ee2675d1f328bd16f8ab5c2b7960",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0287": {
+   "generated": "2026-10-24T14:01:30Z",
+   "prompt_sha256": "cbc66ad0cfdb2aa1a8fb74f4b7d9157b12944e99fe3ecf16e9a2c770748761ac",
+   "returncode": 0,
+   "src_sha256": "74be5ab0897c54f242f30fce45ecf0cf6bccdd961bbceed4689880ed4f16c60c",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0288": {
+   "generated": "2026-10-24T14:01:30Z",
+   "prompt_sha256": "6532f2de4e07c015f7e3d82a4d484002394211182f0769756bc2d9cc56542547",
+   "returncode": 0,
+   "src_sha256": "bf5de7480cb93c19778510bb91326b60428921e626057c16987b169992945888",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0289": {
+   "generated": "2026-10-24T14:02:06Z",
+   "prompt_sha256": "ea77f55e1de758499854520d4440a0cd33417c7324e8ceee7057bb0fb12a7ad6",
+   "returncode": 0,
+   "src_sha256": "fcfb0347f7ccb8e6e554b4a1d82c258640831320fcaa31f2d1822f8c21da3a19",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0290": {
+   "generated": "2026-10-24T14:02:06Z",
+   "prompt_sha256": "7bfd13d09990cf81f98e261b779cc35878f2368dfd1a205a20dc2688931bef9d",
+   "returncode": 0,
+   "src_sha256": "20fe4b66e2af82ced928c8e18af7375b8e131729a35c25d850a4baae624c9bd4",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0291": {
+   "generated": "2026-10-24T14:02:15Z",
+   "prompt_sha256": "751dfc0e4b2bf043db76121e0de1b7e0d08346bac6e211e8007d92d143aa4cb5",
+   "returncode": 0,
+   "src_sha256": "3eb88f50ab290a1a4538aeab0644d7bde7852fb5c42bee2303a1c09f4583cb5b",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0292": {
+   "generated": "2026-10-24T14:02:33Z",
+   "prompt_sha256": "38ad96d1da6bd25541e29cc904593ed98063cedacd1a41f6051c9f0680d1787c",
+   "returncode": 0,
+   "src_sha256": "b3bfdaab723a930d77ab798567ee43dfc73815ced1cbdcb2999cf7c2c98249c6",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0293": {
+   "generated": "2026-10-24T14:02:39Z",
+   "prompt_sha256": "4f4298f23f9a0d5499682d83d2dfa5160e0ad526fa0cdd3474242121c1572db9",
+   "returncode": 0,
+   "src_sha256": "f1ebbd4fc391290e1cdaf5ecdd73977691e11e5c1624bd2cd52dcf8a8230f5ec",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0294": {
+   "generated": "2026-10-24T14:03:05Z",
+   "prompt_sha256": "e5d47ea133ce81780fd31101b22ec144746ed4e9525d9de8444612967ca168dc",
+   "returncode": 0,
+   "src_sha256": "07e0de8de5fbdcca1892635172a120977dcfecb92cf25a3b6660cf2414ac583f",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0295": {
+   "generated": "2026-10-24T14:03:05Z",
+   "prompt_sha256": "8aa51495ab5614c225d16aee9f8185796fdd86eaf07d9030297cabbfaaafec87",
+   "returncode": 0,
+   "src_sha256": "99e52478b70141aae9e0fc62256544ad6d9ef8a818b73510f533ffc01a594ba3",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0296": {
+   "generated": "2026-10-24T14:03:28Z",
+   "prompt_sha256": "a7c6a11c26a47134bad4b35a4b246de429e463a26c9419e78fcb60a38b237997",
+   "returncode": 0,
+   "src_sha256": "7f934ea5cc28226b1cdf3d3db5a76d6cf4a6435a13970795640a64fcda597a5e",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0297": {
+   "generated": "2026-10-24T14:03:35Z",
+   "prompt_sha256": "0e599bef816f23a8a23fa6171854db0f364bad2171e001e17707e79ae4632f68",
+   "returncode": 0,
+   "src_sha256": "c93fdf8b2ae44bb366f65463214269782c420b0eef72f1761b4757f68125e0f1",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0298": {
+   "generated": "2026-10-24T14:03:35Z",
+   "prompt_sha256": "f7cea48a94fdfc57f30c151823ee79cd0f7ca8b0b2a09497c695022bfb2fa2c6",
+   "returncode": 0,
+   "src_sha256": "bf648d0c759d32b8431f4f963c699709b97697ff849f65a8e21695e2488c537b",
+   "status": "ok"
+  },
+  "claude-haiku-5-5_0299": {
+   "generated": "2026-10-24T14:04:03Z",
+   "prompt_sha256": "35dc694a7f43d42096432dca8ab80a89c7714c0a3da23c6c3e19df2013cf72e2",
+   "returncode": 0,
+   "src_sha256": "678316fcadad95d062b41d9b9f07c3dc4e76d7864121a2a5ac0260f44fea73b8",
+   "status": "ok"
+  }
+ },
+ "prompt_is_verbatim": false,
+ "prompt_source": "prompt.md",
+ "prompt_template_sha256": "9e9e658f8550914709a6023c71e48a80a3ed2f50fdd303aedabce12e6657dd71",
+ "same_as_paper": false
+}

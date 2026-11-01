@@ -1,0 +1,13 @@
+# Đợt lành tính + mã độc 29/10 (khung giờ từ log run_resp.sh). Dùng cho export_for_tam.py.
+# chip | nhãn | từ | đến | điều kiện
+arm | benign_nb | 2026-10-29T10:38 | 2026-10-29T10:53 | Lành tính claude-haiku-5-5; im lặng + responder + hàng xóm (D17), 2 máy / 60 s, QEMU 6.2
+arm | malware_nb | 2026-10-29T10:53 | 2026-10-29T11:07 | Mã độc, cùng cấu hình, ngay sau lành tính
+mips | benign_nb | 2026-10-29T11:07 | 2026-10-29T11:19 | Lành tính claude-haiku-5-5; im lặng + responder + hàng xóm (D17), 3 máy / 25 s, QEMU 6.2
+mips | malware_nb | 2026-10-29T11:19 | 2026-10-29T11:31 | Mã độc, cùng cấu hình, ngay sau lành tính
+mipsel | benign_nb | 2026-10-29T11:31 | 2026-10-29T11:44 | Lành tính claude-haiku-5-5; im lặng + responder + hàng xóm (D17), 3 máy / 25 s, QEMU 6.2
+mipsel | malware_nb | 2026-10-29T11:44 | 2026-10-29T11:56 | Mã độc, cùng cấu hình, ngay sau lành tính
+x86 | malware_3vm | 2026-10-29T11:56 | 2026-10-29T12:17 | Đối chiếu: mã độc x86 3 máy, không hàng xóm (cấu hình chốt là 1 máy)
+x86 | benign_3vm_nb | 2026-10-29T12:17 | 2026-10-29T12:29 | Đối chiếu: lành tính x86 3 máy + hàng xóm (KHÔNG phải cấu hình chốt)
+x86 | malware_3vm_nb | 2026-10-29T12:29 | 2026-10-29T12:50 | Đối chiếu: mã độc x86 3 máy + hàng xóm (KHÔNG phải cấu hình chốt)
+x86 | benign_1vm | 2026-10-29T13:56 | 2026-10-29T14:26 | Lành tính claude-haiku-5-5; im lặng + responder, 1 máy, không hàng xóm (cấu hình chốt D17), QEMU 6.2
+x86 | malware_1vm | 2026-10-29T14:26 | 2026-10-29T14:56 | Mã độc (10 / 20 hash x86 đợt sáng), cùng cấu hình, ngay sau lành tính

@@ -16,9 +16,9 @@
 #   sandbox_net.sh sim-info [--silent] in 1 dòng JSON: phiên bản INetSim/dnsmasq, dịch vụ, cổng REDIRECT
 #   sandbox_net.sh agent-up | agent-down [slot...]   mở / đóng cổng forwarder có sẵn trong máy IoT (tail | nc)
 #                                      tới bộ thu trên IP worker, chỉ trong lượt chạy bật forwarder
-#   sandbox_net.sh hx-up [slot...] | hx-down
-#                                      bật / tắt máy hàng xóm (net/hang_xom.py: chép gói đi ra giữa các máy cùng
-#                                      chip), chỉ chip có HX_<CHIP> khi HX_ON=1 trong responder.conf
+#   sandbox_net.sh nb-up [slot...] | nb-down
+#                                      bật / tắt máy hàng xóm (net/neighbors.py: chép gói đi ra giữa các máy cùng
+#                                      chip), chỉ chip có NB_<CHIP> khi NB_ON=1 trong responder.conf
 #   sandbox_net.sh status
 #
 # slot: chip (arm = máy 1) hoặc chip-k (arm-2 = máy 2). Không có slot: mọi slot theo SLOTS_PER_CHIP.
@@ -113,15 +113,30 @@ resp_params() {   # resp_params <chip>: in thông số responder của chip, mã
   v="$(sed -n "s/^RESP_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
   [ -n "$v" ] && echo "$v"
 }
-hx_param() {   # hx_param <chip>: xác suất chép gói hàng xóm của chip (HX_ON=1 + HX_<CHIP>=p), mã 1 nếu tắt
+nb_param() {   # nb_param <chip>: xác suất chép gói hàng xóm của chip (NB_ON=1 + NB_<CHIP>=p), mã 1 nếu tắt
   local f="$SBX_VAR/responder.conf" v
   [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
-  [ -r "$f" ] && grep -qx 'HX_ON=1' "$f" || return 1
-  v="$(sed -n "s/^HX_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
+  [ -r "$f" ] && grep -qx 'NB_ON=1' "$f" || return 1
+  v="$(sed -n "s/^NB_${1^^}=//p" "$f" | tail -1 | tr -d '"')"
   [[ "$v" =~ ^(0(\.[0-9]+)?|1)$ ]] && echo "$v"
 }
-HX_PID=/run/iot-sandbox/hang_xom.pid
-hx_down() { [ -r "$HX_PID" ] && kill "$(cat "$HX_PID")" 2>/dev/null; rm -f "$HX_PID"; }
+nb_bcast() {   # nb_bcast: mã 0 nếu NB_BCAST=1 (hàng xóm chép thêm khung quảng bá / multicast, net/neighbors.py --bcast)
+  local f="$SBX_VAR/responder.conf"
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && [ "$(sed -n 's/^NB_BCAST=//p' "$f" | tail -1)" = 1 ]
+}
+dns_aaaa() {   # dns_aaaa: in "nodata" nếu DNS_AAAA=nodata (AAAA trả NOERROR rỗng thay vì REFUSED), mã 1 nếu không
+  local f="$SBX_VAR/responder.conf"
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && grep -qx 'DNS_AAAA=nodata' "$f" && echo nodata
+}
+ntp_off() {   # ntp_off: in các chip tắt sysntpd trong máy (NTP_OFF="x86 ..."), rỗng nếu không
+  local f="$SBX_VAR/responder.conf"
+  [ -r "$f" ] || f="$SBX_DIR/net/responder.conf"
+  [ -r "$f" ] && sed -n 's/^NTP_OFF=//p' "$f" | tail -1 | tr -d '"'
+}
+NB_PID=/run/iot-sandbox/neighbors.pid
+nb_down() { [ -r "$NB_PID" ] && kill "$(cat "$NB_PID")" 2>/dev/null; rm -f "$NB_PID"; }
 gw_responder() {   # gw_responder <tên mảng lệnh netns> <slot>: thêm luật responder (trước luật im lặng)
   local -n g="$1"
   local c="$2" v kv k gw r i n p
@@ -379,9 +394,13 @@ sim_up_chip() {
 
   local gxs=(ip netns exec "$gns")
   # DNS giả: trả .1 cho MỌI tên (dnsmasq, không có upstream). Máy IoT đặt resolv.conf 8.8.8.8 → REDIRECT về đây.
+  # Không có upstream nên AAAA bị REFUSED → musl coi cả lần phân giải hỏng (sysntpd OpenWrt hỏi lại 40–73 lần / lượt,
+  # experiments/dataset_audit_20261029 C5). DNS_AAAA=nodata: --local=/#/ → AAAA trả NOERROR rỗng như tên không có IPv6.
   command -v dnsmasq >/dev/null || die "Chưa cài dnsmasq-base (sandbox check cài gói)."
+  local dq=()
+  dns_aaaa >/dev/null && dq=(--local=/#/)
   "${gxs[@]}" dnsmasq --conf-file=/dev/null --bind-interfaces --listen-address="$gw" --port=53 \
-      --no-resolv --no-hosts --no-poll --address="/#/$gw" \
+      --no-resolv --no-hosts --no-poll --address="/#/$gw" "${dq[@]}" \
       --pid-file="$r/dnsmasq.pid" --log-facility="$d/dns.log" --log-queries \
       --user=inetsim --group=inetsim || die "$c: dnsmasq không chạy được trong $gns"
   # INetSim: các dịch vụ TCP/UDP giả, bind .1
@@ -696,30 +715,34 @@ case "$cmd" in
     if [ "$SILENT" = 1 ] && resp_params arm >/dev/null; then   # responder bật: ghi thông số từng chip
       other="$other, \"responder\": {$(for ch in "${SBX_CHIPS[@]}"; do printf '"%s": "%s", ' "$ch" "$(resp_params "$ch" || true)"; done | sed 's/, $//')}"
     fi
-    hx=""
+    nb=""
     if [ "$SILENT" = 1 ]; then   # máy hàng xóm bật: ghi xác suất chép từng chip
-      hx="$(for ch in "${SBX_CHIPS[@]}"; do v="$(hx_param "$ch")" || continue; printf '"%s": "%s", ' "$ch" "$v"; done | sed 's/, $//')"
-      [ -z "$hx" ] || hx=", \"hang_xom\": {$hx}"
+      bc=""; nb_bcast && bc="+bc"     # +bc: chép cả quảng bá → giá trị khác → tập nb-<mã> khác
+      nb="$(for ch in "${SBX_CHIPS[@]}"; do v="$(nb_param "$ch")" || continue; printf '"%s": "%s%s", ' "$ch" "$v" "$bc"; done | sed 's/, $//')"
+      [ -z "$nb" ] || nb=", \"neighbors\": {$nb}"
     fi
+    dns_aaaa >/dev/null && nb="$nb, \"dns_aaaa\": \"nodata\""
+    [ -n "$(ntp_off)" ] && nb="$nb, \"ntp_off\": \"$(ntp_off)\""
     printf '{"tool": "inetsim+dnsmasq", "silent": %s, "inetsim": "%s", "dnsmasq": "%s", "services": [%s], "dns": "dnsmasq: mọi tên miền → .1", "redirect": {"tcp_ports": "%s", "udp_ports": "%s", %s}%s}\n' \
       "$([ "$SILENT" = 1 ] && echo true || echo false)" \
       "$(dpkg-query -W -f='${Version}' inetsim 2>/dev/null)" "$(dpkg-query -W -f='${Version}' dnsmasq-base 2>/dev/null)" \
-      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$other" "$hx"
+      "$svc" "$INETSIM_TCP_PORTS" "$INETSIM_UDP_PORTS" "$other" "$nb"
     ;;
-  hx-up)
-    hx_down
-    hx=()
-    for c in "${slots[@]}"; do p="$(hx_param "$(sbx_slot_chip "$c")")" || continue; hx+=("$c=$p@$(sbx_vmip "$c")"); done
-    [ ${#hx[@]} -gt 0 ] || { say "  máy hàng xóm TẮT"; exit 0; }
-    mkdir -p "$(dirname "$HX_PID")" "$SBX_VAR/run"
-    setsid python3 -I "$SBX_DIR/net/hang_xom.py" "${hx[@]}" >> "$SBX_VAR/run/hang_xom.log" 2>&1 < /dev/null &
-    echo $! > "$HX_PID"
+  nb-up)
+    nb_down
+    nb=()
+    for c in "${slots[@]}"; do p="$(nb_param "$(sbx_slot_chip "$c")")" || continue; nb+=("$c=$p@$(sbx_vmip "$c")"); done
+    [ ${#nb[@]} -gt 0 ] || { say "  máy hàng xóm TẮT"; exit 0; }
+    nb_bcast && nb=(--bcast "${nb[@]}")
+    mkdir -p "$(dirname "$NB_PID")" "$SBX_VAR/run"
+    setsid python3 -I "$SBX_DIR/net/neighbors.py" "${nb[@]}" >> "$SBX_VAR/run/neighbors.log" 2>&1 < /dev/null &
+    echo $! > "$NB_PID"
     sleep 1
-    kill -0 "$(cat "$HX_PID")" 2>/dev/null || die "hang_xom.py không chạy, xem $SBX_VAR/run/hang_xom.log"
-    say "  máy hàng xóm BẬT: ${hx[*]}"
+    kill -0 "$(cat "$NB_PID")" 2>/dev/null || die "neighbors.py không chạy, xem $SBX_VAR/run/neighbors.log"
+    say "  máy hàng xóm BẬT: ${nb[*]}"
     ;;
-  hx-down)
-    hx_down
+  nb-down)
+    nb_down
     ;;
   status)
     for c in $(sbx_slots); do

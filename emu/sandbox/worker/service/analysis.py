@@ -334,6 +334,10 @@ class Analysis:
         # Phase 1: Boot VM, execute malware, capture strace/sar/network data
         _check_stop()
         proc = self._start_qemu(arch)
+        if _ntp_off():
+            proc.sendline(NTP_OFF_CMD)
+            proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+            logger.info("Stopped sysntpd (NTP_OFF)")
         self._configure_network(proc, arch)
         self._run_analysis(proc, arch)
         logger.info("Shutting down QEMU...")
@@ -446,6 +450,20 @@ def _rt_agent_ports():
     except (OSError, ValueError):
         return None
     return ports if len(ports) == 2 and all(1024 < p < 65536 for p in ports) else None
+
+
+# uci: S98sysntpd / trigger reload sau đó không bật lại ntpd (lúc vào shell S98 thường chưa chạy); stop: nếu đã chạy
+NTP_OFF_CMD = "uci set system.ntp.enabled=0; uci commit system; /etc/init.d/sysntpd stop"
+
+
+def _ntp_off():
+    """[iot-sandbox] True nếu chip của máy này có trong NTP_OFF của $SBX_VAR/responder.conf (tắt sysntpd trước khi đo)."""
+    try:
+        lines = open(os.path.join(os.environ.get("SBX_VAR", ""), "responder.conf")).read().splitlines()
+    except OSError:
+        return False
+    v = [ln.split("=", 1)[1].strip('"') for ln in lines if ln.startswith("NTP_OFF=")]
+    return bool(v) and os.environ.get("SBX_CHIP", "") in v[-1].split()
 
 
 def dynamic_analysis(task_id, task_dir="", worker={}):

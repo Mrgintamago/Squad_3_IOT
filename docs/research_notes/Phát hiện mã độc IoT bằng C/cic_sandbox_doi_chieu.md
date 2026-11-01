@@ -10,7 +10,7 @@ Ký hiệu như `iot_emulation_kiem_chung.md`: **[đọc từ file]**, **[đọc
 
 > **27/10:** cột "Repo nhóm hiện tại" (mục 4) và "Việc cần làm" (mục 7) là trạng thái 21/10, đã làm gần hết. Trạng thái
 > hiện tại (QEMU 6.2 / tshark 3.6, mạng im lặng + responder, số máy theo chip, độ giống dataset):
-> `docs/sandbox/05_so_voi_cic.md`. Mục 2–3 (CIC gồm gì, đọc từ dataset) vẫn đúng.
+> `docs/sandbox/05_compare_with_cic.md`. Mục 2–3 (CIC gồm gì, đọc từ dataset) vẫn đúng.
 
 ## 1. Kết luận ngắn
 
