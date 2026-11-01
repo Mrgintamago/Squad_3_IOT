@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-11-01 — Laptop chỉ hơi bận cũng làm x86 lệch như chơi game (Quang)
+
+**Bối cảnh:** chạy lại 44 hash x86 lần 3 qua đêm để đo nhiễu chạy lại lúc máy chủ rảnh. Laptop vẫn mở trình duyệt để làm
+việc (CPU 20–45 %).
+**Vấn đề / quyết định:** boot x86 46–61 s cả đêm, sar xa dataset thêm ~9, gần bằng lúc chạy game (63–89 s). Không đo
+được nhiễu lúc rảnh, nhưng đo được nhiễu giữa 2 phiên cùng chậm: E9 sar 0,2–1,0, KS sar 0,004. D19 đổi E9 +2,8 / +5,5
+(vượt nhiễu), KS +0,008 / +0,055 (ngang nhiễu) → giữ D19; KS "ngược" ở D19 là không thấy khác, không phải thấy xấu đi.
+**Đã thử:** tìm nguyên nhân phiên chậm: QEMU vẫn 6.2, Ubuntu cùng lần khởi động với lượt nhanh đêm 30 → 31/10, laptop cắm sạc + chế độ
+hiệu năng. Chưa ra. `host_during.busy_pct` ghi ~13 % ở cả phiên nhanh lẫn chậm: nó đo trong Ubuntu nên không thấy laptop bận.
+**Kết luận / bài học:** chỉ boot cho biết máy chủ chậm; đã sửa hướng dẫn lọc trong `03`. Tốc độ máy chủ là biến lớn nhất
+hiện nay (gấp ~3 lần D19), mọi so sánh phải cùng tốc độ.
+**Câu hỏi mở:** vì sao các lượt 29–31/10 nhanh (37–41 s)? Thử 1 phiên ngắn (~10 hash) với laptop tắt hết ứng dụng để xem
+boot có về 40 s không.
+
 ## 2026-10-31 — Các lượt D18 không cùng tốc độ máy chủ (Quang)
 
 **Bối cảnh:** sau khi thấy máy chủ bận làm x86 lệch mạnh, đo boot máy IoT mọi lượt 28–31/10 để biết các so sánh

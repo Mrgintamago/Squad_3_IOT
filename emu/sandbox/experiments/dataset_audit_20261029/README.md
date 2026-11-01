@@ -128,8 +128,9 @@ Vì sao 2 thước khác nhau:
 - KS-D gộp mọi dòng, mọi cột như nhau theo gain.
 - E9 nhìn đặc trưng cộng dồn theo tầm, và chỉ nhạy ở ngưỡng cây chia. Lệch ở vùng cây không chia thì E9 không thấy.
 - Các lượt so cũng khác ngày chạy và khác tốc độ máy chủ (vd `memory_dirty`, `ldavg`). Lần đo nhiễu chạy lại 31/10
-  trúng lúc máy chủ bận: cùng cấu hình mà sar E9 11,00 → 20,35, KS sar 0,153 → 0,213. Nên chưa có nhiễu chạy lại lúc
-  máy chủ rảnh cho KS (`docs/sandbox/05_compare_with_cic.md` mục 4c, bảng boot theo lượt).
+  trúng lúc máy chủ bận: cùng cấu hình mà sar E9 11,00 → 20,35, KS sar 0,153 → 0,213. Lần 3 (1/11, máy chủ cũng chậm): nhiễu
+  giữa 2 phiên chậm KS sar 0,004, pcap 0,051, E9 sar 0,2–1,0; KS đổi vì D19 ngang mức này, E9 vượt. Chưa có nhiễu lúc
+  máy chủ rảnh (`docs/sandbox/05_compare_with_cic.md` mục 4c, bảng boot theo lượt).
 
 ## Tái lập
 
