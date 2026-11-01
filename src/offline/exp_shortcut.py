@@ -11,6 +11,11 @@ Biến thể (mỗi biến thể chỉ đổi 1 nguồn; luật 'any' / '2of3' g
             serial): các nhóm này mô tả image / máy, mang được tháng thu thập (E0: sar_filesystems_0_Iused đứng đầu)
   activity_nodisk  như activity, bỏ thêm nhóm disk (data.SAR_BATCH_GROUPS): disk await / avgqu-sz của Benign CIC gấp ~5
             lần mã độc -> lối tắt đợt thu (điều tra dataset của Quang 29/10)
+Nhóm luật không dùng sar (không học thêm mô hình; ghép từ các biến thể trên, chỉ có luật strace / pcap / any):
+  main_nosar   strace + pcap của 'main'
+  bo100_nosar  strace bo100 + pcap của 'main': bỏ cả 2 lối tắt đã biết (syscall khởi động, dấu vết đợt thu ở sar)
+Sandbox: lành tính 25-26/10 + Mirai lần chạy chính (exp_shift, 20261027, khoá 'sb_*' của summary) và đợt lành tính +
+mã độc cùng khung giờ 29/10 (SANDBOX_1029, D17, khoá 'sb1029_*'); 2 đợt khác điều kiện nên tách riêng (D7).
 Cùng cách làm của E10 (exp_shift): lgbm cấu hình E9 học trên TRAIN, π / α trên VALIDATION (α pooled, giờ strace U), không
 mở test, bỏ Hash test của sandbox; báo động sandbox chỉ tính lần chấm có thật lúc chạy sống.
 
@@ -23,7 +28,9 @@ mở test, bỏ Hash test của sandbox; báo động sandbox chỉ tính lần 
 Chạy (từ src/):  python -m offline.exp_shortcut
 Đầu ra outputs/results/offline/shortcut/: horizon_val.csv (AUC theo tầm), alarm_val.csv, sandbox_alarm.csv,
   benign_first_alarm.csv (tầm báo động đầu tiên ở lành tính sandbox), benign_paired_network.csv (cùng chương trình
-  lành tính ở mạng cô lập và INetSim: chỉ đổi mạng, B3), summary.json
+  lành tính ở mạng cô lập và INetSim: chỉ đổi mạng, B3), summary.json (2 file benign_* chỉ tính đợt 25-26/10)
+Bundle (SAVE_FSETS): outputs/models/shortcut/<nhóm>/bundle_mirai.pkl, cùng dạng E9 (replay.Scorer), thêm trường
+  strace_start: số dòng strace bỏ đầu trước khi tính đặc trưng (bo100); người đọc bundle phải bỏ đúng số dòng này.
 """
 
 import argparse
@@ -45,10 +52,14 @@ EXP = "shortcut"
 TASK = "mirai"
 SOURCES = E.SOURCES
 VARIANTS = {"main": None, "bo100": "strace", "activity": "sar", "activity_nodisk": "sar"}   # biến thể -> nguồn bị đổi
-STARTS = {"bo100": P.SKIP_ROWS}                                   # strace bắt đầu chấm từ dòng này (như E9)
+NOSAR = {"main_nosar": "main", "bo100_nosar": "bo100"}          # nhóm không sar -> biến thể lấy strace
+STARTS = {"bo100": P.SKIP_ROWS, "bo100_nosar": P.SKIP_ROWS}      # strace bắt đầu chấm từ dòng này (như E9)
 DROP_GROUPS = {"activity": data.SAR_STATE_GROUPS,                # biến thể sar -> nhóm cột sar bị bỏ
                "activity_nodisk": data.SAR_STATE_GROUPS + data.SAR_BATCH_GROUPS}
 BENIGN, MIRAI = data.BENIGN, data.MIRAI
+SANDBOX_1029 = os.path.join(cfg.SANDBOX_DIR, "20261029", "runs")
+MODEL_DIR = os.path.join(cfg.MODELS_DIR, "shortcut")
+SAVE_FSETS = ("bo100_nosar",)
 
 
 # ----------------------------------------------------------------------
@@ -87,7 +98,7 @@ def _cols(variant: str, df: pd.DataFrame, mod: str) -> list:
 def fit_all(base, split, sb, sb_skip):
     need = list(split["train"]) + list(split["val"])            # không bao giờ tính bảng cho Hash test
     cic_skip = _skip_frames(base, need)
-    val_rows, qual, sb_rows = [], [], []
+    val_rows, qual, sb_rows, models = [], [], [], {}
     for variant, own in VARIANTS.items():
         for mod in SOURCES if own is None else [own]:
             for h in P.GRIDS[mod]:
@@ -99,6 +110,7 @@ def fit_all(base, split, sb, sb_skip):
                 model = zoo.build(E.MODEL, **E.LGBM_KW).fit(X_[m["train"]], y[m["train"]])
                 p_val, pred_val = E._scores(model, X_[m["val"]], TASK)
                 tail, in_tail = E._tail(TASK, p_val, pred_val, y[m["val"]])
+                models[(variant, mod, h)] = {"model": model, "cols": list(cols), "tail": tail}
                 key = {"fset": variant, "task": TASK, "source": mod, "h": h}
                 qual.append({**key, "n_features": len(cols), "n_train": int(m["train"].sum()),
                              "n_val": int(m["val"].sum()), "auc": roc_auc_score(y[m["val"]] == MIRAI, p_val)})
@@ -120,19 +132,32 @@ def fit_all(base, split, sb, sb_skip):
                                                  "Hash": sub["Hash"].to_numpy(), "y": sub["MalwareFamily"].to_numpy(),
                                                  "pred": pred, "pi": tail.pi(p),
                                                  "scheduled": [(x, mod, h) in sched for x in sub["Hash"]]}))
-                print(f"[shortcut] {variant:8s} {mod:6s} tầm {h:5d}: AUC {qual[-1]['auc']:.4f} ({len(cols)} cột)")
-    return pd.concat(val_rows, ignore_index=True), pd.DataFrame(qual), pd.concat(sb_rows, ignore_index=True)
+                print(f"[shortcut] {variant:15s} {mod:6s} tầm {h:5d}: AUC {qual[-1]['auc']:.4f} ({len(cols)} cột)")
+    return pd.concat(val_rows, ignore_index=True), pd.DataFrame(qual), pd.concat(sb_rows, ignore_index=True), models
+
+
+def _parts(fset: str) -> list:
+    """[(biến thể, nguồn)] ghép thành 1 nhóm: nguồn của biến thể + 2 nguồn còn lại của 'main' (như
+    exp_stream._variant_scores); nhóm NOSAR bỏ nguồn sar. Dùng chung cho điểm (_combine) và bundle (_bundles)."""
+    variant = NOSAR.get(fset, fset)
+    own = VARIANTS[variant]
+    parts = [(variant if src == own else "main", src) for src in SOURCES]
+    return [(v, src) for v, src in parts if not (fset in NOSAR and src == "sar")]
 
 
 def _combine(rows: pd.DataFrame) -> pd.DataFrame:
-    """Mỗi biến thể = nguồn của nó + 2 nguồn còn lại của 'main' (như exp_stream._variant_scores)."""
-    out = [rows[rows["fset"] == "main"]]
-    for variant, own in VARIANTS.items():
-        if own is None:
-            continue
-        out.append(pd.concat([rows[(rows["fset"] == variant) & (rows["source"] == own)],
-                              rows[(rows["fset"] == "main") & (rows["source"] != own)].assign(fset=variant)]))
+    out = [rows[(rows["fset"] == v) & (rows["source"] == src)].assign(fset=fset)
+           for fset in list(VARIANTS) + list(NOSAR) for v, src in _parts(fset)]
     return pd.concat(out, ignore_index=True)
+
+
+def _bundles(models: dict) -> dict:
+    """{nhóm: {TASK: {(nguồn, tầm): mô hình}}} cho SAVE_FSETS (models: {(biến thể, nguồn, tầm): mô hình})."""
+    out = {}
+    for fset in SAVE_FSETS:
+        parts = set(_parts(fset))
+        out[fset] = {TASK: {(mod, h): m for (v, mod, h), m in models.items() if (v, mod) in parts}}
+    return out
 
 
 def first_alarm(sb_rows, alphas) -> pd.DataFrame:
@@ -170,9 +195,9 @@ def paired_network(per_run) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _summary(qual, alarm, alarm_sb, first) -> dict:
+def _summary(qual, alarm, alarm_sb, first, runs_1029: set) -> dict:
     out = {}
-    for variant in VARIANTS:
+    for variant in list(VARIANTS) + list(NOSAR):
         r = {}
         q = qual[qual["fset"] == variant]
         for src, g in q.groupby("source"):
@@ -184,14 +209,18 @@ def _summary(qual, alarm, alarm_sb, first) -> dict:
             r[f"val_{row['rule']}_caught_10s"] = float(row["caught_by_10s"])
             r[f"val_{row['rule']}_feasible"] = bool(row["feasible"])
         s = alarm_sb[alarm_sb["fset"] == variant]
-        for kind, lab in (("benign", BENIGN), ("malware", MIRAI)):
-            k = s[(s["kind"] == kind) & (s["y"] == lab)]
-            if kind == "malware":
-                k = k[k["run"].isin(X.MAIN_RUNS.values())]
-            for rule in list(SOURCES) + ["any"]:
-                if len(k):
-                    r[f"sb_{kind}_{rule}_alarm"] = float(k[f"alarm_{rule}_sum"].sum() / k[f"alarm_{rule}_size"].sum())
-            r[f"sb_{kind}_n_runs"] = int(k["alarm_any_size"].sum()) if len(k) else 0
+        rules = [x for x in list(SOURCES) + ["any"] if not (variant in NOSAR and x == "sar")]
+        for key_prefix, is_1029 in (("sb", False), ("sb1029", True)):
+            batch = s[s["run"].isin(runs_1029) == is_1029]
+            for kind, lab in (("benign", BENIGN), ("malware", MIRAI)):
+                k = batch[(batch["kind"] == kind) & (batch["y"] == lab)]
+                if kind == "malware" and not is_1029:
+                    k = k[k["run"].isin(X.MAIN_RUNS.values())]
+                for rule in rules:
+                    if len(k):
+                        r[f"{key_prefix}_{kind}_{rule}_alarm"] = float(k[f"alarm_{rule}_sum"].sum()
+                                                                       / k[f"alarm_{rule}_size"].sum())
+                r[f"{key_prefix}_{kind}_n_runs"] = int(k["alarm_any_size"].sum()) if len(k) else 0
         f = first[first["fset"] == variant].set_index("source")
         if "sar" in f.index:
             r["sb_benign_sar_alarm_by_2s"] = float(f.at["sar", "share_by_h2"])
@@ -209,28 +238,42 @@ def run() -> dict:
     sb = {n: v for n, v in X._sandbox(part).items() if v[0] == "benign" or n in X.MAIN_RUNS.values()}
     for arch in cfg.ARCHITECTURES:            # stream_features.spec có lru_cache: đọc schema của dataset gốc trước
         E.SF.spec("strace", arch)
+    paths = {name: os.path.join(X.SANDBOX, "runs" if kind == "malware" else "benign", name)
+             for name, (kind, _, _, _) in sb.items()}
+    runs_1029 = set(os.listdir(SANDBOX_1029))
+    for name in sorted(runs_1029):                               # đợt 29/10: mã độc chỉ Hash train + val (D16)
+        kind = "benign" if "_benign_" in name else "malware"     # tên thư mục <chip>_benign_* / <chip>_malware_*
+        paths[name] = os.path.join(SANDBOX_1029, name)
+        b, pre = X._load_root(paths[name])
+        if kind == "malware":
+            keep = {h for h in b["Hash"] if part.get(h) in ("train", "val")}
+            pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}
+        sb[name] = (kind, b["Arch"].iloc[0], pre, X._scheduled(b))
     sb_skip = {}
     for name, (kind, _, pre, _) in sb.items():
-        sub = "runs" if kind == "malware" else "benign"
         keep = set(pre[("sar", 1)]["Hash"]) if kind == "malware" else None
-        b, frames = _skip_root(os.path.join(X.SANDBOX, sub, name), keep)
+        b, frames = _skip_root(paths[name], keep)
         sb_skip[name] = (b, frames, X._scheduled(b, start_strace=P.SKIP_ROWS))
-    val, qual, sb_rows = fit_all(base, split, sb, sb_skip)
+    val, qual, sb_rows, models = fit_all(base, split, sb, sb_skip)
     report.save_csv(qual, EXP, "horizon_val")
     val, sb_rows = _combine(val), _combine(sb_rows)
-    alarm, alphas = X.alarm_val(val, info, pcap_t, starts=STARTS)
+    alarm, alphas = X.alarm_val(val, info, pcap_t, starts=STARTS, skip_rules={f: ("sar", "2of3") for f in NOSAR})
     report.save_csv(alarm, EXP, "alarm_val")
+    X.save_bundles(_bundles(models), alphas, alarm, model_dir=MODEL_DIR,
+                   strace_start={f: STARTS.get(f, 0) for f in SAVE_FSETS})
     per_run, alarm_sb = X.sandbox_alarm(sb_rows, alphas)
     report.save_csv(alarm_sb, EXP, "sandbox_alarm")
-    paired = paired_network(per_run)
+    old = ~per_run["run"].isin(runs_1029)                        # 2 file benign_*: chỉ đợt 25-26/10 như trước
+    paired = paired_network(per_run[old])
     report.save_csv(paired, EXP, "benign_paired_network")
-    first = first_alarm(sb_rows, alphas)
+    first = first_alarm(sb_rows[~sb_rows["run"].isin(runs_1029)], alphas)
     report.save_csv(first, EXP, "benign_first_alarm")
     out = {"split_id": split["split_id"], "minutes": round((time.time() - t0) / 60, 1), "task": TASK,
-           "variants": VARIANTS, "model": f"{E.MODEL} {E.LGBM_KW}", "time_model": X.TM, "alpha_mode": "pooled",
+           "variants": VARIANTS, "nosar": NOSAR, "sandbox_1029": SANDBOX_1029,
+           "model": f"{E.MODEL} {E.LGBM_KW}", "time_model": X.TM, "alpha_mode": "pooled",
            "test": "không mở", "sandbox": X.SANDBOX, "sar_state_groups": data.SAR_STATE_GROUPS,
            "sar_batch_groups": data.SAR_BATCH_GROUPS,
-           "skip_rows": P.SKIP_ROWS, "by_variant": _summary(qual, alarm, alarm_sb, first)}
+           "skip_rows": P.SKIP_ROWS, "by_variant": _summary(qual, alarm, alarm_sb, first, runs_1029)}
     report.save_json(out, EXP, "summary")
     return out
 
