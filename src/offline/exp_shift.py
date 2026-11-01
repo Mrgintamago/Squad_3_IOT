@@ -14,7 +14,7 @@ Cách làm:
       malfam: % cùng họ sandbox vs dataset (cùng Hash, nguồn, tầm) và % đúng họ trên sandbox; chỉ Hash train + val của
               tập chia (Hash test để làm tập test kín), tách Hash train (phía dataset là trong mẫu) và val.
       nhiễu chạy lại (T3): % cùng họ giữa các lần chạy y nguyên (arm_K3_*, mips_K2_*) - trần của độ khớp.
-      mirai: % lần chạy lành tính sandbox (lanh_tinh/, 25-26/10, cấu hình cũ) có báo động, và % lần chạy Mirai sandbox
+      mirai: % lần chạy lành tính sandbox (benign/, 25-26/10, cấu hình cũ) có báo động, và % lần chạy Mirai sandbox
              có báo động, với α chọn trên validation CIC của cùng nhóm đặc trưng.
   - 'engineered': 'robust' + 3 đặc trưng bất biến với tốc độ giả lập (data.add_shift_features): kB / gói gửi ra (sar),
     phần CPU chế độ hệ thống (sar), số syscall gửi ra mạng / cửa sổ (strace). Lý do: lượng gửi ra mỗi giây của cùng
@@ -64,9 +64,9 @@ TASKS = E.TASKS
 SOURCES = E.SOURCES
 FSETS = data.SHIFT_FSETS + ("engineered", "lowshift")
 SANDBOX = os.path.join(cfg.SANDBOX_DIR, "20261027")
-MAIN_RUNS = {"ARM": "arm_K3_chot", "MIPS": "mips_K4", "MIPSEL": "mipsel_lan1", "x86": "x86_dot1_1may"}
-REPEAT_RUNS = {"ARM": ("arm_K3_chot", "arm_K3_lap1", "arm_K3_lap2"),
-               "MIPS": ("mips_K2_chot", "mips_K2_lap1", "mips_K2_lap2")}
+MAIN_RUNS = {"ARM": "arm_K3_final", "MIPS": "mips_K4", "MIPSEL": "mipsel_round1", "x86": "x86_batch1_1vm"}
+REPEAT_RUNS = {"ARM": ("arm_K3_final", "arm_K3_rep1", "arm_K3_rep2"),
+               "MIPS": ("mips_K2_final", "mips_K2_rep1", "mips_K2_rep2")}
 SELECT_CHIPS = ("ARM", "MIPS")         # chọn 'lowshift'; MIPSEL + x86 để đọc độ khớp
 SHIFT_MIN, NOISE_X = 0.3, 2.0
 TM = "U"
@@ -110,12 +110,12 @@ def _sandbox(part: dict) -> dict:
     """{tên lần chạy: (loại, chip, {(nguồn, tầm): bảng}, {(Hash, nguồn, tầm) được chấm})}. Mã độc: chỉ Hash train + val (Hash test để làm tập test kín).
     Lành tính tự build không thuộc tập chia nên giữ hết."""
     mal = sorted(set(MAIN_RUNS.values()) | {r for v in REPEAT_RUNS.values() for r in v})
-    ben = sorted(os.listdir(os.path.join(SANDBOX, "lanh_tinh")))
+    ben = sorted(os.listdir(os.path.join(SANDBOX, "benign")))
     out = {}
     for kind, names in (("malware", mal), ("benign", ben)):
         for name in names:
             t = time.time()
-            base, pre = _load_root(os.path.join(SANDBOX, "lan" if kind == "malware" else "lanh_tinh", name))
+            base, pre = _load_root(os.path.join(SANDBOX, "runs" if kind == "malware" else "benign", name))
             if kind == "malware":
                 keep = {h for h in base["Hash"] if part.get(h) in ("train", "val")}
                 pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}
