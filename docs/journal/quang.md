@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-11-02 — Kiểm thước hiệu chỉnh bằng mô hình không thấy lối tắt (Quang)
+
+**Bối cảnh:** Tâm (1/11) chỉ ra E9 dựa nhiều vào lối tắt đợt thu CIC (sar đĩa / filesystem, syscall khởi động, dấu NTP);
+chỉnh sandbox cho E9 giống CIC có thể chỉ là chép dấu vết đợt thu.
+**Vấn đề / quyết định:** chấm lại mọi lượt D18 / D20 bằng `bo100_nosar` (strace sau 119 dòng + pcap, không sar), không
+chạy mẫu mới. D18 / D20 vẫn đứng (DNS6 MIPS strace 2,93 → 0,83, ARM không hàng xóm pcap +1,07, `NTP_OFF` pcap +2,4 /
++6,2 / +5,5). Riêng x86 1 máy thì chỉ sar ủng hộ. Từ nay báo cả 2 thước (D21).
+**Đã thử:** kiểm cách đếm báo động gần đúng (π nhỏ nhất ≤ α_any) bằng số E11 của Tâm: 39/40 và 5/40 khớp, nên dùng được.
+**Kết luận / bài học:** pcap của thước 2 trùng E9, nên thông tin mới chỉ ở strace sau khởi động; một thước "độc lập" phải
+xem nó khác thước cũ ở nguồn nào. Hash có lượt chạy < 120 syscall rơi khỏi strace bo100 (ARM còn 15/31).
+**Câu hỏi mở:** DNS6 làm lành tính bị báo nhầm nhiều hơn theo thước 2 (5 → 11 / 40, 7 mới / 1 hết, p ≈ 0,07), ngược E9
+(39 → 34). Do DNS6 hay do 2 đợt khác giờ? Kiểm khi có lành tính giống CIC.
+
+---
+
 ## 2026-11-01 — Máy IoT chậm vì Ubuntu chạy tiếp từ trạng thái tạm dừng, không vì laptop bận (Quang)
 
 **Bối cảnh:** entry dưới quy x86 chậm cho laptop bận (game, rồi trình duyệt). Nhưng 29–31/10 laptop cũng mở trình duyệt
