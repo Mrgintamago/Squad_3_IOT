@@ -176,6 +176,13 @@ SANDBOX_REPEAT_RUNS = {"ARM": ("arm_K3_final", "arm_K3_rep1", "arm_K3_rep2"),   
                        "MIPS": ("mips_K2_final", "mips_K2_rep1", "mips_K2_rep2")}
 SANDBOX_1029_RUNS_DIR = os.path.join(SANDBOX_DIR, "20261029", "runs")  # E11: lành tính + mã độc cùng khung giờ (D17)
 
+
+def sandbox_1027_dir(kind: str, run: str = None) -> str:
+    """Thư mục lần chạy `run` của đợt sandbox 27/10 theo loại ('malware' / 'benign'); không có run: thư mục của loại."""
+    sub = os.path.join(SANDBOX_1027_DIR, SANDBOX_SUBDIR[kind])
+    return os.path.join(sub, run) if run else sub
+
+
 OFFLINE_SEED = 42
 OFFLINE_VAL_SIZE = 0.20      # validation tách từ phần còn lại sau khi tách test 20% -> 64/16/20
 MIN_CLASS_HASHES = 10        # họ có ít Hash hơn bị loại khỏi bài toán đa lớp (Tsunami, Agent, Rudedevil)

@@ -252,14 +252,21 @@ def test_e11_bundle_ghep_nhu_combine():
     assert S._bundles(models)["bo100_nosar"]["mirai"] == {("strace", 1): "bs", ("pcap", 1): "mp"}
 
 
-SANDBOX_RUN = os.path.join(cfg.SANDBOX_1027_DIR, cfg.SANDBOX_SUBDIR["malware"], cfg.SANDBOX_MAIN_RUNS["ARM"])
+def test_giu_hash_train_val():
+    from offline import exp_shift as X
+    pre = {("sar", 1): pd.DataFrame({"Hash": ["a", "b", "c", "d"], "x": [1, 2, 3, 4]})}
+    out = X._keep_trainval(pre, {"a": "train", "b": "val", "c": "test"})
+    assert out[("sar", 1)].to_dict("list") == {"Hash": ["a", "b"], "x": [1, 2]}
+
+
+SANDBOX_RUN = cfg.sandbox_1027_dir("malware", cfg.SANDBOX_MAIN_RUNS["ARM"])
 
 
 def test_thu_muc_sandbox_trong_config_ton_tai():
     # dữ liệu sandbox nằm trong git: thiếu thư mục = đã đổi tên mà chưa sửa config.py (8676dc8 làm E10 / E11 dừng)
     runs = set(cfg.SANDBOX_MAIN_RUNS.values()) | {r for v in cfg.SANDBOX_REPEAT_RUNS.values() for r in v}
-    dirs = [os.path.join(cfg.SANDBOX_1027_DIR, cfg.SANDBOX_SUBDIR["malware"], r) for r in sorted(runs)]
-    dirs += [os.path.join(cfg.SANDBOX_1027_DIR, cfg.SANDBOX_SUBDIR["benign"]), cfg.SANDBOX_1029_RUNS_DIR]
+    dirs = [cfg.sandbox_1027_dir("malware", r) for r in sorted(runs)]
+    dirs += [cfg.sandbox_1027_dir("benign"), cfg.SANDBOX_1029_RUNS_DIR]
     assert [d for d in dirs if not os.path.isdir(d)] == []
 
 
