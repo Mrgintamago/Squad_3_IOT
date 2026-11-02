@@ -164,9 +164,14 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
     4,26 → 3,01, x86 6,55 → 3,55.
   - Bắt Mirai: E9 300/300, luật không sar 293/300. Lành tính bị báo: E9 38/40, không sar 9/40.
   - ARM bỏ hàng xóm không giảm báo nhầm lành tính (4/10 → 4/10): giả thuyết ARM của Tâm không đứng.
-  - MIPS cùng cấu hình mà lệch hơn lượt DNS6 29/10 (sar 3,25 → 5,98, pcap 2,08 → 3,85, cùng tốc độ boot): nhiễu giữa
-    2 phiên MIPS ngang mức D18 đã chỉnh; nghi do hàng xóm chép gói của bộ mẫu khác chạy cùng lúc.
-  - x86 sar 11,40 vs 9,05 lượt `NTP_OFF` phiên nhanh 30–31/10 (CI chạm 0), vs 17,41 phiên chạy tiếp từ tạm dừng.
+  - KS-D kiểm chéo: sar cùng chiều E9 ở cả 4 chip (cột đổi nhiều nhất `queue_ldavg`, một phần do máy nhanh hơn
+    bản 29/10); pcap MIPS / MIPSEL / x86 theo KS xa hơn (TCP / SYN / Telnet nhiều hơn dataset, x86 hết DNS lặp).
+  - MIPS cùng cấu hình mà E9 thấy lệch hơn lượt DNS6 29/10 (sar 3,25 → 5,98, pcap 2,08 → 3,85, cùng tốc độ boot);
+    KS thì ngang (0,109 → 0,107, 0,320 → 0,289). Quyết định ở MIPS cần thấy qua 2 phiên và cả 2 thước.
+  - x86 sar 11,40 vs 9,05 lượt `NTP_OFF` phiên nhanh 30–31/10 (CI chạm 0, KS ngang), vs 17,41 phiên chạy tiếp từ tạm dừng.
+  - Bảng chi tiết chip × thước × nguồn (bắt Mirai, lành tính báo nhầm, báo động đầu tiên, |Δlogit| CI95): README
+    thí nghiệm mục 3. Theo E9 lành tính bị báo nhầm vì sar (luật sar 10/10 mọi chip); thước không sar bắt Mirai thấp
+    nhất ở ARM (67/72) vì strace ARM thường < 120 syscall.
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
@@ -191,6 +196,6 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
    (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Phiên chậm do Ubuntu chạy tiếp
    từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới. 2/11 (bật mới): MIPS khác lượt DNS6 29/10 cỡ 2–3 ở sar /
-   pcap → quyết định ở MIPS cần thấy qua 2 phiên.
+   pcap (KS thì ngang) → quyết định ở MIPS cần thấy qua 2 phiên và cả 2 thước.
 9. Kiểm lại quyết định so giữa các lượt khác tốc độ: quảng bá (MIPS boot 59–86 s) có xấu vì chép quảng bá hay vì máy
    chậm; DNS6 (30–35 s) có tốt lên một phần nhờ máy nhanh hơn lượt mốc (38 s).
