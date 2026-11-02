@@ -105,19 +105,23 @@ def _scheduled(base: pd.DataFrame, start_strace: int = 0) -> set:
     return out
 
 
+def _keep_trainval(pre: dict, part: dict) -> dict:
+    """Mã độc sandbox: chỉ giữ Hash train + val của tập chia (Hash test để làm tập test kín, D16)."""
+    return {k: v[v["Hash"].map(part).isin(("train", "val"))].reset_index(drop=True) for k, v in pre.items()}
+
+
 def _sandbox(part: dict) -> dict:
     """{tên lần chạy: (loại, chip, {(nguồn, tầm): bảng}, {(Hash, nguồn, tầm) được chấm})}. Mã độc: chỉ Hash train + val (Hash test để làm tập test kín).
     Lành tính tự build không thuộc tập chia nên giữ hết."""
     mal = sorted(set(MAIN_RUNS.values()) | {r for v in REPEAT_RUNS.values() for r in v})
-    ben = sorted(os.listdir(os.path.join(SANDBOX, cfg.SANDBOX_SUBDIR["benign"])))
+    ben = sorted(os.listdir(cfg.sandbox_1027_dir("benign")))
     out = {}
     for kind, names in (("malware", mal), ("benign", ben)):
         for name in names:
             t = time.time()
-            base, pre = _load_root(os.path.join(SANDBOX, cfg.SANDBOX_SUBDIR[kind], name))
+            base, pre = _load_root(cfg.sandbox_1027_dir(kind, name))
             if kind == "malware":
-                keep = {h for h in base["Hash"] if part.get(h) in ("train", "val")}
-                pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}
+                pre = _keep_trainval(pre, part)
             chip = base["Arch"].iloc[0] if base["Arch"].nunique() == 1 else "nhieu"
             out[name] = (kind, chip, pre, _scheduled(base))
             print(f"[shift] sandbox {name}: {base['Hash'].nunique()} Hash ({time.time() - t:.0f}s)")

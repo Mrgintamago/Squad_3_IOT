@@ -238,7 +238,7 @@ def run() -> dict:
     sb = {n: v for n, v in X._sandbox(part).items() if v[0] == "benign" or n in X.MAIN_RUNS.values()}
     for arch in cfg.ARCHITECTURES:            # stream_features.spec có lru_cache: đọc schema của dataset gốc trước
         E.SF.spec("strace", arch)
-    paths = {name: os.path.join(X.SANDBOX, cfg.SANDBOX_SUBDIR[kind], name)
+    paths = {name: cfg.sandbox_1027_dir(kind, name)
              for name, (kind, _, _, _) in sb.items()}
     runs_1029 = set(os.listdir(SANDBOX_1029))
     for name in sorted(runs_1029):                               # đợt 29/10: mã độc chỉ Hash train + val (D16)
@@ -246,8 +246,7 @@ def run() -> dict:
         paths[name] = os.path.join(SANDBOX_1029, name)
         b, pre = X._load_root(paths[name])
         if kind == "malware":
-            keep = {h for h in b["Hash"] if part.get(h) in ("train", "val")}
-            pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}
+            pre = X._keep_trainval(pre, part)
         sb[name] = (kind, b["Arch"].iloc[0], pre, X._scheduled(b))
     sb_skip = {}
     for name, (kind, _, pre, _) in sb.items():
