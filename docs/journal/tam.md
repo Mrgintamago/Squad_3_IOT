@@ -17,6 +17,16 @@
 
 ---
 
+## 2026-11-03 — Báo nhầm của luật không sar không phải đỉnh ngẫu nhiên (Tâm)
+
+**Bối cảnh:** sandbox 29/10, luật any báo nhầm 5/40 lành tính, mỗi lần 1 lần chấm. Luật "2 lần chấm liền" (any_x2) với α của any bỏ được cả 5, nên tưởng là cách sửa.
+**Vấn đề / quyết định:** E13 phần A (`b03ef8d`): H1 đỉnh ngẫu nhiên vs H2 do chương trình / môi trường. Hiệu chỉnh any_x2 công bằng (1 % trên val CIC) và xem hàng xóm của lần chấm báo nhầm so với phân phối xáo.
+**Đã thử:** any_x2 hiệu chỉnh: α tăng 5 lần (0,0068), val không hơn any (0,87 % / 80,7 % vs 0,67 % / 81,6 %), sandbox tệ hơn (10/40, 7 ở ARM). Hàng xóm của lần chấm báo nhầm (val, 10 lần chạy): π trung vị 0,0067, xáo: 0,50 (p = 0,001).
+**Kết luận / bài học:** (1) so 2 luật phải hiệu chỉnh mỗi luật về cùng mức báo nhầm; "0/40" trước đó là do α quá chặt, mình đã báo quá lên. (2) Báo nhầm nằm trong đoạn giống Mirai, ủng hộ H2; vì đặc trưng cộng dồn nên chưa phân định hẳn. (3) Lưới chấm dày hơn (chống né tránh) sẽ thêm báo nhầm, phải hiệu chỉnh lại α.
+**Câu hỏi mở:** phần B: Quang chạy lại 5 chương trình báo nhầm + 10 đối chứng, và ARM không hàng xóm (D18), để tách chương trình với môi trường.
+
+---
+
 ## 2026-11-02 — Chạy sống luật không sar trên sandbox (Tâm)
 
 **Bối cảnh:** sản phẩm cuối là mô hình phát hiện sống, báo động thời gian thực, bắt được mã độc chạy trên sandbox. `live.py` (Quang, 25/10) đã chạy sống với bundle E9, nhưng E9 báo nhầm gần hết lành tính sandbox.
