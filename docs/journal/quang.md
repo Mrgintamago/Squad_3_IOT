@@ -25,8 +25,10 @@ kiểm giả thuyết ARM (báo nhầm do hàng xóm).
 xuất hiện hành. ARM bỏ hàng xóm vẫn 4/10 lành tính bị báo (luật không sar) → giả thuyết ARM không đứng.
 **Đã thử:** so MIPS với lượt DNS6 29/10 cùng cấu hình, cùng tốc độ boot: hôm nay xa hơn ở cả 3 nguồn (sar 3,25 → 5,98,
 pcap 2,08 → 3,85, strace bo100 0,83 → 2,61). Không do tạm dừng (log VMware sạch), không do tốc độ.
-**Kết luận / bài học:** cùng cấu hình mà 2 phiên MIPS khác nhau ngang mức núm D18 đã chỉnh; một lần so cặp ở MIPS chưa
-đủ để chốt. Bộ mẫu khác (75 vs 37 hash) đổi luôn lưu lượng hàng xóm chép sang → hàng xóm là nguồn nhiễu theo bộ mẫu.
+**Kết luận / bài học:** cùng cấu hình mà 2 phiên MIPS khác nhau theo E9 ngang mức núm D18 đã chỉnh, nhưng KS-D thấy
+ngang → một lần so cặp, một thước ở MIPS chưa đủ để chốt. Bộ mẫu khác (75 vs 37 hash) đổi luôn lưu lượng hàng xóm chép
+sang → nghi hàng xóm là nguồn nhiễu theo bộ mẫu. So với bản 29/10, sar tốt lên một phần nhờ máy nhanh (`queue_ldavg`),
+không tách được với cấu hình. Theo E9 lành tính bị báo nhầm vì sar (10/10 mọi chip); ARM báo nhầm ở pcap / strace.
 **Câu hỏi mở:** chạy lại 37 hash DNS6 MIPS đúng bộ cũ để tách "do bộ mẫu chạy cùng" với "do phiên"? x86 cuối ngày boot
 45–48 s (laptop đang dùng) có làm sar x86 xa hơn lượt nhanh 30–31/10 (11,40 vs 9,05) không?
 

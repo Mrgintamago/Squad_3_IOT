@@ -53,26 +53,55 @@ Tên tập trong `run.json` / `runs.csv` (`convert.subset`): có thêm `+dns6`, 
 
 Chi tiết ở [`emu/sandbox/experiments/set300_d18_20261102/README.md`](../../../../emu/sandbox/experiments/set300_d18_20261102/README.md). Tóm tắt:
 
-### Mã độc so với 20261029, cùng 10 hash / chip (|Δlogit| E9 với dataset, nhỏ hơn = giống hơn)
+### Báo động theo chip và nguồn
+
+- Cách đếm gần đúng: π nhỏ nhất ≤ α của nguồn. `any` dùng α_any. Cách này khớp E11 ở đợt 29/10 (39/40, 5/40).
+- Mirai: chỉ tính họ Mirai, 72 hash / chip. 3 hash / chip thuộc họ khác thì cả 2 thước đều gọi là Mirai.
+- Thước không sar chỉ chấm strace được ở hash chạy quá 119 syscall: ARM 27, MIPS 64, MIPSEL 65, x86 58 trên 72.
+
+| Chip | E9 strace / sar / pcap / **any**: Mirai bắt | Lành tính báo nhầm | Không sar strace / pcap / **any**: Mirai bắt | Lành tính báo nhầm |
+|---|---|---|---|---|
+| ARM | 72 / 72 / 69 / **72** | 10 / 10 / 10 / **10** | 27 / 69 / **67** | 6 / 10 / **4** |
+| MIPS | 72 / 69 / 72 / **72** | 3 / 10 / 6 / **10** | 64 / 72 / **72** | 0 / 6 / **1** |
+| MIPSEL | 72 / 69 / 72 / **72** | 3 / 10 / 8 / **8** | 65 / 72 / **72** | 0 / 8 / **2** |
+| x86 | 72 / 71 / 70 / **72** | 3 / 10 / 8 / **10** | 58 / 70 / **70** | 2 / 8 / **2** |
+| **Tổng** | **288/288** | **38/40** | **281/288** | **9/40** |
+
+- **Theo E9, lành tính bị báo nhầm gần hết là vì sar:** luật sar báo nhầm 10/10 ở mọi chip.
+- **ARM:** luật pcap đã báo nhầm 10/10 ở cả 2 thước.
+- **Thời điểm báo động đầu tiên** (trung vị, trên Mirai):
+  - strace: 1–2 syscall.
+  - sar: 1 s, riêng x86 là 10 s.
+  - pcap: 1 cửa sổ, riêng ARM là 5 cửa sổ.
+
+### Độ lệch mã độc với dataset (|Δlogit| TB [CI95], 75 hash / chip)
 
 | Nguồn | ARM | MIPS | MIPSEL | x86 |
 |---|---|---|---|---|
-| sar | 2,75 → 1,93 | 10,23 → 4,30 | 8,71 → 4,65 | 16,15 → 4,93 |
-| pcap | 4,26 → 3,01 | 3,69 → 3,30 | 1,98 → 2,57 | 6,55 → 3,55 |
+| sar (E9) | 2,04 [1,81; 2,27] | 5,31 [4,58; 6,04] | 6,78 [5,79; 7,76] | 13,12 [11,73; 14,51] |
+| pcap | 3,38 [2,91; 3,86] | 3,56 [2,98; 4,14] | 4,24 [3,60; 4,88] | 3,34 [2,84; 3,83] |
+| strace sau 119 dòng (không sar) | 1,01 [0,51; 1,52] | 2,42 [1,41; 3,43] | 2,15 [1,31; 2,99] | 1,58 [0,96; 2,20] |
 
-### Báo động theo luật `any`
+### So với 20261029, cùng 10 hash mã độc / chip (E9; KS-D 15 cột kiểm chéo)
 
-| Luật | Mã độc | Lành tính |
-|---|---|---|
-| E9 | 300/300 | 38/40 |
-| `bo100_nosar` (D19 của Tâm) | 293/300 (ARM 70, MIPS 75, MIPSEL 75, x86 73) | 9/40 (ARM 4, MIPS 1, MIPSEL 2, x86 2) |
+| Nguồn | ARM | MIPS | MIPSEL | x86 |
+|---|---|---|---|---|
+| sar E9 | 2,75 → 1,93 | 10,23 → 4,30 | 8,71 → 4,65 | 16,15 → 4,93 |
+| sar KS-D | 0,057 → 0,053 | 0,134 → 0,110 | 0,162 → 0,125 | 0,193 → 0,163 |
+| pcap E9 | 4,26 → 3,01 | 3,69 → 3,30 | 1,98 → 2,57 | 6,55 → 3,55 |
+| pcap KS-D | 0,380 → 0,348 | 0,292 → 0,472 | 0,252 → 0,373 | 0,247 → 0,294 |
 
-- Cách đếm gần đúng (π nhỏ nhất ≤ α_any). Cách này khớp E11 ở đợt 29/10 (39/40, 5/40).
+- **sar gần dataset hơn ở mọi chip, cả 2 thước cùng thấy.**
+  - Cột đổi nhiều nhất là `queue_ldavg` (tải trong máy IoT).
+  - Một phần mức giảm là do máy nhanh hơn: bản 29/10 chạy lúc máy chậm.
+- **pcap MIPS / MIPSEL / x86 theo KS xa hơn:** gói TCP / SYN / Telnet nhiều hơn dataset. Riêng x86 hết DNS lặp (`DNS` 0,49 → 0,01).
 
 ### Giả thuyết ARM (bỏ hàng xóm làm giảm báo nhầm)
 
-- Theo `bo100_nosar`, cùng 10 chương trình ARM: 29/10 có hàng xóm 4/10 → 2/11 không hàng xóm 4/10. 2 chương trình mới bị báo, 2 chương trình hết bị báo.
-- Không ủng hộ giả thuyết.
+- Cùng 10 chương trình ARM: 29/10 có hàng xóm → 2/11 không hàng xóm.
+  - Thước không sar: 4/10 → 4/10 (2 mới bị báo, 2 hết bị báo).
+  - E9: 10/10 → 10/10.
+- **Không ủng hộ giả thuyết.** Báo nhầm nằm ở pcap / strace của chính chương trình lành tính.
 
 ## 5. Chất lượng
 
