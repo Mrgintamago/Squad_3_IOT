@@ -76,12 +76,15 @@ CHUNK = 256                  # tốc độ 0: số sự kiện mỗi khúc
 class Scorer:
     """Mô hình theo tầm + hiệu chỉnh π của exp_stream; chấm cả lô 1 lần mỗi (nguồn, tầm), 1 luồng."""
 
-    def __init__(self, task: str, tm: str = "U"):
-        with open(os.path.join(MODEL_DIR, f"bundle_{task}.pkl"), "rb") as f:
+    def __init__(self, task: str, tm: str = "U", model_dir: str = None):
+        with open(os.path.join(model_dir or MODEL_DIR, f"bundle_{task}.pkl"), "rb") as f:
             b = pickle.load(f)
         # α chọn riêng cho từng giả định giờ của strace; luật 'sar', 'pcap' chỉ có ở U (có giờ riêng)
         self.task, self.models = task, b["models"]
         self.alpha = {**b["alpha_by_tm"]["U"], **b["alpha_by_tm"][tm]}
+        # bundle E11 (VD bo100_nosar): bỏ strace_start dòng strace đầu, có thể thiếu nguồn (không có mô hình sar)
+        self.strace_start = int(b.get("strace_start", 0))
+        self.sources = {mod for mod, _ in self.models}
         self._asm = {}
 
     def assemble(self, mod, h, arch, vec):
@@ -203,8 +206,9 @@ def build_runs(a) -> tuple:
 # Pipeline
 # ----------------------------------------------------------------------
 class RunState:
-    def __init__(self, run, rules):
+    def __init__(self, run, rules, strace_start: int = 0):
         self.run = run
+        self.strace_skip_left = strace_start            # số dòng strace (bundle strace_start) còn phải bỏ, đếm sau cửa sổ 20
         self.src = {m: SF.SourceState(m, run["arch"]) for m in P.SOURCES}
         self.win = SF.SyscallWindow(run["arch"]) if run["text"] else None
         self.next_h = {m: 0 for m in P.SOURCES}           # chỉ số tầm kế tiếp trong lưới
@@ -241,6 +245,8 @@ class Pipeline:
     def _handle(self, st, mod, kind, payload) -> list:
         """Xử lý 1 sự kiện; trả về các lần chấm đến hạn theo đúng thứ tự."""
         grid, src, out = P.GRIDS[mod], st.src[mod], []
+        if mod not in self.scorer.sources:
+            return out                                               # bundle không có mô hình của nguồn này
         pending = lambda: st.next_h[mod] < len(grid)  # noqa: E731
         if kind == ROW:
             self.rows_in += 1
@@ -262,6 +268,9 @@ class Pipeline:
                     if parsed is None:
                         return out
                     payload = st.win.push(parsed[1])
+                if mod == "strace" and st.strace_skip_left > 0:
+                    st.strace_skip_left -= 1
+                    return out
                 src.push(payload)
                 self.rows_pushed += 1
                 if src.n_rows == grid[st.next_h[mod]]:
@@ -278,7 +287,7 @@ class Pipeline:
                     out.append(self._fire(st, mod, False))
                 if n_sec < grid[-1] and pending():
                     out.append(self._fire(st, mod, True))
-            elif src.n_rows < grid[-1] and pending():
+            elif 0 < src.n_rows < grid[-1] and pending():          # không có dòng: không chấm (như schedule)
                 out.append(self._fire(st, mod, True))
             st.next_h[mod] = len(grid)
         return out
@@ -298,7 +307,7 @@ class Pipeline:
             due = []                                        # các lần chấm đến hạn, theo đúng thứ tự sự kiện
             for kind, run_id, payload in items:
                 if kind == "start":
-                    self.state[run_id] = RunState(payload, self.rules)
+                    self.state[run_id] = RunState(payload, self.rules, self.scorer.strace_start)
                     continue
                 if kind == "stop":
                     done += 1
