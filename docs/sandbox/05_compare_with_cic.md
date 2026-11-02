@@ -150,6 +150,14 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   | x86 thêm hash, NTP off / late (30–31/10) | — | — | — | 36–41 |
   | x86 chạy lại, Ubuntu chạy tiếp + game (31/10 12–17h) | — | — | — | 54–74 |
   | x86 chạy lại lần 3, Ubuntu chạy tiếp (31/10 23h → 1/11 03h) | — | — | — | 49–54 |
+- **Thước 2: mô hình không thấy lối tắt (2/11, `experiments/ruler_nosar_20261102/`).** Tâm nêu: chỉnh cho E9 giống
+  CIC có thể chỉ chép dấu vết đợt thu (sar, syscall khởi động). Chấm lại mọi lượt D18 / D20 bằng `bo100_nosar` (strace
+  bỏ 119 dòng đầu + pcap, không sar):
+  - D18 / D20 vẫn đứng: DNS6 MIPS strace 2,93 → 0,83; ARM không hàng xóm pcap +1,07; chép quảng bá strace kém hơn;
+    `NTP_OFF` pcap tốt hơn cả 3 lần, strace ngang (trong nhiễu).
+  - x86 1 máy: thước 2 không phân biệt với 3 máy, chỉ còn sar ủng hộ.
+  - Lành tính: DNS6 làm báo nhầm 5 → 11 / 40 (7 mới, 1 hết; p ≈ 0,07), E9 thì 39 → 34. Kiểm lại khi có lành tính giống
+    CIC.
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.

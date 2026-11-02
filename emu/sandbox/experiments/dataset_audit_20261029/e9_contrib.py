@@ -6,6 +6,8 @@ python -I -X utf8 e9_contrib.py <ra.parquet> <nhóm>=<thư mục bố cục data
   thư mục: <chip>/{strace,sar,pcap}.parquet (outputs/results/sandbox/<ngày>/runs/<x>, materialize.py)
   mã độc: so cùng hash ở dataset; :benign: so với BENIGN_N hash Benign dataset (train + val) mỗi chip (nhóm "ds_benign").
 Bỏ hash test (D16). Chỉ đọc phần mô hình nhìn: strace 1000 dòng đầu, pcap 50 cửa sổ đầu, sar 120 s đầu.
+E9_BUNDLE=<thư mục>: chấm bằng bundle_mirai khác (vd outputs/models/shortcut/bo100_nosar, thước 2 của D21): chỉ bài
+mirai, chỉ nguồn bundle có, strace bỏ `strace_start` dòng đầu như bundle ghi.
 
 Ra <ra.parquet>  (1 dòng / nhóm, chip, hash, bên, bài toán, nguồn, tầm, đặc trưng có đóng góp ≠ 0):
    value (giá trị đặc trưng), contrib (đóng góp vào logit của lớp: mirai → Mirai, malfam → họ thật của hash)
@@ -13,6 +15,7 @@ Ra <ra.parquet>  (1 dòng / nhóm, chip, hash, bên, bài toán, nguồn, tầm,
 """
 import json
 import os
+import pickle
 import random
 import sys
 from collections import defaultdict
@@ -35,7 +38,14 @@ DS_ROOT = cfg.DATASET_ROOT
 split = json.load(open(cfg.OFFLINE_SPLIT_PATH, encoding="utf-8"))
 test = set(split["test"])
 seen = set(split["train"]) | set(split["val"])
-scorers = {t: replay.Scorer(t) for t in ("mirai", "malfam")}
+BUNDLE = os.environ.get("E9_BUNDLE")
+START = {}
+if BUNDLE:
+    replay.MODEL_DIR = os.path.abspath(BUNDLE)
+    with open(os.path.join(replay.MODEL_DIR, "bundle_mirai.pkl"), "rb") as f:
+        START["strace"] = pickle.load(f).get("strace_start", 0)
+scorers = {t: replay.Scorer(t) for t in (("mirai",) if BUNDLE else ("mirai", "malfam"))}
+SOURCES = sorted({k[0] for sc in scorers.values() for k in sc.models})
 for arch in ARCH.values():                         # spec (cột vào) dựng từ dataset trước khi đổi DATASET_ROOT
     for mod in P.SOURCES:
         SF.spec(mod, arch)
@@ -44,7 +54,7 @@ for arch in ARCH.values():                         # spec (cột vào) dựng t�
 def load(root, arch, hashes):
     cfg.DATASET_ROOT = root
     try:
-        return {m: SF.load_runs(m, arch, hashes, max_rows=MAXROWS[m]) for m in P.SOURCES}
+        return {m: SF.load_runs(m, arch, hashes, max_rows=MAXROWS[m], start_row=START.get(m, 0)) for m in SOURCES}
     finally:
         cfg.DATASET_ROOT = DS_ROOT
 
@@ -140,7 +150,7 @@ for name, path, benign in groups:
         meta, vecs = [], []
         for h in hs:
             meta.append((name, chip, h, "sb", fam.get(h)))
-            vecs.append(vectors({m: sb[m].get(h) for m in P.SOURCES}, arch))
+            vecs.append(vectors({m: sb[m].get(h) for m in SOURCES}, arch))
         # phía dataset: cùng hash (mã độc) hoặc mẫu Benign train + val (lành tính), mỗi hash 1 lần cho mọi nhóm
         if benign:
             if ("ds_benign", chip) not in ds_done:
@@ -150,7 +160,7 @@ for name, path, benign in groups:
                 ds = load(DS_ROOT, arch, ref)
                 for h in ref:
                     meta.append(("ds_benign", chip, h, "ds", "Benign"))
-                    vecs.append(vectors({m: ds[m].get(h) for m in P.SOURCES}, arch))
+                    vecs.append(vectors({m: ds[m].get(h) for m in SOURCES}, arch))
                 ds_done.add(("ds_benign", chip))
         else:
             need = [h for h in hs if (chip, h) not in ds_done]
@@ -159,9 +169,9 @@ for name, path, benign in groups:
                 lab = pd.read_parquet(cfg.get_arch_paths(arch)["strace"], columns=["Hash", "MalwareFamily"])
                 lab = lab[lab.Hash.isin(need)].drop_duplicates("Hash").set_index("Hash").MalwareFamily.to_dict()
                 for h in need:
-                    if h in ds["strace"] or h in ds["sar"] or h in ds["pcap"]:
+                    if any(h in ds[m] for m in SOURCES):
                         meta.append(("ds", chip, h, "ds", lab.get(h)))
-                        vecs.append(vectors({m: ds[m].get(h) for m in P.SOURCES}, arch))
+                        vecs.append(vectors({m: ds[m].get(h) for m in SOURCES}, arch))
                     ds_done.add((chip, h))
         r, o = contribs(meta, vecs, arch)
         all_rows += r
