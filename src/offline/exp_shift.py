@@ -9,7 +9,7 @@ Cách làm:
     điểm π hiệu chỉnh trên VALIDATION (π bỏ-một-ra để chọn α, như E9). Không mở test, không ghi bundle của E9.
   - Validation CIC: chất lượng theo tầm (macro-F1 malfam / AUC mirai) và luật báo động theo cả lần chạy (giả định giờ
     strace U, α pooled), bằng chính các hàm của exp_stream.
-  - Sandbox (cfg.SANDBOX_DIR/20261027, đặc trưng tính bằng cùng features.py, mỗi thư mục 1 cache riêng):
+  - Sandbox (cfg.SANDBOX_1027_DIR, đặc trưng tính bằng cùng features.py, mỗi thư mục 1 cache riêng):
       Mọi số sandbox chỉ tính các lần chấm có thật lúc chạy sống (stream_policy.schedule), không tính tầm vượt độ dài.
       malfam: % cùng họ sandbox vs dataset (cùng Hash, nguồn, tầm) và % đúng họ trên sandbox; chỉ Hash train + val của
               tập chia (Hash test để làm tập test kín), tách Hash train (phía dataset là trong mẫu) và val.
@@ -63,10 +63,9 @@ EXP = "shift"
 TASKS = E.TASKS
 SOURCES = E.SOURCES
 FSETS = data.SHIFT_FSETS + ("engineered", "lowshift")
-SANDBOX = os.path.join(cfg.SANDBOX_DIR, "20261027")
-MAIN_RUNS = {"ARM": "arm_K3_final", "MIPS": "mips_K4", "MIPSEL": "mipsel_round1", "x86": "x86_batch1_1vm"}
-REPEAT_RUNS = {"ARM": ("arm_K3_final", "arm_K3_rep1", "arm_K3_rep2"),
-               "MIPS": ("mips_K2_final", "mips_K2_rep1", "mips_K2_rep2")}
+SANDBOX = cfg.SANDBOX_1027_DIR
+MAIN_RUNS = cfg.SANDBOX_MAIN_RUNS
+REPEAT_RUNS = cfg.SANDBOX_REPEAT_RUNS
 SELECT_CHIPS = ("ARM", "MIPS")         # chọn 'lowshift'; MIPSEL + x86 để đọc độ khớp
 SHIFT_MIN, NOISE_X = 0.3, 2.0
 TM = "U"
@@ -110,12 +109,12 @@ def _sandbox(part: dict) -> dict:
     """{tên lần chạy: (loại, chip, {(nguồn, tầm): bảng}, {(Hash, nguồn, tầm) được chấm})}. Mã độc: chỉ Hash train + val (Hash test để làm tập test kín).
     Lành tính tự build không thuộc tập chia nên giữ hết."""
     mal = sorted(set(MAIN_RUNS.values()) | {r for v in REPEAT_RUNS.values() for r in v})
-    ben = sorted(os.listdir(os.path.join(SANDBOX, "benign")))
+    ben = sorted(os.listdir(os.path.join(SANDBOX, cfg.SANDBOX_SUBDIR["benign"])))
     out = {}
     for kind, names in (("malware", mal), ("benign", ben)):
         for name in names:
             t = time.time()
-            base, pre = _load_root(os.path.join(SANDBOX, "runs" if kind == "malware" else "benign", name))
+            base, pre = _load_root(os.path.join(SANDBOX, cfg.SANDBOX_SUBDIR[kind], name))
             if kind == "malware":
                 keep = {h for h in base["Hash"] if part.get(h) in ("train", "val")}
                 pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}

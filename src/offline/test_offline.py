@@ -252,15 +252,23 @@ def test_e11_bundle_ghep_nhu_combine():
     assert S._bundles(models)["bo100_nosar"]["mirai"] == {("strace", 1): "bs", ("pcap", 1): "mp"}
 
 
-SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "runs", "arm_K3_final")
+SANDBOX_RUN = os.path.join(cfg.SANDBOX_1027_DIR, cfg.SANDBOX_SUBDIR["malware"], cfg.SANDBOX_MAIN_RUNS["ARM"])
+
+
+def test_thu_muc_sandbox_trong_config_ton_tai():
+    # dữ liệu sandbox nằm trong git: thiếu thư mục = đã đổi tên mà chưa sửa config.py (8676dc8 làm E10 / E11 dừng)
+    runs = set(cfg.SANDBOX_MAIN_RUNS.values()) | {r for v in cfg.SANDBOX_REPEAT_RUNS.values() for r in v}
+    dirs = [os.path.join(cfg.SANDBOX_1027_DIR, cfg.SANDBOX_SUBDIR["malware"], r) for r in sorted(runs)]
+    dirs += [os.path.join(cfg.SANDBOX_1027_DIR, cfg.SANDBOX_SUBDIR["benign"]), cfg.SANDBOX_1029_RUNS_DIR]
+    assert [d for d in dirs if not os.path.isdir(d)] == []
 
 
 @pytest.fixture
 def sandbox_hashes(tmp_path, monkeypatch):
     """DATASET_ROOT trỏ vào 1 lần chạy sandbox (chỉ ARM, 10 Hash); CACHE_DIR tạm đã có bảng của dataset/ gốc.
     Trả về tập Hash của lần chạy sandbox."""
-    if not os.path.isdir(SANDBOX_RUN):
-        pytest.skip(f"không có dữ liệu sandbox {SANDBOX_RUN}")
+    if not os.path.isdir(SANDBOX_RUN):        # dữ liệu nằm trong git nên báo lỗi, không bỏ qua
+        pytest.fail(f"không có dữ liệu sandbox {SANDBOX_RUN}: sửa tên thư mục SANDBOX_* trong config.py")
     cache = tmp_path / "cache"
     (cache / "prefix").mkdir(parents=True)
     goc = pd.DataFrame({"Hash": ["hash_cua_dataset_goc"]})
