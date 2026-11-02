@@ -205,7 +205,7 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | Lấy log từ ổ đĩa ảo thay vì boot lại như CIC | Mẫu phá máy IoT vẫn lấy được log | Khác cách CIC (cùng file) |
 | Phần I không realtime (D9 cho Phần II) | Bộ đọc realtime ăn 40–75 % vCPU / máy → máy IoT chậm | Phải chạy xong mới có dữ liệu |
 | Tách tập theo điều kiện (D7) | Mạng, QEMU, phần cứng đều đổi phân phối | Nhiều tập nhỏ |
-| Chỉ so lượt chạy cùng tốc độ máy IoT (D20) | Máy IoT là QEMU giả lập trong máy ảo: máy IoT chậm thì mã độc gửi ít gói hơn. Sau khi VMware chạy tiếp Ubuntu từ trạng thái tạm dừng, x86 boot 46–74 s (bật mới 37–42 s), sar xa dataset gấp đôi, lệch hơn mọi núm đã chỉnh | Trước lượt đo tắt hẳn Ubuntu rồi bật lại, không để laptop sleep / tắt giữa lượt, không chạy việc nặng trên laptop; sau lượt kiểm boot (`experiments/ntp_x86_20261030/boot_time.py`) |
+| Chỉ so lượt chạy cùng tốc độ máy IoT (D21) | Máy IoT là QEMU giả lập trong máy ảo: máy IoT chậm thì mã độc gửi ít gói hơn. Sau khi VMware chạy tiếp Ubuntu từ trạng thái tạm dừng, x86 boot 46–74 s (bật mới 37–42 s), sar xa dataset gấp đôi, lệch hơn mọi núm đã chỉnh | Trước lượt đo tắt hẳn Ubuntu rồi bật lại, không để laptop sleep / tắt giữa lượt, không chạy việc nặng trên laptop; sau lượt kiểm boot (`experiments/ntp_x86_20261030/boot_time.py`) |
 
 ## 6. Cấu hình hiện tại
 
@@ -215,5 +215,5 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | QEMU / tshark | 6.2 / 3.6 (gói Ubuntu 22.04, `/opt/jammy-qemu/switch.sh on`) |
 | Thời gian / mẫu | 120 s |
 | Số máy, nhịp | ARM 2 máy cách 60 s · MIPS / MIPSEL 3 máy cách 25 s · x86 1 máy (D17, D18; mặc định `SLOTS_X86` còn 3 tới lượt chạy hết) |
-| Mạng | Im lặng + responder + DNS AAAA NODATA (D18) + máy hàng xóm MIPS / MIPSEL (D17, D18) + x86 tắt `sysntpd` (D19, `NTP_OFF`), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
+| Mạng | Im lặng + responder + DNS AAAA NODATA (D18) + máy hàng xóm MIPS / MIPSEL (D17, D18) + x86 tắt `sysntpd` (D20, `NTP_OFF`), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
 | Kết quả so dataset | [`05_compare_with_cic.md`](05_compare_with_cic.md) mục 4 · `emu/sandbox/experiments/summary_20261027.md` |

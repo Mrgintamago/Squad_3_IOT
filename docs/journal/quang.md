@@ -23,11 +23,11 @@
 mà vẫn nhanh, nên giải thích đó không đứng.
 **Vấn đề / quyết định:** log VMware chia đúng theo cách bật máy ảo: phiên bật mới 30/10 23:31 nhanh (boot 38–41 s), mọi
 phiên sau khi VMware chạy tiếp từ `.vmss` (laptop sleep 08:16, khởi động lại 13:02) chậm. Boot x86 không mẫu: chạy tiếp
-23–29 s, tắt hẳn rồi bật lại 16–17 s (cũ 14–17 s) dù CPU laptop 50–66 %. Luật mới ở D20: bật lại Ubuntu trước lượt đo.
+23–29 s, tắt hẳn rồi bật lại 16–17 s (cũ 14–17 s) dù CPU laptop 50–66 %. Luật mới ở D21: bật lại Ubuntu trước lượt đo.
 **Đã thử:** loại chế độ VMware (cả 4 phiên đều ULM trên Hyper-V), QEMU, clocksource `tsc`, dịch vụ trong Ubuntu; `uptime -s`
 lệch 6,5 h với journal vì đồng hồ không chạy lúc tạm dừng (ban đầu tưởng Ubuntu khởi động lại).
 **Kết luận / bài học:** đừng quy nguyên nhân theo thứ đang thấy (laptop bận) khi chưa đối chiếu với phiên tốt; tìm mốc
-thay đổi trong log trước. "Laptop bận" ở D20 trước đó là sai phần lớn.
+thay đổi trong log trước. "Laptop bận" ở D21 trước đó là sai phần lớn.
 **Câu hỏi mở:** cơ chế bên trong VMware (bộ nhớ khôi phục lười từ `.vmem`?); các lượt D18 chậm (quảng bá 59–86 s) có phải
 phiên chạy tiếp không — log VMware cũ đã bị xoay vòng, không kiểm lại được.
 
@@ -36,12 +36,12 @@ phiên chạy tiếp không — log VMware cũ đã bị xoay vòng, không ki�
 **Bối cảnh:** chạy lại 44 hash x86 lần 3 qua đêm để đo nhiễu chạy lại lúc máy chủ rảnh. Laptop vẫn mở trình duyệt để làm
 việc (CPU 20–45 %).
 **Vấn đề / quyết định:** boot x86 46–61 s cả đêm, sar xa dataset thêm ~9, gần bằng lúc chạy game (63–89 s). Không đo
-được nhiễu lúc rảnh, nhưng đo được nhiễu giữa 2 phiên cùng chậm: E9 sar 0,2–1,0, KS sar 0,004. D19 đổi E9 +2,8 / +5,5
-(vượt nhiễu), KS +0,008 / +0,055 (ngang nhiễu) → giữ D19; KS "ngược" ở D19 là không thấy khác, không phải thấy xấu đi.
+được nhiễu lúc rảnh, nhưng đo được nhiễu giữa 2 phiên cùng chậm: E9 sar 0,2–1,0, KS sar 0,004. D20 đổi E9 +2,8 / +5,5
+(vượt nhiễu), KS +0,008 / +0,055 (ngang nhiễu) → giữ D20; KS "ngược" ở D20 là không thấy khác, không phải thấy xấu đi.
 **Đã thử:** tìm nguyên nhân phiên chậm: QEMU vẫn 6.2, Ubuntu cùng lần khởi động với lượt nhanh đêm 30 → 31/10, laptop cắm sạc + chế độ
 hiệu năng. Chưa ra. `host_during.busy_pct` ghi ~13 % ở cả phiên nhanh lẫn chậm: nó đo trong Ubuntu nên không thấy laptop bận.
 **Kết luận / bài học:** chỉ boot cho biết máy chủ chậm; đã sửa hướng dẫn lọc trong `03`. Tốc độ máy chủ là biến lớn nhất
-hiện nay (gấp ~3 lần D19), mọi so sánh phải cùng tốc độ.
+hiện nay (gấp ~3 lần D20), mọi so sánh phải cùng tốc độ.
 **Câu hỏi mở:** vì sao các lượt 29–31/10 nhanh (37–41 s)? Thử 1 phiên ngắn (~10 hash) với laptop tắt hết ứng dụng để xem
 boot có về 40 s không.
 
@@ -51,7 +51,7 @@ boot có về 40 s không.
 trước có cùng điều kiện không.
 **Vấn đề / quyết định:** không cùng. MIPS boot: hàng xóm lượt 2 (mốc DNS6) 38 s, DNS6 30–35 s, quảng bá 59–86 s. Bỏ
 quảng bá (sar MIPS 3,31 → 13,38) có thể một phần do máy chậm; DNS6 tốt lên có thể một phần do máy nhanh hơn. Chưa đổi
-D18, ghi vào hạn chế (3) của D20 và "Còn làm" 9 ở `05`.
+D18, ghi vào hạn chế (3) của D21 và "Còn làm" 9 ở `05`.
 **Đã thử:** —
 **Kết luận / bài học:** mỗi lượt so phải ghi kèm tốc độ máy chủ (boot), không chỉ cấu hình; `run.json` đã có đủ
 (`started`, `t_exec_host`, `host_during`) nên kiểm lại được không cần chạy lại.
@@ -62,11 +62,11 @@ quảng bá lúc máy chủ rảnh.
 
 ## 2026-10-31 — Máy chủ bận làm x86 lệch gấp 5 lần mọi thay đổi cấu hình (Quang)
 
-**Bối cảnh:** chạy lại 44 hash x86 cùng phiên (DNS6 rồi DNS6 + off) để đo nhiễu chạy lại và so D19 trong cùng điều kiện.
+**Bối cảnh:** chạy lại 44 hash x86 cùng phiên (DNS6 rồi DNS6 + off) để đo nhiễu chạy lại và so D20 trong cùng điều kiện.
 **Vấn đề / quyết định:** cả 2 nhóm đều xa dataset gấp đôi lượt đêm (sar 11,00 → 20,35, 9,05 → 18,42), ngay từ lượt đầu.
 Script, cấu hình, responder giống lượt late; nguyên nhân là laptop chạy game, máy khách x86 boot 54–74 s thay vì 38–41 s,
 mã độc gửi còn ~1 / 3 số gói, `ldavg` gấp đôi. So cùng phiên vẫn dùng được: off tốt hơn DNS6 ở E9 (sar chắc), KS ngược
-như lần đầu → giữ D19.
+như lần đầu → giữ D20.
 **Đã thử:** nghi `sandbox_net.sh` đổi (hash khác lượt 00:35), nhưng lượt late 03:32 cùng bản vẫn bình thường; nghi lab
 reset lúc 13h, nhưng lượt lệch từ 12:00.
 **Kết luận / bài học:** sar x86 nhạy với tải máy chủ hơn mọi núm đã chỉnh. Mỗi lượt phải kiểm boot (`boot_time.py`)
@@ -75,22 +75,22 @@ trước khi so; so cặp chỉ hợp lệ khi 2 bên cùng điều kiện máy 
 
 ---
 
-## 2026-10-31 — Thước E9 và thước phân phối không cùng chiều ở pcap và D19 (Quang)
+## 2026-10-31 — Thước E9 và thước phân phối không cùng chiều ở pcap và D20 (Quang)
 
 **Bối cảnh:** luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng, đủ mẫu, phân tầng; từ 29/10 chỉ chốt theo
-\|Δlogit\| E9 mà chưa có dòng quyết định riêng (D20 ghi bù).
+\|Δlogit\| E9 mà chưa có dòng quyết định riêng (D21 ghi bù).
 **Vấn đề / quyết định:** kiểm lại 20 quyết định bằng KS-D trên đúng phần E9 nhìn, 15 cột E9 dựa nhiều nhất. sar cùng
-chiều 10 / 14, pcap chỉ 6 / 14. DNS6 làm pcap `DNS` khớp nhưng `TCP` / `syn` xa thêm (tỉ lệ trong cửa sổ); D19 xấu đi
-nhẹ theo KS (`softnet`, `memory_dirty`, `IAT`, `Rate`). Chưa đổi D19, chờ bàn.
+chiều 10 / 14, pcap chỉ 6 / 14. DNS6 làm pcap `DNS` khớp nhưng `TCP` / `syn` xa thêm (tỉ lệ trong cửa sổ); D20 xấu đi
+nhẹ theo KS (`softnet`, `memory_dirty`, `IAT`, `Rate`). Chưa đổi D20, chờ bàn.
 **Đã thử:** W/σ không dùng được cho sar x86 (cột dataset gần hằng → 17–130).
 **Kết luận / bài học:** 1 thước tổng theo mô hình bỏ sót lệch ở vùng cây không chia; phải đặt 2 thước cạnh nhau mỗi lượt.
 Thước lấy chính mô hình được đánh giá thì kết quả đánh giá ngoài nghiêng về mô hình đó (như chỉnh trên val).
 **Câu hỏi mở:** khi 2 thước ngược, chọn theo cái nào; KS cần nhiễu chạy lại (cùng hash, khác giờ) để biết 0,02–0,03
-có phải lệch thật; báo Tâm hạn chế (1) của D20.
+có phải lệch thật; báo Tâm hạn chế (1) của D21.
 
 ---
 
-## 2026-10-31 — D19: x86 tắt sysntpd; hoãn ntpd giúp lành tính nhưng không giúp mã độc (Quang)
+## 2026-10-31 — D20: x86 tắt sysntpd; hoãn ntpd giúp lành tính nhưng không giúp mã độc (Quang)
 
 **Bối cảnh:** x86 lệch dataset do `sysntpd` trong cửa sổ đo (journal 30/10).
 **Vấn đề / quyết định:** probe cho thấy lệnh CIC ghi `nameserver 8.8.8.8` vào `resolv.conf` lúc ~35 s, netifd ghi lại
