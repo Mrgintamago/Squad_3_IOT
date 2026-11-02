@@ -17,6 +17,51 @@
 
 ---
 
+## 2026-11-01 — Chấm E9 trên đợt lành tính + mã độc cùng khung giờ; bỏ nhóm disk không giảm báo nhầm (Tâm)
+
+**Bối cảnh:** Quang xuất đợt 29/10 (`outputs/results/sandbox/20261029/`): mỗi chip 10 lành tính LLM rồi 10 mã độc, cùng cấu hình, cùng giờ. Đây là lần đầu đo báo nhầm mà 2 nhóm chỉ khác nhãn. Điều tra dataset của Quang (29/10) chỉ ra lối tắt đợt thu ở CIC: `disk await` Benign gấp ~5 lần mã độc, MHz x86, dấu NTP hỏng ở Benign.
+**Vấn đề / quyết định:** chấm `mirai` theo cấu hình E11 (α chọn trên val CIC, không mở test, mã độc chỉ Hash train + val). Thêm biến thể `activity_nodisk` để kiểm lối tắt disk.
+**Đã thử:** báo nhầm lành tính 29/10 (luật any): main 39/40, activity 15/40, activity_nodisk 16/40; Mirai bắt được 36/36 ở cả 3. strace báo cả 36 Mirai ở tầm 2 (~0,1 s): đây là kiểu build (95 % mã độc tĩnh, lành tính động), không phải hành vi. Bỏ disk làm báo nhầm sar tăng (sandbox 27/10: 28,9 % → 39,5 %, n=367), AUC sar val CIC vẫn 0,998.
+**Kết luận / bài học:** (1) tín hiệu đợt thu nằm rải trên nhiều cột sar, bỏ từng nhóm không hết, cần cách khác (đo theo tháng trong từng chip, cột ổn định khi chạy lại). (2) "Mirai bắt được 100 %" trên sandbox chưa là bằng chứng hành vi khi strace tách được ở 20 syscall đầu. (3) Gộp nhánh của Quang làm E10 / E11 hỏng vì đổi tên thư mục, và fixture test bỏ qua thay vì báo lỗi nên pytest vẫn xanh: test dựa vào dữ liệu có trong git nên báo lỗi khi thiếu dữ liệu.
+**Thêm (cùng ngày):** luật không dùng sar, strace bỏ 100 syscall đầu + pcap (`bo100_nosar`, E11 `a171fd1`): đợt 29/10 báo nhầm 5/40, Mirai 36/36; val CIC bắt Mirai ≤ 10 s giảm 100 % → 81,6 %. Cần cả 2 bước: chỉ bỏ sar còn 14/40 vì strace vẫn bắt kiểu build. Sandbox 25-26/10 (cấu hình cũ, nhiều loại chương trình LLM) vẫn 59,9 %, nên 5/40 chỉ đúng cho cấu hình hiện tại và 10 chương trình / chip. Đề xuất D19.
+**Câu hỏi mở:** thước chỉnh sandbox của Quang (D18) dùng đầu ra E9, mà E9 dựa vào cột lối tắt: có nên đo thêm bằng mô hình bỏ cột lối tắt? Bên lành tính sinh lại theo hành vi lành tính CIC (in console, UDP / DHCP) có đáng làm không?
+
+---
+
+## 2026-10-28 — E11: báo nhầm lành tính sandbox có 3 nguyên nhân, mỗi nguồn một kiểu (Tâm)
+
+**Bối cảnh:** E9 `mirai` báo động 90 % lần chạy lành tính sandbox (367 lần, 25–26/10), 0,94 % trên lành tính val CIC. E10 cho thấy chọn đặc trưng không đổi được. E11 (`src/offline/exp_shortcut.py`) thử bỏ từng kênh lối tắt, mỗi biến thể chỉ đổi 1 nguồn như E9; chỉ train + val.
+**Vấn đề / quyết định:** Ba giả thuyết: B1 lối tắt đợt thu thập, B2 loại chương trình (LLM viết), B3 môi trường sandbox. Mục tiêu: chỉ cần tìm ra nguyên nhân.
+**Đã thử:**
+- sar "activity" (bỏ memory, filesystems, kernel, hugepages, swap, power, serial): báo nhầm lành tính sandbox luật sar 327 / 367 (89 %) -> 106 / 367 (29 %); validation CIC (1.179 Mirai, 1.491 lành tính): AUC sar trung bình theo tầm 0,99999 -> 0,998, FPR theo lần chạy giữ 0,87 %, bắt Mirai sar ≤ 10 s 100 % -> 94 %; Mirai sandbox (Hash train + val) luật sar 22 / 22 -> 19 / 22.
+- strace bo100 (bỏ 100 syscall đầu): báo nhầm luật strace 232 / 367 (63 %) -> 109 / 364 (30 %; 3 lần chạy <= 100 syscall không được chấm); bắt Mirai ≤ 10 s trên val 76 % -> 65 % (n = 1.179). `main` và `bo100` khớp E9 ở mọi cột số của validation.
+- So cặp: 110 chương trình lành tính chạy cả mạng cô lập lẫn INetSim (cùng Hash). pcap 105 / 30 (76 chỉ cô lập, 1 chỉ INetSim, McNemar p ~1e-21); sar 108 / 86 (23 / 1); strace 71 / 72 (0 / 1).
+- Kiểm tra phụ: chương trình lành tính sandbox CÓ `set_tls` / `set_thread_area` ở syscall 2 như lành tính CIC (120 / 120), Mirai sandbox thì không (0 / 20). Nên dấu vết khởi động này không phải nguyên nhân.
+**Kết luận / bài học:**
+- sar: chủ yếu là lối tắt trạng thái máy (B1 qua đặc trưng trạng thái, bị môi trường mới kích hoạt). Mô hình CIC dùng trạng thái image để tách lành tính / Mirai (khác đợt thu thập), không phải hành vi.
+- pcap: môi trường mạng (B3). Chương trình lành tính có kết nối (TCP 26 %, SYN 26 % cửa sổ); mạng cô lập không trả lời nên thành SYN lặp lại, giống quét. Lưu ý: cô lập là đợt đêm 25/10 (hw4x3, máy chủ quá tải), INetSim là 26/10 (hw8x4), nên ngoài mạng còn khác đợt và máy chủ.
+- strace: không do mạng; một nửa từ phần khởi động (100 syscall đầu), nửa còn lại chưa rõ (B2 hoặc môi trường không phải mạng) -> cần T6.
+- Tách nguyên nhân theo từng nguồn, đừng gộp: mỗi nguồn hỏng một kiểu.
+**Câu hỏi mở:** T6 (chạy lành tính gốc của CIC trong sandbox) cho phần còn lại của strace. Lành tính dưới cấu hình Phần I. Có nên đổi mô hình sống sang sar "activity" không (mất 6 điểm bắt sar ≤ 10 s trên val)?
+
+---
+
+## 2026-10-28 — E10: lệch miền CIC → sandbox nằm ở họ hiếm, không ở đặc trưng (Tâm)
+
+**Bối cảnh:** Trước khi huấn luyện lại E9, cần biết bỏ / đổi đặc trưng nào thì mô hình theo tầm (học trên CIC) đoán dữ liệu sandbox của Quang giống dataset. Viết `src/offline/exp_shift.py` (E10), 7 nhóm đặc trưng; chỉ train + validation, không mở test, Hash test của sandbox để làm tập test kín.
+**Vấn đề / quyết định:** Đo trên lần chạy tốt nhất mỗi chip (31 Hash train + val, 10 / chip trừ Hash test), nhiễu chạy lại từ `arm_K3_*`, `mips_K2_*`. Nhóm "robust" (bỏ tín hiệu đến + chỉ giữ `_mean`, 111 đặc trưng thay vì 696) là ứng viên: validation CIC gần như giữ nguyên, độ khớp sandbox +1,4 điểm (KTC 95 % theo Hash: 0,0 đến 3,5 điểm).
+**Đã thử:**
+- Bỏ mạng (`nonet`), bỏ tín hiệu đến (`no_inbound`), chỉ `_mean`, chọn theo KS (`lowshift`), 3 đặc trưng bất biến tốc độ (`engineered`): độ khớp sandbox vs CIC chỉ đổi ≤ 1,5 điểm (85 → 86 %). `engineered` làm tụt bắt ≤ 10 s trên validation CIC (75 % so với 83 %).
+- Giả thuyết "thứ tự card mạng khác" sai: cùng bố cục `dev_1` / `dev_3`; khác ở lượng gửi mỗi giây (MIPS 14 so với 22 gói/s).
+**Kết luận / bài học:**
+- Nhiễu chạy lại nhỏ (98–99 % cùng họ giữa 2 lần chạy y nguyên) → lệch là thật, không phải nhiễu (H3 sai).
+- Mirai: cùng họ 100 % ở cả 3 nguồn, mọi nhóm đặc trưng. Toàn bộ chỗ lệch ở họ hiếm (9 Hash: DarkNexus 4, Gafgyt 4, Generic 1): sar / pcap ở sandbox bị đoán thành Mirai 120 / 126 lần chấm, trong khi trên CIC đúng 78–88 %. Khớp với "không có C2 thì họ hiếm không lộ hành vi riêng" (H4). Chọn / đổi đặc trưng không sửa được hành vi bị thiếu.
+- Không phụ thuộc tầm (H5 sai): pcap ~77 %, sar 74–77 % ở mọi tầm.
+- Lành tính sandbox: mọi nhóm đặc trưng vẫn báo động 90–95 % lần chạy (luật sar báo gần hết). Bỏ đặc trưng không chữa được báo nhầm lành tính.
+- Bảng tiền tố có dòng ở MỌI tầm (Hash ngắn lặp lại phần đã có), còn lúc chạy sống chỉ chấm tới hết bản ghi + 1 lần lúc kết thúc. Đếm báo động trên bảng tiền tố mà không lọc theo `stream_policy.schedule` thì đếm thừa (pcap lành tính 261 thay vì 247). Sau khi lọc, đường offline và đường sống (bundle 'robust' qua `replay.Scorer`) khớp từng con số.
+- Với `no_inbound`, `mean_only`: α của luật "nguồn nào trước" (mirai) không khả thi → luật không bao giờ báo, đừng đọc FPR 0 là cải thiện.
+**Câu hỏi mở:** Giả lập C2 cho họ hiếm (Quang, ưu tiên thấp trước đây) có đáng nâng lên không? Lành tính dưới cấu hình Phần I. Lặp lại E10 trên bộ 300 hash (n hiện tại quá nhỏ: 9 Hash họ hiếm, 2 ở val).
+
 ## 2026-10-20 — Đọc trực tiếp dataset, thêm giao diện xem dữ liệu (Tâm)
 
 **Bối cảnh:** `main` vừa đưa `dataset/` và `outputs/` lên repo; cần hiểu dữ liệu trước khi sửa pipeline.

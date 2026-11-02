@@ -11,9 +11,9 @@ chắn). Ở sar thì 2 cách kéo ngược nhau:
 
 Lành tính vẫn còn rất xa dataset (0 %), do môi trường lệch chỗ khác (`benign_env.md`).
 
-**Chốt off (D19, 31/10):** ưu tiên mẫu thật trước, chưa cần cải thiện lành tính. Chạy lại cùng phiên (mục 4): off vẫn
+**Chốt off (D20, 31/10):** ưu tiên mẫu thật trước, chưa cần cải thiện lành tính. Chạy lại cùng phiên (mục 4): off vẫn
 tốt hơn DNS6 theo E9, sar giờ chắc chắn. KS-D vẫn ngược như lần đầu. Lần 3 (đêm 31/10 → 1/11, mục 5) lặp lại lần nữa và
-đo được nhiễu chạy lại cùng điều kiện máy chủ: E9 sar ±1,2, nhỏ hơn mức D19 đổi; KS ngược nằm trong nhiễu chạy lại.
+đo được nhiễu chạy lại cùng điều kiện máy chủ: E9 sar ±1,2, nhỏ hơn mức D20 đổi; KS ngược nằm trong nhiễu chạy lại.
 
 ## 1. Vì sao ntpd lúc ồn lúc im (`ntp_probe.py`, boot không mẫu)
 
@@ -80,7 +80,7 @@ Có ntpd hỏi DNS qua loopback (như dataset) thì lành tính gần dataset h�
 
 ## 4. Chạy lại cùng phiên: DNS6 rồi DNS6 + off (`run_round.sh rerun`, 31/10)
 
-Mục đích: (a) nhiễu chạy lại (cùng hash, cùng cấu hình, khác giờ); (b) so DNS6 / off trong cùng 1 phiên để biết D19 là thật
+Mục đích: (a) nhiễu chạy lại (cùng hash, cùng cấu hình, khác giờ); (b) so DNS6 / off trong cùng 1 phiên để biết D20 là thật
 hay nhiễu. 44 hash mã độc ở mục 2, 12:00–16:50, 88 / 88 đạt, cấu hình đã trả lại (`SLOTS_X86="3"`, 0 dòng `NTP_` / `DNS_AAAA`).
 
 **Máy chủ bận cả phiên.** Laptop chạy game (`vmware-vmx` tranh CPU, tải 65 %). Máy khách x86 boot 54–74 s, mọi lượt 1 máy
@@ -92,7 +92,7 @@ chạy lại, chỉ đo được ảnh hưởng của máy chủ bận:
 | DNS6 | 11,00 → 20,35 | 4,90 → 10,09 | 81 / 80 → 44 / 53 | 0,153 → 0,213 / 0,305 → 0,196 |
 | DNS6 + off | 9,05 → 18,42 | 2,86 → 4,13 | 89 / 96 → 51 / 88 | 0,178 → 0,226 / 0,334 → 0,245 |
 
-sar xa thêm ~9,4 (CI95 −11,1 … −7,7), gấp 5 lần mức D19 đổi. Cột đổi nhiều nhất: `ldavg_5` / `ldavg_15`, `memory_dirty`,
+sar xa thêm ~9,4 (CI95 −11,1 … −7,7), gấp 5 lần mức D20 đổi. Cột đổi nhiều nhất: `ldavg_5` / `ldavg_15`, `memory_dirty`,
 `tcpsck`, `softnet`. KS nền sar 0,036, pcap 0,097.
 
 (b) So cặp cùng phiên, 44 hash (dương = off gần dataset hơn):
@@ -104,7 +104,7 @@ sar xa thêm ~9,4 (CI95 −11,1 … −7,7), gấp 5 lần mức D19 đổi. C�
 
 Lần đầu (2 đêm, máy chủ rảnh): E9 sar +1,95, CI95 −0,46 … +4,36; pcap +2,37; KS sar +0,025, pcap +0,029. Phiên này lặp
 lại đúng chiều của cả 2 thước. E9 nói off tốt hơn, sar giờ chắc. KS sar đổi dưới nền, KS pcap xấu đi ở nhịp gói (`Rate`,
-`IAT`): bỏ gói DNS / NTP của ntpd thì khoảng cách giữa các gói còn lại khác dataset hơn. **Giữ D19.**
+`IAT`): bỏ gói DNS / NTP của ntpd thì khoảng cách giữa các gói còn lại khác dataset hơn. **Giữ D20.**
 
 Bài học: so lượt chỉ hợp lệ khi máy chủ rảnh. Trước khi so một lượt mới, chạy `boot_time.py` và bỏ các giờ boot x86
 1 máy > 45 s. Nhiễu chạy lại thật vẫn chưa đo, cần 1 phiên đêm với máy chủ rảnh.
@@ -120,21 +120,21 @@ So cặp E9 \|Δlogit\| `mirai`, 44 hash (dương = cái sau gần dataset hơn)
 
 | Cặp | sar | pcap | Ý nghĩa |
 |---|---|---|---|
-| DNS6 → off, lần 3 | +2,80, CI95 +1,95 … +3,66 | +5,52, CI95 +4,18 … +6,86 | D19 lần 3, cùng chiều |
+| DNS6 → off, lần 3 | +2,80, CI95 +1,95 … +3,66 | +5,52, CI95 +4,18 … +6,86 | D20 lần 3, cùng chiều |
 | DNS6 lần 2 → lần 3 | +0,20, CI95 −1,02 … +1,43 | +1,50, CI95 +0,10 … +2,90 | nhiễu chạy lại (cả 2 phiên máy chủ chậm) |
 | off lần 2 → lần 3 | +1,02, CI95 +0,19 … +1,84 | +0,87, CI95 +0,14 … +1,59 | nhiễu chạy lại |
 | DNS6 29–30/10 (boot 37–41 s) → lần 3 | −9,21, CI95 −10,96 … −7,46 | −3,57 | đêm rảnh → phiên chậm |
 | off đêm 30/10 → 31/10 (boot 39–41 s) → lần 3 | −8,36, CI95 −9,89 … −6,83 | −0,42 | đêm rảnh → phiên chậm |
 
 KS-D 15 cột (`ks_rerun3.md`): DNS6 → off sar 0,209 → 0,217, pcap 0,247 → 0,302; DNS6 lần 2 → lần 3 (nhiễu) sar 0,213 →
-0,209, pcap 0,196 → 0,247. Mức KS đổi vì D19 (sar +0,008, pcap +0,055) ngang nhiễu chạy lại (0,004 / 0,051). E9 đổi
-vì D19 (+2,8 / +5,5) lớn hơn nhiễu (0,2–1,0 / 0,9–1,5).
+0,209, pcap 0,196 → 0,247. Mức KS đổi vì D20 (sar +0,008, pcap +0,055) ngang nhiễu chạy lại (0,004 / 0,051). E9 đổi
+vì D20 (+2,8 / +5,5) lớn hơn nhiễu (0,2–1,0 / 0,9–1,5).
 
 Kết luận:
 
-- **D19 giữ:** 3 phiên cùng chiều theo E9, vượt nhiễu chạy lại. KS không thấy khác, không phải thấy ngược.
+- **D20 giữ:** 3 phiên cùng chiều theo E9, vượt nhiễu chạy lại. KS không thấy khác, không phải thấy ngược.
 - **Tốc độ máy IoT:** boot ~50 s đã làm sar xa thêm ~9, gần bằng phiên chiều 31/10 (54–74 s, ~9,4). Nguyên nhân ở
-  mục 6. Ngưỡng 45 s ở D20 giữ nguyên.
+  mục 6. Ngưỡng 45 s ở D21 giữ nguyên.
 - Nhiễu chạy lại lúc máy chủ rảnh vẫn chưa đo; nhiễu đo ở đây là 2 phiên cùng chậm.
 
 ## 6. Vì sao máy IoT chậm: Ubuntu chạy tiếp từ trạng thái tạm dừng (1/11)
@@ -162,7 +162,7 @@ Thử (`run_probe.sh 3 10`, boot x86 không mẫu, giây tới shell):
 
 Tắt hẳn rồi bật lại là về gần mức cũ dù laptop bận hơn. Nguyên nhân chính là máy ảo chạy tiếp từ trạng thái tạm dừng;
 game ở phiên chiều 31/10 chỉ làm chậm thêm (54–74 s so với ~50 s). Chưa rõ cơ chế bên trong VMware (bộ nhớ khôi phục
-từ `.vmem` lười, `lazy = 1`, là một khả năng). Luật mới ở D20: trước lượt đo tắt hẳn Ubuntu rồi bật lại.
+từ `.vmem` lười, `lazy = 1`, là một khả năng). Luật mới ở D21: trước lượt đo tắt hẳn Ubuntu rồi bật lại.
 
 ## Tái lập
 

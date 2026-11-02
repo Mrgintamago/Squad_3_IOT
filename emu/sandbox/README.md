@@ -52,7 +52,7 @@ so với CIC: `docs/sandbox/05_compare_with_cic.md`.
 **Máy hàng xóm** (D17, 28–29/10): ở CIC các máy IoT chung một mạng lớp 2 nên gói quét của máy cùng đợt lọt vào pcap /
 sar máy khác. `net/neighbors.py` chép gói đi ra (đích ngoài 192.168/16) của mỗi máy sang `tap0` các máy cùng chip đang
 chạy, xác suất `NB_<CHIP>` đo từ dataset (MIPS 0,322, MIPSEL 0,225). ARM không bật (D18: pcap xấu đi theo E9), x86
-không bật (vượt dataset), chạy 1 máy, tắt `sysntpd` trước khi đo (D19, `NTP_OFF="x86"`). DNS AAAA trả NODATA (D18,
+không bật (vượt dataset), chạy 1 máy, tắt `sysntpd` trước khi đo (D20, `NTP_OFF="x86"`). DNS AAAA trả NODATA (D18,
 `DNS_AAAA=nodata`). Hiện bật tạm theo lượt (`experiments/responder_20261027/run_resp.sh DNS6=1`, MIPS / MIPSEL thêm
 `NB=1`, x86 `TAM_CONF="SLOTS_X86=1" NTPOFF=x86`), sửa
 mặc định khi chạy hết hàng đợi. Kiến trúc: `docs/sandbox/01_architecture.md` mục 3.4.
@@ -266,7 +266,7 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
   Internet thật (im lặng + responder giả phần trả lời). Hai khác biệt này không tái hiện được hoàn toàn.
 - Đã chốt (27–29/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, MIPS / MIPSEL 3 / 25 s), riêng x86 1 máy; tập
   chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18),
-  x86 tắt `sysntpd` (D19, 31/10). Đo theo \|Δlogit\| E9 kèm KS-D (D20).
+  x86 tắt `sysntpd` (D20, 31/10). Đo theo \|Δlogit\| E9 kèm KS-D (D21).
   Còn lệch: gói nhận ~½ dataset, cờ RST / ACK / SYN theo chip (`docs/sandbox/05_compare_with_cic.md` mục 4c).
 - Máy IoT chậm làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20). Nguyên nhân chính: Ubuntu chạy tiếp từ
   trạng thái tạm dừng của VMware, bật lại là hết. Chỉ boot cho biết, `host_during.busy_pct` không thấy. Chưa đo được nhiễu chạy lại lúc máy chủ rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
@@ -437,7 +437,7 @@ Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và t
 
 **Trước lượt chạy để so với dataset, tắt hẳn Ubuntu rồi bật lại**, đừng để VMware chạy tiếp từ trạng thái tạm dừng
 (laptop sleep / tắt thì VMware tự tạm dừng máy ảo). Sau khi chạy tiếp, máy IoT chậm hẳn (boot x86 không mẫu 23–29 s so
-với 14–17 s) tới khi bật lại, và số đo lệch hơn mọi thay đổi cấu hình (D20). Trong lượt, không để laptop sleep, không chạy
+với 14–17 s) tới khi bật lại, và số đo lệch hơn mọi thay đổi cấu hình (D21). Trong lượt, không để laptop sleep, không chạy
 việc nặng (game, render, build). Xong lượt, kiểm boot theo giờ:
 
 ```

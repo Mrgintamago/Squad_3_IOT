@@ -134,7 +134,7 @@ Khi chấm theo hash, nhớ hash `0199a9ee` thiếu nguồn sar (pipeline ghép 
 **Tốc độ máy chủ** (boot máy IoT, trung vị, so với lượt máy chủ rảnh cùng chip / số máy): ARM 27–32 s (rảnh 22–24),
 MIPS 46 (30–38), MIPSEL 44 (33–41), x86 42 (37–41). Buổi sáng 29/10 chậm hơn lượt rảnh ~10–30 %. Lành tính và mã độc
 cùng chip chạy liền nhau ở cùng tốc độ, nên so 2 nhóm trong 1 chip vẫn công bằng. Từ 31/10 mới biết máy IoT chậm ảnh
-hưởng mạnh (nguyên nhân chính: Ubuntu chạy tiếp từ trạng thái tạm dừng của VMware) (D20, `docs/sandbox/05_compare_with_cic.md` mục 4c).
+hưởng mạnh (nguyên nhân chính: Ubuntu chạy tiếp từ trạng thái tạm dừng của VMware) (D21, `docs/sandbox/05_compare_with_cic.md` mục 4c).
 
 ## 7. Chưa làm
 
@@ -142,8 +142,8 @@ hưởng mạnh (nguyên nhân chính: Ubuntu chạy tiếp từ trạng thái t
 - Sau bản xuất này, cấu hình chốt đã đổi (chưa xuất bản mới):
   - D18: DNS AAAA NODATA mọi chip (hết `sysntpd` hỏi DNS lặp, x86 DNS 0,165 → ~0), hàng xóm chỉ MIPS / MIPSEL (ARM
     bỏ), x86 1 máy.
-  - D19: x86 tắt `sysntpd` trước khi đo.
-  - D20: đo bằng \|Δlogit\| E9 kèm KS-D. Thước dựa vào chính E9, nên kết quả đánh giá E9 trên dữ liệu sandbox mới cần ghi
+  - D20: x86 tắt `sysntpd` trước khi đo.
+  - D21: đo bằng \|Δlogit\| E9 kèm KS-D. Thước dựa vào chính E9, nên kết quả đánh giá E9 trên dữ liệu sandbox mới cần ghi
     hạn chế này.
   - Tập nên dùng: [`docs/sandbox/03_data_for_tam.md`](../../../../docs/sandbox/03_data_for_tam.md) mục 2.
 - Chỉnh responder theo chip (RST / ACK / SYN, ICMP), mỗi lượt đổi 1 thứ, chưa chạy.
@@ -155,4 +155,4 @@ hưởng mạnh (nguyên nhân chính: Ubuntu chạy tiếp từ trạng thái t
 
 Khung giờ từng thư mục: `emu/sandbox/experiments/benign_part1_20261029/runs_20261029.txt`; chạy, phân tích, xuất:
 mục "Tái lập" của [`benign_part1_20261029/README.md`](../../../../emu/sandbox/experiments/benign_part1_20261029/README.md).
-Quyết định: `docs/DECISIONS.md` D7, D15, D16, D17 (bản xuất này); D18–D20 (sau bản xuất).
+Quyết định: `docs/DECISIONS.md` D7, D15, D16, D17 (bản xuất này); D18–D21 (sau bản xuất).

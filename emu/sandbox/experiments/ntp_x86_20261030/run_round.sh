@@ -2,7 +2,7 @@
 # Lượt NTP x86: đổi 1 thứ so với x86_dns6_44 (1 máy, DNS6). off (30/10): tắt sysntpd trước khi đo (NTPOFF=x86);
 # late (31/10): hoãn sysntpd tới khi resolv.conf về 127.0.0.1 (NTPLATE=x86).
 # 10 lành tính x86 rồi 44 mã độc, convert 1 lần cuối.      tmux new -d -s sbxrun 'bash run_round.sh late'
-# rerun (31/10): chỉ 44 mã độc, DNS6 rồi DNS6 + off liền trong 1 đêm (nhiễu chạy lại + so cặp cùng đêm cho D19).
+# rerun (31/10): chỉ 44 mã độc, DNS6 rồi DNS6 + off liền trong 1 đêm (nhiễu chạy lại + so cặp cùng đêm cho D20).
 set -u
 E=$(cd "$(dirname "$0")" && pwd)
 M=${1:-off}

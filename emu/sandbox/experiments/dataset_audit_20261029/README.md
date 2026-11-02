@@ -100,7 +100,7 @@ UDP / DHCP là chính, ít TCP đầu lần chạy).
 
 ## E. Kiểm chéo thước E9 bằng thước phân phối (31/10, `ks_check.py` → `ks_check.md`)
 
-Luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng; D18 / D19 chỉ chốt theo |Δlogit| E9. Kiểm lại 14
+Luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng; D18 / D20 chỉ chốt theo |Δlogit| E9. Kiểm lại 14
 quyết định mã độc + 6 lành tính bằng KS-D trên đúng phần E9 nhìn (sar 120 s, pcap 50 cửa sổ đầu), 15 cột gốc E9
 `mirai` dựa nhiều nhất mỗi nguồn, TB theo % gain; nền = dataset vs dataset 2 bộ hash khác nhau.
 
@@ -109,10 +109,10 @@ quyết định mã độc + 6 lành tính bằng KS-D trên đúng phần E9 nh
 - **Ngược chiều:**
   - pcap DNS6 MIPS / MIPSEL / x86: `DNS` khớp hẳn (KS 0,50 → 0,04), nhưng `TCP`, `syn_flag_number`, `Header_Length`
     xa thêm (bớt gói DNS thì tỉ lệ TCP trong cửa sổ tăng). E9 thấy tốt hơn, KS-D TB thấy xấu hơn (0,22 → 0,32).
-  - **D19 (`ntpoff`):**
+  - **D20 (`ntpoff`):**
     - sar KS 0,153 → 0,178: `softnet` 0,60 → 0,74, `memory_dirty` 0,06 → 0,18, `ldavg`.
     - pcap KS 0,305 → 0,334: `IAT`, `Rate` 0,18 → 0,28.
-    - Theo thước phân phối, D19 hơi xấu đi.
+    - Theo thước phân phối, D20 hơi xấu đi.
     - Chạy lại DNS6 / off cùng phiên (`../ntp_x86_20261030/` mục 4): lặp lại đúng kiểu này. E9 sar +1,99 (CI95 +0,82 …
       +3,15), pcap +6,16; KS sar +0,013 (dưới nền 0,036), pcap +0,049 (`Rate`, `IAT`).
 - **Mức lệch:**
@@ -129,7 +129,7 @@ Vì sao 2 thước khác nhau:
 - E9 nhìn đặc trưng cộng dồn theo tầm, và chỉ nhạy ở ngưỡng cây chia. Lệch ở vùng cây không chia thì E9 không thấy.
 - Các lượt so cũng khác ngày chạy và khác tốc độ máy chủ (vd `memory_dirty`, `ldavg`). Lần đo nhiễu chạy lại 31/10
   trúng lúc máy IoT chậm (Ubuntu chạy tiếp từ tạm dừng): cùng cấu hình mà sar E9 11,00 → 20,35, KS sar 0,153 → 0,213. Lần 3 (1/11, máy chủ cũng chậm): nhiễu
-  giữa 2 phiên chậm KS sar 0,004, pcap 0,051, E9 sar 0,2–1,0; KS đổi vì D19 ngang mức này, E9 vượt. Chưa có nhiễu lúc
+  giữa 2 phiên chậm KS sar 0,004, pcap 0,051, E9 sar 0,2–1,0; KS đổi vì D20 ngang mức này, E9 vượt. Chưa có nhiễu lúc
   máy chủ rảnh (`docs/sandbox/05_compare_with_cic.md` mục 4c, bảng boot theo lượt).
 
 ## Tái lập

@@ -1,4 +1,4 @@
-"""Kiểm chéo thước E9 bằng thước phân phối của luật (KS-D, Wasserstein): mỗi quyết định D18 / D19 (mốc → mới, cùng hash)
+"""Kiểm chéo thước E9 bằng thước phân phối của luật (KS-D, Wasserstein): mỗi quyết định D18 / D20 (mốc → mới, cùng hash)
 có cùng chiều ở 2 thước không. Đọc đúng phần E9 nhìn (sar 120 s đầu, pcap 50 cửa sổ đầu), cột = 15 cột gốc E9 `mirai`
 dựa nhiều nhất mỗi nguồn (feature_importance.md, % gain). Strace bỏ: |Δlogit| ≤ 0,2 mọi nhóm.
 

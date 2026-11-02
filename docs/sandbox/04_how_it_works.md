@@ -93,7 +93,7 @@ Từ laptop, lượt chạy luôn nằm trong **tmux `sbxrun`** (`SbRun`): rớt
 
 1. Giải nén image mới cho **mỗi** mẫu, bật QEMU đúng lệnh CIC (RAM, không `-smp`, card mạng) → không mẫu nào thấy dấu
    vết mẫu trước.
-2. Chip có trong `NTP_OFF="<chip> ..."` (`responder.conf`, D19: x86): ngay khi vào shell, trước mọi lệnh CIC, chạy
+2. Chip có trong `NTP_OFF="<chip> ..."` (`responder.conf`, D20: x86): ngay khi vào shell, trước mọi lệnh CIC, chạy
    `uci set system.ntp.enabled=0; uci commit system; /etc/init.d/sysntpd stop`. *Vì sao:* lệnh CIC ghi
    `nameserver 8.8.8.8` vào `resolv.conf`, làm ntpd hỏi DNS ra mạng trong cửa sổ đo, còn dataset mã độc thì im
    (`emu/sandbox/experiments/ntp_x86_20261030/`). Chuỗi lệnh CIC phía sau giữ nguyên.
@@ -113,7 +113,7 @@ Từ laptop, lượt chạy luôn nằm trong **tmux `sbxrun`** (`SbRun`): rớt
 | pcap | Cửa sổ 10 gói, 39 đặc trưng CICIoT2023 | Như bài báo CIC |
 | Tên tập | `_[model-<tên>+]<silent|inetsim>[+resp-<mã>][+nb-<mã>][+dns6][+ntpoff|+ntplate][+q62][+agent|+rt|+selftest]+hw<vCPU>x<số máy>[+sealed]`, nghĩa từng phần: `03_data_for_tam.md` mục 2 | D7: không trộn điều kiện / phần cứng |
 | Nhiều hash một lần | `sandbox convert <sha> <sha> …` gộp bảng 1 lần (20 hash: 67 s thay 10,5 phút) | Gộp bảng là phần chậm |
-| Trùng | Mỗi (chip, hash, tập) giữ lượt **mới nhất** | Chạy lại thì lấy bản mới. Lượt mới chạy lúc máy chủ bận cũng thay lượt cũ, nên kiểm boot trước khi xuất (D20) |
+| Trùng | Mỗi (chip, hash, tập) giữ lượt **mới nhất** | Chạy lại thì lấy bản mới. Lượt mới chạy lúc máy chủ bận cũng thay lượt cũ, nên kiểm boot trước khi xuất (D21) |
 | sar hỏng | Vẫn ghi strace / pcap, `convert.sar.error` | Như hash `in_sar = 0` của dataset |
 
 Ra: `features/_<tập>/<chip>/{strace,sar,pcap}.parquet` — cùng bố cục `dataset/<chip>/` mà `src/config.py` đọc.

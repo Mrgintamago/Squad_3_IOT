@@ -6,9 +6,16 @@ Kiểm tra nhanh phần nền của pipeline offline (in "OK" nếu đạt). Ch�
 - bảng tiền tố nhân quả: chỉ dùng tối đa N dòng đầu, và khớp bảng cả lần chạy khi N >= độ dài
 - split không có Hash nào ở 2 phía, giữ lại kiến trúc đúng, học thêm ít mẫu đúng số lượng
 - chỉ số: tách báo nhầm Mirai, ngưỡng theo FPR
+- cache đặc trưng theo DATASET_ROOT: thư mục dữ liệu khác không đọc nhầm cache của dataset/ gốc, không ghi đè tập chia
+  (chỉ chạy bằng pytest)
 """
 
+import json
+import os
+
 import numpy as np
+import pandas as pd
+import pytest
 
 import config as cfg
 from offline import data, features, metrics, splits
@@ -67,6 +74,226 @@ def test_metrics():
     neg = np.arange(100) / 100
     tau = metrics.threshold_at_fpr(neg, 0.05)
     assert (neg > tau).mean() <= 0.05
+
+
+def test_shift_columns_main_nonet():
+    cols = ["Hash", "strace_sem_open_mean", "sar_cpu_all_usr_mean",
+            "sar_network_net_dev_0_rxpck_mean", "sar_interrupts_sum_intr_s_max", "pcap_TCP_mean"]
+    assert data.shift_columns(cols, "main") == cols
+    assert data.shift_columns(cols, "nonet") == ["Hash", "strace_sem_open_mean",
+                                                 "sar_cpu_all_usr_mean", "pcap_TCP_mean"]
+    assert data.shift_columns([], "main") == [] and data.shift_columns([], "nonet") == []
+
+
+def test_shift_columns_no_inbound():
+    giu = ["sar_network_net_dev_0_txpck_mean", "sar_network_net_dev_1_txkB_std_1",
+           "sar_network_net_sock_tcpsck_max", "sar_network_net_sock6_udp6sck_mean",
+           "sar_network_net_tcp_active_mean", "sar_network_net_tcp_oseg_mean",
+           "sar_network_net_udp_odgm_mean", "sar_network_net_ip_orq_mean",
+           "pcap_syn_count_mean", "strace_sem_sendto_mean", "sar_cpu_all_usr_mean", "Hash"]
+    bo = ["sar_network_net_dev_0_rxpck_mean", "sar_network_net_dev_0_txcmp_mean",
+          "sar_network_net_tcp_iseg_mean", "sar_network_net_udp_idgm_mean",
+          "sar_network_net_eicmp_idstunr_mean", "sar_interrupts_sum_intr_s_mean",
+          "pcap_rst_count_mean", "pcap_ICMP_max", "pcap_ack_flag_number_std",
+          "strace_sem_recvfrom_mean", "strace_sem_recv_max", "strace_sem_recvmsg_std"]
+    # trộn giữ/bỏ để kiểm cả nội dung lẫn thứ tự giữ lại
+    cols = [giu[0], bo[0], giu[1], bo[1], giu[2], bo[2], giu[3], bo[3], giu[4], bo[4],
+            giu[5], bo[5], giu[6], bo[6], giu[7], bo[7], giu[8], bo[8], giu[9], bo[9],
+            giu[10], bo[10], giu[11], bo[11]]
+    assert data.shift_columns(cols, "no_inbound") == giu
+    # sar_network_net_dev_10_txpck_max_2 -> tên gốc ..._dev_10_txpck -> vẫn giữ
+    assert data.shift_columns(["sar_network_net_dev_10_txpck_max_2"], "no_inbound") == \
+        ["sar_network_net_dev_10_txpck_max_2"]
+
+
+def test_shift_columns_mean_only_robust():
+    cols = ["Hash", "a_mean", "a_std", "a_max", "b_mean_1", "b_std_1", "b_max_1"]
+    assert data.shift_columns(cols, "mean_only") == ["Hash", "a_mean", "b_mean_1"]
+    assert data.shift_columns(
+        ["pcap_rst_count_mean", "pcap_TCP_mean", "pcap_TCP_max",
+         "strace_sem_open_std", "strace_sem_open_mean"], "robust") == \
+        ["pcap_TCP_mean", "strace_sem_open_mean"]
+
+
+def test_shift_columns_unknown():
+    with pytest.raises(ValueError):
+        data.shift_columns(["Hash"], "xyz")
+
+
+def test_ks_by_column():
+    a = pd.DataFrame({"x": [1.0, 2.0, 3.0], "y": [0.0, 0.0, 0.0], "z": [np.nan, np.nan, np.nan]})
+    b = pd.DataFrame({"x": [1.0, 2.0, 3.0], "y": [5.0, 5.0, 5.0], "z": [1.0, 2.0, 3.0]})
+    ks = metrics.ks_by_column(a, b, ["x", "y", "z"])
+    assert list(ks.index) == ["x", "y", "z"] and ks.name == "ks"
+    assert ks["x"] == 0.0 and ks["y"] == 1.0 and np.isnan(ks["z"])
+    assert metrics.ks_by_column(a, b, []).empty
+
+
+def test_agreement():
+    a = pd.DataFrame({"fset": ["m", "m", "m", "r"], "Hash": ["h1", "h2", "h3", "h1"],
+                      "pred": ["Mirai", "Gafgyt", "Mirai", "Mirai"]})
+    b = pd.DataFrame({"fset": ["m", "m", "m", "r"], "Hash": ["h1", "h2", "h4", "h1"],
+                      "pred": ["Mirai", "Mirai", "Mirai", "Mirai"]})
+    tot = metrics.agreement(a, b, ["fset", "Hash"])
+    assert list(tot.columns) == ["n", "n_agree", "rate"] and len(tot) == 1
+    assert tot.loc[0, "n"] == 3 and tot.loc[0, "n_agree"] == 2
+    assert tot.loc[0, "rate"] == pytest.approx(2 / 3)
+
+    g = metrics.agreement(a, b, ["fset", "Hash"], by=["fset"])
+    assert list(g.columns) == ["fset", "n", "n_agree", "rate"]
+    assert list(g["fset"]) == ["m", "r"]
+    assert list(g["n"]) == [2, 1] and list(g["n_agree"]) == [1, 1]
+    assert list(g["rate"]) == [0.5, 1.0]
+
+    # không dòng nào ghép được -> n 0, rate NaN
+    rong = metrics.agreement(a.iloc[:0], b, ["fset", "Hash"]).loc[0]
+    assert (rong["n"], rong["n_agree"]) == (0, 0) and np.isnan(rong["rate"])
+
+
+def test_add_shift_features_values():
+    df = pd.DataFrame({
+        "Hash": ["a", "b", "c"],
+        "sar_network_net_dev_0_txpck_mean": [1.0, 0.0, np.nan],
+        "sar_network_net_dev_1_txpck_mean": [3.0, 0.0, np.nan],
+        "sar_network_net_dev_0_txkB_mean": [2.0, 1.0, np.nan],
+        "sar_network_net_dev_1_txkB_mean": [6.0, 1.0, np.nan],
+        "sar_cpu_load_0_usr_mean": [30.0, 0.0, np.nan],
+        "sar_cpu_load_0_sys_mean": [10.0, 0.0, 5.0],
+        "strace_sem_sendto_mean": [2.0, 0.0, np.nan],
+        "strace_sem_socket_mean": [1.0, np.nan, np.nan],
+    })
+    cols_before = list(df.columns)
+    out = data.add_shift_features(df)
+
+    # không sửa df gốc, giữ Hash và thứ tự dòng
+    assert list(df.columns) == cols_before
+    assert list(out["Hash"]) == ["a", "b", "c"]
+    assert list(out.columns) == cols_before + list(data.SHIFT_ENG_COLS)
+
+    # a: 8 kB / 4 gói -> 2.0; b: 0 gói -> NaN; c: toàn NaN -> NaN
+    assert out.loc[0, "sar_eng_tx_kB_per_pck_mean"] == pytest.approx(2.0)
+    assert np.isnan(out.loc[1, "sar_eng_tx_kB_per_pck_mean"])
+    assert np.isnan(out.loc[2, "sar_eng_tx_kB_per_pck_mean"])
+    # a: 10 / (30 + 10) -> 0.25; b: 0 / 0 -> NaN; c: usr NaN -> NaN
+    assert out.loc[0, "sar_eng_cpu_sys_share_mean"] == pytest.approx(0.25)
+    assert np.isnan(out.loc[1, "sar_eng_cpu_sys_share_mean"])
+    assert np.isnan(out.loc[2, "sar_eng_cpu_sys_share_mean"])
+    # a: 2 + 1 -> 3.0; b: 0 + thiếu -> 0.0; c: toàn NaN -> 0.0
+    assert list(out["strace_sem_eng_net_out_mean"]) == [3.0, 0.0, 0.0]
+    for c in data.SHIFT_ENG_COLS:
+        assert out[c].dtype == "float32"
+
+
+def test_add_shift_features_missing_columns():
+    out = data.add_shift_features(pd.DataFrame({"Hash": ["a"]}))
+    assert list(out.columns) == ["Hash"] + list(data.SHIFT_ENG_COLS)
+    assert np.isnan(out.loc[0, "sar_eng_tx_kB_per_pck_mean"])
+    assert np.isnan(out.loc[0, "sar_eng_cpu_sys_share_mean"])
+    assert out.loc[0, "strace_sem_eng_net_out_mean"] == 0.0
+
+
+def test_add_shift_features_kept_by_robust():
+    cols = list(data.SHIFT_ENG_COLS)
+    assert data.shift_columns(cols, "robust") == cols
+    assert data.feature_columns(cols, "sar") == cols[:2]
+    assert data.feature_columns(cols, "strace") == cols[2:]
+
+
+def test_sar_activity_columns():
+    cols = ["Hash", "sar_filesystems_0_Iused_max_1", "sar_cpu_load_0_usr_mean",
+            "sar_memory_memused_mean", "sar_process_and_context_switch_proc_std",
+            "sar_kernel_dentunusd_std", "sar_hugepages_hugfree_mean",
+            "sar_swap_kbswpfree_max", "sar_power_cpu_0_MHz_mean", "sar_serial_0_rcvin_mean",
+            "sar_interrupts_19_all_mean", "sar_network_net_dev_1_txpck_mean",
+            "n_avail_sar", "strace_sem_open_mean", "pcap_TCP_mean"]
+    assert data.sar_activity_columns(cols) == [
+        "Hash", "sar_cpu_load_0_usr_mean", "sar_process_and_context_switch_proc_std",
+        "sar_interrupts_19_all_mean", "sar_network_net_dev_1_txpck_mean",
+        "n_avail_sar", "strace_sem_open_mean", "pcap_TCP_mean"]
+
+
+def test_sar_activity_columns_edge():
+    assert data.sar_activity_columns([]) == []
+    # nhận cả generator, không chỉ list
+    assert data.sar_activity_columns(c for c in ["sar_memory_x_mean", "sar_cpu_y_mean"]) == \
+        ["sar_cpu_y_mean"]
+    # nhóm viết hoa: regex không khớp -> giữ nguyên
+    assert data.sar_activity_columns(["sar_X_mean"]) == ["sar_X_mean"]
+
+
+def test_sar_activity_columns_bo_them_nhom():
+    cols = ["Hash", "sar_disk_0_await_mean", "sar_memory_memused_mean", "sar_cpu_load_0_usr_mean"]
+    # mặc định giữ disk (như E11 'activity')
+    assert data.sar_activity_columns(cols) == ["Hash", "sar_disk_0_await_mean", "sar_cpu_load_0_usr_mean"]
+    # bỏ thêm nhóm disk (lối tắt đợt thu: disk await Benign ~5x mã độc)
+    assert data.sar_activity_columns(cols, data.SAR_STATE_GROUPS + data.SAR_BATCH_GROUPS) == \
+        ["Hash", "sar_cpu_load_0_usr_mean"]
+
+
+def test_e11_combine_nhom_khong_sar():
+    from offline import exp_shortcut as S
+    rows = pd.DataFrame({"fset": ["main", "main", "main", "bo100", "activity"],
+                         "source": ["strace", "sar", "pcap", "strace", "sar"],
+                         "pi": [0.1, 0.2, 0.3, 0.4, 0.5]})
+    out = S._combine(rows)
+    # luật không sar: strace của biến thể gốc + pcap của 'main', không có dòng sar
+    for fset, strace_pi in (("main_nosar", 0.1), ("bo100_nosar", 0.4)):
+        g = out[out["fset"] == fset].set_index("source")["pi"].to_dict()
+        assert g == {"strace": strace_pi, "pcap": 0.3}
+    # nhóm cũ không đổi: bo100 = strace bo100 + sar, pcap của main
+    assert out[out["fset"] == "bo100"].set_index("source")["pi"].to_dict() == {"strace": 0.4, "sar": 0.2, "pcap": 0.3}
+
+
+def test_e11_bundle_ghep_nhu_combine():
+    from offline import exp_shortcut as S
+    models = {("main", "strace", 1): "ms", ("main", "sar", 1): "ma", ("main", "pcap", 1): "mp",
+              ("bo100", "strace", 1): "bs", ("activity", "sar", 1): "as"}
+    # bundle bo100_nosar: strace bo100 + pcap main, không sar
+    assert S._bundles(models)["bo100_nosar"]["mirai"] == {("strace", 1): "bs", ("pcap", 1): "mp"}
+
+
+SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "runs", "arm_K3_final")
+
+
+@pytest.fixture
+def sandbox_hashes(tmp_path, monkeypatch):
+    """DATASET_ROOT trỏ vào 1 lần chạy sandbox (chỉ ARM, 10 Hash); CACHE_DIR tạm đã có bảng của dataset/ gốc.
+    Trả về tập Hash của lần chạy sandbox."""
+    if not os.path.isdir(SANDBOX_RUN):
+        pytest.skip(f"không có dữ liệu sandbox {SANDBOX_RUN}")
+    cache = tmp_path / "cache"
+    (cache / "prefix").mkdir(parents=True)
+    goc = pd.DataFrame({"Hash": ["hash_cua_dataset_goc"]})
+    goc.to_parquet(cache / "features_full.parquet")
+    goc.to_parquet(cache / "prefix" / "sar_1.parquet")
+    (cache / "feature_meta.json").write_text(json.dumps({"cua": "dataset_goc"}))
+    monkeypatch.setattr(cfg, "CACHE_DIR", str(cache))
+    monkeypatch.setattr(cfg, "DATASET_ROOT", SANDBOX_RUN)
+    monkeypatch.setattr(cfg, "ARCHITECTURES", ["ARM"])
+    return set(pd.read_parquet(os.path.join(SANDBOX_RUN, "arm", "sar.parquet"), columns=["Hash"])["Hash"])
+
+
+def test_load_full_doc_dung_dataset_root(sandbox_hashes):
+    assert set(features.load_full()["Hash"]) == sandbox_hashes
+
+
+def test_feature_meta_doc_dung_dataset_root(sandbox_hashes):
+    assert list(features.feature_meta()["sar_cols"]) == ["ARM"]
+
+
+def test_load_prefix_doc_dung_dataset_root(sandbox_hashes):
+    assert set(features.load_prefix("sar", 1)["Hash"]) == sandbox_hashes
+
+
+def test_get_split_khong_ghi_de_tap_chia_khi_dataset_root_khac(sandbox_hashes, tmp_path, monkeypatch):
+    path = tmp_path / "split_offline.json"
+    goc = {"train": ["hash_cua_dataset_goc"], "val": [], "test": [], "split_id": "goc"}
+    path.write_text(json.dumps(goc))
+    monkeypatch.setattr(cfg, "OFFLINE_SPLIT_PATH", str(path))
+    df = pd.read_parquet(os.path.join(SANDBOX_RUN, "arm", "sar.parquet"), columns=["Hash", "Arch", "MalwareFamily"])
+    with pytest.raises(ValueError, match="DATASET_ROOT"):
+        splits.get_split(df.drop_duplicates("Hash"))
+    assert json.loads(path.read_text()) == goc
 
 
 if __name__ == "__main__":

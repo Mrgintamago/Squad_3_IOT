@@ -126,19 +126,19 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - Chép quảng bá: xấu đi (MIPS 13,38) → bỏ.
   - ARM bỏ hàng xóm (pcap 3,7–4,2 có hàng xóm vs 2,8 không có).
   - x86 3 máy kém 1 máy ở mọi biến thể (máy chậm → NTP rơi vào cửa sổ đo).
-  - x86 tắt `sysntpd` trước khi đo (D19, 31/10, `experiments/ntp_x86_20261030/`): lệnh `resolv.conf` 8.8.8.8 của CIC
+  - x86 tắt `sysntpd` trước khi đo (D20, 31/10, `experiments/ntp_x86_20261030/`): lệnh `resolv.conf` 8.8.8.8 của CIC
     làm ntpd hỏi DNS ra mạng ở 57–64 % lượt. 44 hash: sar / pcap 11,00 / 4,90 → 9,05 / 2,86 (pcap chắc chắn). Hoãn
     ntpd thay vì tắt: pcap như nhau, sar kém hơn, lành tính tốt hơn → chưa chọn (ưu tiên mã độc). Chạy lại DNS6 rồi off
     trong cùng 1 phiên (31/10 chiều): off vẫn tốt hơn, sar +1,99 (CI95 +0,82 … +3,15), pcap +6,16.
   - Lành tính đi ngược mã độc vì Benign dataset có dấu NTP hỏng (lối tắt).
-- **Kiểm chéo bằng KS-D (31/10, D20):** KS-D 15 cột E9 dựa nhiều nhất, trên đúng phần E9 nhìn
+- **Kiểm chéo bằng KS-D (31/10, D21):** KS-D 15 cột E9 dựa nhiều nhất, trên đúng phần E9 nhìn
   (`experiments/dataset_audit_20261029/` mục E). Cùng chiều E9 ở sar 10 / 14 quyết định, pcap 6 / 14. Ngược ở DNS6 pcap
-  (`DNS` khớp nhưng `TCP` / `syn` xa thêm) và D19 (pcap `Rate` / `IAT` xa thêm). Lần chạy lại cùng phiên cũng ra đúng
+  (`DNS` khớp nhưng `TCP` / `syn` xa thêm) và D20 (pcap `Rate` / `IAT` xa thêm). Lần chạy lại cùng phiên cũng ra đúng
   kiểu ngược này.
 - **Máy IoT chậm (31/10 → 1/11):** 2 lượt chạy lại x86 boot 46–74 s thay vì 37–42 s, gói pcap còn ~1 / 3, sar `mirai`
-  11,00 → ~20 cùng cấu hình. Lệch này lớn hơn mọi núm đã chỉnh, nên chỉ so lượt cùng tốc độ (D20). Nguyên nhân (1/11):
+  11,00 → ~20 cùng cấu hình. Lệch này lớn hơn mọi núm đã chỉnh, nên chỉ so lượt cùng tốc độ (D21). Nguyên nhân (1/11):
   VMware chạy tiếp Ubuntu từ trạng thái tạm dừng (laptop sleep / tắt), không phải laptop bận; tắt hẳn Ubuntu rồi bật
-  lại thì boot không mẫu về 16–17 s (`ntp_x86_20261030` mục 6). D19 lặp lại lần 3 (sar +2,80, pcap +5,52), vượt nhiễu
+  lại thì boot không mẫu về 16–17 s (`ntp_x86_20261030` mục 6). D20 lặp lại lần 3 (sar +2,80, pcap +5,52), vượt nhiễu
   chạy lại giữa 2 phiên chậm (sar 0,2–1,0). Boot theo lượt (giây, trung vị):
 
   | Lượt | ARM | MIPS | MIPSEL | x86 |
@@ -167,10 +167,10 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 4. ✅ Điều tra theo đầu ra E9 + 3 lượt chỉnh (DNS AAAA, quảng bá, x86 3 máy) → D18: DNS6 mọi chip, hàng xóm chỉ
    MIPS / MIPSEL, x86 1 máy.
 5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
-   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D19).
+   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D20).
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
 7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
-   `NTP_OFF` (D18, D19).
+   `NTP_OFF` (D18, D20).
 8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
    (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Phiên chậm do Ubuntu chạy tiếp
    từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới.
