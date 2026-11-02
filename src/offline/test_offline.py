@@ -275,6 +275,34 @@ def test_e12_chia_phan_cv():
         assert sorted(base.set_index("Hash").loc[f["val"], "MalwareFamily"]) == ["A"] * 4 + ["B"] * 4   # phân tầng
 
 
+def test_e13_hai_lan_lien():
+    from offline import exp_persist as T
+    s = [(1.0, 0.5), (2.0, 0.001), (3.0, 0.2), (4.0, 0.002), (5.0, 0.003)]   # (giờ, π)
+    assert T.x2_stat([x for _, x in s]) == 0.003          # cặp liền nhau tốt nhất: (0,002; 0,003)
+    assert T.first_x2(s, 0.003) == 5.0 and T.first_x2(s, 0.0025) == np.inf
+    assert T.x2_stat([0.001]) == 1.0                       # < 2 lần chấm: không bao giờ báo
+
+
+def test_e13_xao_tron_giu_gia_tri_moi_tam():
+    from offline import exp_persist as T
+    ev = pd.DataFrame({"Hash": ["a", "a", "b", "b", "c"], "source": ["pcap", "strace", "pcap", "strace", "pcap"],
+                       "h": 1, "order": [0, 1, 0, 1, 0], "pi": [0.1, 0.2, 0.3, 0.4, 0.5]})
+    out = T.shuffle_slots(ev, np.random.default_rng(0))
+    for key, g in ev.groupby(["source", "h"]):
+        assert sorted(out[(out["source"] == key[0]) & (out["h"] == key[1])]["pi"]) == sorted(g["pi"])
+    assert out[["Hash", "source", "h", "order"]].equals(ev[["Hash", "source", "h", "order"]])
+
+
+def test_e13_hang_xom_cua_lan_cham_muc_bao_dong():
+    from offline import exp_persist as T
+    ev = pd.DataFrame({"Hash": ["a"] * 4 + ["b"] * 2, "order": [0, 1, 2, 3, 0, 1],
+                       "pi": [0.1, 0.001, 0.01, 0.5, 0.001, 0.002]})
+    r = T.neighbour_stat(ev, 0.0015)
+    # a: mức báo động ở order 1 -> hàng xóm 0,1 và 0,01; b: order 0 -> hàng xóm 0,002 (b không có 2 lần liền ở 0,0015)
+    assert (r["n_hit"], r["n_runs_hit"], r["n_neighbours"], r["share_x2"]) == (2, 2, 3, 0.0)
+    assert np.isclose(r["nb_log10_median"], np.log10(0.01))
+
+
 def _alarm_rows(fset, task, rule, feasible, tm):
     return [{"fset": fset, "task": task, "rule": rule, "time_model": tm, "group": g, "fpr_run": 0.0,
              "caught_by_10s": 0.0, "wrong_first_alarm": 0.0, "feasible": feasible} for g in ("tat_ca", "ho_macro")]
