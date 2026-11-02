@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-11-02 — Bộ 300 theo D18 / D20: bản xuất mới tốt hơn rõ, nhưng MIPS lệch giữa 2 phiên (Quang)
+
+**Bối cảnh:** chạy bộ 300 + 40 lành tính theo cấu hình chốt, Ubuntu bật mới (D21), vừa để xác nhận vừa để xuất cho Tâm
+kiểm giả thuyết ARM (báo nhầm do hàng xóm).
+**Vấn đề / quyết định:** so bản xuất 29/10 cùng hash, sar giảm 2–3 lần ở MIPS / MIPSEL / x86 → dùng 20261102 làm bản
+xuất hiện hành. ARM bỏ hàng xóm vẫn 4/10 lành tính bị báo (luật không sar) → giả thuyết ARM không đứng.
+**Đã thử:** so MIPS với lượt DNS6 29/10 cùng cấu hình, cùng tốc độ boot: hôm nay xa hơn ở cả 3 nguồn (sar 3,25 → 5,98,
+pcap 2,08 → 3,85, strace bo100 0,83 → 2,61). Không do tạm dừng (log VMware sạch), không do tốc độ.
+**Kết luận / bài học:** cùng cấu hình mà 2 phiên MIPS khác nhau ngang mức núm D18 đã chỉnh; một lần so cặp ở MIPS chưa
+đủ để chốt. Bộ mẫu khác (75 vs 37 hash) đổi luôn lưu lượng hàng xóm chép sang → hàng xóm là nguồn nhiễu theo bộ mẫu.
+**Câu hỏi mở:** chạy lại 37 hash DNS6 MIPS đúng bộ cũ để tách "do bộ mẫu chạy cùng" với "do phiên"? x86 cuối ngày boot
+45–48 s (laptop đang dùng) có làm sar x86 xa hơn lượt nhanh 30–31/10 (11,40 vs 9,05) không?
+
+---
+
 ## 2026-11-02 — Kiểm thước hiệu chỉnh bằng mô hình không thấy lối tắt (Quang)
 
 **Bối cảnh:** Tâm (1/11) chỉ ra E9 dựa nhiều vào lối tắt đợt thu CIC (sar đĩa / filesystem, syscall khởi động, dấu NTP);

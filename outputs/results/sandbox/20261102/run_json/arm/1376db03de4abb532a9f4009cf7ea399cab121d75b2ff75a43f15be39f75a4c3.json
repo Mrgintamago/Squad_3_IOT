@@ -1,0 +1,281 @@
+{
+ "sha256": "1376db03de4abb532a9f4009cf7ea399cab121d75b2ff75a43f15be39f75a4c3",
+ "chip": "arm",
+ "arch": "ARM",
+ "slot": "arm-2",
+ "kind": "sample",
+ "status": "done",
+ "started": "2026-11-02T12:58:03",
+ "finished": "2026-11-02T13:00:40",
+ "seconds": 157,
+ "files": {
+  "strace.log": 448,
+  "sar.out": 808844,
+  "network.pcap": 16692,
+  "qemu.log": 16490
+ },
+ "missing": [],
+ "t_exec_host": 1793599112.961704,
+ "pcap_packets": 48,
+ "analysis_duration": 120,
+ "post_analysis_wait": 5,
+ "worker": "CIC commit 0ce8796 (emu/sandbox/worker)",
+ "note": "",
+ "fake_net": {
+  "tool": "inetsim+dnsmasq",
+  "silent": true,
+  "inetsim": "1.3.2+dfsg.1-1build1",
+  "dnsmasq": "2.90-2ubuntu0.4",
+  "services": [
+   "http",
+   "https",
+   "smtp",
+   "pop3",
+   "ftp",
+   "tftp",
+   "irc",
+   "ntp",
+   "finger",
+   "time_tcp",
+   "time_udp",
+   "daytime_tcp",
+   "daytime_udp",
+   "echo_tcp",
+   "echo_udp",
+   "discard_tcp",
+   "discard_udp",
+   "quotd_tcp",
+   "quotd_udp",
+   "chargen_tcp",
+   "chargen_udp",
+   "dummy_tcp",
+   "dummy_udp"
+  ],
+  "dns": "dnsmasq: mọi tên miền → .1",
+  "redirect": {
+   "tcp_ports": "21,25,80,110,443,6667",
+   "udp_ports": "69,123",
+   "tcp_udp_khac": "DROP (im lặng)",
+   "icmp": "DROP",
+   "responder": {
+    "arm": "dns_drop=0 rst=0.05 synack=0.02 unreach=0.05 retries=5 ttl=48,52,56,60,112,118",
+    "mips": "dns_drop=0 rst=0.044 synack=0.002 unreach=0.05 retries=5 ttl=48,52,56,60,112,118",
+    "mipsel": "dns_drop=0 rst=0.03 synack=0.002 unreach=0.05 retries=5 ttl=48,52,56,60,112,118",
+    "x86": "dns_drop=0 rst=0.05 synack=0.02 unreach=0.15 retries=5 ttl=48,52,56,60,112,118"
+   }
+  },
+  "dns_aaaa": "nodata"
+ },
+ "fake_net_logs": [
+  "debug.log",
+  "dns.log",
+  "inetsim.out",
+  "main.log",
+  "report",
+  "service.log"
+ ],
+ "realtime": null,
+ "rt_agent": null,
+ "concurrent_at_start": [
+  "arm"
+ ],
+ "dispatch": {
+  "mode": "waves",
+  "max_parallel": 4,
+  "gap_s": {
+   "arm": 60
+  },
+  "slots": {
+   "arm": [
+    "arm",
+    "arm-2"
+   ]
+  },
+  "realtime": null,
+  "rt_interval": null
+ },
+ "host_at_start": {
+  "load1": 0.85,
+  "load5": 0.78,
+  "vcpu": 8,
+  "mem_avail_mb": 10018,
+  "cpu": [
+   5176788,
+   4496538,
+   0
+  ]
+ },
+ "host_during": {
+  "busy_pct": 7.8,
+  "steal_pct": 0.0
+ },
+ "provenance": {
+  "repo_commit": "94c0d66df19d764b00fad793d9007dd4280781ef",
+  "repo_dirty_sandbox": [
+   "M emu/sandbox/README.md",
+   " M emu/sandbox/benign/README.md",
+   " D emu/sandbox/benign/bench/heavy.c",
+   " D emu/sandbox/benign/bench/light.c",
+   " M emu/sandbox/benign/build.sh",
+   " M emu/sandbox/benign/generate.py",
+   " M emu/sandbox/cli/edge_ndjson.py",
+   " M emu/sandbox/cli/ram_read.py",
+   " M emu/sandbox/cli/realtime.py",
+   " M emu/sandbox/cli/sandbox.py",
+   " M emu/sandbox/cli/sandbox_worker.sh",
+   " M emu/sandbox/cli/sar_ram.py",
+   " M emu/sandbox/convert/compare.py",
+   " M emu/sandbox/convert/pcap_windows.py",
+   " M emu/sandbox/convert/runs.py",
+   " M emu/sandbox/convert/strace_windows.py",
+   " M emu/sandbox/convert/tests/test_convert.py",
+   " M emu/sandbox/lab.conf.example",
+   " M emu/sandbox/lab.ps1",
+   " M emu/sandbox/lab.sh",
+   " M emu/sandbox/net/sandbox_net.sh",
+   " M emu/sandbox/setup/lib.sh",
+   " M emu/sandbox/setup/ram_profile.conf",
+   " M emu/sandbox/setup/sandbox.conf.example",
+   " M emu/sandbox/setup/sandbox_env.sh",
+   " M emu/sandbox/worker/CHANGES.md",
+   " M emu/sandbox/worker/config/settings.py",
+   " M emu/sandbox/worker/service/analysis.py",
+   "?? emu/sandbox/benign/opencode_call.py",
+   "?? emu/sandbox/benign/src/claude-haiku-5-5/",
+   "?? emu/sandbox/benign/src/gpt-5.6-luna/",
+   "?? emu/sandbox/benign/system_context.txt",
+   "?? emu/sandbox/dashboard/",
+   "?? emu/sandbox/experiments/audit_20261026/",
+   "?? emu/sandbox/experiments/audit_20261027/",
+   "?? emu/sandbox/experiments/bao_cao_20261027.md",
+   "?? emu/sandbox/experiments/bao_cao_so_dataset_20261027.md",
+   "?? emu/sandbox/experiments/benign_part1_20261029/",
+   "?? emu/sandbox/experiments/bo300_20261027/",
+   "?? emu/sandbox/experiments/broadcast_20261029/",
+   "?? emu/sandbox/experiments/cham_mo_hinh_20261027/",
+   "?? emu/sandbox/experiments/dataset_audit_20261029/",
+   "?? emu/sandbox/experiments/dataset_compare_20261026/",
+   "?? emu/sandbox/experiments/dataset_comparison_20261027.md",
+   "?? emu/sandbox/experiments/dns_aaaa_20261029/",
+   "?? emu/sandbox/experiments/do_may_20261026/",
+   "?? emu/sandbox/experiments/dot_inetsim_20261025/",
+   "?? emu/sandbox/experiments/goi_nhan_20261028/",
+   "?? emu/sandbox/experiments/host_load_20261026/",
+   "?? emu/sandbox/experiments/inbound_packets_20261028/",
+   "?? emu/sandbox/experiments/inetsim_batch_20261025/",
+   "?? emu/sandbox/experiments/model_scoring_20261027/",
+   "?? emu/sandbox/experiments/net_silent_20261026/",
+   "?? emu/sandbox/experiments/ntp_x86_20261030/",
+   "?? emu/sandbox/experiments/part1_clean_20261026/",
+   "?? emu/sandbox/experiments/qemu62_20261027/",
+   "?? emu/sandbox/experiments/rea_20261027/",
+   "?? emu/sandbox/experiments/realtime_read/results_ram_2026-10-21.md",
+   "?? emu/sandbox/experiments/rename_20261028/",
+   "?? emu/sandbox/experiments/report_20261027.md",
+   "?? emu/sandbox/experiments/responder_20261027/",
+   "?? emu/sandbox/experiments/ruler_nosar_20261102/",
+   "?? emu/sandbox/experiments/script_changes_for_review.md",
+   "?? emu/sandbox/experiments/set300_20261027/",
+   "?? emu/sandbox/experiments/set300_d18_20261102/",
+   "?? emu/sandbox/experiments/so_dataset_20261026/",
+   "?? emu/sandbox/experiments/sua_script_cho_duyet.md",
+   "?? emu/sandbox/experiments/summary_20261027.md",
+   "?? emu/sandbox/experiments/tong_ket_20261027.md",
+   "?? emu/sandbox/experiments/x86_more_20261030/",
+   "?? emu/sandbox/experiments/x86_nb_20261030/",
+   "?? emu/sandbox/lab_board.py",
+   "?? emu/sandbox/net/hang_xom.py",
+   "?? emu/sandbox/net/neighbors.py",
+   "?? emu/sandbox/net/responder.conf",
+   "?? emu/sandbox/setup/jammy_packages.txt",
+   "?? emu/sandbox/setup/jammy_qemu.sh",
+   "?? emu/sandbox/setup/jammy_qemu_sha256.txt"
+  ],
+  "code_sync": {},
+  "code_sha256": {
+   "cli": "86cf25c2263165e73a37e8589bcdac3e50e5b15042a31d350248d4e2c5277c2b",
+   "net": "117b81bc37f98128d9ec11df4c790a77a340b8b0a1acd463aa9cec949c8b8028",
+   "convert": "2ba1593767dc5fee51dfc2391473cd695e62fd306999e269f9847fb16e333e41"
+  },
+  "worker_code_sha256": "29709b316174d4d5fa28f2e837b6945189e5166f0858c3e2ec12e4c2849cfacd",
+  "image_zip_sha256": {
+   "ARM": "1775e3285b3975dd6fe12ab17047fb2270b65a0876037028e3975917d66d7095"
+  },
+  "qemu": [
+   "QEMU emulator version 6.2.0 (Debian 1:6.2+dfsg-2ubuntu6.31)"
+  ],
+  "tshark": [
+   "TShark (Wireshark) 3.6.2 (Git v3.6.2 packaged as 3.6.2-2)"
+  ],
+  "python": "3.12.3",
+  "pip_freeze": [
+   "annotated-types==0.7.0",
+   "anyio==4.7.0",
+   "certifi==2025.1.31",
+   "charset-normalizer==3.4.1",
+   "click==8.1.7",
+   "dnspython==2.7.0",
+   "dpkt @ file:///tmp/dpkt-1.9.8-py3-none-any.whl#sha256=4da4d111d7bf67575b571f5c678c71bddd2d8a01a3d57d489faf0a92c748fbfd",
+   "exceptiongroup==1.2.2",
+   "fastapi==0.115.6",
+   "h11==0.14.0",
+   "idna==3.10",
+   "markdown-it-py==4.2.0",
+   "mdurl==0.1.2",
+   "numpy==2.1.3",
+   "pexpect==4.9.0",
+   "ptyprocess==0.7.0",
+   "pyarrow==26.0.0",
+   "pydantic==2.10.3",
+   "pydantic-settings==2.7.0",
+   "pydantic_core==2.27.1",
+   "Pygments==2.21.0",
+   "pymongo==4.10.1",
+   "python-dotenv==1.0.1",
+   "python-multipart==0.0.20",
+   "requests==2.32.3",
+   "rich==13.9.4",
+   "sniffio==1.3.1",
+   "starlette==0.41.3",
+   "typing_extensions==4.12.2",
+   "urllib3==2.3.0",
+   "uvicorn==0.34.0"
+  ],
+  "os": "Ubuntu 24.04.4 LTS",
+  "kernel": "7.0.0-28-generic",
+  "virt": "vmware",
+  "vcpu": 8,
+  "mem_total_mb": 11909,
+  "conf": {
+   "ANALYSIS_DURATION": "120",
+   "POST_ANALYSIS_WAIT": "5",
+   "MAX_PARALLEL": "4",
+   "SLOTS_PER_CHIP": "4"
+  }
+ },
+ "recovered_from_disk": null,
+ "guest_damaged": false,
+ "phase2_errors": null,
+ "strace_nul_tail_bytes": null,
+ "convert": {
+  "subset": "silent+resp-4635c3+dns6+q62+hw8x2",
+  "label": "Mirai",
+  "strace": {
+   "syscalls": 4,
+   "windows": 4,
+   "unknown": {}
+  },
+  "sar": {
+   "sysstat": "11.6.0",
+   "rows": 119,
+   "extra_cols": [],
+   "missing_cols": [],
+   "agent_correction": null
+  },
+  "pcap": {
+   "windows": 4,
+   "agent_packets_removed": 0
+  },
+  "quality": []
+ }
+}

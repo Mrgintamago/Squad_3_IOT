@@ -1,0 +1,10 @@
+# Bộ 300 + 40 lành tính, cấu hình D18 / D20, 2/11 (khung giờ từ log run_resp.sh). Dùng cho export_for_tam.py.
+# chip | nhãn | từ | đến | điều kiện
+arm | benign | 2026-11-02T11:11 | 2026-11-02T11:26 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6, không hàng xóm (D18), 2 máy, QEMU 6.2
+arm | malware | 2026-11-02T11:26 | 2026-11-02T13:04 | Mã độc bộ 300 (75), cùng cấu hình, ngay sau lành tính
+mips | benign_nb | 2026-11-02T13:04 | 2026-11-02T13:15 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6 + hàng xóm (D18), 3 máy, QEMU 6.2
+mips | malware_nb | 2026-11-02T13:15 | 2026-11-02T14:24 | Mã độc bộ 300 (75), cùng cấu hình, ngay sau lành tính
+mipsel | benign_nb | 2026-11-02T14:24 | 2026-11-02T14:35 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6 + hàng xóm (D18), 3 máy, QEMU 6.2
+mipsel | malware_nb | 2026-11-02T14:35 | 2026-11-02T15:49 | Mã độc bộ 300 (75), cùng cấu hình, ngay sau lành tính
+x86 | benign_1vm | 2026-11-02T15:49 | 2026-11-02T16:17 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6 + tắt sysntpd (D18, D20), 1 máy, không hàng xóm, QEMU 6.2
+x86 | malware_1vm | 2026-11-02T16:17 | 2026-11-02T20:00 | Mã độc bộ 300 (75), cùng cấu hình, ngay sau lành tính
