@@ -149,3 +149,14 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
    sandbox chỉ là tập đánh giá ngoài, **không phân tích hash test** (không so phân phối, không chấm, không gửi kết quả)
    → bộ 300 chọn lại không có hash test; hash test chạy riêng làm tập test kín (`hashes300_sealed_test.txt`, tập
    `+sealed`) cho E9 huấn luyện lại; `analyze.sh` bỏ hash test ở `index.jsonl` (mọi phân tích), bản xuất không có.
+
+## 8. Đề xuất / yêu cầu của Tâm (tin nhắn 2/11, nhánh `dev`) và trạng thái
+
+| # | Ý của Tâm | Trạng thái |
+|---|---|---|
+| 1 | **Đổi tên thư mục trong `outputs/results/sandbox/` thì báo Tâm trước.** Đổi tên 20261027 (`8676dc8`) làm E10 / E11 dừng, 4 test sandbox bị bỏ qua mà không báo lỗi (Tâm sửa ở `ccefcd5`) | Quy tắc từ nay |
+| 2 | **Kết quả 29/10** (E11, chỉ train + val; `outputs/results/offline/shortcut/summary.json`, khoá `sb1029_*`): báo nhầm lành tính E9 39/40; sar bỏ nhóm trạng thái 15/40, bỏ thêm disk 16/40; strace bỏ 100 syscall đầu + pcap, không sar **5/40**; cả 4 luật bắt Mirai 36/36. Bỏ disk không giúp: AUC sar val CIC vẫn 0,998, dấu vết đợt thu rải nhiều cột sar. strace bắt Mirai ở ~20 syscall đầu = kiểu build | Ghi nhận; cách đếm gần đúng của mình khớp (39/40, 5/40) |
+| 3 | **Thước thứ 2 cho hiệu chỉnh:** E9 dựa nhiều vào lối tắt (syscall khởi động, sar đĩa / filesystem, dấu NTP); chỉnh sandbox theo E9 có thể chép lại dấu vết đợt thu CIC → đo thêm bằng `outputs/models/shortcut/bo100_nosar/bundle_mirai.pkl` (`strace_start = 119`, không có mô hình sar), giữ thay đổi làm số này tốt lên | ✅ `experiments/ruler_nosar_20261102/`: D18 / D20 vẫn đứng; D21 từ nay báo cả 2 thước + KS |
+| 4 | **Lành tính:** sinh lại giống CIC (GPT-4.1-mini, in console, chủ yếu UDP / DHCP). Chưa có bộ đó thì không tách được "khác chương trình" với "khác máy" | Chưa làm (lành tính để sau mã độc) |
+| 5 | **Review D19** (`823dab8`): luật báo động bài `mirai` dùng strace sau khởi động + pcap, không sar; sar chỉ cho bài họ và giải thích. Cần 1 người review | Chưa review |
+| 6 | **Xuất lượt cấu hình D18** (ARM không hàng xóm), lành tính + mã độc cùng khung giờ, để Tâm chấm lại giả thuyết ARM (4/10 báo nhầm do hàng xóm D17) | ✅ `outputs/results/sandbox/20261102/`. Chấm gần đúng: ARM 4/10 → 4/10 (không sar), 10/10 → 10/10 (E9) → không ủng hộ; chờ Tâm chấm bằng E11 |
