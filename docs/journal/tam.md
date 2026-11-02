@@ -17,6 +17,16 @@
 
 ---
 
+## 2026-11-02 — Chạy sống luật không sar trên sandbox (Tâm)
+
+**Bối cảnh:** sản phẩm cuối là mô hình phát hiện sống, báo động thời gian thực, bắt được mã độc chạy trên sandbox. `live.py` (Quang, 25/10) đã chạy sống với bundle E9, nhưng E9 báo nhầm gần hết lành tính sandbox.
+**Vấn đề / quyết định:** cho đường sống chạy bundle `bo100_nosar` (bỏ 119 dòng strace đầu, không sar). Kiểm bằng cách phát lại đợt 29/10 qua đúng `live.py`, giờ lấy từ `*_time.parquet`, và so với E11.
+**Đã thử:** tỉ lệ báo động trùng E11 ở cả 6 khoá (76 lần chạy đủ 3 nguồn). Mirai 37/37, trung vị 5,3 s; lành tính 5/40 (4 ở ARM, 3 trong số đó ở lần chấm lúc kết thúc ~119 s). Báo động sớm nhất thường là cửa sổ pcap đầu (10 gói, ~4,9 s): thời gian phát hiện do dữ liệu tới chậm, không do mô hình (~0,04 ms / lần chấm).
+**Kết luận / bài học:** (1) không cần đa luồng: đặc trưng cộng dồn ~1 µs / syscall, 1 vòng asyncio. (2) α rất nhạy trên sandbox: gấp đôi α (0,0013 → 0,0027) làm báo nhầm 5/40 → 17/40, vì điểm π của lành tính sandbox thấp hơn CIC (lệch miền). (3) Lưới tầm cố định là chỗ yếu với mã độc né tránh: ngủ thì không tới tầm, xả syscall rác thì hết tầm sớm rồi không chấm nữa.
+**Câu hỏi mở:** chạy sống thật trên sandbox (Quang) để có giờ Ubuntu cho strace. E13: chấm lại theo cửa sổ trượt sau tầm cuối và theo đồng hồ.
+
+---
+
 ## 2026-11-02 — CV 5 phần cho luật báo động; giờ strace giả định sớm hơn giờ thật (Tâm)
 
 **Bối cảnh:** số validation của D19 (`bo100_nosar`: báo nhầm 0,67 %, bắt Mirai ≤ 10 s 81,6 %) đến từ 1 lần chia. Câu hỏi thêm: "thời gian phát hiện" tính bằng giây có đúng không, khi strace của CIC không có giờ.
