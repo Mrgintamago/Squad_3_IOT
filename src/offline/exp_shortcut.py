@@ -57,7 +57,7 @@ STARTS = {"bo100": P.SKIP_ROWS, "bo100_nosar": P.SKIP_ROWS}      # strace bắt 
 DROP_GROUPS = {"activity": data.SAR_STATE_GROUPS,                # biến thể sar -> nhóm cột sar bị bỏ
                "activity_nodisk": data.SAR_STATE_GROUPS + data.SAR_BATCH_GROUPS}
 BENIGN, MIRAI = data.BENIGN, data.MIRAI
-SANDBOX_1029 = os.path.join(cfg.SANDBOX_DIR, "20261029", "runs")
+SANDBOX_1029 = cfg.SANDBOX_1029_RUNS_DIR
 MODEL_DIR = os.path.join(cfg.MODELS_DIR, "shortcut")
 SAVE_FSETS = ("bo100_nosar",)
 
@@ -238,7 +238,7 @@ def run() -> dict:
     sb = {n: v for n, v in X._sandbox(part).items() if v[0] == "benign" or n in X.MAIN_RUNS.values()}
     for arch in cfg.ARCHITECTURES:            # stream_features.spec có lru_cache: đọc schema của dataset gốc trước
         E.SF.spec("strace", arch)
-    paths = {name: os.path.join(X.SANDBOX, "runs" if kind == "malware" else "benign", name)
+    paths = {name: os.path.join(X.SANDBOX, cfg.SANDBOX_SUBDIR[kind], name)
              for name, (kind, _, _, _) in sb.items()}
     runs_1029 = set(os.listdir(SANDBOX_1029))
     for name in sorted(runs_1029):                               # đợt 29/10: mã độc chỉ Hash train + val (D16)
