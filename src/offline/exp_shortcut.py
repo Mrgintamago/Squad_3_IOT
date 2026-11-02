@@ -203,11 +203,14 @@ def _summary(qual, alarm, alarm_sb, first, runs_1029: set) -> dict:
         for src, g in q.groupby("source"):
             r[f"val_auc_{src}_mean"] = float(g["auc"].mean())
             r[f"val_auc_{src}_h{int(g['h'].min())}"] = float(g.loc[g["h"].idxmin(), "auc"])
-        a = alarm[(alarm["fset"] == variant) & (alarm["group"] == "tat_ca") & (alarm["time_model"] == X.TM)]
+        a = alarm[(alarm["fset"] == variant) & (alarm["task"] == TASK) & (alarm["group"] == "tat_ca")
+                  & (alarm["time_model"] == X.TM)]
+        ok = {row["rule"]: bool(row["feasible"]) for _, row in a.iterrows()}   # không khả thi: ghi None
         for _, row in a.iterrows():
-            r[f"val_{row['rule']}_fpr_run"] = float(row["fpr_run"])
-            r[f"val_{row['rule']}_caught_10s"] = float(row["caught_by_10s"])
-            r[f"val_{row['rule']}_feasible"] = bool(row["feasible"])
+            feasible = ok[row["rule"]]
+            r[f"val_{row['rule']}_fpr_run"] = X._rate_or_none(row["fpr_run"], feasible)
+            r[f"val_{row['rule']}_caught_10s"] = X._rate_or_none(row["caught_by_10s"], feasible)
+            r[f"val_{row['rule']}_feasible"] = feasible
         s = alarm_sb[alarm_sb["fset"] == variant]
         rules = [x for x in list(SOURCES) + ["any"] if not (variant in NOSAR and x == "sar")]
         for key_prefix, is_1029 in (("sb", False), ("sb1029", True)):
@@ -218,8 +221,8 @@ def _summary(qual, alarm, alarm_sb, first, runs_1029: set) -> dict:
                     k = k[k["run"].isin(X.MAIN_RUNS.values())]
                 for rule in rules:
                     if len(k):
-                        r[f"{key_prefix}_{kind}_{rule}_alarm"] = float(k[f"alarm_{rule}_sum"].sum()
-                                                                       / k[f"alarm_{rule}_size"].sum())
+                        r[f"{key_prefix}_{kind}_{rule}_alarm"] = X._rate_or_none(
+                            k[f"alarm_{rule}_sum"].sum() / k[f"alarm_{rule}_size"].sum(), ok[rule])
                 r[f"{key_prefix}_{kind}_n_runs"] = int(k["alarm_any_size"].sum()) if len(k) else 0
         f = first[first["fset"] == variant].set_index("source")
         if "sar" in f.index:
