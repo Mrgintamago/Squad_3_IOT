@@ -158,6 +158,15 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - x86 1 máy: thước 2 không phân biệt với 3 máy, chỉ còn sar ủng hộ.
   - Lành tính: DNS6 làm báo nhầm 5 → 11 / 40 (7 mới, 1 hết; p ≈ 0,07), E9 thì 39 → 34. Kiểm lại khi có lành tính giống
     CIC.
+- **Bộ 300 + 40 lành tính theo D18 / D20 (2/11, Ubuntu bật mới, `experiments/set300_d18_20261102/`, bản xuất
+  `outputs/results/sandbox/20261102/`):** 340/340 đạt.
+  - So bản xuất 29/10 cùng 10 hash / chip: sar MIPS 10,23 → 4,30, MIPSEL 8,71 → 4,65, x86 16,15 → 4,93; pcap ARM
+    4,26 → 3,01, x86 6,55 → 3,55.
+  - Bắt Mirai: E9 300/300, luật không sar 293/300. Lành tính bị báo: E9 38/40, không sar 9/40.
+  - ARM bỏ hàng xóm không giảm báo nhầm lành tính (4/10 → 4/10): giả thuyết ARM của Tâm không đứng.
+  - MIPS cùng cấu hình mà lệch hơn lượt DNS6 29/10 (sar 3,25 → 5,98, pcap 2,08 → 3,85, cùng tốc độ boot): nhiễu giữa
+    2 phiên MIPS ngang mức D18 đã chỉnh; nghi do hàng xóm chép gói của bộ mẫu khác chạy cùng lúc.
+  - x86 sar 11,40 vs 9,05 lượt `NTP_OFF` phiên nhanh 30–31/10 (CI chạm 0), vs 17,41 phiên chạy tiếp từ tạm dừng.
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
@@ -177,10 +186,11 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
    nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D20).
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
-7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
+7. ✅ Bộ 300 + 40 lành tính theo D18 / D20 (2/11). Còn: cả hàng đợi; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
    `NTP_OFF` (D18, D20).
 8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
    (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Phiên chậm do Ubuntu chạy tiếp
-   từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới.
+   từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới. 2/11 (bật mới): MIPS khác lượt DNS6 29/10 cỡ 2–3 ở sar /
+   pcap → quyết định ở MIPS cần thấy qua 2 phiên.
 9. Kiểm lại quyết định so giữa các lượt khác tốc độ: quảng bá (MIPS boot 59–86 s) có xấu vì chép quảng bá hay vì máy
    chậm; DNS6 (30–35 s) có tốt lên một phần nhờ máy nhanh hơn lượt mốc (38 s).

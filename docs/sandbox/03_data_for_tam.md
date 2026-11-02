@@ -50,11 +50,12 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 - x86 `_silent+resp-<mã>+dns6+ntpoff+q62+hw8x1` (1 máy, tắt `sysntpd`). D20 đã chạy lại cùng phiên 31/10 và vẫn đúng chiều.
 
 **Lượt chạy lúc máy IoT chậm (31/10 12:00–16:50 và 31/10 23:07 → 1/11 03:33, 44 hash x86):** tập x86 `+dns6` và
-`+dns6+ntpoff` trên Ubuntu giữ lượt mới nhất mỗi hash, nên 44 hash này hiện là lượt 1/11 (boot 46–61 s, sar xa dataset
-gần gấp đôi). Khi xuất cho mô hình, lấy lượt 29–31/10 (boot 37–41 s) (`experiments/ntp_x86_20261030/` mục 4–5).
+`+dns6+ntpoff` trên Ubuntu giữ lượt mới nhất mỗi hash. 44 hash này đã chạy lại trong bộ 300 ngày 2/11 (Ubuntu bật mới,
+boot 38–48 s), nên lượt mới nhất giờ là 2/11 (`experiments/ntp_x86_20261030/` mục 4–5, `set300_d18_20261102/`).
 
-Bản xuất 29/10 (`outputs/results/sandbox/20261029/`, cấu hình D17, chưa `dns6`) vẫn dùng được để đánh giá, nhưng sar
-MIPS / MIPSEL / x86 lệch dataset hơn. Lưu ý khi đọc báo nhầm lành tính: Benign dataset mang dấu NTP hỏng (pcap `DNS`
+**Bản xuất hiện hành: 2/11** (`outputs/results/sandbox/20261102/`, cấu hình D18 / D20, bộ 300 + 40 lành tính cùng khung
+giờ, Ubuntu bật mới). So với 29/10 cùng hash: sar MIPS 10,23 → 4,30, MIPSEL 8,71 → 4,65, x86 16,15 → 4,93. Bản 29/10
+(`20261029/`, D17, chưa `dns6`) giữ lại để so. Lưu ý khi đọc báo nhầm lành tính: Benign dataset mang dấu NTP hỏng (pcap `DNS`
 2–3× mã độc, x86 `kernel_file_nr` 256 vs 224). Sandbox `dns6` không có dấu này, nên lành tính sandbox bị gọi Mirai
 nhiều hơn (`emu/sandbox/experiments/dns_aaaa_20261029/` mục 3). Tập
 `_inetsim+hw8x4` (26/10) là bản cũ: INetSim làm lệch strace so với dataset (RST / ACK giả, thiếu `sendto`) → chỉ đối chiếu.
@@ -118,8 +119,8 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 | Mẫu phá máy IoT (cờ `strace_nul_tail_bytes`, sar hỏng) | strace bị cụt đuôi | Lọc theo cờ trong `run.json` nếu cần |
 | Phía mạng còn lệch: pcap thiếu gói Internet gửi về (ICMP ~0,3 % vs dataset ~7 % cửa sổ MIPS), sar mạng nhận ít hơn | Đặc trưng pcap / sar mạng lệch dataset hơn strace | Mô hình dựa nhiều vào pcap thì kỳ vọng lệch nhiều hơn |
 
-**Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh và đợt lành tính + mã độc 29/10 (`outputs/results/sandbox/20261029/`) — chỉ đánh giá ngoài (D16).
-Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên như mục 2 (D18).
+**Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh , đợt lành tính + mã độc 29/10 (`outputs/results/sandbox/20261029/`, D17) và bộ 300 + 40 lành tính 2/11
+(`outputs/results/sandbox/20261102/`, D18 / D20) — chỉ đánh giá ngoài (D16). Còn lại: cả hàng đợi; tập ra tên như mục 2 (D18).
 Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/<giờ>/features/`.
 
 ## 7. Câu hỏi cho Tâm (đã trả lời 28/10 → D16)
