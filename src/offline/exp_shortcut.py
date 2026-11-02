@@ -133,7 +133,8 @@ def fit_all(base, split, sb, sb_skip):
                                                  "pred": pred, "pi": tail.pi(p),
                                                  "scheduled": [(x, mod, h) in sched for x in sub["Hash"]]}))
                 print(f"[shortcut] {variant:15s} {mod:6s} tầm {h:5d}: AUC {qual[-1]['auc']:.4f} ({len(cols)} cột)")
-    return pd.concat(val_rows, ignore_index=True), pd.DataFrame(qual), pd.concat(sb_rows, ignore_index=True), models
+    sb_rows = pd.concat(sb_rows, ignore_index=True) if sb_rows else pd.DataFrame()   # sb rỗng: E12 chỉ chấm CIC
+    return pd.concat(val_rows, ignore_index=True), pd.DataFrame(qual), sb_rows, models
 
 
 def _parts(fset: str) -> list:

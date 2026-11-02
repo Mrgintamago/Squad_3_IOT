@@ -259,6 +259,22 @@ def test_giu_hash_train_val():
     assert out[("sar", 1)].to_dict("list") == {"Hash": ["a", "b"], "x": [1, 2]}
 
 
+def test_e12_chia_phan_cv():
+    from offline import exp_cv as C
+    hs = [f"h{i:02d}" for i in range(30)]
+    base = pd.DataFrame({"Hash": hs, "MalwareFamily": ["A", "B"] * 15})
+    split = {"train": hs[:18], "val": hs[18:24], "test": hs[24:], "split_id": "x"}
+    folds = C.fold_splits(base, split, n_folds=3)
+    assert len(folds) == 3
+    vals = [set(f["val"]) for f in folds]
+    assert set().union(*vals) == set(hs[:24]) and sum(map(len, vals)) == 24      # val của các phần chia hết train + val
+    for f in folds:
+        assert not set(f["train"]) & set(f["val"])
+        assert set(f["train"]) | set(f["val"]) == set(hs[:24])                  # Hash test không vào phần nào
+        assert f["test"] == split["test"]
+        assert sorted(base.set_index("Hash").loc[f["val"], "MalwareFamily"]) == ["A"] * 4 + ["B"] * 4   # phân tầng
+
+
 def _alarm_rows(fset, task, rule, feasible, tm):
     return [{"fset": fset, "task": task, "rule": rule, "time_model": tm, "group": g, "fpr_run": 0.0,
              "caught_by_10s": 0.0, "wrong_first_alarm": 0.0, "feasible": feasible} for g in ("tat_ca", "ho_macro")]
