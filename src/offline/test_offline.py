@@ -259,6 +259,41 @@ def test_giu_hash_train_val():
     assert out[("sar", 1)].to_dict("list") == {"Hash": ["a", "b"], "x": [1, 2]}
 
 
+def _alarm_rows(fset, task, rule, feasible, tm):
+    return [{"fset": fset, "task": task, "rule": rule, "time_model": tm, "group": g, "fpr_run": 0.0,
+             "caught_by_10s": 0.0, "wrong_first_alarm": 0.0, "feasible": feasible} for g in ("tat_ca", "ho_macro")]
+
+
+def test_e10_summary_luat_khong_kha_thi_khong_ghi_so():
+    # α không khả thi = luật không bao giờ báo: tỉ lệ 0 là giả, ghi None (E10 no_inbound / mean_only)
+    from offline import exp_shift as X
+    qual = pd.DataFrame({"fset": ["f", "g"], "task": "malfam", "val": 0.5, "n_features": 10})
+    alarm = pd.DataFrame(_alarm_rows("f", "mirai", "any", False, X.TM) + _alarm_rows("g", "mirai", "any", True, X.TM))
+    agree = pd.DataFrame(columns=["fset", "by", "chips", "agree", "correct_sb", "n"])
+    noise = pd.DataFrame(columns=["fset", "n_agree", "n"])
+    sb = pd.DataFrame({"fset": ["f", "g"], "kind": "benign", "y": X.BENIGN, "run": "r",
+                       "alarm_any_sum": 0, "alarm_any_size": 5})
+    out = X._summary(qual, alarm, agree, noise, sb, ["f", "g"])
+    assert out["f"]["val_mirai_any_feasible"] is False
+    assert out["f"]["val_mirai_any_fpr_run"] is None and out["f"]["sb_benign_alarm_any"] is None
+    assert out["f"]["sb_benign_n_runs"] == 5
+    assert out["g"]["val_mirai_any_fpr_run"] == 0.0 and out["g"]["sb_benign_alarm_any"] == 0.0
+
+
+def test_e11_summary_luat_khong_kha_thi_khong_ghi_so():
+    from offline import exp_shift as X
+    from offline import exp_shortcut as S
+    qual = pd.DataFrame(columns=["fset", "source", "h", "auc"])
+    alarm = pd.DataFrame([row for rule, ok in (("strace", True), ("sar", True), ("pcap", False), ("any", True))
+                          for row in _alarm_rows("main", "mirai", rule, ok, X.TM)])
+    sb = pd.DataFrame([{"fset": "main", "kind": "benign", "y": X.BENIGN, "run": "r",
+                        **{f"alarm_{r}_{c}": v for r in ("strace", "sar", "pcap", "any") for c, v in (("sum", 1), ("size", 5))}}])
+    first = pd.DataFrame(columns=["fset", "source", "share_by_h2"])
+    r = S._summary(qual, alarm, sb, first, set())["main"]
+    assert r["val_pcap_feasible"] is False and r["val_pcap_fpr_run"] is None and r["sb_benign_pcap_alarm"] is None
+    assert r["val_any_fpr_run"] == 0.0 and r["sb_benign_any_alarm"] == 0.2
+
+
 SANDBOX_RUN = cfg.sandbox_1027_dir("malware", cfg.SANDBOX_MAIN_RUNS["ARM"])
 
 

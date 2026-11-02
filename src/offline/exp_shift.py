@@ -370,6 +370,11 @@ def sandbox_alarm(sb_rows, alphas):
     return per, agg.reset_index()
 
 
+def _rate_or_none(x, feasible: bool):
+    """Tỉ lệ của luật; None khi luật không có α khả thi (luật không bao giờ báo nên tỉ lệ 0 là giả)."""
+    return float(x) if feasible else None
+
+
 def _summary(qual, alarm, agree, noise, alarm_sb, fsets) -> dict:
     out = {}
     for fset in fsets:
@@ -377,13 +382,17 @@ def _summary(qual, alarm, agree, noise, alarm_sb, fsets) -> dict:
         a = alarm[(alarm["fset"] == fset) & (alarm["rule"] == "any") & (alarm["time_model"] == TM)]
         mf = a[a["task"] == "malfam"].set_index("group")
         mi = a[a["task"] == "mirai"].set_index("group")
+        # α không khả thi (exp_stream._feasible) = luật không bao giờ báo: tỉ lệ 0 là giả, ghi None
+        ok = {}
         if len(mf):
-            r["val_malfam_any_caught_10s"] = float(mf.at["tat_ca", "caught_by_10s"])
-            r["val_malfam_any_wrong_first"] = float(mf.at["tat_ca", "wrong_first_alarm"])
-            r["val_malfam_any_ho_macro_10s"] = float(mf.at["ho_macro", "caught_by_10s"])
+            ok["malfam"] = r["val_malfam_any_feasible"] = bool(mf.at["tat_ca", "feasible"])
+            r["val_malfam_any_caught_10s"] = _rate_or_none(mf.at["tat_ca", "caught_by_10s"], ok["malfam"])
+            r["val_malfam_any_wrong_first"] = _rate_or_none(mf.at["tat_ca", "wrong_first_alarm"], ok["malfam"])
+            r["val_malfam_any_ho_macro_10s"] = _rate_or_none(mf.at["ho_macro", "caught_by_10s"], ok["malfam"])
         if len(mi):
-            r["val_mirai_any_fpr_run"] = float(mi.at["tat_ca", "fpr_run"])
-            r["val_mirai_any_caught_10s"] = float(mi.at["tat_ca", "caught_by_10s"])
+            ok["mirai"] = r["val_mirai_any_feasible"] = bool(mi.at["tat_ca", "feasible"])
+            r["val_mirai_any_fpr_run"] = _rate_or_none(mi.at["tat_ca", "fpr_run"], ok["mirai"])
+            r["val_mirai_any_caught_10s"] = _rate_or_none(mi.at["tat_ca", "caught_by_10s"], ok["mirai"])
         q = qual[qual["fset"] == fset]
         r["val_malfam_macro_f1_mean_horizons"] = float(q[q["task"] == "malfam"]["val"].mean())
         r["n_features_mean"] = float(q["n_features"].mean())
@@ -401,7 +410,8 @@ def _summary(qual, alarm, agree, noise, alarm_sb, fsets) -> dict:
             if kind == "malware":
                 k = k[k["run"].isin(MAIN_RUNS.values())]           # mỗi Hash 1 lần (bỏ lần chạy lặp lại)
             if len(k):
-                r[f"sb_{kind}_alarm_any"] = float(k["alarm_any_sum"].sum() / k["alarm_any_size"].sum())
+                r[f"sb_{kind}_alarm_any"] = _rate_or_none(k["alarm_any_sum"].sum() / k["alarm_any_size"].sum(),
+                                                          ok["mirai"])   # sandbox_alarm dùng α của mirai
                 r[f"sb_{kind}_n_runs"] = int(k["alarm_any_size"].sum())
         out[fset] = r
     return out
