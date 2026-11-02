@@ -17,6 +17,16 @@
 
 ---
 
+## 2026-11-02 — CV 5 phần cho luật báo động; giờ strace giả định sớm hơn giờ thật (Tâm)
+
+**Bối cảnh:** số validation của D19 (`bo100_nosar`: báo nhầm 0,67 %, bắt Mirai ≤ 10 s 81,6 %) đến từ 1 lần chia. Câu hỏi thêm: "thời gian phát hiện" tính bằng giây có đúng không, khi strace của CIC không có giờ.
+**Vấn đề / quyết định:** E12 (`exp_cv.py`, `08441f7`): 5 phần theo Hash trên train + val, mỗi phần đúng cách làm E11. So giờ giả định với giờ thật trong `*_time.parquet` của sandbox 29/10 (Quang xuất, `strace -tt`; chưa code nào đọc).
+**Đã thử:** E12, luật any: `bo100_nosar` 0,76 % ± 0,14 / 83,2 % ± 1,0; `main_nosar` 0,64 % / 86,0 %. Luật E9 (có sar) chỉ có α khả thi ở 2/5 phần: π nhỏ nhất là 1/1492 và > 1 % lành tính chạm mức này. Giờ: Mirai sandbox, dòng strace 139 (lần chấm đầu của bo100) giờ thật trung vị 8,7 s, giả định U 4,8 s (U sớm hơn ở 84 % lần chạy); pcap cửa sổ 1: thật 4,9 s, đồng hồ dataset 3,6 s.
+**Kết luận / bài học:** (1) số D19 ổn qua các phần (±1 điểm). (2) Luật có sar mong manh khi chọn α, thêm 1 lý do cho D19. (3) "bắt ≤ 10 s" của luật strace / pcap có thể quá cao vì cả 2 đồng hồ sớm hơn giờ thật trên sandbox; số syscall thì chính xác. Lưu ý: sandbox là QEMU, có thể chậm hơn máy CIC. (4) Lúc đầu ghi sai: CV học trên 80 %; thật ra 4/5 của train + val = 64 %, bằng E11 (review chỉ ra).
+**Câu hỏi mở:** đo thời gian phát hiện bằng giờ thật trên sandbox (phát lại qua đường sống với `*_time.parquet`), rồi chạy sống `bo100_nosar` trên sandbox.
+
+---
+
 ## 2026-11-01 — Chấm E9 trên đợt lành tính + mã độc cùng khung giờ; bỏ nhóm disk không giảm báo nhầm (Tâm)
 
 **Bối cảnh:** Quang xuất đợt 29/10 (`outputs/results/sandbox/20261029/`): mỗi chip 10 lành tính LLM rồi 10 mã độc, cùng cấu hình, cùng giờ. Đây là lần đầu đo báo nhầm mà 2 nhóm chỉ khác nhãn. Điều tra dataset của Quang (29/10) chỉ ra lối tắt đợt thu ở CIC: `disk await` Benign gấp ~5 lần mã độc, MHz x86, dấu NTP hỏng ở Benign.
