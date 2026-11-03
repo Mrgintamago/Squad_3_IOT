@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-11-04 — Báo nhầm lành tính qua 3 phiên: chủ yếu do phiên, không do chương trình (Quang)
+
+**Bối cảnh:** vẽ hình báo nhầm theo chương trình cho quyển ĐATN (`experiments/figures_20261104/`), cần thêm phiên 2/11
+(cùng 40 lành tính, D18) mà trước chỉ có số đếm gần đúng.
+**Vấn đề / quyết định:** phát lại 40 lành tính 20261102 bằng `exp_sandbox_live.py` (đổi tên thư mục né lỗi `_benign_`):
+9/40 (ARM 4, MIPS 1, MIPSEL 2, x86 2), khớp đếm gần đúng. Sửa kết luận 3/11 trong 03, 05, README thí nghiệm / bản xuất.
+**Đã thử:** 3 phiên 5 / 9 / 10 trên 40, gộp 15 chương trình: 3 bị báo cả 3 phiên (ARM 2, x86 1), 3 bị 2 phiên, 9 chỉ 1
+phiên. Hôm qua kết luận "gắn với chương trình" từ 2 phiên (5/5 báo lại) là quá mạnh.
+**Kết luận / bài học:** 2 phiên chưa đủ để nói "lặp lại"; cần ≥ 3 phiên. Với α hiện tại, phần lớn báo nhầm sandbox của
+luật không sar thay đổi theo phiên, chỉ một nhóm nhỏ ổn định; điều kiện (1) của review D19 càng đúng.
+**Câu hỏi mở:** phiên khác nhau ở đâu (tốc độ máy IoT, boot, thứ tự chạy)? So `t_exec_host − started` của 3 phiên.
+
+---
+
 ## 2026-11-03 — Review D19: đồng ý, nhưng số sandbox của luật không sar phụ thuộc phiên (Quang)
 
 **Bối cảnh:** Tâm đề xuất D19 (bài `mirai` báo động bằng strace sau 119 dòng + pcap, không sar), cần 1 người review.

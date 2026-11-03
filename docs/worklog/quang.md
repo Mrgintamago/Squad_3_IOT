@@ -5,6 +5,7 @@
 
 | Ngày | Việc đã làm | Kết quả / link | Giờ |
 |------|-------------|----------------|-----|
+| 2026-11-04 | Vẽ hình sandbox (`experiments/figures_20261104/make_figures.py`): \|Δlogit\| theo quyết định, histogram sandbox vs dataset, thời gian báo động khi chạy sống, báo nhầm lành tính theo hash qua 3 phiên; vẽ lại sơ đồ kiến trúc; phát lại lành tính 20261102 lấy số theo hash | `outputs/figures/sandbox/` (5 hình); 2/11 lành tính 9/40 (ARM 4) | 1.0 |
 | 2026-11-03 | Cập nhật tài liệu sandbox theo việc 3/11 (chạy sống luật không sar, nhãn `read`, `run_resp.sh RT=`, so báo nhầm theo hash): `emu/sandbox/README.md` 7.1, `docs/sandbox/01`, `03`, `04` mục 9, `05`, README bản xuất 20261103 | `worker/CHANGES.md` không đổi (worker không sửa) | 0.3 |
 | 2026-11-03 | So báo nhầm lành tính theo hash 29/10 (phát lại của Tâm) với sống 3/11 (`live_nosar_20261103/benign_repeat.py`, E13 phần B) | 5/5 chương trình báo nhầm 29/10 báo lại, thêm 5 mới (ARM 4), 0 hết báo → gắn với chương trình | 0.2 |
 | 2026-11-03 | Review D19 (luật báo động `mirai` không sar, đề xuất của Tâm) bằng kết quả chạy sống 3/11; ghi review vào `DECISIONS.md`, `03` mục 8; soạn tin gửi Tâm | Đồng ý, kèm 3 điều kiện báo cáo: số sandbox theo phiên (3/11: 10/40), ≤ 10 s theo giờ thật (68 %), strace vẫn báo 8/40 lành tính | 0.3 |
