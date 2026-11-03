@@ -5,6 +5,7 @@
 
 | Ngày | Việc đã làm | Kết quả / link | Giờ |
 |------|-------------|----------------|-----|
+| 2026-11-03 | So báo nhầm lành tính theo hash 29/10 (phát lại của Tâm) với sống 3/11 (`live_nosar_20261103/benign_repeat.py`, E13 phần B) | 5/5 chương trình báo nhầm 29/10 báo lại, thêm 5 mới (ARM 4), 0 hết báo → gắn với chương trình | 0.2 |
 | 2026-11-03 | Review D19 (luật báo động `mirai` không sar, đề xuất của Tâm) bằng kết quả chạy sống 3/11; ghi review vào `DECISIONS.md`, `03` mục 8; soạn tin gửi Tâm | Đồng ý, kèm 3 điều kiện báo cáo: số sandbox theo phiên (3/11: 10/40), ≤ 10 s theo giờ thật (68 %), strace vẫn báo 8/40 lành tính | 0.3 |
 | 2026-11-03 | Chạy sống luật không sar (nhờ của Tâm): gộp `dev`, `run_resp.sh RT=ram`, `live_nosar_20261103/run_round.sh` (bộ 29/10, D18 / D20), bật mới Ubuntu, `live.py --model-dir bo100_nosar` + đường hầm 9900, chạy 11:14–13:31 (80/80); sửa nhãn `read` của `run_start` (`a08ce8a`); kéo về, xuất `outputs/results/sandbox/20261103/` + `live/` (edge.ndjson gzip), `live_summary.py`, phát lại đối chiếu | Lành tính báo nhầm 10/40 (ARM 8), Mirai 36/37 trung vị 4,8 s; sống khớp phát lại 80/80, muộn hơn 0,9 s; ARM chậm + báo nhầm hơn 29/10; `exp_sandbox_live.py` bỏ sót `arm_benign` | 2.5 |
 | 2026-11-03 | Ghi đề xuất / yêu cầu của Tâm (tin 2/11) kèm trạng thái vào `docs/sandbox/03_data_for_tam.md` mục 8 | Còn mở: review D19, lành tính giống CIC; đổi tên thư mục bản xuất phải báo Tâm trước | 0.2 |

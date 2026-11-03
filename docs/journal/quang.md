@@ -30,6 +30,9 @@ theo đồng hồ dataset; luật strace riêng vẫn báo 8/40 lành tính.
 kết quả; α chọn trên CIC rơi vào vùng điểm π dày của lành tính sandbox nên nhạy. Báo cáo theo khoảng qua nhiều phiên.
 **Câu hỏi mở:** ARM 4 → 8 là phiên hay bỏ hàng xóm (chờ Tâm chấm lại `arm_benign` 20261102 sau khi sửa `_benign_`).
 strace còn báo lành tính là do chương trình LLM hay máy sandbox: chỉ trả lời được khi có lành tính giống CIC.
+**Thêm (cùng ngày):** so theo hash (`benign_repeat.py`): 5/5 chương trình báo nhầm 29/10 báo lại ở 3/11, 5 chương trình
+mới báo (ARM 4), không chương trình nào hết báo → báo nhầm gắn với chương trình (ủng hộ H2 E13 của Tâm), phiên chỉ cộng
+thêm; 2/11 cùng D18 ARM ~4/10 nên phần tăng ARM nghiêng về phiên, không phải bỏ hàng xóm.
 
 ---
 
