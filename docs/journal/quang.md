@@ -17,6 +17,24 @@
 
 ---
 
+## 2026-11-03 — Chạy sống luật không sar: đường sống đúng, ARM chậm và báo nhầm hơn khi bỏ hàng xóm (Quang)
+
+**Bối cảnh:** Tâm nhờ chạy `live.py` sống với bundle `bo100_nosar` (D19) trên 1 đợt D18, lành tính + mã độc cùng khung
+giờ, đọc RAM, để có giờ Ubuntu thật cho thời gian phát hiện. Chạy bộ 29/10 (cùng hash Tâm đã phát lại) để so thẳng.
+**Vấn đề / quyết định:** (1) `run_start` ghi `read = disk` vì nhãn lấy lúc QEMU chưa bật, dù sau đó đọc RAM → sửa giữa
+đợt, 2 lượt đầu giữ nhãn sai (ghi trong README). (2) `edge.ndjson` 275 MB → gzip (~22 lần) trước khi đưa vào git.
+**Đã thử:** phát lại chính 80 lượt bằng `exp_sandbox_live.py`: báo động khớp sống 80/80 ở cả 3 luật, sống muộn hơn
+0,9 s trung vị. Script phát lại bỏ sót `arm_benign` vì nhận lành tính theo `_benign_` → phát lại riêng bằng bản chép
+đổi tên.
+**Kết luận / bài học:** đường sống chấm đúng như phát lại; độ trễ do dữ liệu tới tay (~1 s, đuôi 6 s do đồng hồ máy IoT
+trôi). Lành tính 10/40 (ARM 8), Mirai 36/37 trung vị 4,8 s. ARM xấu hơn phiên 29/10: Mirai pcap đầu 5,8 → 14 s, lành
+tính 4 → 8 / 10. Hàng xóm (D17) có thể đã làm cửa sổ pcap ARM đầy sớm hơn: D18 chọn theo độ giống dataset, nhưng làm
+chậm phát hiện sống ở ARM.
+**Câu hỏi mở:** ARM lành tính 4 → 8 do phiên hay do bỏ hàng xóm (2/11 cùng cấu hình chấm gần đúng 4/10)? Cần Tâm chấm
+lại 20261102 với `arm_benign` (sửa `_benign_`) để biết.
+
+---
+
 ## 2026-11-02 — Bộ 300 theo D18 / D20: bản xuất mới tốt hơn rõ, nhưng MIPS lệch giữa 2 phiên (Quang)
 
 **Bối cảnh:** chạy bộ 300 + 40 lành tính theo cấu hình chốt, Ubuntu bật mới (D21), vừa để xác nhận vừa để xuất cho Tâm
