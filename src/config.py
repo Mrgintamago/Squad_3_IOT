@@ -183,6 +183,14 @@ def sandbox_1027_dir(kind: str, run: str = None) -> str:
     return os.path.join(sub, run) if run else sub
 
 
+def sandbox_run_kind(run: str) -> str:
+    """'benign' / 'malware' theo tên thư mục lần chạy <chip>_<loại>[_<cấu hình>] (vd arm_benign, x86_malware_1vm)."""
+    kind = run.split("_")[1] if "_" in run else ""
+    if kind not in ("benign", "malware"):
+        raise ValueError(f"tên lần chạy sandbox không theo mẫu <chip>_<benign|malware>[_...]: {run}")
+    return kind
+
+
 OFFLINE_SEED = 42
 OFFLINE_VAL_SIZE = 0.20      # validation tách từ phần còn lại sau khi tách test 20% -> 64/16/20
 MIN_CLASS_HASHES = 10        # họ có ít Hash hơn bị loại khỏi bài toán đa lớp (Tsunami, Agent, Rudedevil)

@@ -118,7 +118,7 @@ def main():
     with open(path, "w", encoding="utf-8") as f:
         for run_dir in sorted(glob.glob(os.path.join(a.batch, "*"))):
             run = os.path.basename(run_dir)
-            kind = "benign" if "_benign_" in run else "malware"          # tên thư mục <chip>_benign_* / <chip>_malware_*
+            kind = cfg.sandbox_run_kind(run)
             for chip_dir in sorted(glob.glob(os.path.join(run_dir, "*"))):
                 lines, meta = run_events(run, chip_dir, kind, trval if kind == "malware" else None, max_strace)
                 f.writelines(x + "\n" for x in lines)
