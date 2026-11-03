@@ -32,6 +32,7 @@ cùng lượt để phát lại / chấm như 20261102.
 - Lành tính báo nhầm (any): 10/40 (ARM 8, x86 2, MIPS / MIPSEL 0). Mirai: 36/37, trung vị 4,8 s, ≤ 10 s 25/37.
 - Phát lại chính các lượt này bằng `exp_sandbox_live.py`: báo động khớp sống 80/80 ở cả 3 luật; sống muộn hơn trung vị 0,9 s.
 - ARM chậm hơn phiên 29/10 (pcap đầu 5,8 → 14,0 s) và báo nhầm nhiều hơn (4 → 8 / 10); nghi do bỏ hàng xóm (D18) và phiên.
+- Theo hash (`benign_repeat.py`): 5/5 chương trình lành tính báo nhầm ở 29/10 báo lại, thêm 5 (ARM 4, x86 1), 0 hết báo.
 - `exp_sandbox_live.py` nhận lành tính theo `_benign_` nên bỏ sót `arm_benign` (cả bản 20261102).
 
 Chi tiết: [`emu/sandbox/experiments/live_nosar_20261103/README.md`](../../../../emu/sandbox/experiments/live_nosar_20261103/README.md).

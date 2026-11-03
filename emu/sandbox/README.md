@@ -220,7 +220,13 @@ cửa sổ 10 gói, cùng code với `convert/`), `heartbeat`, `run_end`. Mọi 
 bên nhận TCP nhận đủ; strace (qua bộ tách của Tâm), sar, pcap trong luồng khớp `convert/` chạy trên file pha 2. Khác
 biệt đã biết: luồng sống có thêm dòng strace mà file pha 2 không có (worker CIC tắt QEMU khi chưa ghi hết xuống đĩa),
 thiếu dòng cuối bị cắt khi `kill -9`. Đồng hồ máy IoT trôi vài giây khi nhiều QEMU chạy cùng lúc: tính thời gian bằng
-`t_host`, không bằng giờ trên dòng strace.
+`t_host`, không bằng giờ trên dòng strace. `run_start` có `read` (`ram` / `disk`): luồng sống gửi `run_start` sau khi có
+`strace_started`, nên bám được RAM sau lúc mở vẫn ghi `ram` (`a08ce8a`; trước đó giữ nhãn `disk` đặt lúc QEMU chưa bật).
+
+**Chạy sống theo lượt** (3/11): `experiments/responder_20261027/run_resp.sh RT=ram TAM_CONF="RT_EDGE=127.0.0.1:9900"`
+(`sandbox run --realtime ram`, tập `+rt` riêng), đường hầm `ssh -R 9900` về laptop, laptop chạy `src/realtime/live.py
+--listen 127.0.0.1:9900 --task mirai --model-dir outputs/models/shortcut/bo100_nosar`. Đợt mẫu và kết quả (khớp phát
+lại 80/80, trễ thêm ~0,9 s): `experiments/live_nosar_20261103/`. `edge.ndjson` ~3,4 MB / lượt: nén gzip trước khi đưa vào git.
 
 Đĩa dùng làm NỀN và BÙ: `data/<sha>/image/root.ext4` máy IoT đang dùng, chép thưa ra RAM (`/dev/shm`) + `e2fsck -E
 journal_only` trên bản chép, không mount, không ghi vào image. Không đổi gì trong máy IoT (chuỗi lệnh đúng CIC); cuối

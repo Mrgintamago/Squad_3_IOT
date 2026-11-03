@@ -132,7 +132,9 @@ số máy, gap, `rt_interval`), `concurrent_at_start`, `host_at_start` (load, RA
 - **pull**: `sandbox convert --all` trong Ubuntu → nén `features runs logs` → `scp` về → giải nén bằng `tar` của Windows
   (tar của Git Bash hiểu `D:\` sai). Ra `emu/sandbox/sandbox_pull/<giờ>/` (git bỏ qua).
 - **live** (Phần II): đặt `RT_EDGE=127.0.0.1:9900` trong `sandbox.conf`; đường hầm `ssh -R 9900` chạy trong **vòng lặp tự
-  nối lại**; chạy `src/realtime/live.py` (E9 của Tâm). Không mở cổng trên laptop (laptop có Tailscale / VPN).
+  nối lại**; chạy `src/realtime/live.py` (E9 của Tâm; luật không sar D19: `--task mirai --model-dir
+  outputs/models/shortcut/bo100_nosar`). Không mở cổng trên laptop (laptop có Tailscale / VPN). Chạy theo lượt:
+  `run_resp.sh RT=ram TAM_CONF="RT_EDGE=127.0.0.1:9900"` (tập `+rt` riêng); ví dụ đủ: `experiments/live_nosar_20261103/run_round.sh`.
 - **dashboard**: `app.py` hỏi Ubuntu 1 lệnh SSH / 5 s (trạng thái máy, hàng đợi, CPU / RAM, route, đường hầm, log, tiến độ
   Phần I), đọc `live_status.json` trên laptop 1,5 s / lần; nút chạy / dừng là POST có token + kiểm Origin / Host, lệnh
   soạn từ danh sách trắng, chặn khi Ubuntu có route ra Internet / kiểm cô lập chưa đạt / đang có lượt.
