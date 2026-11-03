@@ -172,6 +172,11 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - Bảng chi tiết chip × thước × nguồn (bắt Mirai, lành tính báo nhầm, báo động đầu tiên, |Δlogit| CI95): README
     thí nghiệm mục 3. Theo E9 lành tính bị báo nhầm vì sar (luật sar 10/10 mọi chip); thước không sar bắt Mirai thấp
     nhất ở ARM (67/72) vì strace ARM thường < 120 syscall.
+- **Chạy sống luật không sar (3/11, bộ 29/10, D18 / D20, `experiments/live_nosar_20261103/`, bản xuất
+  `outputs/results/sandbox/20261103/`):** lành tính bị báo 10/40 (ARM 8), Mirai 36/37. Cùng 40 chương trình lành tính
+  với 29/10: 5/5 chương trình bị báo khi đó báo lại, thêm 5 (ARM 4), không chương trình nào hết báo → báo nhầm gắn với
+  chương trình, phiên chỉ cộng thêm. Số báo nhầm sandbox của luật này nhạy theo phiên (cùng hash: 29/10 5/40 → 3/11 10/40;
+  ARM cùng cấu hình D18: 2/11 4/10 → 3/11 8/10), nên báo theo nhiều phiên (review D19).
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.

@@ -14,7 +14,7 @@ sổ** với dataset.
 | Phần | Làm gì | Trạng thái (27/10) |
 |---|---|---|
 | **I. Tái tạo dataset** (ưu tiên) | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đang hiệu chỉnh trên 10 hash / chip; strace đã khớp dataset (cả 4 chip), sar / pcap còn lệch ở phía mạng. Chưa chạy hết hàng đợi |
-| **II. Realtime** (làm sau) | Đọc log **trong lúc** mẫu chạy, mô hình E9 chấm theo thời gian | Đã chạy được; tạm dừng để ưu tiên Phần I (bộ đọc realtime làm máy IoT chậm, lệch dữ liệu) |
+| **II. Realtime** (làm sau) | Đọc log **trong lúc** mẫu chạy, mô hình E9 chấm theo thời gian | Đã chạy được; tạm dừng để ưu tiên Phần I (bộ đọc realtime làm máy IoT chậm, lệch dữ liệu). 3/11: chạy sống 1 đợt luật không sar (D19) trên cấu hình Phần I, 80/80, báo động khớp phát lại 80/80 (`experiments/live_nosar_20261103/`) |
 
 Ràng buộc: **máy IoT không được ra Internet thật** (không có phòng lab / người chịu trách nhiệm cho việc đó), trong khi
 CIC cho ra Internet. Mọi chỗ "giống CIC" ở phía mạng vì vậy là **giả lập** (mục 3).

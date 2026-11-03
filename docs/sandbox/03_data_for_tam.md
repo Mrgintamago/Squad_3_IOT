@@ -68,7 +68,8 @@ hash dataset có đủ 3 nguồn → so từng hash với dòng dataset được
 tỉ lệ họ (`emu/sandbox/experiments/set300_20261027/`, chờ duyệt). Bộ 45 / chip cũ (26/10, Mirai 37–40 / 45, mỗi họ ≥ 1–2):
 `part1_clean_20261026/`.
 
-Dữ liệu cũ (`*_hw4x3*`, `*+rt*`, 25–26/10, máy chủ quá tải): giữ để đối chiếu, không dùng làm chính.
+Dữ liệu cũ (`*_hw4x3*`, `*+rt*` 25–26/10, máy chủ quá tải): giữ để đối chiếu, không dùng làm chính. Tập `+rt` 3/11
+(chạy sống, D18 / D20, máy rảnh) là lượt đọc RAM riêng, xuất ở `outputs/results/sandbox/20261103/`, không đè lượt 2/11.
 
 ## 3. Mỗi lượt chạy có gì (`runs/<chip>/<sha>/run.json`)
 
@@ -120,7 +121,8 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 | Phía mạng còn lệch: pcap thiếu gói Internet gửi về (ICMP ~0,3 % vs dataset ~7 % cửa sổ MIPS), sar mạng nhận ít hơn | Đặc trưng pcap / sar mạng lệch dataset hơn strace | Mô hình dựa nhiều vào pcap thì kỳ vọng lệch nhiều hơn |
 
 **Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh , đợt lành tính + mã độc 29/10 (`outputs/results/sandbox/20261029/`, D17) và bộ 300 + 40 lành tính 2/11
-(`outputs/results/sandbox/20261102/`, D18 / D20) — chỉ đánh giá ngoài (D16). Còn lại: cả hàng đợi; tập ra tên như mục 2 (D18).
+(`outputs/results/sandbox/20261102/`, D18 / D20), đợt chạy sống 3/11 (`outputs/results/sandbox/20261103/`, bộ 29/10 + `live/`
+có `edge.ndjson` giờ Ubuntu) — chỉ đánh giá ngoài (D16). Còn lại: cả hàng đợi; tập ra tên như mục 2 (D18).
 Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/<giờ>/features/`.
 
 ## 7. Câu hỏi cho Tâm (đã trả lời 28/10 → D16)
@@ -160,4 +162,4 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
 | 4 | **Lành tính:** sinh lại giống CIC (GPT-4.1-mini, in console, chủ yếu UDP / DHCP). Chưa có bộ đó thì không tách được "khác chương trình" với "khác máy" | Chưa làm (lành tính để sau mã độc) |
 | 5 | **Review D19** (`823dab8`): luật báo động bài `mirai` dùng strace sau khởi động + pcap, không sar; sar chỉ cho bài họ và giải thích. Cần 1 người review | ✅ Quang đồng ý (3/11), kèm 3 điều kiện báo cáo ở dòng D19 của `DECISIONS.md` |
 | 6 | **Xuất lượt cấu hình D18** (ARM không hàng xóm), lành tính + mã độc cùng khung giờ, để Tâm chấm lại giả thuyết ARM (4/10 báo nhầm do hàng xóm D17) | ✅ `outputs/results/sandbox/20261102/`. Chấm gần đúng: ARM 4/10 → 4/10 (không sar), 10/10 → 10/10 (E9) → không ủng hộ; chờ Tâm chấm bằng E11 |
-| 7 | **Chạy sống** (tin 3/11): `live.py --task mirai --model-dir outputs/models/shortcut/bo100_nosar` trên 1 đợt D18, lành tính + mã độc cùng khung giờ, `read = ram`; giữ `edge.ndjson` (giờ `t_host`) | ✅ `experiments/live_nosar_20261103/`, bản xuất `outputs/results/sandbox/20261103/` (`live/`): lành tính 10/40, Mirai 36/37 (trung vị 4,8 s); khớp phát lại 80/80. `exp_sandbox_live.py` bỏ sót thư mục `arm_benign` (nhận theo `_benign_`) |
+| 7 | **Chạy sống** (tin 3/11): `live.py --task mirai --model-dir outputs/models/shortcut/bo100_nosar` trên 1 đợt D18, lành tính + mã độc cùng khung giờ, `read = ram`; giữ `edge.ndjson` (giờ `t_host`) | ✅ `experiments/live_nosar_20261103/`, bản xuất `outputs/results/sandbox/20261103/` (`live/`): lành tính 10/40, Mirai 36/37 (trung vị 4,8 s); khớp phát lại 80/80. `exp_sandbox_live.py` bỏ sót thư mục `arm_benign` (nhận theo `_benign_`). Theo hash (E13 phần B, `benign_repeat.py`): 5/5 chương trình báo nhầm 29/10 báo lại, thêm 5 (ARM 4), 0 hết báo → gắn với chương trình |
