@@ -334,10 +334,11 @@ class Analysis:
         # Phase 1: Boot VM, execute malware, capture strace/sar/network data
         _check_stop()
         proc = self._start_qemu(arch)
-        if _ntp_off():
-            proc.sendline(NTP_OFF_CMD)
-            proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
-            logger.info("Stopped sysntpd (NTP_OFF)")
+        for key, cmd in (("NTP_OFF", NTP_OFF_CMD), ("NTP_LATE", NTP_LATE_CMD)):
+            if _conf_chip(key):
+                proc.sendline(cmd)
+                proc.expect([pexpect.TIMEOUT, '# ', pexpect.EOF])
+                logger.info("sysntpd: %s", key)
         self._configure_network(proc, arch)
         self._run_analysis(proc, arch)
         logger.info("Shutting down QEMU...")
@@ -454,15 +455,20 @@ def _rt_agent_ports():
 
 # uci: S98sysntpd / trigger reload sau đó không bật lại ntpd (lúc vào shell S98 thường chưa chạy); stop: nếu đã chạy
 NTP_OFF_CMD = "uci set system.ntp.enabled=0; uci commit system; /etc/init.d/sysntpd stop"
+# hoãn: tắt như trên, rồi chạy nền chờ lệnh của CIC ghi 8.8.8.8 vào resolv.conf và netifd ghi lại 127.0.0.1 (~5 s sau)
+# mới bật ntpd → ntpd luôn hỏi DNS qua dnsmasq loopback (im, như dataset), không lọt ra mạng trong 5 s đó (31/10)
+NTP_LATE_CMD = (NTP_OFF_CMD + "; (until grep -q 8.8.8.8 /tmp/resolv.conf; do sleep 1; done;"
+                " until grep -q 127.0.0.1 /tmp/resolv.conf; do sleep 1; done;"
+                " uci set system.ntp.enabled=1; uci commit system; /etc/init.d/sysntpd start) >/dev/null 2>&1 &")
 
 
-def _ntp_off():
-    """[iot-sandbox] True nếu chip của máy này có trong NTP_OFF của $SBX_VAR/responder.conf (tắt sysntpd trước khi đo)."""
+def _conf_chip(key):
+    """[iot-sandbox] True nếu chip của máy này có trong <key>="chip ..." của $SBX_VAR/responder.conf (NTP_OFF, NTP_LATE)."""
     try:
         lines = open(os.path.join(os.environ.get("SBX_VAR", ""), "responder.conf")).read().splitlines()
     except OSError:
         return False
-    v = [ln.split("=", 1)[1].strip('"') for ln in lines if ln.startswith("NTP_OFF=")]
+    v = [ln.split("=", 1)[1].strip('"') for ln in lines if ln.startswith(key + "=")]
     return bool(v) and os.environ.get("SBX_CHIP", "") in v[-1].split()
 
 

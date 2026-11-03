@@ -14,7 +14,7 @@ sổ** với dataset.
 | Phần | Làm gì | Trạng thái (27/10) |
 |---|---|---|
 | **I. Tái tạo dataset** (ưu tiên) | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đang hiệu chỉnh trên 10 hash / chip; strace đã khớp dataset (cả 4 chip), sar / pcap còn lệch ở phía mạng. Chưa chạy hết hàng đợi |
-| **II. Realtime** (làm sau) | Đọc log **trong lúc** mẫu chạy, mô hình E9 chấm theo thời gian | Đã chạy được; tạm dừng để ưu tiên Phần I (bộ đọc realtime làm máy IoT chậm, lệch dữ liệu) |
+| **II. Realtime** (làm sau) | Đọc log **trong lúc** mẫu chạy, mô hình E9 chấm theo thời gian | Đã chạy được; tạm dừng để ưu tiên Phần I (bộ đọc realtime làm máy IoT chậm, lệch dữ liệu). 3/11: chạy sống 1 đợt luật không sar (D19) trên cấu hình Phần I, 80/80, báo động khớp phát lại 80/80 (`experiments/live_nosar_20261103/`) |
 
 Ràng buộc: **máy IoT không được ra Internet thật** (không có phòng lab / người chịu trách nhiệm cho việc đó), trong khi
 CIC cho ra Internet. Mọi chỗ "giống CIC" ở phía mạng vì vậy là **giả lập** (mục 3).
@@ -205,6 +205,7 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | Lấy log từ ổ đĩa ảo thay vì boot lại như CIC | Mẫu phá máy IoT vẫn lấy được log | Khác cách CIC (cùng file) |
 | Phần I không realtime (D9 cho Phần II) | Bộ đọc realtime ăn 40–75 % vCPU / máy → máy IoT chậm | Phải chạy xong mới có dữ liệu |
 | Tách tập theo điều kiện (D7) | Mạng, QEMU, phần cứng đều đổi phân phối | Nhiều tập nhỏ |
+| Chỉ so lượt chạy cùng tốc độ máy IoT (D21) | Máy IoT là QEMU giả lập trong máy ảo: máy IoT chậm thì mã độc gửi ít gói hơn. Sau khi VMware chạy tiếp Ubuntu từ trạng thái tạm dừng, x86 boot 46–74 s (bật mới 37–42 s), sar xa dataset gấp đôi, lệch hơn mọi núm đã chỉnh | Trước lượt đo tắt hẳn Ubuntu rồi bật lại, không để laptop sleep / tắt giữa lượt, không chạy việc nặng trên laptop; sau lượt kiểm boot (`experiments/ntp_x86_20261030/boot_time.py`) |
 
 ## 6. Cấu hình hiện tại
 
@@ -214,5 +215,5 @@ QEMU 6.2, máy ảo 8 vCPU, 3 máy IoT cùng chip (chi tiết: [`03_data_for_tam
 | QEMU / tshark | 6.2 / 3.6 (gói Ubuntu 22.04, `/opt/jammy-qemu/switch.sh on`) |
 | Thời gian / mẫu | 120 s |
 | Số máy, nhịp | ARM 2 máy cách 60 s · MIPS / MIPSEL 3 máy cách 25 s · x86 1 máy (D17, D18; mặc định `SLOTS_X86` còn 3 tới lượt chạy hết) |
-| Mạng | Im lặng + responder + DNS AAAA NODATA (D18) + máy hàng xóm MIPS / MIPSEL (D17, D18), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
+| Mạng | Im lặng + responder + DNS AAAA NODATA (D18) + máy hàng xóm MIPS / MIPSEL (D17, D18) + x86 tắt `sysntpd` (D20, `NTP_OFF`), `emu/sandbox/net/responder.conf`, `net/neighbors.py` |
 | Kết quả so dataset | [`05_compare_with_cic.md`](05_compare_with_cic.md) mục 4 · `emu/sandbox/experiments/summary_20261027.md` |

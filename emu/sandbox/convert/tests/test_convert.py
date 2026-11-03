@@ -344,6 +344,8 @@ class TestRules(unittest.TestCase):
         n0 = dict(d6, fake_net=dict(d6["fake_net"], ntp_off="x86"))
         self.assertEqual(runs.subset(n0), runs.subset(d6))                        # chip khác: như cũ
         self.assertIn("+dns6+ntpoff+q62+", runs.subset(dict(n0, chip="x86")))   # tắt NTP: tập riêng
+        nl = dict(d6, chip="x86", fake_net=dict(d6["fake_net"], ntp_late="x86"))
+        self.assertIn("+dns6+ntplate+q62+", runs.subset(nl))                     # hoãn NTP: tập riêng
         self.assertEqual(runs.subset(dict(base, fake_net=None)), "hw8x3")         # cô lập
         t = sorted(runs.test_hashes())[0]                                         # hash test của mô hình (D16)
         self.assertEqual(runs.subset(dict(q62, sha256=t.upper())), "silent+q62+sealed+hw8x3")   # tập kín, riêng

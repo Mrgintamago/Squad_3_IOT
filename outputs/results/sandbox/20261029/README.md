@@ -131,10 +131,22 @@ nhiều cột luôn 0 ở cả 2 phía — cột lệch nhất của lành tính
 
 Khi chấm theo hash, nhớ hash `0199a9ee` thiếu nguồn sar (pipeline ghép 3 nguồn theo `Hash` sẽ bỏ hoặc để trống).
 
+**Tốc độ máy chủ** (boot máy IoT, trung vị, so với lượt máy chủ rảnh cùng chip / số máy): ARM 27–32 s (rảnh 22–24),
+MIPS 46 (30–38), MIPSEL 44 (33–41), x86 42 (37–41). Buổi sáng 29/10 chậm hơn lượt rảnh ~10–30 %. Lành tính và mã độc
+cùng chip chạy liền nhau ở cùng tốc độ, nên so 2 nhóm trong 1 chip vẫn công bằng. Từ 31/10 mới biết máy IoT chậm ảnh
+hưởng mạnh (nguyên nhân chính: Ubuntu chạy tiếp từ trạng thái tạm dừng của VMware) (D21, `docs/sandbox/05_compare_with_cic.md` mục 4c).
+
 ## 7. Chưa làm
 
 - Chấm E9 trên thư mục này (Tâm).
-- Chỉnh responder theo chip (RST / ACK / SYN, ICMP), tìm nguyên nhân DNS x86 — mỗi lượt đổi 1 thứ, chưa chạy.
+- Sau bản xuất này, cấu hình chốt đã đổi (chưa xuất bản mới):
+  - D18: DNS AAAA NODATA mọi chip (hết `sysntpd` hỏi DNS lặp, x86 DNS 0,165 → ~0), hàng xóm chỉ MIPS / MIPSEL (ARM
+    bỏ), x86 1 máy.
+  - D20: x86 tắt `sysntpd` trước khi đo.
+  - D21: đo bằng \|Δlogit\| E9 kèm KS-D. Thước dựa vào chính E9, nên kết quả đánh giá E9 trên dữ liệu sandbox mới cần ghi
+    hạn chế này.
+  - Tập nên dùng: [`docs/sandbox/03_data_for_tam.md`](../../../../docs/sandbox/03_data_for_tam.md) mục 2.
+- Chỉnh responder theo chip (RST / ACK / SYN, ICMP), mỗi lượt đổi 1 thứ, chưa chạy.
 - Lượt chính trên bộ 300 / cả hàng đợi sau khi khớp.
 - Không xuất ở đây (còn trên Ubuntu, số ở README thí nghiệm): x86 3 máy và 3 máy + hàng xóm buổi sáng (đối chiếu, không
   phải cấu hình chốt).
@@ -143,4 +155,4 @@ Khi chấm theo hash, nhớ hash `0199a9ee` thiếu nguồn sar (pipeline ghép 
 
 Khung giờ từng thư mục: `emu/sandbox/experiments/benign_part1_20261029/runs_20261029.txt`; chạy, phân tích, xuất:
 mục "Tái lập" của [`benign_part1_20261029/README.md`](../../../../emu/sandbox/experiments/benign_part1_20261029/README.md).
-Quyết định: `docs/DECISIONS.md` D7, D15, D16, D17.
+Quyết định: `docs/DECISIONS.md` D7, D15, D16, D17 (bản xuất này); D18–D21 (sau bản xuất).
