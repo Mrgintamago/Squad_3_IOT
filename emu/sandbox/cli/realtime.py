@@ -423,7 +423,8 @@ def follow(slot, sha=None, interval=2.0, quiet=False, wait=60, source="ram"):
                 # worker bật QEMU sau khi nhận mẫu 10–20 s (giải nén image, boot): tìm lại mỗi vòng tới khi thấy
                 pid, region = open_ram(image)
                 if pid:
-                    read = base["sandbox"]["rt_read"] = "ram"
+                    # run_start của luồng sống gửi sau (lúc có strace_started): ghi đúng read = ram, không giữ "disk" lúc đầu
+                    read = base["sandbox"]["rt_read"] = edge.head["read"] = "ram"
             if not edge.started and edge.marker_time() is not None:
                 edge.start()
             if pid and (dirty is None or dirty.pid != pid):
