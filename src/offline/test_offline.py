@@ -252,15 +252,109 @@ def test_e11_bundle_ghep_nhu_combine():
     assert S._bundles(models)["bo100_nosar"]["mirai"] == {("strace", 1): "bs", ("pcap", 1): "mp"}
 
 
-SANDBOX_RUN = os.path.join(cfg.PROJECT_ROOT, "outputs", "results", "sandbox", "20261027", "runs", "arm_K3_final")
+def test_giu_hash_train_val():
+    from offline import exp_shift as X
+    pre = {("sar", 1): pd.DataFrame({"Hash": ["a", "b", "c", "d"], "x": [1, 2, 3, 4]})}
+    out = X._keep_trainval(pre, {"a": "train", "b": "val", "c": "test"})
+    assert out[("sar", 1)].to_dict("list") == {"Hash": ["a", "b"], "x": [1, 2]}
+
+
+def test_e12_chia_phan_cv():
+    from offline import exp_cv as C
+    hs = [f"h{i:02d}" for i in range(30)]
+    base = pd.DataFrame({"Hash": hs, "MalwareFamily": ["A", "B"] * 15})
+    split = {"train": hs[:18], "val": hs[18:24], "test": hs[24:], "split_id": "x"}
+    folds = C.fold_splits(base, split, n_folds=3)
+    assert len(folds) == 3
+    vals = [set(f["val"]) for f in folds]
+    assert set().union(*vals) == set(hs[:24]) and sum(map(len, vals)) == 24      # val của các phần chia hết train + val
+    for f in folds:
+        assert not set(f["train"]) & set(f["val"])
+        assert set(f["train"]) | set(f["val"]) == set(hs[:24])                  # Hash test không vào phần nào
+        assert f["test"] == split["test"]
+        assert sorted(base.set_index("Hash").loc[f["val"], "MalwareFamily"]) == ["A"] * 4 + ["B"] * 4   # phân tầng
+
+
+def test_e13_hai_lan_lien():
+    from offline import exp_persist as T
+    s = [(1.0, 0.5), (2.0, 0.001), (3.0, 0.2), (4.0, 0.002), (5.0, 0.003)]   # (giờ, π)
+    assert T.x2_stat([x for _, x in s]) == 0.003          # cặp liền nhau tốt nhất: (0,002; 0,003)
+    assert T.first_x2(s, 0.003) == 5.0 and T.first_x2(s, 0.0025) == np.inf
+    assert T.x2_stat([0.001]) == 1.0                       # < 2 lần chấm: không bao giờ báo
+
+
+def test_e13_xao_tron_giu_gia_tri_moi_tam():
+    from offline import exp_persist as T
+    ev = pd.DataFrame({"Hash": ["a", "a", "b", "b", "c"], "source": ["pcap", "strace", "pcap", "strace", "pcap"],
+                       "h": 1, "order": [0, 1, 0, 1, 0], "pi": [0.1, 0.2, 0.3, 0.4, 0.5]})
+    out = T.shuffle_slots(ev, np.random.default_rng(0))
+    for key, g in ev.groupby(["source", "h"]):
+        assert sorted(out[(out["source"] == key[0]) & (out["h"] == key[1])]["pi"]) == sorted(g["pi"])
+    assert out[["Hash", "source", "h", "order"]].equals(ev[["Hash", "source", "h", "order"]])
+
+
+def test_e13_hang_xom_cua_lan_cham_muc_bao_dong():
+    from offline import exp_persist as T
+    ev = pd.DataFrame({"Hash": ["a"] * 4 + ["b"] * 2, "order": [0, 1, 2, 3, 0, 1],
+                       "pi": [0.1, 0.001, 0.01, 0.5, 0.001, 0.002]})
+    r = T.neighbour_stat(ev, 0.0015)
+    # a: mức báo động ở order 1 -> hàng xóm 0,1 và 0,01; b: order 0 -> hàng xóm 0,002 (b không có 2 lần liền ở 0,0015)
+    assert (r["n_hit"], r["n_runs_hit"], r["n_neighbours"], r["share_x2"]) == (2, 2, 3, 0.0)
+    assert np.isclose(r["nb_log10_median"], np.log10(0.01))
+
+
+def _alarm_rows(fset, task, rule, feasible, tm):
+    return [{"fset": fset, "task": task, "rule": rule, "time_model": tm, "group": g, "fpr_run": 0.0,
+             "caught_by_10s": 0.0, "wrong_first_alarm": 0.0, "feasible": feasible} for g in ("tat_ca", "ho_macro")]
+
+
+def test_e10_summary_luat_khong_kha_thi_khong_ghi_so():
+    # α không khả thi = luật không bao giờ báo: tỉ lệ 0 là giả, ghi None (E10 no_inbound / mean_only)
+    from offline import exp_shift as X
+    qual = pd.DataFrame({"fset": ["f", "g"], "task": "malfam", "val": 0.5, "n_features": 10})
+    alarm = pd.DataFrame(_alarm_rows("f", "mirai", "any", False, X.TM) + _alarm_rows("g", "mirai", "any", True, X.TM))
+    agree = pd.DataFrame(columns=["fset", "by", "chips", "agree", "correct_sb", "n"])
+    noise = pd.DataFrame(columns=["fset", "n_agree", "n"])
+    sb = pd.DataFrame({"fset": ["f", "g"], "kind": "benign", "y": X.BENIGN, "run": "r",
+                       "alarm_any_sum": 0, "alarm_any_size": 5})
+    out = X._summary(qual, alarm, agree, noise, sb, ["f", "g"])
+    assert out["f"]["val_mirai_any_feasible"] is False
+    assert out["f"]["val_mirai_any_fpr_run"] is None and out["f"]["sb_benign_alarm_any"] is None
+    assert out["f"]["sb_benign_n_runs"] == 5
+    assert out["g"]["val_mirai_any_fpr_run"] == 0.0 and out["g"]["sb_benign_alarm_any"] == 0.0
+
+
+def test_e11_summary_luat_khong_kha_thi_khong_ghi_so():
+    from offline import exp_shift as X
+    from offline import exp_shortcut as S
+    qual = pd.DataFrame(columns=["fset", "source", "h", "auc"])
+    alarm = pd.DataFrame([row for rule, ok in (("strace", True), ("sar", True), ("pcap", False), ("any", True))
+                          for row in _alarm_rows("main", "mirai", rule, ok, X.TM)])
+    sb = pd.DataFrame([{"fset": "main", "kind": "benign", "y": X.BENIGN, "run": "r",
+                        **{f"alarm_{r}_{c}": v for r in ("strace", "sar", "pcap", "any") for c, v in (("sum", 1), ("size", 5))}}])
+    first = pd.DataFrame(columns=["fset", "source", "share_by_h2"])
+    r = S._summary(qual, alarm, sb, first, set())["main"]
+    assert r["val_pcap_feasible"] is False and r["val_pcap_fpr_run"] is None and r["sb_benign_pcap_alarm"] is None
+    assert r["val_any_fpr_run"] == 0.0 and r["sb_benign_any_alarm"] == 0.2
+
+
+SANDBOX_RUN = cfg.sandbox_1027_dir("malware", cfg.SANDBOX_MAIN_RUNS["ARM"])
+
+
+def test_thu_muc_sandbox_trong_config_ton_tai():
+    # dữ liệu sandbox nằm trong git: thiếu thư mục = đã đổi tên mà chưa sửa config.py (8676dc8 làm E10 / E11 dừng)
+    runs = set(cfg.SANDBOX_MAIN_RUNS.values()) | {r for v in cfg.SANDBOX_REPEAT_RUNS.values() for r in v}
+    dirs = [cfg.sandbox_1027_dir("malware", r) for r in sorted(runs)]
+    dirs += [cfg.sandbox_1027_dir("benign"), cfg.SANDBOX_1029_RUNS_DIR]
+    assert [d for d in dirs if not os.path.isdir(d)] == []
 
 
 @pytest.fixture
 def sandbox_hashes(tmp_path, monkeypatch):
     """DATASET_ROOT trỏ vào 1 lần chạy sandbox (chỉ ARM, 10 Hash); CACHE_DIR tạm đã có bảng của dataset/ gốc.
     Trả về tập Hash của lần chạy sandbox."""
-    if not os.path.isdir(SANDBOX_RUN):
-        pytest.skip(f"không có dữ liệu sandbox {SANDBOX_RUN}")
+    if not os.path.isdir(SANDBOX_RUN):        # dữ liệu nằm trong git nên báo lỗi, không bỏ qua
+        pytest.fail(f"không có dữ liệu sandbox {SANDBOX_RUN}: sửa tên thư mục SANDBOX_* trong config.py")
     cache = tmp_path / "cache"
     (cache / "prefix").mkdir(parents=True)
     goc = pd.DataFrame({"Hash": ["hash_cua_dataset_goc"]})

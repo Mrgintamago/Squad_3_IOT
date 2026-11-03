@@ -1,6 +1,6 @@
 {
  "split_id": "12c71c5d",
- "minutes": 7.7,
+ "minutes": 7.9,
  "fsets": [
   "main",
   "nonet",
@@ -16,21 +16,21 @@
  "test": "không mở",
  "sandbox": "/home/tom/projects/Squad_3_IOT/outputs/results/sandbox/20261027",
  "main_runs": {
-  "ARM": "arm_K3_chot",
+  "ARM": "arm_K3_final",
   "MIPS": "mips_K4",
-  "MIPSEL": "mipsel_lan1",
-  "x86": "x86_dot1_1may"
+  "MIPSEL": "mipsel_round1",
+  "x86": "x86_batch1_1vm"
  },
  "repeat_runs": {
   "ARM": [
-   "arm_K3_chot",
-   "arm_K3_lap1",
-   "arm_K3_lap2"
+   "arm_K3_final",
+   "arm_K3_rep1",
+   "arm_K3_rep2"
   ],
   "MIPS": [
-   "mips_K2_chot",
-   "mips_K2_lap1",
-   "mips_K2_lap2"
+   "mips_K2_final",
+   "mips_K2_rep1",
+   "mips_K2_rep2"
   ]
  },
  "lowshift": {
@@ -43,9 +43,11 @@
  },
  "by_fset": {
   "main": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.8336038961038961,
    "val_malfam_any_wrong_first": 0.005681818181818182,
    "val_malfam_any_ho_macro_10s": 0.2910729431721798,
+   "val_mirai_any_feasible": true,
    "val_mirai_any_fpr_run": 0.009389671361502348,
    "val_mirai_any_caught_10s": 1.0,
    "val_malfam_macro_f1_mean_horizons": 0.45764374440555206,
@@ -63,9 +65,11 @@
    "sb_malware_n_runs": 22
   },
   "nonet": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.8116883116883117,
    "val_malfam_any_wrong_first": 0.006493506493506494,
    "val_malfam_any_ho_macro_10s": 0.2714861262571186,
+   "val_mirai_any_feasible": true,
    "val_mirai_any_fpr_run": 0.009389671361502348,
    "val_mirai_any_caught_10s": 1.0,
    "val_malfam_macro_f1_mean_horizons": 0.4490006727258801,
@@ -83,11 +87,13 @@
    "sb_malware_n_runs": 22
   },
   "no_inbound": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.8181818181818182,
    "val_malfam_any_wrong_first": 0.008116883116883116,
    "val_malfam_any_ho_macro_10s": 0.2702471828426027,
-   "val_mirai_any_fpr_run": 0.0,
-   "val_mirai_any_caught_10s": 0.0,
+   "val_mirai_any_feasible": false,
+   "val_mirai_any_fpr_run": null,
+   "val_mirai_any_caught_10s": null,
    "val_malfam_macro_f1_mean_horizons": 0.4549707822660136,
    "n_features_mean": 333.0,
    "sb_agree_chon_ARM_MIPS": 0.8555555555555555,
@@ -97,17 +103,19 @@
    "sb_correct_doc_MIPSEL_x86": 0.7335243553008596,
    "sb_n_doc_MIPSEL_x86": 349,
    "sb_noise_agree": 0.9883495145631068,
-   "sb_benign_alarm_any": 0.0,
+   "sb_benign_alarm_any": null,
    "sb_benign_n_runs": 367,
-   "sb_malware_alarm_any": 0.0,
+   "sb_malware_alarm_any": null,
    "sb_malware_n_runs": 22
   },
   "mean_only": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.8319805194805194,
    "val_malfam_any_wrong_first": 0.006493506493506494,
    "val_malfam_any_ho_macro_10s": 0.3431600630073912,
-   "val_mirai_any_fpr_run": 0.0,
-   "val_mirai_any_caught_10s": 0.0,
+   "val_mirai_any_feasible": false,
+   "val_mirai_any_fpr_run": null,
+   "val_mirai_any_caught_10s": null,
    "val_malfam_macro_f1_mean_horizons": 0.4577753817107579,
    "n_features_mean": 231.83333333333334,
    "sb_agree_chon_ARM_MIPS": 0.8555555555555555,
@@ -117,15 +125,17 @@
    "sb_correct_doc_MIPSEL_x86": 0.7392550143266475,
    "sb_n_doc_MIPSEL_x86": 349,
    "sb_noise_agree": 0.9854368932038835,
-   "sb_benign_alarm_any": 0.0,
+   "sb_benign_alarm_any": null,
    "sb_benign_n_runs": 367,
-   "sb_malware_alarm_any": 0.0,
+   "sb_malware_alarm_any": null,
    "sb_malware_n_runs": 22
   },
   "robust": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.8084415584415584,
    "val_malfam_any_wrong_first": 0.008116883116883116,
    "val_malfam_any_ho_macro_10s": 0.3122228280625227,
+   "val_mirai_any_feasible": true,
    "val_mirai_any_fpr_run": 0.008718980549966466,
    "val_mirai_any_caught_10s": 1.0,
    "val_malfam_macro_f1_mean_horizons": 0.4577681851780422,
@@ -143,9 +153,11 @@
    "sb_malware_n_runs": 22
   },
   "engineered": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.7508116883116883,
    "val_malfam_any_wrong_first": 0.007305194805194805,
    "val_malfam_any_ho_macro_10s": 0.2446564885496183,
+   "val_mirai_any_feasible": true,
    "val_mirai_any_fpr_run": 0.008718980549966466,
    "val_mirai_any_caught_10s": 1.0,
    "val_malfam_macro_f1_mean_horizons": 0.4590147974145058,
@@ -163,9 +175,11 @@
    "sb_malware_n_runs": 22
   },
   "lowshift": {
+   "val_malfam_any_feasible": true,
    "val_malfam_any_caught_10s": 0.7800324675324676,
    "val_malfam_any_wrong_first": 0.008116883116883116,
    "val_malfam_any_ho_macro_10s": 0.2562855931176542,
+   "val_mirai_any_feasible": true,
    "val_mirai_any_fpr_run": 0.008718980549966466,
    "val_mirai_any_caught_10s": 1.0,
    "val_malfam_macro_f1_mean_horizons": 0.4579130392783249,

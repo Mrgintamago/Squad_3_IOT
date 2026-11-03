@@ -17,6 +17,36 @@
 
 ---
 
+## 2026-11-03 — Báo nhầm của luật không sar không phải đỉnh ngẫu nhiên (Tâm)
+
+**Bối cảnh:** sandbox 29/10, luật any báo nhầm 5/40 lành tính, mỗi lần 1 lần chấm. Luật "2 lần chấm liền" (any_x2) với α của any bỏ được cả 5, nên tưởng là cách sửa.
+**Vấn đề / quyết định:** E13 phần A (`b03ef8d`): H1 đỉnh ngẫu nhiên vs H2 do chương trình / môi trường. Hiệu chỉnh any_x2 công bằng (1 % trên val CIC) và xem hàng xóm của lần chấm báo nhầm so với phân phối xáo.
+**Đã thử:** any_x2 hiệu chỉnh: α tăng 5 lần (0,0068), val không hơn any (0,87 % / 80,7 % vs 0,67 % / 81,6 %), sandbox tệ hơn (10/40, 7 ở ARM). Hàng xóm của lần chấm báo nhầm (val, 10 lần chạy): π trung vị 0,0067, xáo: 0,50 (p = 0,001).
+**Kết luận / bài học:** (1) so 2 luật phải hiệu chỉnh mỗi luật về cùng mức báo nhầm; "0/40" trước đó là do α quá chặt, mình đã báo quá lên. (2) Báo nhầm nằm trong đoạn giống Mirai, ủng hộ H2; vì đặc trưng cộng dồn nên chưa phân định hẳn. (3) Lưới chấm dày hơn (chống né tránh) sẽ thêm báo nhầm, phải hiệu chỉnh lại α.
+**Câu hỏi mở:** phần B: Quang chạy lại 5 chương trình báo nhầm + 10 đối chứng, và ARM không hàng xóm (D18), để tách chương trình với môi trường.
+
+---
+
+## 2026-11-02 — Chạy sống luật không sar trên sandbox (Tâm)
+
+**Bối cảnh:** sản phẩm cuối là mô hình phát hiện sống, báo động thời gian thực, bắt được mã độc chạy trên sandbox. `live.py` (Quang, 25/10) đã chạy sống với bundle E9, nhưng E9 báo nhầm gần hết lành tính sandbox.
+**Vấn đề / quyết định:** cho đường sống chạy bundle `bo100_nosar` (bỏ 119 dòng strace đầu, không sar). Kiểm bằng cách phát lại đợt 29/10 qua đúng `live.py`, giờ lấy từ `*_time.parquet`, và so với E11.
+**Đã thử:** tỉ lệ báo động trùng E11 ở cả 6 khoá (76 lần chạy đủ 3 nguồn). Mirai 37/37, trung vị 5,3 s; lành tính 5/40 (4 ở ARM, 3 trong số đó ở lần chấm lúc kết thúc ~119 s). Báo động sớm nhất thường là cửa sổ pcap đầu (10 gói, ~4,9 s): thời gian phát hiện do dữ liệu tới chậm, không do mô hình (~0,04 ms / lần chấm).
+**Kết luận / bài học:** (1) không cần đa luồng: đặc trưng cộng dồn ~1 µs / syscall, 1 vòng asyncio. (2) α rất nhạy trên sandbox: gấp đôi α (0,0013 → 0,0027) làm báo nhầm 5/40 → 17/40, vì điểm π của lành tính sandbox thấp hơn CIC (lệch miền). (3) Lưới tầm cố định là chỗ yếu với mã độc né tránh: ngủ thì không tới tầm, xả syscall rác thì hết tầm sớm rồi không chấm nữa.
+**Câu hỏi mở:** chạy sống thật trên sandbox (Quang) để có giờ Ubuntu cho strace. E13: chấm lại theo cửa sổ trượt sau tầm cuối và theo đồng hồ.
+
+---
+
+## 2026-11-02 — CV 5 phần cho luật báo động; giờ strace giả định sớm hơn giờ thật (Tâm)
+
+**Bối cảnh:** số validation của D19 (`bo100_nosar`: báo nhầm 0,67 %, bắt Mirai ≤ 10 s 81,6 %) đến từ 1 lần chia. Câu hỏi thêm: "thời gian phát hiện" tính bằng giây có đúng không, khi strace của CIC không có giờ.
+**Vấn đề / quyết định:** E12 (`exp_cv.py`, `08441f7`): 5 phần theo Hash trên train + val, mỗi phần đúng cách làm E11. So giờ giả định với giờ thật trong `*_time.parquet` của sandbox 29/10 (Quang xuất, `strace -tt`; chưa code nào đọc).
+**Đã thử:** E12, luật any: `bo100_nosar` 0,76 % ± 0,14 / 83,2 % ± 1,0; `main_nosar` 0,64 % / 86,0 %. Luật E9 (có sar) chỉ có α khả thi ở 2/5 phần: π nhỏ nhất là 1/1492 và > 1 % lành tính chạm mức này. Giờ: Mirai sandbox, dòng strace 139 (lần chấm đầu của bo100) giờ thật trung vị 8,7 s, giả định U 4,8 s (U sớm hơn ở 84 % lần chạy); pcap cửa sổ 1: thật 4,9 s, đồng hồ dataset 3,6 s.
+**Kết luận / bài học:** (1) số D19 ổn qua các phần (±1 điểm). (2) Luật có sar mong manh khi chọn α, thêm 1 lý do cho D19. (3) "bắt ≤ 10 s" của luật strace / pcap có thể quá cao vì cả 2 đồng hồ sớm hơn giờ thật trên sandbox; số syscall thì chính xác. Lưu ý: sandbox là QEMU, có thể chậm hơn máy CIC. (4) Lúc đầu ghi sai: CV học trên 80 %; thật ra 4/5 của train + val = 64 %, bằng E11 (review chỉ ra).
+**Câu hỏi mở:** đo thời gian phát hiện bằng giờ thật trên sandbox (phát lại qua đường sống với `*_time.parquet`), rồi chạy sống `bo100_nosar` trên sandbox.
+
+---
+
 ## 2026-11-01 — Chấm E9 trên đợt lành tính + mã độc cùng khung giờ; bỏ nhóm disk không giảm báo nhầm (Tâm)
 
 **Bối cảnh:** Quang xuất đợt 29/10 (`outputs/results/sandbox/20261029/`): mỗi chip 10 lành tính LLM rồi 10 mã độc, cùng cấu hình, cùng giờ. Đây là lần đầu đo báo nhầm mà 2 nhóm chỉ khác nhãn. Điều tra dataset của Quang (29/10) chỉ ra lối tắt đợt thu ở CIC: `disk await` Benign gấp ~5 lần mã độc, MHz x86, dấu NTP hỏng ở Benign.

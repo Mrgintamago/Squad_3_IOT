@@ -165,8 +165,23 @@ def feature_cache_dir() -> str:
 
 
 OFFLINE_SPLIT_PATH = os.path.join(OFFLINE_RESULTS_DIR, "split_offline.json")
-# Dữ liệu sandbox của Quang (cùng bố cục dataset/, mỗi lần chạy 1 thư mục), E10 exp_shift đọc
+# Dữ liệu sandbox của Quang (cùng bố cục dataset/, mỗi lần chạy 1 thư mục), E10 / E11 và test đọc
 SANDBOX_DIR = os.path.join(RESULTS_DIR, "sandbox")
+# Tên thư mục sandbox mà E10 / E11 và test đọc (Quang đổi tên ở 8676dc8). Đổi tên thư mục thì sửa ở đây;
+# test_thu_muc_sandbox_trong_config_ton_tai báo lỗi nếu thiếu.
+SANDBOX_1027_DIR = os.path.join(SANDBOX_DIR, "20261027")          # E10: lành tính 25-26/10 + Mirai, tách thư mục
+SANDBOX_SUBDIR = {"malware": "runs", "benign": "benign"}          # thư mục con của SANDBOX_1027_DIR theo loại
+SANDBOX_MAIN_RUNS = {"ARM": "arm_K3_final", "MIPS": "mips_K4", "MIPSEL": "mipsel_round1", "x86": "x86_batch1_1vm"}
+SANDBOX_REPEAT_RUNS = {"ARM": ("arm_K3_final", "arm_K3_rep1", "arm_K3_rep2"),   # chạy lại y nguyên (nhiễu T3)
+                       "MIPS": ("mips_K2_final", "mips_K2_rep1", "mips_K2_rep2")}
+SANDBOX_1029_RUNS_DIR = os.path.join(SANDBOX_DIR, "20261029", "runs")  # E11: lành tính + mã độc cùng khung giờ (D17)
+
+
+def sandbox_1027_dir(kind: str, run: str = None) -> str:
+    """Thư mục lần chạy `run` của đợt sandbox 27/10 theo loại ('malware' / 'benign'); không có run: thư mục của loại."""
+    sub = os.path.join(SANDBOX_1027_DIR, SANDBOX_SUBDIR[kind])
+    return os.path.join(sub, run) if run else sub
+
 
 OFFLINE_SEED = 42
 OFFLINE_VAL_SIZE = 0.20      # validation tách từ phần còn lại sau khi tách test 20% -> 64/16/20

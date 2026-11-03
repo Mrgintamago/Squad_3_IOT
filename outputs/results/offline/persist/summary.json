@@ -1,0 +1,189 @@
+{
+ "split_id": "12c71c5d",
+ "minutes": 4.3,
+ "fset": "bo100_nosar",
+ "task": "mirai",
+ "model": "lgbm {'n_estimators': 150, 'learning_rate': 0.2}",
+ "time_model": "U",
+ "alpha_mode": "pooled",
+ "target_fpr": 0.01,
+ "test": "không mở",
+ "n_perm": 1000,
+ "val_any": {
+  "alpha": 0.0013404825737265414,
+  "alpha_exact": "0.0013404825737265414",
+  "n_benign": 1491,
+  "n_false_alarm": 10,
+  "fpr_run": 0.00670690811535882,
+  "fpr_run_ci": [
+   0.003220770235695196,
+   0.012299549814264656
+  ],
+  "n_mirai": 1179,
+  "caught_by_10s": 0.8159457167090755,
+  "caught_by_10s_ci": [
+   0.7926226432220057,
+   0.8376804866422676
+  ],
+  "caught_total": 0.9126378286683631,
+  "median_ttd_s": 1.930768240895638,
+  "matches_e11": true
+ },
+ "val_x2": {
+  "alpha": 0.0068493150684931494,
+  "alpha_exact": "0.0068493150684931494",
+  "n_benign": 1491,
+  "n_false_alarm": 13,
+  "fpr_run": 0.008718980549966466,
+  "fpr_run_ci": [
+   0.00465042272342606,
+   0.014863572878753242
+  ],
+  "n_mirai": 1179,
+  "caught_by_10s": 0.806615776081425,
+  "caught_by_10s_ci": [
+   0.7828938322978327,
+   0.8287970212577143
+  ],
+  "caught_total": 0.914334181509754,
+  "median_ttd_s": 2.708765029907226
+ },
+ "spike_test": {
+  "alpha_any": {
+   "alpha": 0.0013404825737265414,
+   "observed": {
+    "n_hit": 16,
+    "n_runs_hit": 10,
+    "n_neighbours": 30,
+    "nb_log10_median": -2.174558531611275,
+    "share_x2": 0.1
+   },
+   "mirai_observed": {
+    "n_hit": 12540,
+    "n_runs_hit": 1076,
+    "n_neighbours": 23351,
+    "nb_log10_median": -3.067442842776381,
+    "share_x2": 0.974907063197026
+   },
+   "null_nb_log10_median": [
+    -0.4975959256991161,
+    -0.3026866310817248,
+    -0.17254269403825676
+   ],
+   "null_share_x2": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p_nb_lower": 0.000999000999000999,
+   "p_x2_higher": 0.000999000999000999
+  },
+  "loose": {
+   "alpha": 0.01,
+   "observed": {
+    "n_hit": 190,
+    "n_runs_hit": 108,
+    "n_neighbours": 352,
+    "nb_log10_median": -1.3954812787968347,
+    "share_x2": 0.21296296296296297
+   },
+   "mirai_observed": {
+    "n_hit": 14167,
+    "n_runs_hit": 1123,
+    "n_neighbours": 26344,
+    "nb_log10_median": -3.067442842776381,
+    "share_x2": 0.9617097061442564
+   },
+   "null_nb_log10_median": [
+    -0.3497853961289243,
+    -0.30198521162349445,
+    -0.25821953282007104
+   ],
+   "null_share_x2": [
+    0.0,
+    0.005847953216374269,
+    0.023255813953488372
+   ],
+   "p_nb_lower": 0.000999000999000999,
+   "p_x2_higher": 0.000999000999000999
+  }
+ },
+ "sandbox_1029": {
+  "jsonl": "live_20261102_234958.jsonl",
+  "clock": "strace: giờ máy IoT; pcap: giờ Ubuntu (exp_sandbox_live)",
+  "benign": {
+   "n": 40,
+   "any": {
+    "n_alarm": 5,
+    "share": 0.125,
+    "share_ci": [
+     0.04185962613861672,
+     0.2680329173617204
+    ],
+    "by_10s": 0,
+    "median_s": Infinity
+   },
+   "x2": {
+    "n_alarm": 10,
+    "share": 0.25,
+    "share_ci": [
+     0.12691479893284502,
+     0.4119619801514299
+    ],
+    "by_10s": 5,
+    "median_s": Infinity
+   }
+  },
+  "malware": {
+   "n": 37,
+   "any": {
+    "n_alarm": 37,
+    "share": 1.0,
+    "share_ci": [
+     0.9051094125850101,
+     1.0
+    ],
+    "by_10s": 29,
+    "median_s": 5.342
+   },
+   "x2": {
+    "n_alarm": 36,
+    "share": 0.972972972972973,
+    "share_ci": [
+     0.858396904388842,
+     0.9993159689753053
+    ],
+    "by_10s": 29,
+    "median_s": 5.551
+   }
+  },
+  "malware_other": {
+   "n": 3,
+   "any": {
+    "n_alarm": 3,
+    "share": 1.0,
+    "share_ci": [
+     0.29240177382128674,
+     1.0
+    ],
+    "by_10s": 2,
+    "median_s": 4.804
+   },
+   "x2": {
+    "n_alarm": 3,
+    "share": 1.0,
+    "share_ci": [
+     0.29240177382128674,
+     1.0
+    ],
+    "by_10s": 2,
+    "median_s": 5.897
+   }
+  }
+ },
+ "caveats": [
+  "Giờ strace trên val là giả định U (như E9 / E11).",
+  "Đặc trưng cộng dồn: lần chấm liền nhau luôn liên quan một phần; bước 3 chỉ ủng hộ, không phân định H1 / H2 (cần phần B: chạy lại trên sandbox).",
+  "Sandbox 29/10: 40 lành tính, 37 Mirai; 0/40 không có nghĩa là 0 %."
+ ]
+}

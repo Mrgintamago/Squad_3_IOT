@@ -298,7 +298,7 @@ async def raw_async(a):
 async def main_async(a):
     if a.raw:
         return await raw_async(a)
-    scorer = R.Scorer(a.task, a.time_model)
+    scorer = R.Scorer(a.task, a.time_model, a.model_dir)
     pipe = R.Pipeline(scorer, list(scorer.alpha))
     feed = Feed(pipe, Audit(a.task, a.listen or ("file" if a.files else "stdin")))
     os.makedirs(R.OUT, exist_ok=True)
@@ -334,6 +334,8 @@ def main():
     ap.add_argument("--listen", default="", help="host:port nhận NDJSON qua TCP (RT_EDGE của sandbox)")
     ap.add_argument("--task", default="malfam", choices=("malfam", "mirai"))
     ap.add_argument("--time-model", default="U", choices=P.TIME_MODELS)
+    ap.add_argument("--model-dir", default=None, help="thư mục bundle khác (VD outputs/models/shortcut/bo100_nosar, "
+                    "luật không sar của E11 / D19); mặc định mô hình E9 outputs/models/stream")
     ap.add_argument("--raw", action="store_true", help="chỉ xem dữ liệu sống đổ về, không chấm bằng mô hình")
     a = ap.parse_args()
     try:

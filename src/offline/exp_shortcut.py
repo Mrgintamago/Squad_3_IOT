@@ -57,7 +57,7 @@ STARTS = {"bo100": P.SKIP_ROWS, "bo100_nosar": P.SKIP_ROWS}      # strace bắt 
 DROP_GROUPS = {"activity": data.SAR_STATE_GROUPS,                # biến thể sar -> nhóm cột sar bị bỏ
                "activity_nodisk": data.SAR_STATE_GROUPS + data.SAR_BATCH_GROUPS}
 BENIGN, MIRAI = data.BENIGN, data.MIRAI
-SANDBOX_1029 = os.path.join(cfg.SANDBOX_DIR, "20261029", "runs")
+SANDBOX_1029 = cfg.SANDBOX_1029_RUNS_DIR
 MODEL_DIR = os.path.join(cfg.MODELS_DIR, "shortcut")
 SAVE_FSETS = ("bo100_nosar",)
 
@@ -133,7 +133,8 @@ def fit_all(base, split, sb, sb_skip):
                                                  "pred": pred, "pi": tail.pi(p),
                                                  "scheduled": [(x, mod, h) in sched for x in sub["Hash"]]}))
                 print(f"[shortcut] {variant:15s} {mod:6s} tầm {h:5d}: AUC {qual[-1]['auc']:.4f} ({len(cols)} cột)")
-    return pd.concat(val_rows, ignore_index=True), pd.DataFrame(qual), pd.concat(sb_rows, ignore_index=True), models
+    sb_rows = pd.concat(sb_rows, ignore_index=True) if sb_rows else pd.DataFrame()   # sb rỗng: E12 chỉ chấm CIC
+    return pd.concat(val_rows, ignore_index=True), pd.DataFrame(qual), sb_rows, models
 
 
 def _parts(fset: str) -> list:
@@ -203,11 +204,14 @@ def _summary(qual, alarm, alarm_sb, first, runs_1029: set) -> dict:
         for src, g in q.groupby("source"):
             r[f"val_auc_{src}_mean"] = float(g["auc"].mean())
             r[f"val_auc_{src}_h{int(g['h'].min())}"] = float(g.loc[g["h"].idxmin(), "auc"])
-        a = alarm[(alarm["fset"] == variant) & (alarm["group"] == "tat_ca") & (alarm["time_model"] == X.TM)]
+        a = alarm[(alarm["fset"] == variant) & (alarm["task"] == TASK) & (alarm["group"] == "tat_ca")
+                  & (alarm["time_model"] == X.TM)]
+        ok = {row["rule"]: bool(row["feasible"]) for _, row in a.iterrows()}   # không khả thi: ghi None
         for _, row in a.iterrows():
-            r[f"val_{row['rule']}_fpr_run"] = float(row["fpr_run"])
-            r[f"val_{row['rule']}_caught_10s"] = float(row["caught_by_10s"])
-            r[f"val_{row['rule']}_feasible"] = bool(row["feasible"])
+            feasible = ok[row["rule"]]
+            r[f"val_{row['rule']}_fpr_run"] = X._rate_or_none(row["fpr_run"], feasible)
+            r[f"val_{row['rule']}_caught_10s"] = X._rate_or_none(row["caught_by_10s"], feasible)
+            r[f"val_{row['rule']}_feasible"] = feasible
         s = alarm_sb[alarm_sb["fset"] == variant]
         rules = [x for x in list(SOURCES) + ["any"] if not (variant in NOSAR and x == "sar")]
         for key_prefix, is_1029 in (("sb", False), ("sb1029", True)):
@@ -218,8 +222,8 @@ def _summary(qual, alarm, alarm_sb, first, runs_1029: set) -> dict:
                     k = k[k["run"].isin(X.MAIN_RUNS.values())]
                 for rule in rules:
                     if len(k):
-                        r[f"{key_prefix}_{kind}_{rule}_alarm"] = float(k[f"alarm_{rule}_sum"].sum()
-                                                                       / k[f"alarm_{rule}_size"].sum())
+                        r[f"{key_prefix}_{kind}_{rule}_alarm"] = X._rate_or_none(
+                            k[f"alarm_{rule}_sum"].sum() / k[f"alarm_{rule}_size"].sum(), ok[rule])
                 r[f"{key_prefix}_{kind}_n_runs"] = int(k["alarm_any_size"].sum()) if len(k) else 0
         f = first[first["fset"] == variant].set_index("source")
         if "sar" in f.index:
@@ -238,7 +242,7 @@ def run() -> dict:
     sb = {n: v for n, v in X._sandbox(part).items() if v[0] == "benign" or n in X.MAIN_RUNS.values()}
     for arch in cfg.ARCHITECTURES:            # stream_features.spec có lru_cache: đọc schema của dataset gốc trước
         E.SF.spec("strace", arch)
-    paths = {name: os.path.join(X.SANDBOX, "runs" if kind == "malware" else "benign", name)
+    paths = {name: cfg.sandbox_1027_dir(kind, name)
              for name, (kind, _, _, _) in sb.items()}
     runs_1029 = set(os.listdir(SANDBOX_1029))
     for name in sorted(runs_1029):                               # đợt 29/10: mã độc chỉ Hash train + val (D16)
@@ -246,8 +250,7 @@ def run() -> dict:
         paths[name] = os.path.join(SANDBOX_1029, name)
         b, pre = X._load_root(paths[name])
         if kind == "malware":
-            keep = {h for h in b["Hash"] if part.get(h) in ("train", "val")}
-            pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}
+            pre = X._keep_trainval(pre, part)
         sb[name] = (kind, b["Arch"].iloc[0], pre, X._scheduled(b))
     sb_skip = {}
     for name, (kind, _, pre, _) in sb.items():

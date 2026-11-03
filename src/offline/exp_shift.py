@@ -9,7 +9,7 @@ Cách làm:
     điểm π hiệu chỉnh trên VALIDATION (π bỏ-một-ra để chọn α, như E9). Không mở test, không ghi bundle của E9.
   - Validation CIC: chất lượng theo tầm (macro-F1 malfam / AUC mirai) và luật báo động theo cả lần chạy (giả định giờ
     strace U, α pooled), bằng chính các hàm của exp_stream.
-  - Sandbox (cfg.SANDBOX_DIR/20261027, đặc trưng tính bằng cùng features.py, mỗi thư mục 1 cache riêng):
+  - Sandbox (cfg.SANDBOX_1027_DIR, đặc trưng tính bằng cùng features.py, mỗi thư mục 1 cache riêng):
       Mọi số sandbox chỉ tính các lần chấm có thật lúc chạy sống (stream_policy.schedule), không tính tầm vượt độ dài.
       malfam: % cùng họ sandbox vs dataset (cùng Hash, nguồn, tầm) và % đúng họ trên sandbox; chỉ Hash train + val của
               tập chia (Hash test để làm tập test kín), tách Hash train (phía dataset là trong mẫu) và val.
@@ -63,10 +63,9 @@ EXP = "shift"
 TASKS = E.TASKS
 SOURCES = E.SOURCES
 FSETS = data.SHIFT_FSETS + ("engineered", "lowshift")
-SANDBOX = os.path.join(cfg.SANDBOX_DIR, "20261027")
-MAIN_RUNS = {"ARM": "arm_K3_final", "MIPS": "mips_K4", "MIPSEL": "mipsel_round1", "x86": "x86_batch1_1vm"}
-REPEAT_RUNS = {"ARM": ("arm_K3_final", "arm_K3_rep1", "arm_K3_rep2"),
-               "MIPS": ("mips_K2_final", "mips_K2_rep1", "mips_K2_rep2")}
+SANDBOX = cfg.SANDBOX_1027_DIR
+MAIN_RUNS = cfg.SANDBOX_MAIN_RUNS
+REPEAT_RUNS = cfg.SANDBOX_REPEAT_RUNS
 SELECT_CHIPS = ("ARM", "MIPS")         # chọn 'lowshift'; MIPSEL + x86 để đọc độ khớp
 SHIFT_MIN, NOISE_X = 0.3, 2.0
 TM = "U"
@@ -106,19 +105,23 @@ def _scheduled(base: pd.DataFrame, start_strace: int = 0) -> set:
     return out
 
 
+def _keep_trainval(pre: dict, part: dict) -> dict:
+    """Mã độc sandbox: chỉ giữ Hash train + val của tập chia (Hash test để làm tập test kín, D16)."""
+    return {k: v[v["Hash"].map(part).isin(("train", "val"))].reset_index(drop=True) for k, v in pre.items()}
+
+
 def _sandbox(part: dict) -> dict:
     """{tên lần chạy: (loại, chip, {(nguồn, tầm): bảng}, {(Hash, nguồn, tầm) được chấm})}. Mã độc: chỉ Hash train + val (Hash test để làm tập test kín).
     Lành tính tự build không thuộc tập chia nên giữ hết."""
     mal = sorted(set(MAIN_RUNS.values()) | {r for v in REPEAT_RUNS.values() for r in v})
-    ben = sorted(os.listdir(os.path.join(SANDBOX, "benign")))
+    ben = sorted(os.listdir(cfg.sandbox_1027_dir("benign")))
     out = {}
     for kind, names in (("malware", mal), ("benign", ben)):
         for name in names:
             t = time.time()
-            base, pre = _load_root(os.path.join(SANDBOX, "runs" if kind == "malware" else "benign", name))
+            base, pre = _load_root(cfg.sandbox_1027_dir(kind, name))
             if kind == "malware":
-                keep = {h for h in base["Hash"] if part.get(h) in ("train", "val")}
-                pre = {k: v[v["Hash"].isin(keep)].reset_index(drop=True) for k, v in pre.items()}
+                pre = _keep_trainval(pre, part)
             chip = base["Arch"].iloc[0] if base["Arch"].nunique() == 1 else "nhieu"
             out[name] = (kind, chip, pre, _scheduled(base))
             print(f"[shift] sandbox {name}: {base['Hash'].nunique()} Hash ({time.time() - t:.0f}s)")
@@ -367,6 +370,11 @@ def sandbox_alarm(sb_rows, alphas):
     return per, agg.reset_index()
 
 
+def _rate_or_none(x, feasible: bool):
+    """Tỉ lệ của luật; None khi luật không có α khả thi (luật không bao giờ báo nên tỉ lệ 0 là giả)."""
+    return float(x) if feasible else None
+
+
 def _summary(qual, alarm, agree, noise, alarm_sb, fsets) -> dict:
     out = {}
     for fset in fsets:
@@ -374,13 +382,17 @@ def _summary(qual, alarm, agree, noise, alarm_sb, fsets) -> dict:
         a = alarm[(alarm["fset"] == fset) & (alarm["rule"] == "any") & (alarm["time_model"] == TM)]
         mf = a[a["task"] == "malfam"].set_index("group")
         mi = a[a["task"] == "mirai"].set_index("group")
+        # α không khả thi (exp_stream._feasible) = luật không bao giờ báo: tỉ lệ 0 là giả, ghi None
+        ok = {}
         if len(mf):
-            r["val_malfam_any_caught_10s"] = float(mf.at["tat_ca", "caught_by_10s"])
-            r["val_malfam_any_wrong_first"] = float(mf.at["tat_ca", "wrong_first_alarm"])
-            r["val_malfam_any_ho_macro_10s"] = float(mf.at["ho_macro", "caught_by_10s"])
+            ok["malfam"] = r["val_malfam_any_feasible"] = bool(mf.at["tat_ca", "feasible"])
+            r["val_malfam_any_caught_10s"] = _rate_or_none(mf.at["tat_ca", "caught_by_10s"], ok["malfam"])
+            r["val_malfam_any_wrong_first"] = _rate_or_none(mf.at["tat_ca", "wrong_first_alarm"], ok["malfam"])
+            r["val_malfam_any_ho_macro_10s"] = _rate_or_none(mf.at["ho_macro", "caught_by_10s"], ok["malfam"])
         if len(mi):
-            r["val_mirai_any_fpr_run"] = float(mi.at["tat_ca", "fpr_run"])
-            r["val_mirai_any_caught_10s"] = float(mi.at["tat_ca", "caught_by_10s"])
+            ok["mirai"] = r["val_mirai_any_feasible"] = bool(mi.at["tat_ca", "feasible"])
+            r["val_mirai_any_fpr_run"] = _rate_or_none(mi.at["tat_ca", "fpr_run"], ok["mirai"])
+            r["val_mirai_any_caught_10s"] = _rate_or_none(mi.at["tat_ca", "caught_by_10s"], ok["mirai"])
         q = qual[qual["fset"] == fset]
         r["val_malfam_macro_f1_mean_horizons"] = float(q[q["task"] == "malfam"]["val"].mean())
         r["n_features_mean"] = float(q["n_features"].mean())
@@ -398,7 +410,8 @@ def _summary(qual, alarm, agree, noise, alarm_sb, fsets) -> dict:
             if kind == "malware":
                 k = k[k["run"].isin(MAIN_RUNS.values())]           # mỗi Hash 1 lần (bỏ lần chạy lặp lại)
             if len(k):
-                r[f"sb_{kind}_alarm_any"] = float(k["alarm_any_sum"].sum() / k["alarm_any_size"].sum())
+                r[f"sb_{kind}_alarm_any"] = _rate_or_none(k["alarm_any_sum"].sum() / k["alarm_any_size"].sum(),
+                                                          ok["mirai"])   # sandbox_alarm dùng α của mirai
                 r[f"sb_{kind}_n_runs"] = int(k["alarm_any_size"].sum())
         out[fset] = r
     return out
