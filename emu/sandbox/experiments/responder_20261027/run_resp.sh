@@ -44,7 +44,8 @@ step "K1 (như R1) + responder"
 # CHIPS="mips": chỉ chạy chip đổi cấu hình (mặc định arm mips)
 # UNTIL=04:35: sau giờ này không bắt đầu mẫu mới (máy phải tắt trước giờ cố định); convert vẫn chạy
 # BENIGN=1: HASHES là danh sách lành tính tự build (sandbox run --benign); CONVERT=0: bỏ convert (gộp 1 lần cuối đợt)
-sandbox run ${CHIPS:-arm mips} --only "$H" --silent $([ "${BENIGN:-0}" = 1 ] && echo --benign) ${MAXP:+--max-parallel "$MAXP"} ${UNTIL:+--until "$UNTIL"} 2>&1 | tee -a "$L"
+# RT=ram: đọc realtime từ RAM máy IoT mỗi mẫu (run --realtime ram, tập +rt riêng); gửi sống thì kèm TAM_CONF="RT_EDGE=..."
+sandbox run ${CHIPS:-arm mips} --only "$H" --silent $([ "${BENIGN:-0}" = 1 ] && echo --benign) ${MAXP:+--max-parallel "$MAXP"} ${UNTIL:+--until "$UNTIL"} ${RT:+--realtime "$RT"} 2>&1 | tee -a "$L"
 if [ "${MIPS1:-0}" = 1 ]; then          # MIPS 1 máy (30 phút): chỉ lượt xác nhận cuối, hiệu chỉnh thì bỏ
   step "K3 (như R3) + responder"
   sandbox run mips --only "$H" --silent --max-parallel 1 2>&1 | tee -a "$L"
