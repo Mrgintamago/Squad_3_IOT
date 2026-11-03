@@ -215,17 +215,21 @@ class SyscallWindow:
         return {f"{cfg.STRACE_CALL_PREFIX}{n}": k for n, k in self.count.items()}
 
 
-def syscalls_from_rows(raw: np.ndarray, cols: list, window: int = WINDOW) -> list:
+def syscalls_from_rows(raw: np.ndarray, cols: list, window: int = WINDOW, unknown: str = None) -> list:
     """Suy ngược dãy tên syscall từ các dòng cửa sổ của dataset (dùng để kiểm SyscallWindow).
-    Dòng i - dòng i-1 = +1 ở syscall mới, -1 ở syscall vừa rời cửa sổ; bằng 0 hết = syscall mới trùng syscall rời."""
+    Dòng i - dòng i-1 = +1 ở syscall mới, -1 ở syscall vừa rời cửa sổ; bằng 0 hết = syscall mới trùng syscall rời.
+    unknown: tên giữ chỗ cho syscall không có cột (dữ liệu sandbox: convert vẫn cho nó 1 chỗ trong cửa sổ); không +1 nào
+    mà có -1, hoặc chưa đủ cửa sổ -> syscall mới là `unknown`. Mặc định None: báo lỗi như cũ."""
     names, prev = [], np.zeros(raw.shape[1])
     for i in range(len(raw)):
         d = raw[i] - prev
         plus = np.flatnonzero(d > 0)
         if len(plus) == 1 and d[plus[0]] == 1:
             names.append(cols[plus[0]][len(cfg.STRACE_CALL_PREFIX):])
-        elif len(plus) == 0 and i >= window:
+        elif len(plus) == 0 and i >= window and not (unknown is not None and (d < 0).any()):
             names.append(names[i - window])
+        elif len(plus) == 0 and unknown is not None:
+            names.append(unknown)
         else:
             raise ValueError(f"dòng {i}: không suy ra được syscall (hiệu {d[d != 0]})")
         prev = raw[i]

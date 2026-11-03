@@ -1,0 +1,89 @@
+{
+ "batch": "/home/tom/projects/Squad_3_IOT/outputs/results/sandbox/20261029/runs",
+ "model_dir": "/home/tom/projects/Squad_3_IOT/outputs/models/shortcut/bo100_nosar",
+ "strace_start": 119,
+ "jsonl": "live_20261102_234958.jsonl",
+ "test": "không mở (mã độc chỉ Hash train + val, D16)",
+ "clock": "t_s: strace / sar từ syscall đầu theo giờ máy IoT (QEMU trôi -3...+14 s / lượt); pcap từ lúc gửi lệnh chạy mẫu theo giờ Ubuntu",
+ "by_kind": {
+  "benign": {
+   "n_runs": 40,
+   "any": {
+    "n_alarm": 5,
+    "t_s_median": 118.57,
+    "t_s_p90": 119.8,
+    "share_by_10s": 0.0
+   },
+   "pcap": {
+    "n_alarm": 14,
+    "t_s_median": 6.93,
+    "t_s_p90": 119.32,
+    "share_by_10s": 0.225
+   },
+   "strace": {
+    "n_alarm": 8,
+    "t_s_median": 118.53,
+    "t_s_p90": 119.55,
+    "share_by_10s": 0.0
+   }
+  },
+  "malware": {
+   "n_runs": 37,
+   "any": {
+    "n_alarm": 37,
+    "t_s_median": 5.34,
+    "t_s_p90": 15.77,
+    "share_by_10s": 0.7838
+   },
+   "pcap": {
+    "n_alarm": 35,
+    "t_s_median": 5.11,
+    "t_s_p90": 21.96,
+    "share_by_10s": 0.7027
+   },
+   "strace": {
+    "n_alarm": 30,
+    "t_s_median": 8.24,
+    "t_s_p90": 18.08,
+    "share_by_10s": 0.5676
+   }
+  },
+  "malware_other": {
+   "n_runs": 3,
+   "any": {
+    "n_alarm": 3,
+    "t_s_median": 4.8,
+    "t_s_p90": 20.61,
+    "share_by_10s": 0.6667
+   },
+   "pcap": {
+    "n_alarm": 3,
+    "t_s_median": 24.23,
+    "t_s_p90": 24.49,
+    "share_by_10s": 0.3333
+   },
+   "strace": {
+    "n_alarm": 3,
+    "t_s_median": 6.0,
+    "t_s_p90": 22.67,
+    "share_by_10s": 0.6667
+   }
+  }
+ },
+ "e11_alarm_share": {
+  "sb1029_benign_strace_alarm": 0.2,
+  "sb1029_benign_pcap_alarm": 0.35,
+  "sb1029_benign_any_alarm": 0.125,
+  "sb1029_malware_strace_alarm": 0.8055555555555556,
+  "sb1029_malware_pcap_alarm": 0.9444444444444444,
+  "sb1029_malware_any_alarm": 1.0
+ },
+ "live_alarm_share_all_sources": {
+  "sb1029_benign_any_alarm": 0.125,
+  "sb1029_benign_pcap_alarm": 0.35,
+  "sb1029_benign_strace_alarm": 0.2,
+  "sb1029_malware_any_alarm": 1.0,
+  "sb1029_malware_pcap_alarm": 0.9444444444444444,
+  "sb1029_malware_strace_alarm": 0.8055555555555556
+ }
+}
