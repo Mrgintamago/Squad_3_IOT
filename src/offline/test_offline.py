@@ -349,6 +349,15 @@ def test_thu_muc_sandbox_trong_config_ton_tai():
     assert [d for d in dirs if not os.path.isdir(d)] == []
 
 
+def test_loai_lan_chay_sandbox_theo_ten_thu_muc():
+    # đợt 2/11 và 3/11 có arm_benign / arm_malware (không có hậu tố): kiểm "_benign_" coi arm_benign là mã độc
+    cases = {"arm_benign": "benign", "arm_malware": "malware", "mips_benign_nb": "benign",
+             "mipsel_malware_nb": "malware", "x86_benign_1vm": "benign", "x86_malware_1vm": "malware"}
+    assert {r: cfg.sandbox_run_kind(r) for r in cases} == cases
+    with pytest.raises(ValueError):
+        cfg.sandbox_run_kind("arm_K3_final")          # tên không theo mẫu: báo lỗi, không đoán
+
+
 @pytest.fixture
 def sandbox_hashes(tmp_path, monkeypatch):
     """DATASET_ROOT trỏ vào 1 lần chạy sandbox (chỉ ARM, 10 Hash); CACHE_DIR tạm đã có bảng của dataset/ gốc.

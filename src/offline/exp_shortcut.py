@@ -246,7 +246,7 @@ def run() -> dict:
              for name, (kind, _, _, _) in sb.items()}
     runs_1029 = set(os.listdir(SANDBOX_1029))
     for name in sorted(runs_1029):                               # đợt 29/10: mã độc chỉ Hash train + val (D16)
-        kind = "benign" if "_benign_" in name else "malware"     # tên thư mục <chip>_benign_* / <chip>_malware_*
+        kind = cfg.sandbox_run_kind(name)
         paths[name] = os.path.join(SANDBOX_1029, name)
         b, pre = X._load_root(paths[name])
         if kind == "malware":
