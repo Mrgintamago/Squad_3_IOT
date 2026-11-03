@@ -53,6 +53,10 @@
   - Lành tính: any 4/10 → 8/10; pcap 10/10 cả 2 phiên.
   - Nghi: 29/10 ARM có hàng xóm (D17) chép thêm gói → cửa sổ pcap 10 gói đầy sớm hơn. Bỏ hàng xóm (D18) thì Mirai ARM
     chậm tới cửa sổ đầu. Báo nhầm lành tính 4 → 8 chưa giải thích (2/11 cùng cấu hình chấm gần đúng 4/10) → nghi do phiên.
+- **Theo hash (E13 phần B của Tâm, `benign_repeat.py`):** 5/5 chương trình lành tính báo nhầm ở 29/10 (ARM 4, x86 1)
+  báo lại ở 3/11; 35 chương trình còn lại có 5 mới báo (ARM 4, x86 1), không chương trình nào hết báo → báo nhầm gắn
+  với chương trình (H2), phiên / môi trường chỉ cộng thêm. 2/11 (cùng D18, chấm gần đúng) ARM vẫn 4/10 → phần tăng ở
+  ARM nghiêng về phiên hơn là bỏ hàng xóm.
 - Lỗi nhỏ ở `exp_sandbox_live.py` (của Tâm): nhận lành tính theo chuỗi `_benign_` trong tên thư mục → `arm_benign` (bản
   xuất 20261102, 20261103) bị coi là mã độc rồi bị lọc. Ở trên phát lại ARM lành tính riêng bằng bản chép đổi tên.
 
