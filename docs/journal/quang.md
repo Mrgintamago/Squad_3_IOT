@@ -17,6 +17,22 @@
 
 ---
 
+## 2026-11-03 — Review D19: đồng ý, nhưng số sandbox của luật không sar phụ thuộc phiên (Quang)
+
+**Bối cảnh:** Tâm đề xuất D19 (bài `mirai` báo động bằng strace sau 119 dòng + pcap, không sar), cần 1 người review.
+Có thêm bằng chứng độc lập: chạy sống 3/11 cùng 80 hash của đợt 29/10 mà Tâm dùng để đề xuất.
+**Vấn đề / quyết định:** đồng ý D19. Bỏ sar là đúng hướng: E9 báo nhầm gần hết lành tính sandbox do sar, CV 5 phần
+của Tâm cho thấy luật có sar khó chọn α. Kèm 3 điều kiện khi báo cáo (ghi ở dòng D19).
+**Đã thử:** đối chiếu số trong D19 với lượt sống: báo nhầm lành tính 5/40 (29/10) → 10/40 (3/11), toàn bộ phần tăng ở
+ARM (4 → 8/10; 2/11 cùng cấu hình ~4/10); ≤ 10 s theo giờ Ubuntu 25/37 (68 %, ARM 1/10) so với 81,6 % trên val CIC
+theo đồng hồ dataset; luật strace riêng vẫn báo 8/40 lành tính.
+**Kết luận / bài học:** cùng hash, cùng cấu hình, khác phiên mà báo nhầm gấp đôi → số sandbox của 1 phiên không đủ làm
+kết quả; α chọn trên CIC rơi vào vùng điểm π dày của lành tính sandbox nên nhạy. Báo cáo theo khoảng qua nhiều phiên.
+**Câu hỏi mở:** ARM 4 → 8 là phiên hay bỏ hàng xóm (chờ Tâm chấm lại `arm_benign` 20261102 sau khi sửa `_benign_`).
+strace còn báo lành tính là do chương trình LLM hay máy sandbox: chỉ trả lời được khi có lành tính giống CIC.
+
+---
+
 ## 2026-11-03 — Chạy sống luật không sar: đường sống đúng, ARM chậm và báo nhầm hơn khi bỏ hàng xóm (Quang)
 
 **Bối cảnh:** Tâm nhờ chạy `live.py` sống với bundle `bo100_nosar` (D19) trên 1 đợt D18, lành tính + mã độc cùng khung
