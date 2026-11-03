@@ -126,7 +126,57 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - Chép quảng bá: xấu đi (MIPS 13,38) → bỏ.
   - ARM bỏ hàng xóm (pcap 3,7–4,2 có hàng xóm vs 2,8 không có).
   - x86 3 máy kém 1 máy ở mọi biến thể (máy chậm → NTP rơi vào cửa sổ đo).
+  - x86 tắt `sysntpd` trước khi đo (D20, 31/10, `experiments/ntp_x86_20261030/`): lệnh `resolv.conf` 8.8.8.8 của CIC
+    làm ntpd hỏi DNS ra mạng ở 57–64 % lượt. 44 hash: sar / pcap 11,00 / 4,90 → 9,05 / 2,86 (pcap chắc chắn). Hoãn
+    ntpd thay vì tắt: pcap như nhau, sar kém hơn, lành tính tốt hơn → chưa chọn (ưu tiên mã độc). Chạy lại DNS6 rồi off
+    trong cùng 1 phiên (31/10 chiều): off vẫn tốt hơn, sar +1,99 (CI95 +0,82 … +3,15), pcap +6,16.
   - Lành tính đi ngược mã độc vì Benign dataset có dấu NTP hỏng (lối tắt).
+- **Kiểm chéo bằng KS-D (31/10, D21):** KS-D 15 cột E9 dựa nhiều nhất, trên đúng phần E9 nhìn
+  (`experiments/dataset_audit_20261029/` mục E). Cùng chiều E9 ở sar 10 / 14 quyết định, pcap 6 / 14. Ngược ở DNS6 pcap
+  (`DNS` khớp nhưng `TCP` / `syn` xa thêm) và D20 (pcap `Rate` / `IAT` xa thêm). Lần chạy lại cùng phiên cũng ra đúng
+  kiểu ngược này.
+- **Máy IoT chậm (31/10 → 1/11):** 2 lượt chạy lại x86 boot 46–74 s thay vì 37–42 s, gói pcap còn ~1 / 3, sar `mirai`
+  11,00 → ~20 cùng cấu hình. Lệch này lớn hơn mọi núm đã chỉnh, nên chỉ so lượt cùng tốc độ (D21). Nguyên nhân (1/11):
+  VMware chạy tiếp Ubuntu từ trạng thái tạm dừng (laptop sleep / tắt), không phải laptop bận; tắt hẳn Ubuntu rồi bật
+  lại thì boot không mẫu về 16–17 s (`ntp_x86_20261030` mục 6). D20 lặp lại lần 3 (sar +2,80, pcap +5,52), vượt nhiễu
+  chạy lại giữa 2 phiên chậm (sar 0,2–1,0). Boot theo lượt (giây, trung vị):
+
+  | Lượt | ARM | MIPS | MIPSEL | x86 |
+  |---|---|---|---|---|
+  | Hàng xóm lượt 2 (29/10 01–05h) | 23–24 | 38 | 41–42 | — |
+  | Đợt lành tính + mã độc (29/10 10–15h, bản xuất) | 27–32 | 46 | 44 | 42 |
+  | DNS6 (29/10 17–21h) | 22–23 | 30–35 | 33 | 37–41 |
+  | Quảng bá (29/10 22h → 30/10) | 35 | 59–86 | 60 | 47–52 (3 máy) |
+  | x86 thêm hash, NTP off / late (30–31/10) | — | — | — | 36–41 |
+  | x86 chạy lại, Ubuntu chạy tiếp + game (31/10 12–17h) | — | — | — | 54–74 |
+  | x86 chạy lại lần 3, Ubuntu chạy tiếp (31/10 23h → 1/11 03h) | — | — | — | 49–54 |
+- **Thước 2: mô hình không thấy lối tắt (2/11, `experiments/ruler_nosar_20261102/`).** Tâm nêu: chỉnh cho E9 giống
+  CIC có thể chỉ chép dấu vết đợt thu (sar, syscall khởi động). Chấm lại mọi lượt D18 / D20 bằng `bo100_nosar` (strace
+  bỏ 119 dòng đầu + pcap, không sar):
+  - D18 / D20 vẫn đứng: DNS6 MIPS strace 2,93 → 0,83; ARM không hàng xóm pcap +1,07; chép quảng bá strace kém hơn;
+    `NTP_OFF` pcap tốt hơn cả 3 lần, strace ngang (trong nhiễu).
+  - x86 1 máy: thước 2 không phân biệt với 3 máy, chỉ còn sar ủng hộ.
+  - Lành tính: DNS6 làm báo nhầm 5 → 11 / 40 (7 mới, 1 hết; p ≈ 0,07), E9 thì 39 → 34. Kiểm lại khi có lành tính giống
+    CIC.
+- **Bộ 300 + 40 lành tính theo D18 / D20 (2/11, Ubuntu bật mới, `experiments/set300_d18_20261102/`, bản xuất
+  `outputs/results/sandbox/20261102/`):** 340/340 đạt.
+  - So bản xuất 29/10 cùng 10 hash / chip: sar MIPS 10,23 → 4,30, MIPSEL 8,71 → 4,65, x86 16,15 → 4,93; pcap ARM
+    4,26 → 3,01, x86 6,55 → 3,55.
+  - Bắt Mirai: E9 300/300, luật không sar 293/300. Lành tính bị báo: E9 38/40, không sar 9/40.
+  - ARM bỏ hàng xóm không giảm báo nhầm lành tính (4/10 → 4/10): giả thuyết ARM của Tâm không đứng.
+  - KS-D kiểm chéo: sar cùng chiều E9 ở cả 4 chip (cột đổi nhiều nhất `queue_ldavg`, một phần do máy nhanh hơn
+    bản 29/10); pcap MIPS / MIPSEL / x86 theo KS xa hơn (TCP / SYN / Telnet nhiều hơn dataset, x86 hết DNS lặp).
+  - MIPS cùng cấu hình mà E9 thấy lệch hơn lượt DNS6 29/10 (sar 3,25 → 5,98, pcap 2,08 → 3,85, cùng tốc độ boot);
+    KS thì ngang (0,109 → 0,107, 0,320 → 0,289). Quyết định ở MIPS cần thấy qua 2 phiên và cả 2 thước.
+  - x86 sar 11,40 vs 9,05 lượt `NTP_OFF` phiên nhanh 30–31/10 (CI chạm 0, KS ngang), vs 17,41 phiên chạy tiếp từ tạm dừng.
+  - Bảng chi tiết chip × thước × nguồn (bắt Mirai, lành tính báo nhầm, báo động đầu tiên, |Δlogit| CI95): README
+    thí nghiệm mục 3. Theo E9 lành tính bị báo nhầm vì sar (luật sar 10/10 mọi chip); thước không sar bắt Mirai thấp
+    nhất ở ARM (67/72) vì strace ARM thường < 120 syscall.
+- **Chạy sống luật không sar (3/11, bộ 29/10, D18 / D20, `experiments/live_nosar_20261103/`, bản xuất
+  `outputs/results/sandbox/20261103/`):** lành tính bị báo 10/40 (ARM 8), Mirai 36/37. Cùng 40 chương trình lành tính
+  với 29/10: 5/5 chương trình bị báo khi đó báo lại, thêm 5 (ARM 4), không chương trình nào hết báo → báo nhầm gắn với
+  chương trình, phiên chỉ cộng thêm. Số báo nhầm sandbox của luật này nhạy theo phiên (cùng hash: 29/10 5/40 → 3/11 10/40;
+  ARM cùng cấu hình D18: 2/11 4/10 → 3/11 8/10), nên báo theo nhiều phiên (review D19).
 - **Lệch còn lại của mã độc** (đợt 29/10): strace gần nhất (11–15 / 15 đặc trưng trong nền dataset) nhưng ít việc hơn
   (`sendto` 0,4–0,6 dataset, `recvfrom` gấp 1,5–3); sar gói nhận / gửi ~½ dataset; pcap SYN quá nhiều, RST / ACK thấp ở
   MIPS / MIPSEL nhưng ACK cao ở ARM / x86, ICMP / TTL thấp; **x86 DNS 0,165 vs 0,002**.
@@ -144,6 +194,13 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 4. ✅ Điều tra theo đầu ra E9 + 3 lượt chỉnh (DNS AAAA, quảng bá, x86 3 máy) → D18: DNS6 mọi chip, hàng xóm chỉ
    MIPS / MIPSEL, x86 1 máy.
 5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
-   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18).
+   nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D20).
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
-7. Chạy bộ 300 rồi cả hàng đợi khi các bước trên khớp; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` (D18).
+7. ✅ Bộ 300 + 40 lành tính theo D18 / D20 (2/11). Còn: cả hàng đợi; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
+   `NTP_OFF` (D18, D20).
+8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
+   (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Phiên chậm do Ubuntu chạy tiếp
+   từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới. 2/11 (bật mới): MIPS khác lượt DNS6 29/10 cỡ 2–3 ở sar /
+   pcap (KS thì ngang) → quyết định ở MIPS cần thấy qua 2 phiên và cả 2 thước.
+9. Kiểm lại quyết định so giữa các lượt khác tốc độ: quảng bá (MIPS boot 59–86 s) có xấu vì chép quảng bá hay vì máy
+   chậm; DNS6 (30–35 s) có tốt lên một phần nhờ máy nhanh hơn lượt mốc (38 s).

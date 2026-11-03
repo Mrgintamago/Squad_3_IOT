@@ -17,6 +17,165 @@
 
 ---
 
+## 2026-11-03 — Review D19: đồng ý, nhưng số sandbox của luật không sar phụ thuộc phiên (Quang)
+
+**Bối cảnh:** Tâm đề xuất D19 (bài `mirai` báo động bằng strace sau 119 dòng + pcap, không sar), cần 1 người review.
+Có thêm bằng chứng độc lập: chạy sống 3/11 cùng 80 hash của đợt 29/10 mà Tâm dùng để đề xuất.
+**Vấn đề / quyết định:** đồng ý D19. Bỏ sar là đúng hướng: E9 báo nhầm gần hết lành tính sandbox do sar, CV 5 phần
+của Tâm cho thấy luật có sar khó chọn α. Kèm 3 điều kiện khi báo cáo (ghi ở dòng D19).
+**Đã thử:** đối chiếu số trong D19 với lượt sống: báo nhầm lành tính 5/40 (29/10) → 10/40 (3/11), toàn bộ phần tăng ở
+ARM (4 → 8/10; 2/11 cùng cấu hình ~4/10); ≤ 10 s theo giờ Ubuntu 25/37 (68 %, ARM 1/10) so với 81,6 % trên val CIC
+theo đồng hồ dataset; luật strace riêng vẫn báo 8/40 lành tính.
+**Kết luận / bài học:** cùng hash, cùng cấu hình, khác phiên mà báo nhầm gấp đôi → số sandbox của 1 phiên không đủ làm
+kết quả; α chọn trên CIC rơi vào vùng điểm π dày của lành tính sandbox nên nhạy. Báo cáo theo khoảng qua nhiều phiên.
+**Câu hỏi mở:** ARM 4 → 8 là phiên hay bỏ hàng xóm (chờ Tâm chấm lại `arm_benign` 20261102 sau khi sửa `_benign_`).
+strace còn báo lành tính là do chương trình LLM hay máy sandbox: chỉ trả lời được khi có lành tính giống CIC.
+**Thêm (cùng ngày):** so theo hash (`benign_repeat.py`): 5/5 chương trình báo nhầm 29/10 báo lại ở 3/11, 5 chương trình
+mới báo (ARM 4), không chương trình nào hết báo → báo nhầm gắn với chương trình (ủng hộ H2 E13 của Tâm), phiên chỉ cộng
+thêm; 2/11 cùng D18 ARM ~4/10 nên phần tăng ARM nghiêng về phiên, không phải bỏ hàng xóm.
+
+---
+
+## 2026-11-03 — Chạy sống luật không sar: đường sống đúng, ARM chậm và báo nhầm hơn khi bỏ hàng xóm (Quang)
+
+**Bối cảnh:** Tâm nhờ chạy `live.py` sống với bundle `bo100_nosar` (D19) trên 1 đợt D18, lành tính + mã độc cùng khung
+giờ, đọc RAM, để có giờ Ubuntu thật cho thời gian phát hiện. Chạy bộ 29/10 (cùng hash Tâm đã phát lại) để so thẳng.
+**Vấn đề / quyết định:** (1) `run_start` ghi `read = disk` vì nhãn lấy lúc QEMU chưa bật, dù sau đó đọc RAM → sửa giữa
+đợt, 2 lượt đầu giữ nhãn sai (ghi trong README). (2) `edge.ndjson` 275 MB → gzip (~22 lần) trước khi đưa vào git.
+**Đã thử:** phát lại chính 80 lượt bằng `exp_sandbox_live.py`: báo động khớp sống 80/80 ở cả 3 luật, sống muộn hơn
+0,9 s trung vị. Script phát lại bỏ sót `arm_benign` vì nhận lành tính theo `_benign_` → phát lại riêng bằng bản chép
+đổi tên.
+**Kết luận / bài học:** đường sống chấm đúng như phát lại; độ trễ do dữ liệu tới tay (~1 s, đuôi 6 s do đồng hồ máy IoT
+trôi). Lành tính 10/40 (ARM 8), Mirai 36/37 trung vị 4,8 s. ARM xấu hơn phiên 29/10: Mirai pcap đầu 5,8 → 14 s, lành
+tính 4 → 8 / 10. Hàng xóm (D17) có thể đã làm cửa sổ pcap ARM đầy sớm hơn: D18 chọn theo độ giống dataset, nhưng làm
+chậm phát hiện sống ở ARM.
+**Câu hỏi mở:** ARM lành tính 4 → 8 do phiên hay do bỏ hàng xóm (2/11 cùng cấu hình chấm gần đúng 4/10)? Cần Tâm chấm
+lại 20261102 với `arm_benign` (sửa `_benign_`) để biết.
+
+---
+
+## 2026-11-02 — Bộ 300 theo D18 / D20: bản xuất mới tốt hơn rõ, nhưng MIPS lệch giữa 2 phiên (Quang)
+
+**Bối cảnh:** chạy bộ 300 + 40 lành tính theo cấu hình chốt, Ubuntu bật mới (D21), vừa để xác nhận vừa để xuất cho Tâm
+kiểm giả thuyết ARM (báo nhầm do hàng xóm).
+**Vấn đề / quyết định:** so bản xuất 29/10 cùng hash, sar giảm 2–3 lần ở MIPS / MIPSEL / x86 → dùng 20261102 làm bản
+xuất hiện hành. ARM bỏ hàng xóm vẫn 4/10 lành tính bị báo (luật không sar) → giả thuyết ARM không đứng.
+**Đã thử:** so MIPS với lượt DNS6 29/10 cùng cấu hình, cùng tốc độ boot: hôm nay xa hơn ở cả 3 nguồn (sar 3,25 → 5,98,
+pcap 2,08 → 3,85, strace bo100 0,83 → 2,61). Không do tạm dừng (log VMware sạch), không do tốc độ.
+**Kết luận / bài học:** cùng cấu hình mà 2 phiên MIPS khác nhau theo E9 ngang mức núm D18 đã chỉnh, nhưng KS-D thấy
+ngang → một lần so cặp, một thước ở MIPS chưa đủ để chốt. Bộ mẫu khác (75 vs 37 hash) đổi luôn lưu lượng hàng xóm chép
+sang → nghi hàng xóm là nguồn nhiễu theo bộ mẫu. So với bản 29/10, sar tốt lên một phần nhờ máy nhanh (`queue_ldavg`),
+không tách được với cấu hình. Theo E9 lành tính bị báo nhầm vì sar (10/10 mọi chip); ARM báo nhầm ở pcap / strace.
+**Câu hỏi mở:** chạy lại 37 hash DNS6 MIPS đúng bộ cũ để tách "do bộ mẫu chạy cùng" với "do phiên"? x86 cuối ngày boot
+45–48 s (laptop đang dùng) có làm sar x86 xa hơn lượt nhanh 30–31/10 (11,40 vs 9,05) không?
+
+---
+
+## 2026-11-02 — Kiểm thước hiệu chỉnh bằng mô hình không thấy lối tắt (Quang)
+
+**Bối cảnh:** Tâm (1/11) chỉ ra E9 dựa nhiều vào lối tắt đợt thu CIC (sar đĩa / filesystem, syscall khởi động, dấu NTP);
+chỉnh sandbox cho E9 giống CIC có thể chỉ là chép dấu vết đợt thu.
+**Vấn đề / quyết định:** chấm lại mọi lượt D18 / D20 bằng `bo100_nosar` (strace sau 119 dòng + pcap, không sar), không
+chạy mẫu mới. D18 / D20 vẫn đứng (DNS6 MIPS strace 2,93 → 0,83, ARM không hàng xóm pcap +1,07, `NTP_OFF` pcap +2,4 /
++6,2 / +5,5). Riêng x86 1 máy thì chỉ sar ủng hộ. Từ nay báo cả 2 thước (D21).
+**Đã thử:** kiểm cách đếm báo động gần đúng (π nhỏ nhất ≤ α_any) bằng số E11 của Tâm: 39/40 và 5/40 khớp, nên dùng được.
+**Kết luận / bài học:** pcap của thước 2 trùng E9, nên thông tin mới chỉ ở strace sau khởi động; một thước "độc lập" phải
+xem nó khác thước cũ ở nguồn nào. Hash có lượt chạy < 120 syscall rơi khỏi strace bo100 (ARM còn 15/31).
+**Câu hỏi mở:** DNS6 làm lành tính bị báo nhầm nhiều hơn theo thước 2 (5 → 11 / 40, 7 mới / 1 hết, p ≈ 0,07), ngược E9
+(39 → 34). Do DNS6 hay do 2 đợt khác giờ? Kiểm khi có lành tính giống CIC.
+
+---
+
+## 2026-11-01 — Máy IoT chậm vì Ubuntu chạy tiếp từ trạng thái tạm dừng, không vì laptop bận (Quang)
+
+**Bối cảnh:** entry dưới quy x86 chậm cho laptop bận (game, rồi trình duyệt). Nhưng 29–31/10 laptop cũng mở trình duyệt
+mà vẫn nhanh, nên giải thích đó không đứng.
+**Vấn đề / quyết định:** log VMware chia đúng theo cách bật máy ảo: phiên bật mới 30/10 23:31 nhanh (boot 38–41 s), mọi
+phiên sau khi VMware chạy tiếp từ `.vmss` (laptop sleep 08:16, khởi động lại 13:02) chậm. Boot x86 không mẫu: chạy tiếp
+23–29 s, tắt hẳn rồi bật lại 16–17 s (cũ 14–17 s) dù CPU laptop 50–66 %. Luật mới ở D21: bật lại Ubuntu trước lượt đo.
+**Đã thử:** loại chế độ VMware (cả 4 phiên đều ULM trên Hyper-V), QEMU, clocksource `tsc`, dịch vụ trong Ubuntu; `uptime -s`
+lệch 6,5 h với journal vì đồng hồ không chạy lúc tạm dừng (ban đầu tưởng Ubuntu khởi động lại).
+**Kết luận / bài học:** đừng quy nguyên nhân theo thứ đang thấy (laptop bận) khi chưa đối chiếu với phiên tốt; tìm mốc
+thay đổi trong log trước. "Laptop bận" ở D21 trước đó là sai phần lớn.
+**Câu hỏi mở:** cơ chế bên trong VMware (bộ nhớ khôi phục lười từ `.vmem`?); các lượt D18 chậm (quảng bá 59–86 s) có phải
+phiên chạy tiếp không — log VMware cũ đã bị xoay vòng, không kiểm lại được.
+
+## 2026-11-01 — Laptop chỉ hơi bận cũng làm x86 lệch như chơi game (Quang)
+
+**Bối cảnh:** chạy lại 44 hash x86 lần 3 qua đêm để đo nhiễu chạy lại lúc máy chủ rảnh. Laptop vẫn mở trình duyệt để làm
+việc (CPU 20–45 %).
+**Vấn đề / quyết định:** boot x86 46–61 s cả đêm, sar xa dataset thêm ~9, gần bằng lúc chạy game (63–89 s). Không đo
+được nhiễu lúc rảnh, nhưng đo được nhiễu giữa 2 phiên cùng chậm: E9 sar 0,2–1,0, KS sar 0,004. D20 đổi E9 +2,8 / +5,5
+(vượt nhiễu), KS +0,008 / +0,055 (ngang nhiễu) → giữ D20; KS "ngược" ở D20 là không thấy khác, không phải thấy xấu đi.
+**Đã thử:** tìm nguyên nhân phiên chậm: QEMU vẫn 6.2, Ubuntu cùng lần khởi động với lượt nhanh đêm 30 → 31/10, laptop cắm sạc + chế độ
+hiệu năng. Chưa ra. `host_during.busy_pct` ghi ~13 % ở cả phiên nhanh lẫn chậm: nó đo trong Ubuntu nên không thấy laptop bận.
+**Kết luận / bài học:** chỉ boot cho biết máy chủ chậm; đã sửa hướng dẫn lọc trong `03`. Tốc độ máy chủ là biến lớn nhất
+hiện nay (gấp ~3 lần D20), mọi so sánh phải cùng tốc độ.
+**Câu hỏi mở:** vì sao các lượt 29–31/10 nhanh (37–41 s)? Thử 1 phiên ngắn (~10 hash) với laptop tắt hết ứng dụng để xem
+boot có về 40 s không.
+
+## 2026-10-31 — Các lượt D18 không cùng tốc độ máy chủ (Quang)
+
+**Bối cảnh:** sau khi thấy máy chủ bận làm x86 lệch mạnh, đo boot máy IoT mọi lượt 28–31/10 để biết các so sánh
+trước có cùng điều kiện không.
+**Vấn đề / quyết định:** không cùng. MIPS boot: hàng xóm lượt 2 (mốc DNS6) 38 s, DNS6 30–35 s, quảng bá 59–86 s. Bỏ
+quảng bá (sar MIPS 3,31 → 13,38) có thể một phần do máy chậm; DNS6 tốt lên có thể một phần do máy nhanh hơn. Chưa đổi
+D18, ghi vào hạn chế (3) của D21 và "Còn làm" 9 ở `05`.
+**Đã thử:** —
+**Kết luận / bài học:** mỗi lượt so phải ghi kèm tốc độ máy chủ (boot), không chỉ cấu hình; `run.json` đã có đủ
+(`started`, `t_exec_host`, `host_during`) nên kiểm lại được không cần chạy lại.
+**Câu hỏi mở:** quảng bá tự làm máy chậm (thêm khung cho máy IoT xử lý) hay máy chủ bận lúc đó; muốn tách phải chạy lại
+quảng bá lúc máy chủ rảnh.
+
+---
+
+## 2026-10-31 — Máy chủ bận làm x86 lệch gấp 5 lần mọi thay đổi cấu hình (Quang)
+
+**Bối cảnh:** chạy lại 44 hash x86 cùng phiên (DNS6 rồi DNS6 + off) để đo nhiễu chạy lại và so D20 trong cùng điều kiện.
+**Vấn đề / quyết định:** cả 2 nhóm đều xa dataset gấp đôi lượt đêm (sar 11,00 → 20,35, 9,05 → 18,42), ngay từ lượt đầu.
+Script, cấu hình, responder giống lượt late; nguyên nhân là laptop chạy game, máy khách x86 boot 54–74 s thay vì 38–41 s,
+mã độc gửi còn ~1 / 3 số gói, `ldavg` gấp đôi. So cùng phiên vẫn dùng được: off tốt hơn DNS6 ở E9 (sar chắc), KS ngược
+như lần đầu → giữ D20.
+**Đã thử:** nghi `sandbox_net.sh` đổi (hash khác lượt 00:35), nhưng lượt late 03:32 cùng bản vẫn bình thường; nghi lab
+reset lúc 13h, nhưng lượt lệch từ 12:00.
+**Kết luận / bài học:** sar x86 nhạy với tải máy chủ hơn mọi núm đã chỉnh. Mỗi lượt phải kiểm boot (`boot_time.py`)
+trước khi so; so cặp chỉ hợp lệ khi 2 bên cùng điều kiện máy chủ. Có thể các nhóm "ban ngày" trước đây cũng bị ảnh hưởng.
+**Câu hỏi mở:** nhiễu chạy lại thật (máy chủ rảnh) vẫn chưa đo; có nên để worker tự dừng / ghi cờ khi boot > 45 s.
+
+---
+
+## 2026-10-31 — Thước E9 và thước phân phối không cùng chiều ở pcap và D20 (Quang)
+
+**Bối cảnh:** luật so sandbox / dataset đòi KS-D / Wasserstein từng đặc trưng, đủ mẫu, phân tầng; từ 29/10 chỉ chốt theo
+\|Δlogit\| E9 mà chưa có dòng quyết định riêng (D21 ghi bù).
+**Vấn đề / quyết định:** kiểm lại 20 quyết định bằng KS-D trên đúng phần E9 nhìn, 15 cột E9 dựa nhiều nhất. sar cùng
+chiều 10 / 14, pcap chỉ 6 / 14. DNS6 làm pcap `DNS` khớp nhưng `TCP` / `syn` xa thêm (tỉ lệ trong cửa sổ); D20 xấu đi
+nhẹ theo KS (`softnet`, `memory_dirty`, `IAT`, `Rate`). Chưa đổi D20, chờ bàn.
+**Đã thử:** W/σ không dùng được cho sar x86 (cột dataset gần hằng → 17–130).
+**Kết luận / bài học:** 1 thước tổng theo mô hình bỏ sót lệch ở vùng cây không chia; phải đặt 2 thước cạnh nhau mỗi lượt.
+Thước lấy chính mô hình được đánh giá thì kết quả đánh giá ngoài nghiêng về mô hình đó (như chỉnh trên val).
+**Câu hỏi mở:** khi 2 thước ngược, chọn theo cái nào; KS cần nhiễu chạy lại (cùng hash, khác giờ) để biết 0,02–0,03
+có phải lệch thật; báo Tâm hạn chế (1) của D21.
+
+---
+
+## 2026-10-31 — D20: x86 tắt sysntpd; hoãn ntpd giúp lành tính nhưng không giúp mã độc (Quang)
+
+**Bối cảnh:** x86 lệch dataset do `sysntpd` trong cửa sổ đo (journal 30/10).
+**Vấn đề / quyết định:** probe cho thấy lệnh CIC ghi `nameserver 8.8.8.8` vào `resolv.conf` lúc ~35 s, netifd ghi lại
+127.0.0.1 sau đó (không phải lượt nào cũng ghi lại); ntpd bật lúc resolv còn 8.8.8.8 thì hỏi DNS + NTP ra mạng (ồn),
+không thì hỏi dnsmasq qua loopback (im, như dataset mã độc). Thử 2 cách, mỗi lượt 1 thay đổi so với DNS6: tắt hẳn (off)
+và hoãn tới khi resolv về 127.0.0.1 (late). Chốt off vì ưu tiên mẫu thật.
+**Đã thử:** late làm pcap tốt như off, nhưng vòng chờ kẹt 43 % lượt (resolv không về 127.0.0.1 → ntpd không bật, vòng
+`sleep` + `grep` sinh 2 tiến trình/s). Lượt late bật lại được ntpd (`idgm` ≈ 1, gần dataset hơn off) thì mã độc sar
+lại xa hơn (11,57 vs 9,07 off), lành tính gần hơn (logit Mirai sar −4 … 0 vs +6,7).
+**Kết luận / bài học:** giống dataset ở 1 cột (`idgm`) chưa chắc giống ở đầu ra mô hình; phải đo bằng E9. Dataset
+mã độc và Benign ở 2 trạng thái ntpd khác nhau, nên 1 cấu hình chung không vừa cả 2 nhãn. Sửa vòng chờ late không gỡ
+được đánh đổi này nên không chạy thêm.
+**Câu hỏi mở:** khi quay lại lành tính: off làm `idgm` 0 (dataset 1,93), có cần giả luồng UDP loopback không.
+
+---
+
 ## 2026-10-30 — DNS6 không giúp x86; x86 lệch vì NTP trong cửa sổ đo (Quang)
 
 **Bối cảnh:** D18 ghi DNS6 làm x86 sar giảm 13,03 → 10,14, nhưng 20 hash, so cặp CI95 chạm 0.

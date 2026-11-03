@@ -38,18 +38,24 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 | `q62` | QEMU 6.2 như CIC (không có = QEMU 8.2 của Ubuntu 24.04, các lượt trước 27/10) |
 | `hw<vCPU>x<số máy>` | Phần cứng lúc chạy: `hw4x3` = máy ảo 4 vCPU, 3 máy IoT cùng chip (máy chủ quá tải); `hw8x4` = 8 vCPU, 4 máy |
 | `dns6` | DNS AAAA trả NODATA thay vì REFUSED (D18): không còn `sysntpd` hỏi DNS lặp lại; tập trước tối 29/10 không có |
+| `ntpoff` / `ntplate` | x86: tắt `sysntpd` trước khi đo (D20) / hoãn tới khi `resolv.conf` về 127.0.0.1 (đã thử, không chọn); tập trước 31/10 không có |
 | `nb-<6 ký tự>` | Có máy hàng xóm (D17): gói đi ra của máy cùng chip chạy cùng lúc lọt sang như ở CIC; mã = bộ xác suất (`run.json` → `fake_net.neighbors`) |
 | `model-<tên>` (đứng đầu) | Lành tính tự build bằng mô hình `<tên>` (D7); `run.json` `note` = `benign <mô hình>/<chương trình>` |
 | `+sealed` (cuối) | Hash test của `split_offline.json`: tập test kín, không phân tích (D16) |
 | `selftest` | Busybox kiểm môi trường — không dùng |
 
-**Tập nên dùng (Phần I):** hiệu chỉnh xong 30/10 (D18), **chưa chạy hết**. Cấu hình chốt:
+**Tập nên dùng (Phần I):** hiệu chỉnh xong 31/10 (D18, D20), **chưa chạy hết**. Cấu hình chốt:
 - MIPS / MIPSEL `_silent+resp-<mã>+nb-<mã>+dns6+q62+hw8x3` (im lặng + responder + hàng xóm + DNS6, QEMU 6.2);
 - ARM `_silent+resp-<mã>+dns6+q62+hw8x2` (không hàng xóm);
-- x86 `_silent+resp-<mã>+dns6+q62+hw8x1` (1 máy).
+- x86 `_silent+resp-<mã>+dns6+ntpoff+q62+hw8x1` (1 máy, tắt `sysntpd`). D20 đã chạy lại cùng phiên 31/10 và vẫn đúng chiều.
 
-Bản xuất 29/10 (`outputs/results/sandbox/20261029/`, cấu hình D17, chưa `dns6`) vẫn dùng được để đánh giá, nhưng sar
-MIPS / MIPSEL / x86 lệch dataset hơn. Lưu ý khi đọc báo nhầm lành tính: Benign dataset mang dấu NTP hỏng (pcap `DNS`
+**Lượt chạy lúc máy IoT chậm (31/10 12:00–16:50 và 31/10 23:07 → 1/11 03:33, 44 hash x86):** tập x86 `+dns6` và
+`+dns6+ntpoff` trên Ubuntu giữ lượt mới nhất mỗi hash. 44 hash này đã chạy lại trong bộ 300 ngày 2/11 (Ubuntu bật mới,
+boot 38–48 s), nên lượt mới nhất giờ là 2/11 (`experiments/ntp_x86_20261030/` mục 4–5, `set300_d18_20261102/`).
+
+**Bản xuất hiện hành: 2/11** (`outputs/results/sandbox/20261102/`, cấu hình D18 / D20, bộ 300 + 40 lành tính cùng khung
+giờ, Ubuntu bật mới). So với 29/10 cùng hash: sar MIPS 10,23 → 4,30, MIPSEL 8,71 → 4,65, x86 16,15 → 4,93. Bản 29/10
+(`20261029/`, D17, chưa `dns6`) giữ lại để so. Lưu ý khi đọc báo nhầm lành tính: Benign dataset mang dấu NTP hỏng (pcap `DNS`
 2–3× mã độc, x86 `kernel_file_nr` 256 vs 224). Sandbox `dns6` không có dấu này, nên lành tính sandbox bị gọi Mirai
 nhiều hơn (`emu/sandbox/experiments/dns_aaaa_20261029/` mục 3). Tập
 `_inetsim+hw8x4` (26/10) là bản cũ: INetSim làm lệch strace so với dataset (RST / ACK giả, thiếu `sendto`) → chỉ đối chiếu.
@@ -62,7 +68,8 @@ hash dataset có đủ 3 nguồn → so từng hash với dòng dataset được
 tỉ lệ họ (`emu/sandbox/experiments/set300_20261027/`, chờ duyệt). Bộ 45 / chip cũ (26/10, Mirai 37–40 / 45, mỗi họ ≥ 1–2):
 `part1_clean_20261026/`.
 
-Dữ liệu cũ (`*_hw4x3*`, `*+rt*`, 25–26/10, máy chủ quá tải): giữ để đối chiếu, không dùng làm chính.
+Dữ liệu cũ (`*_hw4x3*`, `*+rt*` 25–26/10, máy chủ quá tải): giữ để đối chiếu, không dùng làm chính. Tập `+rt` 3/11
+(chạy sống, D18 / D20, máy rảnh) là lượt đọc RAM riêng, xuất ở `outputs/results/sandbox/20261103/`, không đè lượt 2/11.
 
 ## 3. Mỗi lượt chạy có gì (`runs/<chip>/<sha>/run.json`)
 
@@ -97,7 +104,8 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
   sar 85–100 %, pcap 78–89 % (dataset 94–100 %) (`emu/sandbox/experiments/model_scoring_20261027/`).
 - Chi tiết, số liệu và cách đo: [`05_compare_with_cic.md`](05_compare_with_cic.md). Tóm tắt (27/10, 20 hash ARM + MIPS): syscall
   (strace) đã khớp dataset ở mức nhiễu chạy lại; sar mạng và pcap còn lệch (phía Internet trả lời). INetSim (bản cũ) lệch
-  strace nhiều hơn im lặng / cô lập. MIPSEL / x86 chưa hiệu chỉnh.
+  strace nhiều hơn im lặng / cô lập. Hiệu chỉnh tiếp 28–31/10 (MIPSEL, x86, máy hàng xóm, DNS6, `sysntpd`, D17–D20):
+  `05_compare_with_cic.md` mục 4c.
 
 ## 6. Lưu ý khi dùng cho mô hình
 
@@ -108,11 +116,13 @@ Chạy lại cùng hash cùng tập: convert giữ **lượt mới nhất**.
 | **Mẫu "chết"** cả ở dataset lẫn sandbox (ARM 42 % hash dataset có ≤ 2 cửa sổ pcap hoặc ≤ 20 cửa sổ strace) | Không có hành vi để phát hiện; giống dataset nên giữ | Cân nhắc lọc như khi làm với dataset |
 | **ARM rất ít syscall** (trung vị ~34 cửa sổ strace / mẫu, dataset cũng vậy) | Đúng như dataset, không phải lỗi sandbox | — |
 | **Chạy lại cùng mẫu lệch nhau ~15–30 %** số syscall (mã độc quét IP ngẫu nhiên) | Không so từng mẫu với dataset theo giá trị | So phân phối (KS-D) như `05_compare_with_cic.md` |
+| **Lượt chạy lúc máy IoT chậm** (Ubuntu chạy tiếp từ trạng thái tạm dừng của VMware; laptop chạy việc nặng) | Mã độc gửi ít gói hơn, `ldavg` cao. x86 31/10: sar xa dataset 11 → 20 (\|Δlogit\| E9), lệch hơn mọi thay đổi cấu hình | Boot = `t_exec_host` − `started` (`run.json`); so với lượt cùng chip, cùng số máy (x86 1 máy rảnh 37–42 s). Không dùng `host_during.busy_pct`: đo trong Ubuntu, không thấy laptop bận. Lọc hoặc báo riêng |
 | Mẫu phá máy IoT (cờ `strace_nul_tail_bytes`, sar hỏng) | strace bị cụt đuôi | Lọc theo cờ trong `run.json` nếu cần |
 | Phía mạng còn lệch: pcap thiếu gói Internet gửi về (ICMP ~0,3 % vs dataset ~7 % cửa sổ MIPS), sar mạng nhận ít hơn | Đặc trưng pcap / sar mạng lệch dataset hơn strace | Mô hình dựa nhiều vào pcap thì kỳ vọng lệch nhiều hơn |
 
-**Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh và đợt lành tính + mã độc 29/10 (`outputs/results/sandbox/20261029/`) — chỉ đánh giá ngoài (D16).
-Sau khi khớp: lượt chính trên bộ 300 hash, rồi cả hàng đợi; tập ra tên như mục 2 (D18).
+**Khi nào có dữ liệu dùng được:** hiện có bộ 160 / 165 hash chạy ở vài cấu hình để hiệu chỉnh , đợt lành tính + mã độc 29/10 (`outputs/results/sandbox/20261029/`, D17) và bộ 300 + 40 lành tính 2/11
+(`outputs/results/sandbox/20261102/`, D18 / D20), đợt chạy sống 3/11 (`outputs/results/sandbox/20261103/`, bộ 29/10 + `live/`
+có `edge.ndjson` giờ Ubuntu) — chỉ đánh giá ngoài (D16). Còn lại: cả hàng đợi; tập ra tên như mục 2 (D18).
 Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/<giờ>/features/`.
 
 ## 7. Câu hỏi cho Tâm (đã trả lời 28/10 → D16)
@@ -141,3 +151,15 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
    sandbox chỉ là tập đánh giá ngoài, **không phân tích hash test** (không so phân phối, không chấm, không gửi kết quả)
    → bộ 300 chọn lại không có hash test; hash test chạy riêng làm tập test kín (`hashes300_sealed_test.txt`, tập
    `+sealed`) cho E9 huấn luyện lại; `analyze.sh` bỏ hash test ở `index.jsonl` (mọi phân tích), bản xuất không có.
+
+## 8. Đề xuất / yêu cầu của Tâm (tin nhắn 2/11, nhánh `dev`) và trạng thái
+
+| # | Ý của Tâm | Trạng thái |
+|---|---|---|
+| 1 | **Đổi tên thư mục trong `outputs/results/sandbox/` thì báo Tâm trước.** Đổi tên 20261027 (`8676dc8`) làm E10 / E11 dừng, 4 test sandbox bị bỏ qua mà không báo lỗi (Tâm sửa ở `ccefcd5`) | Quy tắc từ nay |
+| 2 | **Kết quả 29/10** (E11, chỉ train + val; `outputs/results/offline/shortcut/summary.json`, khoá `sb1029_*`): báo nhầm lành tính E9 39/40; sar bỏ nhóm trạng thái 15/40, bỏ thêm disk 16/40; strace bỏ 100 syscall đầu + pcap, không sar **5/40**; cả 4 luật bắt Mirai 36/36. Bỏ disk không giúp: AUC sar val CIC vẫn 0,998, dấu vết đợt thu rải nhiều cột sar. strace bắt Mirai ở ~20 syscall đầu = kiểu build | Ghi nhận; cách đếm gần đúng của mình khớp (39/40, 5/40) |
+| 3 | **Thước thứ 2 cho hiệu chỉnh:** E9 dựa nhiều vào lối tắt (syscall khởi động, sar đĩa / filesystem, dấu NTP); chỉnh sandbox theo E9 có thể chép lại dấu vết đợt thu CIC → đo thêm bằng `outputs/models/shortcut/bo100_nosar/bundle_mirai.pkl` (`strace_start = 119`, không có mô hình sar), giữ thay đổi làm số này tốt lên | ✅ `experiments/ruler_nosar_20261102/`: D18 / D20 vẫn đứng; D21 từ nay báo cả 2 thước + KS |
+| 4 | **Lành tính:** sinh lại giống CIC (GPT-4.1-mini, in console, chủ yếu UDP / DHCP). Chưa có bộ đó thì không tách được "khác chương trình" với "khác máy" | Chưa làm (lành tính để sau mã độc) |
+| 5 | **Review D19** (`823dab8`): luật báo động bài `mirai` dùng strace sau khởi động + pcap, không sar; sar chỉ cho bài họ và giải thích. Cần 1 người review | ✅ Quang đồng ý (3/11), kèm 3 điều kiện báo cáo ở dòng D19 của `DECISIONS.md` |
+| 6 | **Xuất lượt cấu hình D18** (ARM không hàng xóm), lành tính + mã độc cùng khung giờ, để Tâm chấm lại giả thuyết ARM (4/10 báo nhầm do hàng xóm D17) | ✅ `outputs/results/sandbox/20261102/`. Chấm gần đúng: ARM 4/10 → 4/10 (không sar), 10/10 → 10/10 (E9) → không ủng hộ; chờ Tâm chấm bằng E11 |
+| 7 | **Chạy sống** (tin 3/11): `live.py --task mirai --model-dir outputs/models/shortcut/bo100_nosar` trên 1 đợt D18, lành tính + mã độc cùng khung giờ, `read = ram`; giữ `edge.ndjson` (giờ `t_host`) | ✅ `experiments/live_nosar_20261103/`, bản xuất `outputs/results/sandbox/20261103/` (`live/`): lành tính 10/40, Mirai 36/37 (trung vị 4,8 s); khớp phát lại 80/80. `exp_sandbox_live.py` bỏ sót thư mục `arm_benign` (nhận theo `_benign_`). Theo hash (E13 phần B, `benign_repeat.py`): 5/5 chương trình báo nhầm 29/10 báo lại, thêm 5 (ARM 4), 0 hết báo → gắn với chương trình |

@@ -52,8 +52,9 @@ so với CIC: `docs/sandbox/05_compare_with_cic.md`.
 **Máy hàng xóm** (D17, 28–29/10): ở CIC các máy IoT chung một mạng lớp 2 nên gói quét của máy cùng đợt lọt vào pcap /
 sar máy khác. `net/neighbors.py` chép gói đi ra (đích ngoài 192.168/16) của mỗi máy sang `tap0` các máy cùng chip đang
 chạy, xác suất `NB_<CHIP>` đo từ dataset (MIPS 0,322, MIPSEL 0,225). ARM không bật (D18: pcap xấu đi theo E9), x86
-không bật (vượt dataset), chạy 1 máy. DNS AAAA trả NODATA (D18, `DNS_AAAA=nodata`). Hiện bật tạm theo lượt
-(`experiments/responder_20261027/run_resp.sh DNS6=1`, MIPS / MIPSEL thêm `NB=1`, x86 `TAM_CONF="SLOTS_X86=1"`), sửa
+không bật (vượt dataset), chạy 1 máy, tắt `sysntpd` trước khi đo (D20, `NTP_OFF="x86"`). DNS AAAA trả NODATA (D18,
+`DNS_AAAA=nodata`). Hiện bật tạm theo lượt (`experiments/responder_20261027/run_resp.sh DNS6=1`, MIPS / MIPSEL thêm
+`NB=1`, x86 `TAM_CONF="SLOTS_X86=1" NTPOFF=x86`), sửa
 mặc định khi chạy hết hàng đợi. Kiến trúc: `docs/sandbox/01_architecture.md` mục 3.4.
 
 ## 2. Thư mục
@@ -219,7 +220,13 @@ cửa sổ 10 gói, cùng code với `convert/`), `heartbeat`, `run_end`. Mọi 
 bên nhận TCP nhận đủ; strace (qua bộ tách của Tâm), sar, pcap trong luồng khớp `convert/` chạy trên file pha 2. Khác
 biệt đã biết: luồng sống có thêm dòng strace mà file pha 2 không có (worker CIC tắt QEMU khi chưa ghi hết xuống đĩa),
 thiếu dòng cuối bị cắt khi `kill -9`. Đồng hồ máy IoT trôi vài giây khi nhiều QEMU chạy cùng lúc: tính thời gian bằng
-`t_host`, không bằng giờ trên dòng strace.
+`t_host`, không bằng giờ trên dòng strace. `run_start` có `read` (`ram` / `disk`): luồng sống gửi `run_start` sau khi có
+`strace_started`, nên bám được RAM sau lúc mở vẫn ghi `ram` (`a08ce8a`; trước đó giữ nhãn `disk` đặt lúc QEMU chưa bật).
+
+**Chạy sống theo lượt** (3/11): `experiments/responder_20261027/run_resp.sh RT=ram TAM_CONF="RT_EDGE=127.0.0.1:9900"`
+(`sandbox run --realtime ram`, tập `+rt` riêng), đường hầm `ssh -R 9900` về laptop, laptop chạy `src/realtime/live.py
+--listen 127.0.0.1:9900 --task mirai --model-dir outputs/models/shortcut/bo100_nosar`. Đợt mẫu và kết quả (khớp phát
+lại 80/80, trễ thêm ~0,9 s): `experiments/live_nosar_20261103/`. `edge.ndjson` ~3,4 MB / lượt: nén gzip trước khi đưa vào git.
 
 Đĩa dùng làm NỀN và BÙ: `data/<sha>/image/root.ext4` máy IoT đang dùng, chép thưa ra RAM (`/dev/shm`) + `e2fsck -E
 journal_only` trên bản chép, không mount, không ghi vào image. Không đổi gì trong máy IoT (chuỗi lệnh đúng CIC); cuối
@@ -264,8 +271,11 @@ Chạy mẫu mã độc thật chỉ khi lab/GVHD cho phép và luật cô lập
 - CIC chạy mã độc (2025) và lành tính (01/2026) ở hai đợt khác nhau, có Internet; nhóm chạy cùng điều kiện, không
   Internet thật (im lặng + responder giả phần trả lời). Hai khác biệt này không tái hiện được hoàn toàn.
 - Đã chốt (27–29/10): số máy / nhịp theo chip như CIC (ARM 2 / 60 s, MIPS / MIPSEL 3 / 25 s), riêng x86 1 máy; tập
-  chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18).
+  chính chạy **mạng im lặng + responder**, QEMU 6.2 / tshark 3.6 (D15), MIPS / MIPSEL thêm máy hàng xóm, DNS AAAA NODATA mọi chip (D17, D18),
+  x86 tắt `sysntpd` (D20, 31/10). Đo theo \|Δlogit\| E9 kèm KS-D (D21).
   Còn lệch: gói nhận ~½ dataset, cờ RST / ACK / SYN theo chip (`docs/sandbox/05_compare_with_cic.md` mục 4c).
+- Máy IoT chậm làm số đo lệch hơn mọi núm đã chỉnh (x86 31/10: sar 11 → 20). Nguyên nhân chính: Ubuntu chạy tiếp từ
+  trạng thái tạm dừng của VMware, bật lại là hết. Chỉ boot cho biết, `host_during.busy_pct` không thấy. Chưa đo được nhiễu chạy lại lúc máy chủ rảnh; các lượt D18 chạy ở tốc độ khác nhau, chưa kiểm lại (`05` mục 4c, "Còn làm" 8–9).
 - Lành tính: tự sinh bằng LLM (`benign/`) vì CIC chưa công bố bản gốc; đợt 29/10 cho thấy strace / sar lành tính lệch
   lớp Benign dataset do chương trình, không do môi trường → đo báo nhầm cần lành tính gần CIC hơn
   (`outputs/results/sandbox/20261029/`).
@@ -430,6 +440,18 @@ khẩu nằm ở `~/sandbox_var/samples/rejected/` kèm file `.reason.txt` ghi l
 
 **Chạy mẫu thật** chỉ khi lab/GVHD đã cho phép: sửa `SAMPLE_RUN_APPROVED="yes"` trong `~/sandbox_var/sandbox.conf`.
 Dù vậy, mỗi lần `run` vẫn kiểm thật luật cô lập trước và từ chối nếu không đạt.
+
+**Trước lượt chạy để so với dataset, tắt hẳn Ubuntu rồi bật lại**, đừng để VMware chạy tiếp từ trạng thái tạm dừng
+(laptop sleep / tắt thì VMware tự tạm dừng máy ảo). Sau khi chạy tiếp, máy IoT chậm hẳn (boot x86 không mẫu 23–29 s so
+với 14–17 s) tới khi bật lại, và số đo lệch hơn mọi thay đổi cấu hình (D21). Trong lượt, không để laptop sleep, không chạy
+việc nặng (game, render, build). Xong lượt, kiểm boot theo giờ:
+
+```
+ssh wang@<ip ubuntu> 'python3 - ~/sandbox_var x86 20261031' < emu/sandbox/experiments/ntp_x86_20261030/boot_time.py
+```
+
+So với lượt cùng chip, cùng số máy lúc rảnh (x86 1 máy 37–42 s, ARM 2 máy 22–24 s, MIPS / MIPSEL 3 máy 30–42 s).
+Giờ nào chậm hơn rõ thì bỏ các lượt trong giờ đó.
 
 ### 10.9 Lỗi hay gặp
 
