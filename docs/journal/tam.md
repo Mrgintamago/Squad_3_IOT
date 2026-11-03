@@ -17,6 +17,16 @@
 
 ---
 
+## 2026-11-04 — Báo nhầm lành tính qua 3 phiên: ARM theo chip, không theo chương trình (Tâm)
+
+**Bối cảnh:** Quang chạy sống luật không sar (3/11) và so theo hash với 29/10 (E13 phần B): 5/5 chương trình báo nhầm báo lại, thêm 5, không chương trình nào hết báo. Quang kết luận báo nhầm gắn với chương trình (H2).
+**Vấn đề / quyết định:** `exp_sandbox_live.py` nhận lành tính bằng `"_benign_"`, nên bỏ mất `arm_benign` của 2/11 và 3/11. Sửa xong, phát lại đủ 3 phiên (29/10, 2/11, 3/11) trên cùng 40 chương trình và so theo hash.
+**Đã thử:** lành tính any: 29/10 5/40, 2/11 9/40, 3/11 10/40. 3 chương trình báo cả 3 phiên (ARM `b45ff252`, `3e3cfe69`, x86 `064bf662`), 3 báo 2 phiên, 9 báo 1 phiên. 2 trong 5 chương trình của 29/10 (`f301ff58`, `909080a9`) không báo ở 2/11. Gộp 40 chương trình: 3 báo cả 3 phiên, nếu độc lập chỉ chờ 0,28 (p = 0,003). Trong ARM thì chờ 1,28, thấy 2 (p = 0,37); trùng 29/10 với 2/11 là 2/4, ngẫu nhiên cho 1,6. ARM pcap báo 10/10 lành tính ở 2/11 và 3/11.
+**Kết luận / bài học:** (1) Phần lớn "gắn với chương trình" là do chip: ARM lành tính sát α (pcap báo gần hết), luật any qua α hay không gần như ngẫu nhiên. (2) Chỉ x86 `064bf662` (báo bằng strace) có dấu hiệu theo chương trình. (3) So 2 phiên không đủ: 3/11 một mình thì ủng hộ H2, thêm 2/11 thì không. (4) ARM 4/10 → 8/10 (2/11 → 3/11) chưa chắc là do phiên: Fisher p = 0,17, n = 10.
+**Câu hỏi mở:** ARM pcap lệch vì môi trường ARM sandbox (không hàng xóm, 2 máy) hay vì chương trình LLM? Cần lành tính giống CIC (T6) chạy trên ARM.
+
+---
+
 ## 2026-11-03 — Báo nhầm của luật không sar không phải đỉnh ngẫu nhiên (Tâm)
 
 **Bối cảnh:** sandbox 29/10, luật any báo nhầm 5/40 lành tính, mỗi lần 1 lần chấm. Luật "2 lần chấm liền" (any_x2) với α của any bỏ được cả 5, nên tưởng là cách sửa.
