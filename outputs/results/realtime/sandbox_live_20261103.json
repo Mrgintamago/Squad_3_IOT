@@ -1,0 +1,73 @@
+{
+ "batch": "outputs/results/sandbox/20261103/runs",
+ "model_dir": "/home/tom/projects/Squad_3_IOT/outputs/models/shortcut/bo100_nosar",
+ "strace_start": 119,
+ "jsonl": "live_20261104_032359.jsonl",
+ "test": "không mở (mã độc chỉ Hash train + val, D16)",
+ "clock": "t_s: strace / sar từ syscall đầu theo giờ máy IoT (QEMU trôi -3...+14 s / lượt); pcap từ lúc gửi lệnh chạy mẫu theo giờ Ubuntu",
+ "by_kind": {
+  "benign": {
+   "n_runs": 40,
+   "any": {
+    "n_alarm": 10,
+    "t_s_median": 16.42,
+    "t_s_p90": 119.03,
+    "share_by_10s": 0.1
+   },
+   "pcap": {
+    "n_alarm": 19,
+    "t_s_median": 4.97,
+    "t_s_p90": 43.55,
+    "share_by_10s": 0.3
+   },
+   "strace": {
+    "n_alarm": 8,
+    "t_s_median": 119.59,
+    "t_s_p90": 120.25,
+    "share_by_10s": 0.0
+   }
+  },
+  "malware": {
+   "n_runs": 37,
+   "any": {
+    "n_alarm": 36,
+    "t_s_median": 3.73,
+    "t_s_p90": 34.61,
+    "share_by_10s": 0.7568
+   },
+   "pcap": {
+    "n_alarm": 36,
+    "t_s_median": 5.64,
+    "t_s_p90": 26.75,
+    "share_by_10s": 0.6486
+   },
+   "strace": {
+    "n_alarm": 30,
+    "t_s_median": 8.77,
+    "t_s_p90": 14.67,
+    "share_by_10s": 0.4865
+   }
+  },
+  "malware_other": {
+   "n_runs": 3,
+   "any": {
+    "n_alarm": 3,
+    "t_s_median": 3.73,
+    "t_s_p90": 6.93,
+    "share_by_10s": 1.0
+   },
+   "pcap": {
+    "n_alarm": 3,
+    "t_s_median": 8.53,
+    "t_s_p90": 59.4,
+    "share_by_10s": 0.6667
+   },
+   "strace": {
+    "n_alarm": 3,
+    "t_s_median": 5.12,
+    "t_s_p90": 7.21,
+    "share_by_10s": 1.0
+   }
+  }
+ }
+}
