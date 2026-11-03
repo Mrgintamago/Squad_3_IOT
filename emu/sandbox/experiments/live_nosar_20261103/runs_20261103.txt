@@ -1,0 +1,11 @@
+# Chạy sống luật không sar, bộ 29/10 (40 lành tính + 10 mã độc / chip), cấu hình D18 / D20, đọc RAM (tập +rt), 3/11
+# (khung giờ theo giờ bắt đầu lượt trong index, ranh giới theo phút). Dùng cho export_for_tam.py.
+# chip | nhãn | từ | đến | điều kiện
+arm | benign | 2026-11-03T11:14 | 2026-11-03T11:29 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6, không hàng xóm (D18), 2 máy, QEMU 6.2, đọc RAM + gửi sống
+arm | malware | 2026-11-03T11:29 | 2026-11-03T11:45 | Mã độc bộ 29/10 (10), cùng cấu hình, ngay sau lành tính
+mips | benign_nb | 2026-11-03T11:45 | 2026-11-03T11:57 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6 + hàng xóm (D18), 3 máy, QEMU 6.2, đọc RAM + gửi sống
+mips | malware_nb | 2026-11-03T11:57 | 2026-11-03T12:09 | Mã độc bộ 29/10 (10), cùng cấu hình, ngay sau lành tính
+mipsel | benign_nb | 2026-11-03T12:09 | 2026-11-03T12:20 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6 + hàng xóm (D18), 3 máy, QEMU 6.2, đọc RAM + gửi sống
+mipsel | malware_nb | 2026-11-03T12:20 | 2026-11-03T12:33 | Mã độc bộ 29/10 (10), cùng cấu hình, ngay sau lành tính
+x86 | benign_1vm | 2026-11-03T12:33 | 2026-11-03T13:01 | Lành tính claude-haiku-5-5; im lặng + responder + DNS6 + tắt sysntpd (D18, D20), 1 máy, không hàng xóm, QEMU 6.2, đọc RAM + gửi sống
+x86 | malware_1vm | 2026-11-03T13:01 | 2026-11-03T13:31 | Mã độc bộ 29/10 (10), cùng cấu hình, ngay sau lành tính
