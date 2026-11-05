@@ -35,7 +35,7 @@ Laptop (Windows hoặc Linux)
       │             ~/sandbox_var/ (samples/ hàng đợi · runs/ log thô + run.json · features/ bảng như dataset)
       │
       ├─ phòng sbx-mips-2 ........ "phòng của máy IoT" (mỗi máy 1 phòng)
-      │   ├─ card ảo tap0, br0, eth0
+      │   ├─ card ảo tap0, eth0 (2 cổng của switch ảo br0; mục 3.2)
       │   ├─ worker CIC (server.py, analysis.py — chép nguyên): đưa mẫu vào, điều khiển máy IoT qua console
       │   ├─ tshark: ghi mọi gói ra / vào máy IoT (bắt ở tap0) → network.pcap
       │   └─ QEMU 6.2 ─────────── chỉ đến đây mới là "máy khác":
@@ -77,17 +77,33 @@ Máy IoT có "chạm" Ubuntu không:
 ### 3.2 Một máy IoT nối với gì
 
 ```
- Máy IoT (QEMU)                netns sbx-mips-2                       netns sbxg-mips-2 = "Internet giả"
- ┌──────────────────┐   ┌───────────────────────────────┐   ┌──────────────────────────────────────────┐
- │ IP 192.168.n.3   │   │ tap0 ─┐                        │   │ gw0  192.168.n.1                         │
- │ cổng mặc định .1 │═══│       ├─ br0  192.168.n.2      │═══│  dnsmasq   (DNS: mọi tên → .1)           │
- │ DNS 8.8.8.8      │tap│ eth0 ─┘  worker CIC (cổng 8011)│veth│  INetSim   (HTTP, FTP, IRC… giả)         │
- │ (theo lệnh CIC)  │   │          tshark ghi gói ở tap0 │   │  responder (RST / SYN-ACK / ICMP giả)    │
- └──────────────────┘   └───────────────────────────────┘   │  ip_forward = 0 → gói không đi tiếp đâu  │
-                                                            └──────────────────────────────────────────┘
+ Máy IoT (QEMU)            netns sbx-mips-2 = "phòng máy IoT"                netns sbxg-mips-2 = "Internet giả"
+ ┌──────────────────┐      ┌────────────────────────────────────────┐      ┌──────────────────────────────────────┐
+ │                  │      │          ┌───────────────────┐         │      │                                      │
+ │ card mạng ───────┼──────┼─ tap0 ───┤ br0 = switch ảo   ├── eth0 ═╪══════╪═ gw0  192.168.n.1                    │
+ │                  │ tap  │  cổng 1  │ IP 192.168.n.2    │  cổng 2 │ veth │                                      │
+ │ IP 192.168.n.3   │      │          │ = IP worker CIC   │         │      │  dnsmasq   (DNS: mọi tên → .1)       │
+ │ cổng mặc định .1 │      │          │   (cổng 8011)     │         │      │  INetSim   (HTTP, FTP, IRC… giả)     │
+ │ DNS 8.8.8.8      │      │          └───────────────────┘         │      │  responder (RST / SYN-ACK / ICMP giả)│
+ │ (theo lệnh CIC)  │      │                                        │      │  ip_forward = 0 → gói dừng ở đây     │
+ │                  │      │  tshark bắt gói ở tap0 → network.pcap  │      │                                      │
+ └──────────────────┘      └────────────────────────────────────────┘      └──────────────────────────────────────┘
  Ubuntu (phòng mạng gốc): ens160 (Host-only, laptop ↔ Ubuntu) và card NAT (rút khi chạy mẫu).
  Không có card / IP nào trong dải 192.168.n.x  →  không có "cáp" nào từ máy IoT tới Ubuntu, laptop hay Internet.
 ```
+
+- `br0` là **switch ảo**, có 2 cổng: `tap0` và `eth0`. `br0` không "đổi thành" `eth0`. `eth0` chỉ là một cổng cắm vào
+  switch, như 1 đầu cáp cắm vào switch thật.
+- `eth0` và `gw0` là **2 đầu của cùng 1 sợi cáp ảo** (cặp veth). Mỗi đầu nằm ở 1 phòng (netns) khác nhau, và đây là
+  đường duy nhất nối 2 phòng.
+- Gói máy IoT gửi ra: card mạng máy IoT → `tap0` → `br0` → `eth0` ═cáp veth═ `gw0`, rồi dừng.
+
+| Card | Ở đâu | Vì sao cần |
+|---|---|---|
+| `tap0` | Phòng máy IoT, cổng 1 của `br0` | QEMU là chương trình chạy trên Ubuntu: card mạng giả lập của máy IoT đẩy gói ra kernel Linux qua `tap0`. tshark bắt ở đây thì thấy đúng và đủ gói của riêng máy IoT, giống CIC (`tshark -i tap0`) |
+| `br0` | Phòng máy IoT | Để máy IoT (`.3`), worker (`.2`) và gateway (`.1`) cùng 1 mạng LAN, không NAT, giống `run.sh` của CIC → TTL, ARP trong pcap như dataset. IP worker đặt trên `br0` để máy IoT `curl` tải mẫu từ cổng 8011 |
+| `eth0` | Phòng máy IoT, cổng 2 của `br0` | Đầu cáp veth phía máy IoT. Giữ tên `eth0` như card của container worker CIC, để chép nguyên code CIC |
+| `gw0` | Phòng "Internet giả" | Đầu cáp veth bên kia, IP `.1` = cổng mặc định của máy IoT. Đặt ở phòng riêng (không ở phòng gốc Ubuntu) để Ubuntu không có IP nào trong dải của máy IoT → mã độc không có đường tới Ubuntu, laptop hay Internet |
 
 - Mỗi máy IoT có **dải IP riêng** (`n` khác nhau) và 2 phòng riêng (mục 2) → máy này không gửi được gì tới máy kia. Chỉ
   có **bản chép** một chiều gói quét của máy cùng chip (máy hàng xóm, mục 3.4).
