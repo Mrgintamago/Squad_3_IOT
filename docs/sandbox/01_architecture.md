@@ -115,33 +115,40 @@ Máy IoT có "chạm" Ubuntu không:
 
 CIC cho máy IoT ra Internet thật: mã độc quét IP ngẫu nhiên, đa số đích **im lặng**, một phần trả **RST** (cổng đóng),
 **SYN-ACK** (cổng mở), hay router báo **ICMP unreachable**; DNS thì được trả lời. Mình giả đúng phần đó tại `gw0`, bằng
-luật tường lửa xét **theo thứ tự**:
+luật tường lửa xét **theo thứ tự**.
+
+**Nhóm đích.** Mỗi IP đích được xếp cố định vào 1 nhóm, theo **10 bit cuối của IP** (một số 0–1023). Tỉ lệ IP đích của
+mỗi nhóm đặt trong `emu/sandbox/net/responder.conf` theo từng chip (khoá `synack`, `rst`, `unreach`). Vì nhóm tính từ
+chính IP đích, mã độc gửi lại tới cùng 1 IP bao nhiêu lần cũng được trả lời cùng kiểu, như một máy thật trên Internet.
+Ví dụ MIPS (`rst=0.044 synack=0.002 unreach=0.05`):
+
+| Nhóm | Số từ IP đích | Tỉ lệ IP đích | Trả lời |
+|---|---|---|---|
+| `synack` | 0–1 | 0,2 % | SYN-ACK nếu tới cổng hay bị quét; cổng khác thì RST |
+| `rst` | 2–46 | 4,4 % | RST |
+| `unreach` | 47–97 | 5 % | ICMP host unreachable |
+| (không nhóm) | 98–1023 | ~90 % | Im lặng |
 
 | # | Gói gửi ra | Luật tường lửa | Ai trả lời | Máy IoT thấy |
 |---|---|---|---|---|
 | 1 | DNS (cổng 53, tới bất kỳ IP nào, kể cả 8.8.8.8) | REDIRECT về cổng 53 của `.1` | dnsmasq | Mọi tên miền → `.1` |
 | 2 | TCP 21, 25, 80, 110, 443, 6667; UDP 69, 123 | REDIRECT về cùng cổng trên `.1` | INetSim | Dịch vụ giả: trang web, FTP, IRC… |
-| 3 | TCP SYN tới cổng hay bị quét (23, 2323, 22, 8080, 37215…), đích thuộc phần `synack` | REDIRECT → cổng 60001 | Python nhỏ (nhận rồi giữ kết nối 20 s) | SYN-ACK: "cổng mở" |
-| 4 | TCP SYN, đích thuộc phần `rst` | REDIRECT → cổng 60002 (không ai nghe) | Kernel | RST: "cổng đóng" |
-| 5 | TCP SYN / UDP, đích thuộc phần `unreach` | REDIRECT → 60003 + REJECT | Kernel | ICMP host unreachable |
+| 3 | TCP SYN tới cổng hay bị quét (23, 2323, 22, 8080, 37215…), IP đích thuộc nhóm `synack` | REDIRECT → cổng 60001 | Python nhỏ (nhận rồi giữ kết nối 20 s) | SYN-ACK: "cổng mở" |
+| 4 | TCP SYN, IP đích thuộc nhóm `synack` (cổng khác) hoặc `rst` | REDIRECT → cổng 60002 (không ai nghe) | Kernel | RST: "cổng đóng" |
+| 5 | TCP SYN / UDP, IP đích thuộc nhóm `unreach` | REDIRECT → 60003 + REJECT | Kernel | ICMP host unreachable |
 | 6 | Còn lại, cả ping | DROP | Không ai | Im lặng |
-
-- "**Phần**" = tỉ lệ đích, chọn **cố định theo IP đích** (10 bit cuối của IP), đặt trong `emu/sandbox/net/responder.conf`
-  từng chip (vd MIPS: SYN-ACK 0,2 %, RST 4,4 %, ICMP 5 % đích). Cùng 1 IP luôn được trả lời cùng kiểu, kể cả khi mã độc
-  gửi lại.
 
 **Tường lửa chọn luật thế nào:** mỗi gói được so với danh sách luật **từ trên xuống, luật đầu tiên khớp thì áp dụng**.
 Một luật khớp khi mọi điều kiện của nó đúng với phần đầu gói: vào card nào (`gw0`), giao thức (TCP / UDP), cổng đích, cờ
-SYN (gói mở kết nối), và **10 bit cuối của IP đích** (một số 0–1023; tỉ lệ trong `responder.conf` chia dải này thành các
-khoảng, vd MIPS: SYN-ACK 0–1, RST 0–46, ICMP 47–97, còn lại im lặng). Chỉ **gói đầu** của mỗi kết nối được xét; các gói
+SYN (gói mở kết nối), và **10 bit cuối của IP đích** (cho biết IP thuộc nhóm đích nào, bảng trên). Chỉ **gói đầu** của mỗi kết nối được xét; các gói
 sau theo kết quả đã chọn (Linux ghi nhớ kết nối — conntrack). Có 2 bước: bảng `nat` chọn gói được chuyển tới đâu (luật
 1–5), bảng `filter` của gateway chỉ cho vào cổng 53, cổng INetSim và 60001–60003, còn lại DROP (luật 6).
 
 | Gói mã độc gửi | Số từ IP đích | Khớp | Kết quả |
 |---|---|---|---|
 | UDP 8.8.8.8:53 hỏi tên C2 | — | luật 1 | dnsmasq trả "C2 = 192.168.n.1" |
-| SYN tới `203.0.112.10:23` (Telnet) | 10 bit cuối = 10 → trong 0–46 (không trong 0–1 nên không SYN-ACK) | luật 4 | RST: "cổng đóng" |
-| SYN tới `203.0.113.45:23` | 10 bit cuối = 1 × 256 + 45 = 301 → không khoảng nào | luật 6 | Im lặng |
+| SYN tới `203.0.112.10:23` (Telnet) | 10 bit cuối = 10 → nhóm `rst` (2–46) | luật 4 | RST: "cổng đóng" |
+| SYN tới `203.0.113.45:23` | 10 bit cuối = 1 × 256 + 45 = 301 → không nhóm nào | luật 6 | Im lặng |
 - Gói trả lời được gắn **TTL** như gói từ máy ở xa (48–60, 112–118), vì dataset có đặc trưng TTL.
 - Tỉ lệ hiệu chỉnh theo số đo trong dataset (`recvfrom` của strace, cờ RST / ACK / ICMP của pcap): cách làm và kết quả ở
   [`05_compare_with_cic.md`](05_compare_with_cic.md).
