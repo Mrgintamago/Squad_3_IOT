@@ -138,11 +138,23 @@ Ví dụ MIPS (`rst=0.044 synack=0.002 unreach=0.05`):
 | 5 | TCP SYN / UDP, IP đích thuộc nhóm `unreach` | REDIRECT → 60003 + REJECT | Kernel | ICMP host unreachable |
 | 6 | Còn lại, cả ping | DROP | Không ai | Im lặng |
 
-**Tường lửa chọn luật thế nào:** mỗi gói được so với danh sách luật **từ trên xuống, luật đầu tiên khớp thì áp dụng**.
-Một luật khớp khi mọi điều kiện của nó đúng với phần đầu gói: vào card nào (`gw0`), giao thức (TCP / UDP), cổng đích, cờ
-SYN (gói mở kết nối), và **10 bit cuối của IP đích** (cho biết IP thuộc nhóm đích nào, bảng trên). Chỉ **gói đầu** của mỗi kết nối được xét; các gói
-sau theo kết quả đã chọn (Linux ghi nhớ kết nối — conntrack). Có 2 bước: bảng `nat` chọn gói được chuyển tới đâu (luật
-1–5), bảng `filter` của gateway chỉ cho vào cổng 53, cổng INetSim và 60001–60003, còn lại DROP (luật 6).
+**Tường lửa chọn luật thế nào:**
+
+- **Một luật khớp khi gói đúng *tất cả* điều kiện của luật đó**, không phải chỉ đúng 1 điều kiện. Điều kiện có thể là: vào
+  card nào (`gw0`), giao thức (TCP / UDP), cổng đích, cờ SYN (gói mở kết nối), 10 bit cuối của IP đích (IP thuộc nhóm
+  đích nào, bảng trên). Vd luật 4 cần đủ: TCP + có cờ SYN + IP đích thuộc nhóm `synack` hoặc `rst`.
+- **Gói được so với các luật lần lượt từ luật 1 xuống.** Gặp luật đầu tiên khớp thì làm theo luật đó và **dừng, không xét
+  các luật sau**. Không khớp luật nào trong 1–5 thì rơi vào luật 6 (im lặng).
+- **Chỉ gói đầu của mỗi kết nối được xét.** Các gói sau của cùng kết nối đi theo kết quả của gói đầu (Linux ghi nhớ kết
+  nối — conntrack).
+
+Kernel làm việc này qua **2 bước**, mỗi gói đi lần lượt qua cả 2:
+
+1. **Bảng `nat` — đổi đích (luật 1–5).** Gói khớp luật nào thì được chuyển hướng (REDIRECT) về cổng tương ứng trên chính
+   gateway `.1`. Gói không khớp luật nào thì giữ nguyên IP đích ở ngoài, mà gateway không chuyển tiếp gói đi đâu
+   (`ip_forward = 0`) nên gói bị bỏ (luật 6).
+2. **Bảng `filter` — cho vào hay không.** Gateway chỉ nhận gói tới cổng 53, các cổng INetSim và 60001–60003 (60003 thì
+   trả ICMP unreachable). Gói tới cổng khác bị DROP.
 
 | Gói mã độc gửi | Số từ IP đích | Khớp | Kết quả |
 |---|---|---|---|
