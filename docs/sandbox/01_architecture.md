@@ -156,6 +156,20 @@ Kernel làm việc này qua **2 bước**, mỗi gói đi lần lượt qua cả
 2. **Bảng `filter` — cho vào hay không.** Gateway chỉ nhận gói tới cổng 53, các cổng INetSim và 60001–60003 (60003 thì
    trả ICMP unreachable). Gói tới cổng khác bị DROP.
 
+**Ví dụ (MIPS):** mã độc gửi 2 gói SYN tới cùng IP `203.0.112.1`. 10 bit cuối = 0 × 256 + 1 = 1 → nhóm `synack` (0–1).
+
+| Luật | SYN tới `:23` (Telnet, cổng hay bị quét) | SYN tới `:9999` (cổng khác) |
+|---|---|---|
+| 1 (DNS cổng 53) | Không khớp: cổng 23 | Không khớp: cổng 9999 |
+| 2 (cổng INetSim) | Không khớp: 23 không trong danh sách | Không khớp: 9999 không trong danh sách |
+| 3 (SYN + cổng quét + nhóm `synack`) | **Khớp đủ 3 điều kiện → REDIRECT về `.1:60001`, dừng** | Không khớp: thiếu điều kiện cổng quét |
+| 4 (SYN + nhóm `synack` / `rst`) | Không xét (đã dừng ở luật 3), dù gói này cũng đủ điều kiện luật 4 | **Khớp → REDIRECT về `.1:60002`, dừng** |
+| Bước 2, `filter` | Cổng 60001 được nhận → chương trình Python trả SYN-ACK | Cổng 60002 được nhận nhưng không ai nghe → kernel trả RST |
+| Máy IoT thấy | "Cổng mở" | "Cổng đóng" |
+
+Gói `:23` cho thấy vì sao thứ tự quan trọng: nó khớp cả luật 3 lẫn luật 4, nhưng luật 3 đứng trước nên được SYN-ACK
+chứ không phải RST.
+
 | Gói mã độc gửi | Số từ IP đích | Khớp | Kết quả |
 |---|---|---|---|
 | UDP 8.8.8.8:53 hỏi tên C2 | — | luật 1 | dnsmasq trả "C2 = 192.168.n.1" |
