@@ -470,7 +470,7 @@ function renderLive() {
     const al = r.alarms || {}, any = !!al.any, t = Math.round(r.t || 0);
     const src = s => { const a = al[s]; return `<span class="src" style="background:${a ? "#a33" : "#2f6f2f"}">${s} ${a ? "⚠ " + esc(a[0]) + "s" : "✓"}</span>`; };
     return `<div class="slot rtcard ${any ? "alarm" : ""}">
-      <div style="display:flex;justify-content:space-between"><span>${esc(slotOf(r.run_id))} · ${esc(r.sha)} · ${esc(r.kind)}${any ? " · " + esc(al.any[1]) : ""}</span><span>${t}/${dur} s</span></div>
+      <div style="display:flex;justify-content:space-between"><span>${esc(slotOf(r.run_id))} · ${esc(r.sha)} · gốc ${esc(r.truth || "?")}${any ? " · đoán " + esc(al.any[1]) + (r.truth === "Benign" ? " · BÁO NHẦM" : "") : ""}</span><span>${t}/${dur} s</span></div>
       <div class="xp" style="margin:6px 0 8px"><b style="width:${Math.min(100, 100 * t / dur)}%"></b></div>
       ${src("strace")}${src("sar")}${src("pcap")}</div>`;
   }).join("") : `<div style="color:#404040">${S.live && S.live.fresh ? "Không có mẫu nào đang chạy." : "Bộ nhận realtime chưa chạy trên laptop (.\\lab.ps1 live)."}</div>`;
@@ -479,12 +479,13 @@ function renderLive() {
   gaps.textContent = all.reduce((a, r) => a + Object.values(r.gaps || {}).reduce((x, y) => x + y, 0), 0);
   rtiv.textContent = (S.conf && S.conf.RT_INTERVAL ? S.conf.RT_INTERVAL + " s" : "-");
   const lines = all.filter(r => r.alarms && r.alarms.any).map(r =>
-    `${slotOf(r.run_id)} · ${r.sha} (${r.kind}): E9 báo ${r.alarms.any[1]} từ ${r.alarms.any[2]} sau ${r.alarms.any[0]} s`);
+    `${slotOf(r.run_id)} · ${r.sha}: đoán ${r.alarms.any[1]} (gốc ${r.truth || "?"}${r.truth === "Benign" ? " → BÁO NHẦM" : ""}) từ ${r.alarms.any[2]} sau ${r.alarms.any[0]} s`);
   setLines("log3", lines, () => "#ff6b6b");
   for (const r of all) {                 // cảnh báo mới (sau lần tải đầu) → thông báo góc màn hình
     if (r.alarms && r.alarms.any && !seen.has(r.run_id)) {
       seen.add(r.run_id);
-      if (!first) toast("Phát hiện mã độc!", `${slotOf(r.run_id)} · ${r.alarms.any[2]} → ${r.alarms.any[1]}`, true);
+      if (!first) toast(r.truth === "Benign" ? "Báo nhầm (gốc lành tính)" : "Phát hiện mã độc!",
+        `${slotOf(r.run_id)} · ${r.alarms.any[2]} → đoán ${r.alarms.any[1]}, gốc ${r.truth || "?"}`, true);
     }
   }
 }
