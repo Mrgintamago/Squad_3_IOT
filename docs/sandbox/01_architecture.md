@@ -11,10 +11,10 @@ trong sandbox của CIC). Muốn mô hình nhận ra mã độc trên dữ liệ
 nhất có thể**. Sandbox này vì vậy chạy lại **đúng quy trình của CIC** và ra 3 bảng **cùng định dạng, cùng cách chia cửa
 sổ** với dataset.
 
-| Phần | Làm gì | Trạng thái (27/10) |
+| Phần | Làm gì | Trạng thái (8/11) |
 |---|---|---|
-| **I. Tái tạo dataset** (ưu tiên) | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đang hiệu chỉnh trên 10 hash / chip; strace đã khớp dataset (cả 4 chip), sar / pcap còn lệch ở phía mạng. Chưa chạy hết hàng đợi |
-| **II. Realtime** (làm sau) | Đọc log **trong lúc** mẫu chạy, mô hình E9 chấm theo thời gian | Đã chạy được; tạm dừng để ưu tiên Phần I (bộ đọc realtime làm máy IoT chậm, lệch dữ liệu). 3/11: chạy sống 1 đợt luật không sar (D19) trên cấu hình Phần I, 80/80, báo động khớp phát lại 80/80 (`experiments/live_nosar_20261103/`) |
+| **I. Tái tạo dataset** | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đã hiệu chỉnh (D17, D18, D20); bộ xác nhận 300 mã độc + 40 lành tính 2/11: 340/340 lượt đủ log, sar / pcap gần dataset hơn hẳn (`05`). Chưa chạy hết hàng đợi |
+| **II. Realtime** | Đọc log **trong lúc** mẫu chạy, máy biên chấm và báo động theo thời gian | **Đã triển khai**: bộ thu thập đọc RAM máy IoT → luồng NDJSON → đường hầm `ssh -R 9900` → máy biên `src/realtime/live.py` trên laptop (luật không sar D19). Chạy sống 3/11: 80/80 lượt, Mirai 36/37 trung vị 4,8 s, báo nhầm lành tính 10/40, khớp phát lại 80/80 (`experiments/live_nosar_20261103/`). Dashboard chạy Phần II tự mở máy biên + đường hầm (8/11); báo động kèm nhãn gốc và nhãn web để biết đúng / sai |
 
 Ràng buộc: **máy IoT không được ra Internet thật** (không có phòng lab / người chịu trách nhiệm cho việc đó), trong khi
 CIC cho ra Internet. Mọi chỗ "giống CIC" ở phía mạng vì vậy là **giả lập** (mục 3).
@@ -27,12 +27,17 @@ Ubuntu**, trong các **phòng mạng riêng** (netns, mục 3.1) do Ubuntu tạo
 ```
 Laptop (Windows hoặc Linux)
 ├─ lab.ps1 / lab.sh ............ 1 script, menu: cài, kiểm, bật / tắt, gửi mẫu, lấy kết quả
-├─ dashboard 127.0.0.1:8765 .... chọn chạy, theo dõi, dừng
+├─ dashboard 127.0.0.1:8765 .... chọn chạy, theo dõi, dừng (cổng bận thì cổng kế tiếp)
+├─ MÁY BIÊN (Phần II) .......... src/realtime/live.py nghe 127.0.0.1:9900: đặc trưng cộng dồn → mô hình theo tầm
+│                                (luật không sar, D19) → báo động kèm nhãn gốc / nhãn web; dashboard tự mở khi chạy Phần II
+│     ▲ đường hầm ssh -R 9900 (laptop mở ra Ubuntu, tự nối lại; laptop không mở cổng nào)
 │     │ SSH qua card Host-only của VMware (chỉ laptop ↔ Ubuntu; máy IoT không đi qua đường này)
 └─ VMware
    └─ Ubuntu 24.04 (1 kernel Linux, 8 vCPU / 12 GB; không có đường ra Internet khi chạy mẫu)
       ├─ phòng gốc: ens160 (nói chuyện với laptop), SSH, lệnh `sandbox` (hàng đợi, chạy, kiểm cô lập, convert),
       │             ~/sandbox_var/ (samples/ hàng đợi · runs/ log thô + run.json · features/ bảng như dataset)
+      │             Phần II: bộ thu thập cli/realtime.py đọc RAM tiến trình QEMU (strace, sar) + network.pcap
+      │             → cli/edge_ndjson.py gửi luồng NDJSON tới 127.0.0.1:9900 (= đầu đường hầm về máy biên)
       │
       ├─ phòng sbx-mips-2 ........ "phòng của máy IoT" (mỗi máy 1 phòng)
       │   ├─ card ảo tap0, eth0 (2 cổng của switch ảo br0; mục 3.2)
