@@ -205,6 +205,7 @@ def live_alerts(d):
             gt = r.get("truth", "?")
             alerts.append(Text(f" ⚠ CẢNH BÁO  {r.get('chip')} {r.get('sha')} ({kind}): máy biên đoán {al[1]} từ nguồn "
                                f"{al[2]}, giây {al[0]} sau khi chạy · nhãn gốc {gt}"
+                               + (f" (web {r['web']})" if r.get("web") else "")
                                + (" → BÁO NHẦM " if gt == "Benign" else " "), style=blink))
     return alerts or [Text(" ✓ Chưa có cảnh báo ở mẫu đang chạy ", style="bold black on green")]
 

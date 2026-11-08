@@ -24,6 +24,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 import time
 from collections import deque
@@ -54,6 +55,40 @@ def truth(sha, kind):
         except OSError:
             _LABELS["_"] = "?"
     return _LABELS.get(sha, "?")
+
+
+_WEB = {}
+
+
+def web_label(sha):
+    """Nhãn tra từ web lúc tìm file mẫu (outputs/results/mb_lookup.csv + sample_sources_cache.jsonl của
+    src/sample_sources.py): ưu tiên chữ ký MalwareBazaar, rồi tên ClamAV của YARAify, rồi họ của Hybrid Analysis.
+    Không có thì ''. Chỉ để hiện kèm; kết luận đúng / sai vẫn theo nhãn dataset (nhãn mô hình học)."""
+    if not _WEB:
+        mb, yf, ha = {}, {}, {}
+        d = os.path.join(R.OUT, "..")
+        try:
+            import csv
+            with open(os.path.join(d, "mb_lookup.csv"), encoding="utf-8") as f:
+                mb = {r["Hash"]: f"MalwareBazaar: {r['mb_signature']}" for r in csv.DictReader(f) if r.get("mb_signature")}
+            with open(os.path.join(d, "sample_sources_cache.jsonl"), encoding="utf-8") as f:
+                for line in f:
+                    e = json.loads(line)
+                    if e.get("source") == "yaraify" and e.get("yf_clamav"):
+                        # "Unix.Trojan.Mirai-9954183-0;Unix.Dropper.Mirai-..." → "Mirai" (tên họ trong chữ ký ClamAV)
+                        fam = sorted(set(re.findall(r"\.([A-Za-z][A-Za-z0-9]+)-\d+", e["yf_clamav"])))
+                        yf[e["hash"]] = f"ClamAV (YARAify): {', '.join(fam) or e['yf_clamav'][:40]}"
+                    elif e.get("source") == "hybrid" and e.get("ha_vx_family"):
+                        ha[e["hash"]] = f"Hybrid Analysis: {e['ha_vx_family']}"
+        except (OSError, ValueError):
+            pass
+        _WEB["_"] = {**ha, **yf, **mb}                 # sau đè trước: MalwareBazaar > YARAify > Hybrid
+    return _WEB["_"].get(sha, "")
+
+
+def web_note(sha):
+    w = web_label(sha)
+    return f" [web {w}]" if w else ""
 
 
 def verdict(task, gt, pred=None):
@@ -87,6 +122,7 @@ class Audit:
         if typ == "run_start":
             self.runs[rid] = {"run_id": rid, "chip": e.get("chip"), "sha": e.get("sha256", "")[:12],
                               "kind": e.get("run_kind", ""), "truth": truth(e.get("sha256", ""), e.get("run_kind", "")),
+                              "web": web_label(e.get("sha256", "")),
                               "fake_net": e.get("fake_net"), "read": e.get("read"),
                               "t0": e.get("t_exec_host") or e["t_host"], "t": 0.0, "recv_at": now,
                               "n": {"strace": 0, "sar": 0, "pcap_window": 0}, "seq": {},
@@ -216,7 +252,7 @@ async def printer(pipe, feed, out, stop):
                 # chỉ luật "any" (hợp nhất) là quyết định báo động; strace / pcap riêng lẻ chỉ là thành phần
                 vd = verdict(feed.audit.mode, gt, rec["pred"]) if rule == "any" else "luật 1 nguồn, chưa phải quyết định"
                 print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] BÁO ĐỘNG luật {rule}: "
-                      f"họ đoán {rec['pred']}, gốc {gt} → {vd}; "
+                      f"họ đoán {rec['pred']}, gốc {gt}{web_note(r.get('sha', ''))} → {vd}; "
                       f"π {rec['pi']:.4f}, nguồn {rec['source']} tầm {rec['h']}, "
                       f"{rec['t_arr']:.1f} s sau khi chạy mẫu (hiện ở đây sau "
                       f"{(time.time() - r.get('t0', 0) - rec['t_arr']) * 1000:.0f} ms kể từ lúc Ubuntu đọc ra)", flush=True)
@@ -234,7 +270,8 @@ async def printer(pipe, feed, out, stop):
                     src, pred = last.get(rid, ("-", "-"))
                     gt = truth(r.get("sha", ""), r.get("kind"))
                     first = al["any"][1] if al.get("any") else None       # quyết định = luật hợp nhất any
-                    print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] xong: gốc {gt} → "
+                    print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] xong: gốc {gt}"
+                          f"{web_note(r.get('sha', ''))} → "
                           f"{verdict(feed.audit.mode, gt, first)}; lần chấm cuối {src} họ {pred}; báo động: "
                           + (", ".join(f"{k} lúc {v[0]:.1f} s ({v[1]})" for k, v in al.items()) or "không")
                           + f"; trễ tới tay trung vị {lag[len(lag) // 2] * 1000:.0f} ms, p99 "
