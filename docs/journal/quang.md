@@ -17,6 +17,18 @@
 
 ---
 
+## 2026-11-08 — Menu demo realtime chấm bằng mô hình không có lớp lành tính (Quang)
+
+**Bối cảnh:** chuẩn bị demo luồng thời gian thực cho GVHD qua menu `lab.ps1` (Theo dõi → 4, rồi Chạy, Realtime = Có).
+**Vấn đề / quyết định:** lượt sống 3/11 chạy bằng `run_round.sh` + `live.py --task mirai --model-dir bo100_nosar` gõ tay;
+menu thì gọi `live.py` không tham số = `malfam` (E9 3 nguồn). Bài toán malfam không có lớp Benign nên chương trình lành
+tính cũng bị gán 1 họ mã độc: demo mà chạy lành tính sẽ ra "Mirai". Menu nay hỏi mô hình, mặc định luật không sar (D19).
+**Đã thử:** phát lại 1 lượt MIPS 3/11 qua `live.py` + `bo100_nosar` trên laptop: nạp được, báo động Mirai.
+**Kết luận / bài học:** đường đã kiểm bằng script thí nghiệm chưa chắc là đường menu đi; trước demo phải đi lại đúng các
+phím menu sẽ bấm. Menu Chạy vẫn chưa áp cấu hình D18 / D20 (DNS6, hàng xóm MIPS / MIPSEL, tắt sysntpd, 1 máy x86): chỉ
+`run_resp.sh` có; mặc định repo giữ nguyên tới khi chạy hết hàng đợi.
+**Câu hỏi mở:** có đưa cấu hình D18 / D20 vào mặc định trước buổi demo không (ảnh hưởng số liệu đang so)?
+
 ## 2026-11-04 — Báo nhầm lành tính qua 3 phiên: chủ yếu do phiên, không do chương trình (Quang)
 
 **Bối cảnh:** vẽ hình báo nhầm theo chương trình cho quyển ĐATN (`experiments/figures_20261104/`), cần thêm phiên 2/11

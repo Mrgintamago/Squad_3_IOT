@@ -967,7 +967,12 @@ cmd_live() {
   laptop_only live "kết quả realtime về laptop"
   need_ssh
   local py raw=(); py="$(command -v python3 || command -v python)"; [ -n "$py" ] || die "Cần python3 (src/requirements.txt)"
-  [ "${1:-}" = raw ] && raw=(--raw)
+  # mô hình: mặc định luật không sar (D19, chạy sống 3/11); họ mã độc E9 không có lớp lành tính, chỉ dùng với mẫu mã độc
+  if [ "${1:-}" = raw ]; then raw=(--raw); else
+    choose "Mô hình chấm?" 1 "Mirai / lành tính, không dùng sar (luật đã chạy sống 3/11, ĐATN mục 3.8.5)" \
+      "Họ mã độc E9, 3 nguồn (không có lớp lành tính: chỉ dùng với mẫu mã độc)"
+    [ "$CHOICE" = 1 ] && raw=(--task mirai --model-dir "$REPO_DIR/outputs/models/shortcut/bo100_nosar")
+  fi
   sbq conf get RT_EDGE | grep -q '=127\.0\.0\.1:9900' || { sbq conf set RT_EDGE=127.0.0.1:9900 >/dev/null; info "Đặt RT_EDGE=127.0.0.1:9900 trong sandbox.conf của Ubuntu"; }
   ( while true; do ssh "${SSH_OPTS[@]}" -o BatchMode=yes -o ExitOnForwardFailure=yes -N -R 9900:127.0.0.1:9900 "$(target)"; sleep 2; done ) &
   local tun=$!
@@ -1028,8 +1033,10 @@ wiz_console() {
 }
 wiz_watch() {
   title "Theo dõi"
-  choose "Xem gì?" 1 "Bảng trạng thái các máy IoT (tự làm mới)" "Console 1 máy IoT" "Realtime các mẫu đang chạy (strace / pcap)"
-  case "$CHOICE" in 1) sb watch ;; 2) wiz_console ;; 3) sb realtime --follow ;; esac
+  choose "Xem gì?" 1 "Bảng trạng thái các máy IoT (tự làm mới)" "Console 1 máy IoT" "Realtime các mẫu đang chạy (strace / pcap)" \
+    "Kết quả realtime về máy này: máy biên chấm từng mẫu, báo động ngay khi có (mở TRƯỚC khi chạy mẫu)" \
+    "Dữ liệu realtime đổ về máy này, chưa chấm (xem luồng strace / sar / pcap tới tay)"
+  case "$CHOICE" in 1) sb watch ;; 2) wiz_console ;; 3) sb realtime --follow ;; 4) cmd_live ;; 5) cmd_live raw ;; esac
 }
 wiz_prepare() {
   title "Chuẩn bị"
