@@ -369,10 +369,20 @@ def main():
     a = ap.parse_args()
     global LOCAL
     LOCAL = a.local
+    # Windows: SO_REUSEADDR (mặc định của http.server) cho bind chồng lên cổng chương trình khác đang nghe, trình duyệt
+    # vẫn vào chương trình cũ (gặp 8/11: bot cá nhân giữ 8765, 8766) → tắt, cổng bận thì thử cổng kế tiếp
+    ThreadingHTTPServer.allow_reuse_address = os.name != "nt"
+    for port in range(a.port, a.port + 20):
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+            break
+        except OSError:
+            print(f"Cổng {port} đang bị chương trình khác dùng, thử {port + 1}", flush=True)
+    else:
+        raise SystemExit(f"Không có cổng trống trong {a.port}–{a.port + 19}")
     threading.Thread(target=fetch_loop, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     srv.daemon_threads = True
-    url = f"http://127.0.0.1:{a.port}/"
+    url = f"http://127.0.0.1:{port}/"
     print(f"Dashboard: {url}  (Ctrl+C để tắt)", flush=True)
     if not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()

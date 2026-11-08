@@ -958,7 +958,7 @@ start_dashboard() {
     info "Dashboard (tại chỗ): http://127.0.0.1:8765 · từ máy khác: ssh -L 8765:127.0.0.1:8765 $(id -un)@<IP Ubuntu>"
   else
     nohup "$py" "$app" > "$HOST_DIR/dashboard.log" 2>&1 &
-    info "Dashboard: http://127.0.0.1:8765 (tiến trình $!, nhật ký dashboard.log)"
+    info "Dashboard: cổng 8765, bận thì cổng kế tiếp; xem dashboard.log (tiến trình $!, nhật ký dashboard.log)"
   fi
 }
 # cmd_live: kết quả realtime về máy này (Phần II). Ubuntu đẩy NDJSON tới RT_EDGE=127.0.0.1:9900 qua đường hầm ssh -R chạy
@@ -1019,7 +1019,7 @@ cmd_e2e() {
     case "$res" in ĐẠT) c="$C_OK" ;; HỎNG) c="$C_BAD" ;; *) c="$C_DIM" ;; esac
     printf '  ║ %s%s%s %s %s s\n' "$c" "$(pad "[$res]" 7)" "$C_0" "$(pad "$name" 46)" "$t0"; _log "KẾT QUẢ [$res] $name $t0 s"
   done
-  if [ $dash = 1 ]; then info "Chọn chạy trên dashboard http://127.0.0.1:8765 (tab Chạy mẫu). Xong thì kéo kết quả: lab.sh pull"; return 0; fi
+  if [ $dash = 1 ]; then info "Chọn chạy trên dashboard (trình duyệt tự mở; cổng 8765, bận thì cổng kế tiếp, tab Chạy mẫu). Xong thì kéo kết quả: lab.sh pull"; return 0; fi
   if ask_yn "Tắt sandbox?" n; then cmd_stop; fi
   set_board home
   info "Xong lượt. Kết quả ở PULL_DIR; chạy tiếp: lab.sh (menu) hoặc lab.sh e2e"

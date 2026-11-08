@@ -1402,7 +1402,7 @@ function CmdE2e([int]$from = 1) {
     }
     Score $rows
     if ($dash) {
-        Info "Chọn chạy trên dashboard http://127.0.0.1:8765 (tab Chạy mẫu). Xong thì kéo kết quả: .\lab.ps1 pull"
+        Info "Chọn chạy trên dashboard (trình duyệt tự mở; cổng 8765, bận thì cổng kế tiếp, tab Chạy mẫu). Xong thì kéo kết quả: .\lab.ps1 pull"
         return
     }
     if (AskYN "Tắt sandbox?" "n") { CmdStop }
