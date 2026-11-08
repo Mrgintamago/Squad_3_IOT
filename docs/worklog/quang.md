@@ -5,6 +5,7 @@
 
 | Ngày | Việc đã làm | Kết quả / link | Giờ |
 |------|-------------|----------------|-----|
+| 2026-11-08 | Rà menu lab trước buổi demo realtime: Theo dõi → 4 gọi `live.py` mặc định `--task malfam` (E9 3 nguồn, không có lớp lành tính) → `lab.ps1` / `lab.sh` hỏi mô hình, mặc định luật không sar D19 (`bo100_nosar`, đúng lượt sống 3/11); `lab.sh` thêm 2 mục live vào menu Theo dõi (trước chỉ có lệnh tắt); `docs/sandbox/04` mục 9 | Phát lại 1 lượt MIPS 3/11 qua `live.py` + `bo100_nosar` trên laptop: nạp mô hình, báo động Mirai đúng; sơ đồ 2 luồng cho buổi trình bày (ngoài repo) | 0.7 |
 | 2026-11-04 | Vẽ hình sandbox (`experiments/figures_20261104/make_figures.py`): \|Δlogit\| theo quyết định, histogram sandbox vs dataset, thời gian báo động khi chạy sống, báo nhầm lành tính theo hash qua 3 phiên; vẽ lại sơ đồ kiến trúc; phát lại lành tính 20261102 lấy số theo hash | `outputs/figures/sandbox/` (5 hình); 2/11 lành tính 9/40 (ARM 4) | 1.0 |
 | 2026-11-03 | Cập nhật tài liệu sandbox theo việc 3/11 (chạy sống luật không sar, nhãn `read`, `run_resp.sh RT=`, so báo nhầm theo hash): `emu/sandbox/README.md` 7.1, `docs/sandbox/01`, `03`, `04` mục 9, `05`, README bản xuất 20261103 | `worker/CHANGES.md` không đổi (worker không sửa) | 0.3 |
 | 2026-11-03 | So báo nhầm lành tính theo hash 29/10 (phát lại của Tâm) với sống 3/11 (`live_nosar_20261103/benign_repeat.py`, E13 phần B) | 5/5 chương trình báo nhầm 29/10 báo lại, thêm 5 mới (ARM 4), 0 hết báo → gắn với chương trình | 0.2 |
