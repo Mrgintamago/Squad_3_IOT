@@ -165,7 +165,11 @@ def act_run(body):
     cmd, err = run_command(body)
     if err:
         return 400, err
-    tm = (f"rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun '{cmd}; rc=$?; echo $rc > ~/.sbx_run.rc; echo; "
+    if "--realtime" in cmd:
+        err = ensure_receiver()
+        if err:
+            return 409, err
+    tm =(f"rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun '{cmd}; rc=$?; echo $rc > ~/.sbx_run.rc; echo; "
           f"echo [lượt chạy xong, mã $rc]; sleep 5' \\; set status off \\; set mouse on")
     r = ssh_cmd(tm)
     return (200, cmd) if r.returncode == 0 else (500, r.stderr.decode("utf-8", "replace")[-300:])
@@ -187,6 +191,69 @@ def act_check(fix):
     r = ssh_cmd(f"tmux new-session -d -s sbxfix '{cmd} </dev/null; sleep 3'")
     return (200, cmd + ": đang chạy, ô sandbox check tự cập nhật khi xong") if r.returncode == 0 \
         else (500, r.stderr.decode("utf-8", "replace")[-300:])
+
+
+REPO = os.path.normpath(os.path.join(HOST_DIR, "..", ".."))
+RX = {}                           # Phần II trên laptop: "tun" (vòng lặp đường hầm), "live" (Popen live.py)
+
+
+def port_open(port):
+    import socket
+    with socket.socket() as k:
+        k.settimeout(0.5)
+        return k.connect_ex(("127.0.0.1", port)) == 0
+
+
+def ubuntu_tun():
+    return b"1" in ssh_cmd("ss -ltn 2>/dev/null | grep -c '127.0.0.1:9900'").stdout
+
+
+def tunnel_loop():
+    """ssh -R 9900 (Ubuntu → laptop) như lab.ps1 TunnelUp: rớt thì 2 s sau mở lại; dừng khi dashboard tắt"""
+    c = read_conf()
+    key = c.get("SSH_KEY") or os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519")
+    while not RX.get("stop"):
+        RX["tun_p"] = subprocess.Popen(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15",
+             "-o", "ServerAliveCountMax=40", "-o", "StrictHostKeyChecking=accept-new", "-i", key, "-N",
+             "-R", "9900:127.0.0.1:9900", f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WIN)
+        RX["tun_p"].wait()
+        time.sleep(2)
+
+
+def ensure_receiver():
+    """Phần II: bộ nhận trên laptop phải chạy TRƯỚC khi gửi mẫu (lượt bắt đầu trước khi mở thì live.py bỏ).
+    Tự làm như lab.ps1 Theo dõi → 4 (mô hình 1): RT_EDGE, live.py luật không sar (D19) trong cửa sổ riêng để xem báo động,
+    đường hầm ssh -R 9900. Đã có (mở từ menu) thì dùng lại. Trả lỗi hoặc None."""
+    if LOCAL:
+        return None                   # dashboard chạy trong Ubuntu: bộ nhận vẫn mở từ laptop bằng lab
+    if b"=127.0.0.1:9900" not in ssh_cmd(". /etc/iot-sandbox.conf; sandbox conf get RT_EDGE").stdout:
+        ssh_cmd(". /etc/iot-sandbox.conf; sandbox conf set RT_EDGE=127.0.0.1:9900")
+    if not port_open(9900):
+        RX["live"] = subprocess.Popen(
+            [shutil.which("python") or "python", os.path.join(REPO, "src", "realtime", "live.py"), "--listen", "127.0.0.1:9900",
+             "--task", "mirai", "--model-dir", os.path.join(REPO, "outputs", "models", "shortcut", "bo100_nosar")],
+            cwd=REPO, env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+            creationflags=0x10 if os.name == "nt" else 0)          # CREATE_NEW_CONSOLE: cửa sổ báo động cho demo
+    if not ubuntu_tun() and not (RX.get("tun") and RX["tun"].is_alive()):
+        RX["stop"] = False
+        RX["tun"] = threading.Thread(target=tunnel_loop, daemon=True)
+        RX["tun"].start()
+    for _ in range(40):               # nạp mô hình vài giây, đường hầm ~1–3 s
+        if port_open(9900) and ubuntu_tun():
+            return None
+        if RX.get("live") and RX["live"].poll() is not None:
+            return "live.py thoát ngay (thiếu lightgbm / mô hình?): chạy thử .\\lab.ps1 → 5 → 4 để xem lỗi"
+        time.sleep(1)
+    return "chưa mở được đường hầm 9900 hoặc bộ nhận trong 40 s"
+
+
+def stop_receiver():
+    RX["stop"] = True                 # vòng lặp đường hầm không mở lại sau khi tắt
+    for p in (RX.get("tun_p"), RX.get("live")):
+        if p and p.poll() is None:
+            p.terminate()
 
 
 def act_stop():
@@ -386,7 +453,10 @@ def main():
     print(f"Dashboard: {url}  (Ctrl+C để tắt)", flush=True)
     if not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    finally:
+        stop_receiver()
 
 
 if __name__ == "__main__":
