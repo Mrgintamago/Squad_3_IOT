@@ -95,7 +95,7 @@ def live_status():
         return {"fresh": False, "runs": []}
     runs = []
     for r in d.get("runs", [])[-40:]:
-        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "t", "ended", "alarms", "n", "gaps", "last")})
+        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "truth", "t", "ended", "alarms", "n", "gaps", "last")})
     return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est")}
 
 

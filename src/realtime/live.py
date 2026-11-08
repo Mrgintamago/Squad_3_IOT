@@ -37,6 +37,36 @@ import stream_policy as P  # noqa: E402
 
 
 STATUS = os.path.join(R.OUT, "live_status.json")
+HASH_LIST = os.path.join(R.OUT, "..", "hash_list.csv")      # Hash → MalwareFamily của dataset (nhãn gốc)
+_LABELS = {}
+
+
+def truth(sha, kind):
+    """Nhãn gốc để đối chiếu với họ mô hình đoán: chương trình lành tính của nhóm (kind benign) = Benign; mẫu thật tra
+    MalwareFamily theo Hash trong dataset; không có trong dataset = '?'."""
+    if kind in ("benign", "selftest"):
+        return {"benign": "Benign", "selftest": "selftest"}[kind]
+    if not _LABELS:
+        try:
+            import csv
+            with open(HASH_LIST, encoding="utf-8") as f:
+                _LABELS.update((r["Hash"], r["MalwareFamily"]) for r in csv.DictReader(f))
+        except OSError:
+            _LABELS["_"] = "?"
+    return _LABELS.get(sha, "?")
+
+
+def verdict(task, gt, pred=None):
+    """So báo động (pred) hoặc không báo (pred None, lúc lần chạy xong) với nhãn gốc gt."""
+    if gt in ("?", "Unknown", "selftest"):
+        return f"gốc {gt}: không đối chiếu được"
+    if pred is None:
+        return "ĐÚNG: lành tính, không báo" if gt == "Benign" else f"BỎ LỌT: gốc {gt}"
+    if gt == "Benign":
+        return "BÁO NHẦM: gốc lành tính"
+    if task == "mirai":       # mô hình chỉ phân Mirai / lành tính: báo động trên họ khác vẫn là bắt đúng mã độc
+        return "ĐÚNG: mã độc" + ("" if gt == "Mirai" else f" (gốc {gt}, mô hình chỉ phân Mirai / lành tính)")
+    return "ĐÚNG họ" if str(pred) == gt else f"SAI họ: gốc {gt}"
 
 
 class Audit:
@@ -56,7 +86,8 @@ class Audit:
         now, typ, rid = time.time(), e.get("type"), e.get("run_id")
         if typ == "run_start":
             self.runs[rid] = {"run_id": rid, "chip": e.get("chip"), "sha": e.get("sha256", "")[:12],
-                              "kind": e.get("run_kind", ""), "fake_net": e.get("fake_net"), "read": e.get("read"),
+                              "kind": e.get("run_kind", ""), "truth": truth(e.get("sha256", ""), e.get("run_kind", "")),
+                              "fake_net": e.get("fake_net"), "read": e.get("read"),
                               "t0": e.get("t_exec_host") or e["t_host"], "t": 0.0, "recv_at": now,
                               "n": {"strace": 0, "sar": 0, "pcap_window": 0}, "seq": {},
                               "gaps": {"strace": 0, "sar": 0, "pcap_window": 0}, "lag": [], "alarms": {}, "last": {},
@@ -181,8 +212,12 @@ async def printer(pipe, feed, out, stop):
             feed.audit.score(rec["run_id"], rec["source"], rec["pred"])
             for rule in rec.get("alarm", []):
                 feed.audit.alarm(rec["run_id"], rule, rec["t_arr"], rec["pred"], rec["source"], rec["h"])
+                gt = truth(r.get("sha", ""), r.get("kind"))
+                # chỉ luật "any" (hợp nhất) là quyết định báo động; strace / pcap riêng lẻ chỉ là thành phần
+                vd = verdict(feed.audit.mode, gt, rec["pred"]) if rule == "any" else "luật 1 nguồn, chưa phải quyết định"
                 print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] BÁO ĐỘNG luật {rule}: "
-                      f"họ đoán {rec['pred']}, π {rec['pi']:.4f}, nguồn {rec['source']} tầm {rec['h']}, "
+                      f"họ đoán {rec['pred']}, gốc {gt} → {vd}; "
+                      f"π {rec['pi']:.4f}, nguồn {rec['source']} tầm {rec['h']}, "
                       f"{rec['t_arr']:.1f} s sau khi chạy mẫu (hiện ở đây sau "
                       f"{(time.time() - r.get('t0', 0) - rec['t_arr']) * 1000:.0f} ms kể từ lúc Ubuntu đọc ra)", flush=True)
             last[rec["run_id"]] = (rec["source"], rec["pred"])
@@ -197,8 +232,10 @@ async def printer(pipe, feed, out, stop):
                     al = {k: v for k, v in (st.alarm if st else {}).items() if v}
                     lag = sorted(r.get("lag") or [0.0])
                     src, pred = last.get(rid, ("-", "-"))
-                    print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] xong: lần chấm cuối {src} họ "
-                          f"{pred}; báo động: "
+                    gt = truth(r.get("sha", ""), r.get("kind"))
+                    first = al["any"][1] if al.get("any") else None       # quyết định = luật hợp nhất any
+                    print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] xong: gốc {gt} → "
+                          f"{verdict(feed.audit.mode, gt, first)}; lần chấm cuối {src} họ {pred}; báo động: "
                           + (", ".join(f"{k} lúc {v[0]:.1f} s ({v[1]})" for k, v in al.items()) or "không")
                           + f"; trễ tới tay trung vị {lag[len(lag) // 2] * 1000:.0f} ms, p99 "
                             f"{lag[min(len(lag) - 1, int(0.99 * len(lag)))] * 1000:.0f} ms", flush=True)
