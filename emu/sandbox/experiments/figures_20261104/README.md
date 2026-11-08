@@ -8,7 +8,7 @@ python -I -X utf8 emu/sandbox/experiments/figures_20261104/make_figures.py      
 
 | Hình | Nội dung | Số lấy từ | Dùng cho |
 |---|---|---|---|
-| `sandbox_arch.png` | Kiến trúc sandbox hiện tại: VM Ubuntu trên VMware, số máy theo chip, mạng giả Phần I, bộ đọc RAM, NDJSON, đường hầm, `live.py` | Vẽ bằng `DATN_build_ban_day_du/diagrams.py` (mục 3), chép vào đây; bản 23/10 cũ: `img/sandbox_arch_20261023.png` | Mục 2.7 |
+| `sandbox_arch.png` | Kiến trúc sandbox hiện tại: VM Ubuntu trên VMware, số máy theo chip, mạng giả, bộ đọc RAM, NDJSON, đường hầm, máy biên `live.py` (16 mô hình LightGBM theo tầm, không sar, báo động kèm nhãn gốc / nhãn web; dashboard tự mở) | Vẽ từ mục 3 của `DATN_build_ban_day_du/diagrams.py` (ngoài repo); bản trong repo (8/11) thêm trạng thái dashboard / mô hình / nhãn, bản trong ĐATN chỉ sửa ô quy trình gốc (đọc log từ đĩa ảo); bản 23/10 cũ: `img/sandbox_arch_20261023.png` | Mục 2.7 |
 | `dlogit_steps.png` | \|Δlogit\| sandbox ↔ dataset giảm bao nhiêu ở mỗi quyết định D18 / D20, CI95, theo nguồn; kèm nhiễu chạy lại | `ruler_nosar_20261102/paired_e9.md` (sar), `paired_nosar.md` (strace sau 119 dòng, pcap) | Kết quả hiệu chỉnh Phần I |
 | `hist_vs_dataset.png` | Histogram chồng sandbox (bộ 300, 20261102) với dataset cùng hash, 6 cột E9 dựa nhiều, KS-D | `outputs/results/sandbox/20261102/runs/*_malware*` + dataset (phần E9 nhìn: sar 120 s, pcap 50 cửa sổ) | So phân phối |
 | `live_time_to_alarm.png` | Chạy sống 3/11: tỉ lệ lần chạy đã có báo động theo giây (giờ Ubuntu), Mirai / lành tính, theo chip | `outputs/results/sandbox/20261103/live/live_20261103_111349.jsonl` | Phát hiện thời gian thực |
