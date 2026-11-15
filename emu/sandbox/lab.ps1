@@ -1473,7 +1473,9 @@ function DashOk { (Test-Path (Join-Path $HostDir "dashboard\app.py")) -and [bool
 function StartDashboard {
     $app = Join-Path $HostDir "dashboard\app.py"
     if (-not (Test-Path $app)) { Info "Dashboard web chưa có (đang làm, bản mẫu: dashboard\prototype_ui.html): tiếp tục trong terminal"; return }
-    $p = Start-Process python -ArgumentList @("`"$app`"") -WindowStyle Hidden -PassThru
+    # cửa sổ ẩn: lỗi của dashboard ghi ra dashboard.log (gitignore), không thì mất hết dấu vết
+    $p = Start-Process python -ArgumentList @("`"$app`"") -WindowStyle Hidden -PassThru `
+        -RedirectStandardError (Join-Path $HostDir "dashboard.log") -RedirectStandardOutput (Join-Path $env:TEMP "iot_dashboard.out.log")
     Info "Dashboard: tiến trình $($p.Id), mở trình duyệt khi máy chủ sẵn sàng"
 }
 function WizPrepare {

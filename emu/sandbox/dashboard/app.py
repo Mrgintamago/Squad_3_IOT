@@ -96,7 +96,8 @@ def live_status():
     runs = []
     for r in d.get("runs", [])[-40:]:
         runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "truth", "web", "t", "ended", "alarms", "n", "gaps", "last")})
-    return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est")}
+    return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est"),
+            "summary": d.get("summary")}
 
 
 def ssh_cmd(cmd, timeout=20):
@@ -261,6 +262,9 @@ def act_stop():
     return (200, "đã gửi Ctrl+C: worker dọn mẫu dở (tối đa 120 s)") if b"SENT" in r.stdout else (409, "không có lượt nào đang chạy")
 
 
+SSH_MISS_MAX = 3
+
+
 def fetch_once(vmrun, ubuntu=True):
     """ubuntu=False: chỉ làm mới phần realtime (file trên laptop), giữ nguyên số liệu Ubuntu lần trước"""
     if not ubuntu:
@@ -299,8 +303,14 @@ def fetch_once(vmrun, ubuntu=True):
             pass
     s["live"] = live_status()
     with LOCK:
+        # Ubuntu bận (vừa bật, unattended-upgrades) làm 1 lần hỏi quá hạn: chưa coi là mất SSH, giữ số liệu lần trước
+        # tới khi trượt SSH_MISS_MAX lần liền (không thì giao diện báo "Chưa SSH được" và chặn nút Chạy vô cớ)
+        miss = 0 if s["ssh"] else STATE.get("ssh_miss", 0) + 1
+        if not s["ssh"] and vm is not False and STATE.get("ssh") and miss < SSH_MISS_MAX:
+            STATE.update(at=s["at"], live=s["live"], ssh_miss=miss)
+            return
         STATE.clear()
-        STATE.update(s)
+        STATE.update(s, ssh_miss=miss)
 
 
 def parse(lines, s):
