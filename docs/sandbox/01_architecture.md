@@ -61,7 +61,7 @@ Máy IoT có "chạm" Ubuntu không:
 
 | | |
 |---|---|
-| **Mạng: không** | Gói của mã độc đi máy IoT → `tap0` → `br0` → cáp veth → `gw0` rồi dừng. Phòng gốc của Ubuntu (`ens160`, SSH, laptop) không có cáp nối tới các phòng này |
+| **Mạng: không** | Gói của mã độc đi máy IoT → `tap0` → `br0` → `eth0` → (cáp veth) → `gw0` rồi dừng (`tap0` và `eth0` là 2 cổng của switch ảo `br0`). Phòng gốc của Ubuntu (`ens160`, SSH, laptop) không có cáp nối tới các phòng này |
 | **Tài nguyên: có** | Mọi thứ dùng chung CPU / RAM / kernel của Ubuntu → số máy chạy cùng lúc ảnh hưởng tốc độ máy IoT (vd x86 3 máy chậm hơn 1 máy) |
 | **Mã độc thoát ra Ubuntu?** | Mã độc chạy trong kernel riêng của máy IoT; muốn đụng Ubuntu phải phá được QEMU (mã độc IoT như Mirai, Gafgyt không làm việc này). QEMU chạy bằng user thường, không có quyền root trên Ubuntu |
 
@@ -112,7 +112,7 @@ Máy IoT có "chạm" Ubuntu không:
 
 - Mỗi máy IoT có **dải IP riêng** (`n` khác nhau) và 2 phòng riêng (mục 2) → máy này không gửi được gì tới máy kia. Chỉ
   có **bản chép** một chiều gói quét của máy cùng chip (máy hàng xóm, mục 3.4).
-- Mọi gói máy IoT gửi ra chỉ đi được tới `gw0` (`.1`). Ở đó tường lửa (iptables) quyết định trả lời gì; **không gói nào
+- Mọi gói máy IoT gửi ra chỉ đi được tới `gw0` (`.1`), trừ TCP 8011 của worker trên `br0` (`.2`) để tải mẫu. Ở đó tường lửa (iptables) quyết định trả lời gì; **không gói nào
   được chuyển đi tiếp** (`ip_forward = 0`, không có đường).
 - Log `strace.log` / `sar.out` **không đi qua mạng**: worker đọc thẳng từ ổ đĩa ảo sau khi tắt máy IoT.
 
