@@ -213,6 +213,8 @@ input[type=range] { width: 100%; accent-color: #5a5; }
           <span>Quét đọc dữ liệu</span><b id="rtiv">-</b>
         </div>
         <div class="chat" id="log3" style="height:190px;margin-top:10px"></div>
+        <h2 style="margin-top:12px">Tổng kết đợt <span id="rtsumst" style="font-weight:normal;color:#808080"></span></h2>
+        <div class="kv" id="rtsum"></div>
         <p class="warn" style="margin:8px 0 0">E9 chưa tinh chỉnh cho sandbox: có thể báo nhầm.</p>
       </div>
     </div>
@@ -481,6 +483,7 @@ function renderLive() {
   const lines = all.filter(r => r.alarms && r.alarms.any).map(r =>
     `${slotOf(r.run_id)} · ${r.sha}: đoán ${r.alarms.any[1]} (gốc ${r.truth || "?"}${r.web ? ", web " + r.web : ""}${r.truth === "Benign" ? " → BÁO NHẦM" : ""}) từ ${r.alarms.any[2]} sau ${r.alarms.any[0]} s`);
   setLines("log3", lines, () => "#ff6b6b");
+  renderSummary(S.live && S.live.summary);
   for (const r of all) {                 // cảnh báo mới (sau lần tải đầu) → thông báo góc màn hình
     if (r.alarms && r.alarms.any && !seen.has(r.run_id)) {
       seen.add(r.run_id);
@@ -488,6 +491,29 @@ function renderLive() {
         `${slotOf(r.run_id)} · ${r.alarms.any[2]} → đoán ${r.alarms.any[1]}, gốc ${r.truth || "?"}`, true);
     }
   }
+}
+
+// Tổng kết đợt (live.py, luật any, giờ từ lúc chạy mẫu theo đồng hồ Ubuntu): hiện số khi có lượt xong, in đậm khi hết lượt chờ
+function renderSummary(s) {
+  const box = document.getElementById("rtsum"), st = document.getElementById("rtsumst");
+  if (!s || !s.done) { box.innerHTML = `<span style="color:#404040">Chưa có lượt nào xong.</span>`; st.textContent = ""; return; }
+  const pct = (a, b) => b ? ` (${Math.round(100 * a / b)} %)` : "";
+  const sec = x => x == null ? "-" : x.toFixed(1).replace(".", ",") + " s";
+  const m = s.malware, b = s.benign, rows = [];
+  st.textContent = (s.pending ? `· còn ${s.pending} lượt đang chạy` : "· xong cả đợt") + ` · từ ${new Date(s.since * 1000).toLocaleTimeString("vi-VN")}`;
+  if (m.n) {
+    rows.push([s.mode === "mirai" ? "Mirai phát hiện" : "Mã độc phát hiện",`${m.hit}/${m.n}${pct(m.hit, m.n)} · bỏ lọt ${m.n - m.hit}`]);
+    rows.push(["Thời gian tới báo động", `trung vị ${sec(m.median_s)} · p90 ${sec(m.p90_s)}`]);
+    rows.push(["Bắt trong 10 s", `${m.le10}/${m.n}${pct(m.le10, m.n)}`]);
+    for (const [c, d] of Object.entries(s.by_chip))
+      rows.push([`  ${c}`, `${d.hit}/${d.n} · trung vị ${sec(d.median_s)} · ≤ 10 s ${d.le10}/${d.n}`]);
+  }
+  if (b.n) {
+    rows.push(["Lành tính báo nhầm", `${b.false_alarm}/${b.n}${pct(b.false_alarm, b.n)}`]);
+    rows.push(["  theo chip", Object.entries(b.by_chip).map(([c, v]) => `${c} ${v[0]}/${v[1]}`).join(" · ")]);
+  }
+  box.innerHTML = rows.map(([k, v]) => `<span>${esc(k)}</span><b style="font-weight:${s.pending ? "normal" : "bold"}">${esc(v)}</b>`).join("")
+    || `<span style="color:#404040">Đợt này chỉ có selftest.</span>`;
 }
 
 function renderRunTab() {

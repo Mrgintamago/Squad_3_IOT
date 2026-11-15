@@ -25,6 +25,7 @@ import asyncio
 import json
 import os
 import re
+import statistics
 import sys
 import time
 from collections import deque
@@ -104,6 +105,31 @@ def verdict(task, gt, pred=None):
     return "ĐÚNG họ" if str(pred) == gt else f"SAI họ: gốc {gt}"
 
 
+def _q(xs, p):
+    return xs[min(len(xs) - 1, int(p * len(xs)))] if xs else None
+
+
+def summarize(hist, since, mode):
+    """Tổng kết đợt theo luật any (quyết định báo động), giờ tính từ lúc chạy mẫu (đồng hồ Ubuntu). Chỉ lượt đã xong;
+    selftest không tính. Mã độc: bài mirai chỉ đếm gốc Mirai (mô hình 2 lớp Benign / Mirai), bài khác mọi gốc khác
+    Benign; lành tính = gốc Benign."""
+    done = [h for h in hist if h[3] and h[1] != "selftest"]
+    mal = [h for h in done if (h[2] == "Mirai" if mode == "mirai" else h[2] not in ("Benign", "?", ""))]
+    ben = [h for h in done if h[2] == "Benign"]
+
+    def det(rows):
+        ts = sorted(h[4][0] for h in rows if h[4])
+        return {"n": len(rows), "hit": len(ts), "le10": sum(t <= 10 for t in ts),
+                "median_s": statistics.median(ts) if ts else None, "p90_s": _q(ts, 0.9)}
+
+    chips = sorted({h[0] for h in mal})
+    return {"since": since, "mode": mode, "done": len(done), "pending": sum(not h[3] for h in hist),
+            "malware": det(mal), "by_chip": {c: det([h for h in mal if h[0] == c]) for c in chips},
+            "benign": {"n": len(ben), "false_alarm": sum(bool(h[4]) for h in ben),
+                       "by_chip": {c: [sum(bool(h[4]) for h in ben if h[0] == c), sum(h[0] == c for h in ben)]
+                                   for c in sorted({h[0] for h in ben})}}}
+
+
 class Audit:
     """Trạng thái luồng sống của từng lần chạy, ghi ra live_status.json (bảng REALTIME của lab đọc mỗi 1,5 s):
     đã nhận bao nhiêu bản ghi mỗi nguồn, có mất không (seq của NDJSON nhảy cóc), trễ tới tay, báo động, họ đoán, đối
@@ -116,6 +142,7 @@ class Audit:
     def __init__(self, mode, source):
         self.runs, self.mode, self.source = {}, mode, source
         self.conns, self.min_lag, self.started = 0, None, time.time()
+        self.hist = {}           # run_id → (chip, kind, truth, ended, báo động any): tổng kết cả đợt (từ lúc mở bộ nhận)
 
     def event(self, e):
         now, typ, rid = time.time(), e.get("type"), e.get("run_id")
@@ -170,8 +197,11 @@ class Audit:
             out.append({**{k: v for k, v in r.items() if k not in ("lag", "seq", "tail")}, "tail": list(r["tail"]),
                         "lag_ms_median": round(med * 1000), "lag_ms_p99": round(p99 * 1000),
                         "lag_ms_median_minus_skew": round((med - skew) * 1000), "idle_s": round(now - r["recv_at"], 1)})
+        for r in self.runs.values():                 # giữ bản gọn của mọi lượt, kể cả lượt đã rơi khỏi KEEP
+            self.hist[r["run_id"]] = (r["chip"], r["kind"], r["truth"], r["ended"], r["alarms"].get("any"))
         doc = {"updated": now, "mode": self.mode, "source": self.source, "connections": self.conns,
-               "clock_skew_ms_est": None if self.min_lag is None else round(self.min_lag * 1000), "runs": out}
+               "clock_skew_ms_est": None if self.min_lag is None else round(self.min_lag * 1000),
+               "summary": summarize(self.hist.values(), self.started, self.mode), "runs": out}
         try:
             with open(STATUS + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(doc, f, ensure_ascii=False, default=str)

@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-11-15 — Dashboard báo "Chưa SSH được" khi Ubuntu chỉ đang bận (Quang)
+
+**Bối cảnh:** chạy thử đường demo bằng `lab.ps1` → 8 trước buổi trình bày. Ubuntu vừa bật và vừa cắm card NAT để lấy mẫu
+từ Drive, nên `unattended-upgrades` và `snap` chạy nền, load average 9–11.
+**Vấn đề / quyết định:** `fetch_once` của dashboard mỗi vòng ghi đè cả trạng thái. Chỉ một lần SSH quá hạn
+(ConnectTimeout 3 s, giới hạn 20 s) là đặt `ssh=False` và xoá luôn log, đường hầm, nên UI báo "Chưa SSH được" và nút Chạy bị
+chặn, dù SSH tay vẫn vào được. Sửa: trượt dưới 3 lần liền thì giữ số liệu lần trước. Dashboard do `lab.ps1` mở ở cửa sổ ẩn
+nên mọi lỗi mất dấu: nay stderr ghi ra `emu/sandbox/dashboard.log`.
+**Đã thử:** một lần nút Chạy đóng kết nối mà không trả lời, mở lại dashboard thì hết, dựng lại theo đúng cách `lab.ps1` mở
+cũng không lặp lại được. Chưa rõ nguyên nhân, lần sau xem `dashboard.log`.
+**Kết luận / bài học:** trạng thái lấy qua mạng thì một lần lỗi chưa phải là hỏng; tiến trình chạy ẩn phải có log.
+Ổ Ubuntu cũng đầy (2,7 GB < 3 GB): dọn log hệ thống + cache apt / pip được 2,5 GB, không đụng dữ liệu chạy.
+**Câu hỏi mở:** `runs/` (9,8 GB) và `live/events.jsonl` (3,3 GB) chỉ có trên Ubuntu từ 27/10: nén, kéo về laptop rồi mới
+xoá. Selftest MIPS có báo động pcap ở 127 s (luật 1 nguồn, luật `any` không báo).
+
+---
+
 ## 2026-11-08 — Menu demo realtime chấm bằng mô hình không có lớp lành tính (Quang)
 
 **Bối cảnh:** chuẩn bị demo luồng thời gian thực cho GVHD qua menu `lab.ps1` (Theo dõi → 4, rồi Chạy, Realtime = Có).
