@@ -5,6 +5,7 @@
 
 | Ngày | Việc đã làm | Kết quả / link | Giờ |
 |------|-------------|----------------|-----|
+| 2026-11-15 | `docs/sandbox/01_architecture.md`: đối chiếu cách nối `tap0` / `eth0` / `br0` / `gw0` với `net/sandbox_net.sh` (khớp); đường gói ghi thêm `eth0` (đầu veth là cổng của `br0`), ghi ngoại lệ TCP 8011 tới worker | | 0.1 |
 | 2026-11-15 | Dashboard hiện **Tổng kết đợt** realtime khi các lượt xong: `live.py` giữ bản gọn mọi lượt của phiên bộ nhận (không bị cắt 40 lượt), tính theo luật `any`: Mirai phát hiện / bỏ lọt, trung vị và p90 thời gian tới báo động, bắt ≤ 10 s, theo chip; lành tính báo nhầm theo chip; ghi `summary` vào `live_status.json` | Phát lại 80 luồng 3/11 qua socket: 36/37, trung vị 4,85 s, ≤ 10 s 25/37, báo nhầm 10/40 (ARM 8/10), khớp ĐATN | 0.5 |
 | 2026-11-15 | Thử đường demo e2e: ổ Ubuntu còn 2,7 GB (< 3 GB) → dọn journal + cache apt / pip (+2,5 GB, không đụng dữ liệu); UI báo "Chưa SSH được" khi Ubuntu bận → `dashboard/app.py` trượt SSH < 3 lần liền thì giữ trạng thái cũ; `lab.ps1` ghi stderr dashboard ra `dashboard.log` | Selftest MIPS realtime qua dashboard: đọc RAM, 0 mất gói, `verified`, đường hầm 9900 thông | 0.8 |
 | 2026-11-08 | Vẽ lại `outputs/figures/sandbox/sandbox_arch.png` (bản 4/11 còn nhãn nội bộ Phần I / D16 / D19 / Pha 2): nhãn như ĐATN + trạng thái 8/11 (dashboard, 16 mô hình LightGBM theo tầm không sar, nhãn gốc / web); ô quy trình gốc sửa thành đọc log từ đĩa ảo (khớp `EXFILTRATE=disk`), sửa cả sơ đồ trong ĐATN; README `figures_20261104` | Sơ đồ tổng quan 2 luồng cho buổi trình bày cập nhật (ngoài repo) | 0.4 |
