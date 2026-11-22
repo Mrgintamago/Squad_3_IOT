@@ -1,0 +1,321 @@
+{
+ "loao_sets": [
+  {
+   "giu_lai": "ARM",
+   "bo_cot": "tất cả cột",
+   "n_features": 2016,
+   "macro_f1": 0.2978,
+   "ci_lo": 0.2839,
+   "ci_hi": 0.3103,
+   "mcc": 0.145,
+   "benign_bao_nham": 0.9918
+  },
+  {
+   "giu_lai": "ARM",
+   "bo_cot": "K* = 100 (bản chính)",
+   "n_features": 100,
+   "macro_f1": 0.2763,
+   "ci_lo": 0.2523,
+   "ci_hi": 0.2994,
+   "mcc": 0.2686,
+   "benign_bao_nham": 0.892
+  },
+  {
+   "giu_lai": "ARM",
+   "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+   "n_features": 200,
+   "macro_f1": 0.491,
+   "ci_lo": 0.4718,
+   "ci_hi": 0.5116,
+   "mcc": 0.9326,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPS",
+   "bo_cot": "tất cả cột",
+   "n_features": 2016,
+   "macro_f1": 0.7568,
+   "ci_lo": 0.7256,
+   "ci_hi": 0.7796,
+   "mcc": 0.9935,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPS",
+   "bo_cot": "K* = 100 (bản chính)",
+   "n_features": 100,
+   "macro_f1": 0.748,
+   "ci_lo": 0.7134,
+   "ci_hi": 0.7741,
+   "mcc": 0.993,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPS",
+   "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+   "n_features": 200,
+   "macro_f1": 0.7427,
+   "ci_lo": 0.7006,
+   "ci_hi": 0.7694,
+   "mcc": 0.992,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPSEL",
+   "bo_cot": "tất cả cột",
+   "n_features": 2016,
+   "macro_f1": 0.7483,
+   "ci_lo": 0.713,
+   "ci_hi": 0.7754,
+   "mcc": 0.9912,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPSEL",
+   "bo_cot": "K* = 100 (bản chính)",
+   "n_features": 100,
+   "macro_f1": 0.7536,
+   "ci_lo": 0.7204,
+   "ci_hi": 0.7776,
+   "mcc": 0.9922,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPSEL",
+   "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+   "n_features": 200,
+   "macro_f1": 0.7543,
+   "ci_lo": 0.7237,
+   "ci_hi": 0.7764,
+   "mcc": 0.9917,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bo_cot": "tất cả cột",
+   "n_features": 2016,
+   "macro_f1": 0.5736,
+   "ci_lo": 0.5582,
+   "ci_hi": 0.586,
+   "mcc": 0.9833,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bo_cot": "K* = 100 (bản chính)",
+   "n_features": 100,
+   "macro_f1": 0.5731,
+   "ci_lo": 0.5575,
+   "ci_hi": 0.5845,
+   "mcc": 0.9823,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+   "n_features": 200,
+   "macro_f1": 0.5742,
+   "ci_lo": 0.5594,
+   "ci_hi": 0.5858,
+   "mcc": 0.9823,
+   "benign_bao_nham": 0.0004
+  }
+ ],
+ "ks_by_group": [
+  {
+   "moi_truong": false,
+   "nhom": "sar_cpu",
+   "n_cot": 63,
+   "ks_trung_vi": 0.0,
+   "ks_ge_0_5": 0.286,
+   "arm_ngoai_p5_p95_trung_vi": 0.0
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_hugepages",
+   "n_cot": 15,
+   "ks_trung_vi": 0.0,
+   "ks_ge_0_5": 0.0,
+   "arm_ngoai_p5_p95_trung_vi": 0.0
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_interrupts",
+   "n_cot": 483,
+   "ks_trung_vi": 0.0,
+   "ks_ge_0_5": 0.079,
+   "arm_ngoai_p5_p95_trung_vi": 0.0
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_io",
+   "n_cot": 21,
+   "ks_trung_vi": 0.474,
+   "ks_ge_0_5": 0.429,
+   "arm_ngoai_p5_p95_trung_vi": 0.082
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_kernel",
+   "n_cot": 9,
+   "ks_trung_vi": 0.551,
+   "ks_ge_0_5": 0.556,
+   "arm_ngoai_p5_p95_trung_vi": 0.177
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_memory",
+   "n_cot": 63,
+   "ks_trung_vi": 0.611,
+   "ks_ge_0_5": 0.571,
+   "arm_ngoai_p5_p95_trung_vi": 0.002
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_network",
+   "n_cot": 648,
+   "ks_trung_vi": 0.0,
+   "ks_ge_0_5": 0.176,
+   "arm_ngoai_p5_p95_trung_vi": 0.0
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_paging",
+   "n_cot": 30,
+   "ks_trung_vi": 0.499,
+   "ks_ge_0_5": 0.5,
+   "arm_ngoai_p5_p95_trung_vi": 0.5
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_power",
+   "n_cot": 9,
+   "ks_trung_vi": 0.0,
+   "ks_ge_0_5": 0.222,
+   "arm_ngoai_p5_p95_trung_vi": 0.0
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_process",
+   "n_cot": 6,
+   "ks_trung_vi": 0.609,
+   "ks_ge_0_5": 0.833,
+   "arm_ngoai_p5_p95_trung_vi": 0.016
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_queue",
+   "n_cot": 18,
+   "ks_trung_vi": 0.612,
+   "ks_ge_0_5": 0.722,
+   "arm_ngoai_p5_p95_trung_vi": 0.4
+  },
+  {
+   "moi_truong": false,
+   "nhom": "sar_swap",
+   "n_cot": 6,
+   "ks_trung_vi": 0.0,
+   "ks_ge_0_5": 0.0,
+   "arm_ngoai_p5_p95_trung_vi": 0.0
+  },
+  {
+   "moi_truong": true,
+   "nhom": "sar_disk",
+   "n_cot": 39,
+   "ks_trung_vi": 0.681,
+   "ks_ge_0_5": 0.538,
+   "arm_ngoai_p5_p95_trung_vi": 0.134
+  },
+  {
+   "moi_truong": true,
+   "nhom": "sar_filesystems",
+   "n_cot": 21,
+   "ks_trung_vi": 1.0,
+   "ks_ge_0_5": 0.81,
+   "arm_ngoai_p5_p95_trung_vi": 1.0
+  },
+  {
+   "moi_truong": true,
+   "nhom": "sar_kernel",
+   "n_cot": 3,
+   "ks_trung_vi": 0.647,
+   "ks_ge_0_5": 1.0,
+   "arm_ngoai_p5_p95_trung_vi": 0.014
+  },
+  {
+   "moi_truong": true,
+   "nhom": "sar_memory",
+   "n_cot": 3,
+   "ks_trung_vi": 0.999,
+   "ks_ge_0_5": 1.0,
+   "arm_ngoai_p5_p95_trung_vi": 1.0
+  },
+  {
+   "moi_truong": true,
+   "nhom": "sar_serial",
+   "n_cot": 63,
+   "ks_trung_vi": NaN,
+   "ks_ge_0_5": 0.0,
+   "arm_ngoai_p5_p95_trung_vi": NaN
+  }
+ ],
+ "ks_summary": {
+  "env_median_ks": 0.7259382009506226,
+  "nonenv_median_ks": 0.0,
+  "env_frac_ks_ge_0.5": 0.34108527131782945,
+  "nonenv_frac_ks_ge_0.5": 0.18599562363238512
+ },
+ "drop_group_arm": [
+  {
+   "nhom_bi_bo": "sar_disk",
+   "n_cot_bo": 39,
+   "n_features": 1977,
+   "macro_f1": 0.5434,
+   "ci_lo": 0.5289,
+   "ci_hi": 0.5554,
+   "mcc": 0.9426,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "nhom_bi_bo": "sar_filesystems",
+   "n_cot_bo": 21,
+   "n_features": 1995,
+   "macro_f1": 0.3052,
+   "ci_lo": 0.2916,
+   "ci_hi": 0.3179,
+   "mcc": 0.1563,
+   "benign_bao_nham": 0.9882
+  },
+  {
+   "nhom_bi_bo": "sar_kernel",
+   "n_cot_bo": 12,
+   "n_features": 2004,
+   "macro_f1": 0.3114,
+   "ci_lo": 0.2986,
+   "ci_hi": 0.3232,
+   "mcc": 0.1554,
+   "benign_bao_nham": 0.9928
+  },
+  {
+   "nhom_bi_bo": "sar_memory",
+   "n_cot_bo": 66,
+   "n_features": 1950,
+   "macro_f1": 0.251,
+   "ci_lo": 0.2273,
+   "ci_hi": 0.2734,
+   "mcc": 0.1264,
+   "benign_bao_nham": 0.9871
+  },
+  {
+   "nhom_bi_bo": "sar_serial",
+   "n_cot_bo": 63,
+   "n_features": 1953,
+   "macro_f1": 0.309,
+   "ci_lo": 0.2949,
+   "ci_hi": 0.3211,
+   "mcc": 0.1832,
+   "benign_bao_nham": 0.9671
+  }
+ ],
+ "runtime_s": 243.5
+}

@@ -20,7 +20,6 @@ sar_disk_0_await_std,1.0000
 strace_sem_readlink_std,1.0000
 sar_serial_0_xmtin_mean,1.0000
 sar_cpu_load_0_idle_std,1.0000
-sar_network_softnet_1_total_mean,1.0000
 strace_sem_brk_std,1.0000
 strace_sem_mprotect_std,1.0000
 strace_sem_brk_mean,1.0000
@@ -46,10 +45,12 @@ strace_sem_mprotect_mean,0.8000
 pcap_Min_mean,0.8000
 sar_memory_commit_percent_mean,0.8000
 pcap_syn_flag_number_mean,0.8000
+sar_network_softnet_1_total_mean,0.8000
 pcap_Number_mean,0.8000
 sar_disk_0_await_max,0.8000
 pcap_syn_count_mean,0.8000
 strace_sem_prctl_mean,0.8000
+strace_sem_wait4_std,0.8000
 strace_sem_send_mean,0.8000
 sar_kernel_file_nr_mean,0.8000
 sar_network_softnet_1_total_std,0.8000
@@ -70,7 +71,6 @@ strace_sem_set_tid_address_std,0.6000
 pcap_syn_flag_number_std,0.6000
 strace_sem_sigprocmask_std,0.6000
 sar_cpu_load_0_usr_mean,0.6000
-strace_sem_wait4_std,0.6000
 sar_network_net_dev_1_rxkB_mean,0.6000
 strace_sem_close_mean,0.6000
 sar_memory_active_std,0.6000

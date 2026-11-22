@@ -1,0 +1,4 @@
+model,n_features,size_kb,test_macro_f1,ci_lo,ci_hi,test_mcc,test_macro_f1_lop_lon,mirai_tp,mirai_fn,mirai_fp_benign,mirai_fp_other_family,mirai_recall,mirai_precision,lat_p50_ms,lat_p95_ms,lat_p99_ms
+"gọn K*=200 (50 cây, sâu 8)",200,867.1221,0.7919,0.6852,0.8671,0.9857,0.9702,1462,12,0,13,0.9919,0.9912,1.1558,1.2190,1.2879
+"đầy đủ (300 cây, sâu 8)",1435,2168.4277,0.7971,0.6905,0.8706,0.9874,0.9744,1465,9,0,13,0.9939,0.9912,3.6344,4.3072,5.5846
+chỉ STRACE top-50 (đối chiếu Zhang),50,2255.1992,0.7645,0.7004,0.8059,0.9662,0.9731,1425,49,0,11,0.9668,0.9923,0.8911,0.9884,1.1731

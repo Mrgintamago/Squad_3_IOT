@@ -1,0 +1,29 @@
+{
+ "B": 8,
+ "n_shap_rows": 2000,
+ "jaccard_top10_mean": 0.37234124418998366,
+ "jaccard_top10_min": 0.17647058823529413,
+ "jaccard_top20_mean": 0.33061751599213857,
+ "jaccard_top20_min": 0.21212121212121213,
+ "spearman_all_mean": 0.903751901528333,
+ "jaccard_top20_vs_main_mean": 0.369047619047619,
+ "n_in_top20_all_replicates": 5,
+ "n_in_top20_ge_half": 15,
+ "top10_main_freq": {
+  "strace_sem_mmap_max": 1.0,
+  "strace_sem_set_tid_address_mean": 1.0,
+  "strace_sem_sigprocmask_max": 1.0,
+  "sar_network_net_etcp_retrseg_mean": 0.875,
+  "strace_sem_readlink_mean": 1.0,
+  "sar_network_net_sock_tcpsck_mean": 0.75,
+  "strace_sem_mprotect_std": 0.5,
+  "pcap_Telnet_mean": 0.625,
+  "strace_sem_sendto_mean": 0.5,
+  "strace_sem_writev_std": 0.75
+ },
+ "runtime_s": 336.4,
+ "caveats": [
+  "Bootstrap có hoàn lại trong từng lớp; Gafgyt/Generic chỉ 38/29 Hash train nên bản sao rất khác nhau ở các lớp này.",
+  "SHAP trên cùng mẫu test cố định (exp_explain); cấu hình LightGBM như mô hình chính (300 cây, sâu 8)."
+ ]
+}

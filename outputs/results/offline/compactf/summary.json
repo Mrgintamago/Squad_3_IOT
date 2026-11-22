@@ -1,0 +1,9 @@
+{
+ "chosen_config": {
+  "n_estimators": 50,
+  "max_depth": 8,
+  "config": "50 cây, sâu 8",
+  "val_macro_f1": 0.7621753162749101
+ },
+ "runtime_s": 71.2
+}

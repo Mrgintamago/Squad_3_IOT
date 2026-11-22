@@ -1,0 +1,55 @@
+{
+ "auc_by_arch": [
+  {
+   "kien_truc": "ARM",
+   "hang_so": false,
+   "rho_n_strace": 0.0372,
+   "auc_avgqu": 0.4788,
+   "auc_n_strace": 0.2807
+  },
+  {
+   "kien_truc": "MIPS",
+   "hang_so": false,
+   "rho_n_strace": -0.3265,
+   "auc_avgqu": 0.9997,
+   "auc_n_strace": 0.2118
+  },
+  {
+   "kien_truc": "MIPSEL",
+   "hang_so": false,
+   "rho_n_strace": -0.3614,
+   "auc_avgqu": 0.9946,
+   "auc_n_strace": 0.1819
+  },
+  {
+   "kien_truc": "x86",
+   "hang_so": false,
+   "rho_n_strace": -0.1622,
+   "auc_avgqu": 1.0,
+   "auc_n_strace": 0.3275
+  }
+ ],
+ "auc_by_length": [
+  {
+   "n_strace_tu": 1,
+   "n_strace_den": 34,
+   "n_hash": 572,
+   "n_benign": 23,
+   "auc_avgqu": 1.0
+  },
+  {
+   "n_strace_tu": 35,
+   "n_strace_den": 1000,
+   "n_hash": 4595,
+   "n_benign": 4358,
+   "auc_avgqu": 0.9998
+  },
+  {
+   "n_strace_tu": 1001,
+   "n_strace_den": 1000000000,
+   "n_hash": 6858,
+   "n_benign": 2997,
+   "auc_avgqu": 0.9978
+  }
+ ]
+}

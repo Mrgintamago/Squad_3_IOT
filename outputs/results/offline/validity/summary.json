@@ -1,0 +1,313 @@
+{
+ "arch_signature": [
+  {
+   "model": "chỉ chỉ báo thiếu (561 cột)",
+   "n_features": 561,
+   "n_test": 3405,
+   "macro_f1": 0.004,
+   "macro_f1_lop_lon": 0.0,
+   "mcc": 0.0035
+  },
+  {
+   "model": "chỉ one-hot kiến trúc",
+   "n_features": 4,
+   "n_test": 3405,
+   "macro_f1": 0.004,
+   "macro_f1_lop_lon": 0.0,
+   "mcc": 0.0035
+  },
+  {
+   "model": "all:common (bỏ cột chỉ có ở một số kiến trúc)",
+   "n_features": 1329,
+   "n_test": 3405,
+   "macro_f1": 0.7871,
+   "macro_f1_lop_lon": 0.9745,
+   "mcc": 0.9874
+  },
+  {
+   "model": "all (như báo cáo)",
+   "n_features": 2016,
+   "n_test": 3405,
+   "macro_f1": 0.7951,
+   "macro_f1_lop_lon": 0.9711,
+   "mcc": 0.9868
+  }
+ ],
+ "label_ratio_by_arch": {
+  "ARM": {
+   "Benign": 0.4062,
+   "DarkNexus": 0.0184,
+   "Gafgyt": 0.001,
+   "Generic": 0.0061,
+   "Mirai": 0.5683
+  },
+  "MIPS": {
+   "Benign": 0.6015,
+   "DarkNexus": 0.0104,
+   "Gafgyt": 0.0059,
+   "Generic": 0.0005,
+   "Mirai": 0.3817
+  },
+  "MIPSEL": {
+   "Benign": 0.6056,
+   "DarkNexus": 0.0099,
+   "Gafgyt": 0.0054,
+   "Generic": 0.001,
+   "Mirai": 0.3781
+  },
+  "x86": {
+   "Benign": 0.603,
+   "DarkNexus": 0.0117,
+   "Gafgyt": 0.0023,
+   "Generic": 0.0028,
+   "Mirai": 0.3801
+  }
+ },
+ "length": {
+  "n_drop": 98,
+  "stat_type": {
+   "max": {
+    "gộp": 0.143,
+    "ARM": 0.226,
+    "MIPS": 0.09,
+    "MIPSEL": 0.09,
+    "x86": 0.075,
+    "n_cols": 133
+   },
+   "mean": {
+    "gộp": 0.053,
+    "ARM": 0.211,
+    "MIPS": 0.068,
+    "MIPSEL": 0.09,
+    "x86": 0.03,
+    "n_cols": 133
+   },
+   "std": {
+    "gộp": 0.053,
+    "ARM": 0.211,
+    "MIPS": 0.068,
+    "MIPSEL": 0.083,
+    "x86": 0.023,
+    "n_cols": 133
+   }
+  },
+  "ablation": [
+   {
+    "model": "all - split chính",
+    "n_features": 2016,
+    "n_test": 3405,
+    "macro_f1": 0.7951,
+    "macro_f1_lop_lon": 0.9711,
+    "mcc": 0.9868,
+    "eval": "split chính"
+   },
+   {
+    "model": "all trừ 98 cột strace tương quan độ dài - split chính",
+    "n_features": 1918,
+    "n_test": 3405,
+    "macro_f1": 0.8082,
+    "macro_f1_lop_lon": 0.9745,
+    "mcc": 0.988,
+    "eval": "split chính"
+   },
+   {
+    "model": "all - giữ lại ARM",
+    "n_features": 2016,
+    "n_test": 4788,
+    "macro_f1": 0.2978,
+    "macro_f1_lop_lon": 0.5029,
+    "mcc": 0.145,
+    "eval": "LOAO ARM"
+   },
+   {
+    "model": "all trừ 98 cột - giữ lại ARM",
+    "n_features": 1918,
+    "n_test": 4788,
+    "macro_f1": 0.2934,
+    "macro_f1_lop_lon": 0.5017,
+    "mcc": 0.1437,
+    "eval": "LOAO ARM"
+   },
+   {
+    "model": "all - giữ lại x86",
+    "n_features": 2016,
+    "n_test": 4262,
+    "macro_f1": 0.5736,
+    "macro_f1_lop_lon": 0.9582,
+    "mcc": 0.9833,
+    "eval": "LOAO x86"
+   },
+   {
+    "model": "all trừ 98 cột - giữ lại x86",
+    "n_features": 1918,
+    "n_test": 4262,
+    "macro_f1": 0.5675,
+    "macro_f1_lop_lon": 0.9481,
+    "mcc": 0.9814,
+    "eval": "LOAO x86"
+   }
+  ],
+  "top20_max_abs_rho_per_arch": {
+   "strace_sem_mmap_max": 0.659,
+   "strace_sem_set_tid_address_mean": 0.775,
+   "strace_sem_sigprocmask_max": 0.741,
+   "sar_network_net_etcp_retrseg_mean": 0.695,
+   "strace_sem_readlink_mean": 0.605,
+   "sar_network_net_sock_tcpsck_mean": 0.767,
+   "strace_sem_mprotect_std": 0.749,
+   "pcap_Telnet_mean": 0.849,
+   "strace_sem_sendto_mean": 0.613,
+   "strace_sem_writev_std": 0.701,
+   "strace_sem_mmap_std": 0.742,
+   "strace_sem_gettid_max": 0.197,
+   "strace_sem_nanosleep_std": 0.704,
+   "sar_serial_0_xmtin_mean": 0.516,
+   "pcap_Rate_mean": 0.787,
+   "strace_sem_prctl_mean": 0.68,
+   "sar_disk_0_await_std": 0.723,
+   "sar_disk_0_avgrq_sz_std": 0.764,
+   "pcap_Std_max": 0.635,
+   "sar_network_net_ip6_imcpck6_mean": 0.613
+  }
+ },
+ "shap_by_variable_top10": [
+  {
+   "variable": "strace_sem_mmap",
+   "shap_sum_stats": 2.0773,
+   "n_columns": 3,
+   "top_column": "strace_sem_mmap_max"
+  },
+  {
+   "variable": "strace_sem_set_tid_address",
+   "shap_sum_stats": 1.3981,
+   "n_columns": 3,
+   "top_column": "strace_sem_set_tid_address_mean"
+  },
+  {
+   "variable": "strace_sem_sigprocmask",
+   "shap_sum_stats": 0.7973,
+   "n_columns": 3,
+   "top_column": "strace_sem_sigprocmask_max"
+  },
+  {
+   "variable": "strace_sem_writev",
+   "shap_sum_stats": 0.3854,
+   "n_columns": 3,
+   "top_column": "strace_sem_writev_std"
+  },
+  {
+   "variable": "sar_network_net_etcp_retrseg",
+   "shap_sum_stats": 0.3606,
+   "n_columns": 3,
+   "top_column": "sar_network_net_etcp_retrseg_mean"
+  },
+  {
+   "variable": "strace_sem_readlink",
+   "shap_sum_stats": 0.3346,
+   "n_columns": 3,
+   "top_column": "strace_sem_readlink_mean"
+  },
+  {
+   "variable": "strace_sem_sendto",
+   "shap_sum_stats": 0.3257,
+   "n_columns": 3,
+   "top_column": "strace_sem_sendto_mean"
+  },
+  {
+   "variable": "strace_sem_mprotect",
+   "shap_sum_stats": 0.3209,
+   "n_columns": 3,
+   "top_column": "strace_sem_mprotect_std"
+  },
+  {
+   "variable": "pcap_Telnet",
+   "shap_sum_stats": 0.3056,
+   "n_columns": 3,
+   "top_column": "pcap_Telnet_mean"
+  },
+  {
+   "variable": "sar_network_net_sock_tcpsck",
+   "shap_sum_stats": 0.2742,
+   "n_columns": 3,
+   "top_column": "sar_network_net_sock_tcpsck_mean"
+  }
+ ],
+ "k_criteria": {
+  "macro_f1_5": {
+   "K_best": 100,
+   "K_tol": 100
+  },
+  "macro_f1_lop_lon": {
+   "K_best": 1558,
+   "K_tol": 100
+  },
+  "mcc": {
+   "K_best": 1558,
+   "K_tol": 10
+  },
+  "log_loss": {
+   "K_best": 1558,
+   "K_tol": 1558
+  },
+  "malfam_macro_f1": {
+   "K_best": 100,
+   "K_tol": 50
+  },
+  "malfam_macro_f1_lop_lon": {
+   "K_best": 200,
+   "K_tol": 100
+  }
+ },
+ "shap_per_class_stability": [
+  {
+   "label": "Benign",
+   "n_train": 5967,
+   "n_shap_rows": 1080,
+   "jaccard_top10_mean": 0.412,
+   "jaccard_top10_min": 0.333
+  },
+  {
+   "label": "DarkNexus",
+   "n_train": 140,
+   "n_shap_rows": 44,
+   "jaccard_top10_mean": 0.227,
+   "jaccard_top10_min": 0.176
+  },
+  {
+   "label": "Gafgyt",
+   "n_train": 38,
+   "n_shap_rows": 12,
+   "jaccard_top10_mean": 0.294,
+   "jaccard_top10_min": 0.111
+  },
+  {
+   "label": "Generic",
+   "n_train": 29,
+   "n_shap_rows": 10,
+   "jaccard_top10_mean": 0.18,
+   "jaccard_top10_min": 0.111
+  },
+  {
+   "label": "Mirai",
+   "n_train": 4715,
+   "n_shap_rows": 854,
+   "jaccard_top10_mean": 0.375,
+   "jaccard_top10_min": 0.25
+  }
+ ],
+ "logreg": [
+  {
+   "model": "logreg add_indicator=False",
+   "macro_f1": 0.6522,
+   "mcc": 0.9648,
+   "macro_f1_lop_lon": 0.9351
+  },
+  {
+   "model": "logreg add_indicator=True",
+   "macro_f1": 0.6546,
+   "mcc": 0.9653,
+   "macro_f1_lop_lon": 0.934
+  }
+ ],
+ "runtime_s": 665.6
+}

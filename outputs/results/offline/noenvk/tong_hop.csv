@@ -1,0 +1,12 @@
+cach,bo_cot,f1_4_tb,f1_4_min,f1_5_tb,f1_5_min,benign_bao_nham_max
+tham chiếu,noenv toàn bộ cột,0.8116,0.6840,0.6493,0.5472,0.0000
+cố định (lạc quan),noenv K=50,0.8365,0.6795,0.6692,0.5436,0.0000
+chọn lại trong lần giữ lại,noenv K=200,0.8133,0.6570,0.6506,0.5256,0.0000
+tham chiếu,strace + pcap (không SAR),0.8520,0.6475,0.6816,0.5180,0.0000
+chọn lại trong lần giữ lại,noenv K=100,0.8057,0.6474,0.6445,0.5179,0.0000
+chọn lại trong lần giữ lại,noenv K=50,0.7959,0.6346,0.6367,0.5077,0.0000
+cố định (lạc quan),noenv K=100,0.8050,0.6293,0.6440,0.5034,0.0004
+tham chiếu,strace dùng chung,0.8397,0.6142,0.6861,0.4913,0.0000
+cố định (lạc quan),noenv K=200,0.8007,0.6138,0.6406,0.4910,0.0004
+tham chiếu,tất cả cột,0.7427,0.3722,0.5941,0.2978,0.9918
+tham chiếu,strace mọi cột (cột thiếu theo kiến trúc điền 0),0.7677,0.3705,0.6142,0.2964,1.0000

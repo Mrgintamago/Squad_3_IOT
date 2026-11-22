@@ -72,10 +72,10 @@
  },
  "length_flags": [],
  "cost": {
-  "predict_p50_ms": 4.844,
-  "shap_p50_ms": 6.212,
-  "shap_p95_ms": 10.313,
-  "ti_le_shap_tren_predict": 1.283,
+  "predict_p50_ms": 4.97,
+  "shap_p50_ms": 7.033,
+  "shap_p95_ms": 11.638,
+  "ti_le_shap_tren_predict": 1.415,
   "n_mau": 50
  },
  "compact": {
@@ -105,7 +105,7 @@
   "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME.",
   "Phản biện độc lập 2026-10-21: thêm nền nhiễu Jaccard (2 nửa train cùng kiến trúc) và SHAP trên validation để so với permutation cùng tập."
  ],
- "runtime_s": 440.1,
+ "runtime_s": 214.9,
  "notes": {
   "nhan_qua": "SHAP chỉ cho biết MÔ HÌNH dựa vào đặc trưng nào để ra quyết định, không chứng minh đặc trưng đó gây ra hành vi độc hại; đặc trưng có SHAP lớn vẫn có thể là dấu vết đợt thu thập.",
   "can_bang": "Tầm quan trọng 'cân bằng' = trung bình đều giữa các lớp của mean|SHAP| (lớp c, trên Hash lớp c), để họ hiếm (Gafgyt, Generic) có trọng số ngang Mirai/Benign.",

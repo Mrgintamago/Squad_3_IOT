@@ -1,0 +1,219 @@
+{
+ "task": "family",
+ "split_id": "50f18d0c",
+ "n_features_after_step1": 1564,
+ "K_star": 30,
+ "selected_features": [
+  "strace_sem_set_tid_address_mean",
+  "strace_sem_mmap_max",
+  "strace_sem_mmap_std",
+  "strace_sem_set_tid_address_std",
+  "strace_sem_mprotect_std",
+  "pcap_Telnet_mean",
+  "strace_sem_writev_max",
+  "strace_sem_mmap_mean",
+  "strace_sem_setsid_mean",
+  "pcap_Header_Length_mean",
+  "sar_disk_0_avgqu_sz_mean",
+  "pcap_syn_flag_number_mean",
+  "strace_sem_readlink_mean",
+  "strace_sem_read_mean",
+  "strace_sem_fcntl_mean",
+  "pcap_Header_Length_max",
+  "sar_network_softnet_1_total_mean",
+  "strace_sem_brk_std",
+  "sar_memory_pgtbl_std",
+  "strace_sem_sendto_mean",
+  "strace_sem_fcntl_std",
+  "strace_sem_sigaction_mean",
+  "strace_sem_wait4_mean",
+  "strace_sem_munmap_mean",
+  "sar_serial_0_xmtin_mean",
+  "sar_cpu_load_0_iowait_mean",
+  "strace_sem_close_mean",
+  "strace_sem_close_std",
+  "strace_sem_setsockopt_std",
+  "pcap_IAT_std"
+ ],
+ "compact_config": {
+  "n_estimators": 100,
+  "max_depth": 4
+ },
+ "val_macro_f1_K_star": 0.8522990542683081,
+ "val_macro_f1_all": 0.851924625104043,
+ "test": [
+  {
+   "model": "gọn K*=30 (100 cây, sâu 4)",
+   "n_features": 30,
+   "size_kb": 801.7568,
+   "test_macro_f1": 0.6914,
+   "ci_lo": 0.6207,
+   "ci_hi": 0.7536,
+   "test_mcc": 0.9446,
+   "test_macro_f1_lop_lon": 0.8018,
+   "mirai_tp": 1171,
+   "mirai_fn": 20,
+   "mirai_fp_benign": 1,
+   "mirai_fp_other_family": 60,
+   "mirai_recall": 0.9832,
+   "mirai_precision": 0.9505,
+   "lat_p50_ms": 0.8392,
+   "lat_p95_ms": 0.948,
+   "lat_p99_ms": 1.0295
+  },
+  {
+   "model": "đầy đủ (300 cây, sâu 8)",
+   "n_features": 1564,
+   "size_kb": 2129.1621,
+   "test_macro_f1": 0.7638,
+   "ci_lo": 0.6788,
+   "ci_hi": 0.8452,
+   "test_mcc": 0.9709,
+   "test_macro_f1_lop_lon": 0.9412,
+   "mirai_tp": 1161,
+   "mirai_fn": 30,
+   "mirai_fp_benign": 0,
+   "mirai_fp_other_family": 11,
+   "mirai_recall": 0.9748,
+   "mirai_precision": 0.9906,
+   "lat_p50_ms": 3.9625,
+   "lat_p95_ms": 4.1967,
+   "lat_p99_ms": 4.8006
+  },
+  {
+   "model": "chỉ STRACE top-50 (đối chiếu Zhang)",
+   "n_features": 50,
+   "size_kb": 2243.0693,
+   "test_macro_f1": 0.6865,
+   "ci_lo": 0.6027,
+   "ci_hi": 0.7609,
+   "test_mcc": 0.9473,
+   "test_macro_f1_lop_lon": 0.8007,
+   "mirai_tp": 1174,
+   "mirai_fn": 17,
+   "mirai_fp_benign": 0,
+   "mirai_fp_other_family": 59,
+   "mirai_recall": 0.9857,
+   "mirai_precision": 0.9521,
+   "lat_p50_ms": 0.9411,
+   "lat_p95_ms": 1.2013,
+   "lat_p99_ms": 1.4051
+  }
+ ],
+ "stability": [
+  {
+   "ranking": "mi",
+   "K": 30,
+   "nogueira": 0.952,
+   "jaccard_tb": 0.912
+  },
+  {
+   "ranking": "gain",
+   "K": 30,
+   "nogueira": 0.568,
+   "jaccard_tb": 0.408
+  },
+  {
+   "ranking": "shap",
+   "K": 30,
+   "nogueira": 0.633,
+   "jaccard_tb": 0.474
+  },
+  {
+   "ranking": "dong_thuan",
+   "K": 30,
+   "nogueira": 0.623,
+   "jaccard_tb": 0.462
+  }
+ ],
+ "cost": {
+  "n_features": 30,
+  "n_syscalls": 15,
+  "syscalls": [
+   "brk",
+   "close",
+   "fcntl",
+   "mmap",
+   "mprotect",
+   "munmap",
+   "read",
+   "readlink",
+   "sendto",
+   "set_tid_address",
+   "setsid",
+   "setsockopt",
+   "sigaction",
+   "wait4",
+   "writev"
+  ],
+  "n_sar_metrics": 5,
+  "sar_metrics": [
+   "cpu_load_0_iowait",
+   "disk_0_avgqu_sz",
+   "memory_pgtbl",
+   "network_softnet_1_total",
+   "serial_0_xmtin"
+  ],
+  "n_pcap_fields": 4,
+  "pcap_fields": [
+   "Header_Length",
+   "IAT",
+   "Telnet",
+   "syn_flag_number"
+  ],
+  "can_tac_tu_thiet_bi": true,
+  "gateway_thu_dong_du": false
+ },
+ "n_length_flags": 1,
+ "mirai": {
+  "K*": 5,
+  "features": [
+   "strace_sem_set_tid_address_std",
+   "strace_sem_setsid_mean",
+   "pcap_Telnet_mean",
+   "strace_sem_clock_gettime_mean",
+   "strace_sem_chdir_mean"
+  ],
+  "test": [
+   {
+    "model": "K*=5",
+    "n_features": 5,
+    "size_kb": 497.3427734375,
+    "test_macro_f1": 0.9996240122826373,
+    "ci_lo": 0.9988672187821356,
+    "ci_hi": 1.0,
+    "test_mcc": 0.9992483071911057,
+    "test_macro_f1_lop_lon": null,
+    "mirai_tp": 1191,
+    "mirai_fn": 0,
+    "mirai_fp_benign": 1,
+    "mirai_fp_other_family": 0,
+    "mirai_recall": 1.0,
+    "mirai_precision": 0.9991610738255033
+   },
+   {
+    "model": "đầy đủ",
+    "n_features": 1561,
+    "size_kb": 406.888671875,
+    "test_macro_f1": 0.9984956532413762,
+    "ci_lo": 0.9969832245437518,
+    "ci_hi": 0.9996263897108941,
+    "test_mcc": 0.9969924362873959,
+    "test_macro_f1_lop_lon": null,
+    "mirai_tp": 1188,
+    "mirai_fn": 3,
+    "mirai_fp_benign": 1,
+    "mirai_fp_other_family": 0,
+    "mirai_recall": 0.9974811083123426,
+    "mirai_precision": 0.9991589571068125
+   }
+  ]
+ },
+ "caveats": [
+  "Các vòng xếp hạng / đường K / mirai dùng lgbm nhanh {'n_estimators': 150, 'learning_rate': 0.2}; mô hình test cuối dùng cấu hình đã chọn.",
+  "MI lấy mẫu 4000 dòng, SHAP 1500 dòng mỗi fold; tỉa tương quan trên 600 đặc trưng đầu, 5000 dòng.",
+  "Bài toán mirai chỉ xếp hạng bằng gain (rút gọn). Độ trễ đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
+  "Bước 1 giữ cột hằng-có-NaN (sửa theo phản biện độc lập 2026-10-21); cột này mang dấu kiến trúc."
+ ],
+ "runtime_s": 249.1
+}

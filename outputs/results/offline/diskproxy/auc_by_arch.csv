@@ -1,0 +1,5 @@
+kien_truc,hang_so,rho_n_strace,auc_avgqu,auc_n_strace
+ARM,False,0.0372,0.4788,0.2807
+MIPS,False,-0.3265,0.9997,0.2118
+MIPSEL,False,-0.3614,0.9946,0.1819
+x86,False,-0.1622,1.0000,0.3275

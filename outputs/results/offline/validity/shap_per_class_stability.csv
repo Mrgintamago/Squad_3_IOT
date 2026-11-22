@@ -1,0 +1,6 @@
+label,n_train,n_shap_rows,jaccard_top10_mean,jaccard_top10_min
+Benign,5967,1080,0.4125,0.3333
+DarkNexus,140,44,0.2275,0.1765
+Gafgyt,38,12,0.2938,0.1111
+Generic,29,10,0.1798,0.1111
+Mirai,4715,854,0.3750,0.2500

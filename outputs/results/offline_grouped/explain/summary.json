@@ -1,0 +1,117 @@
+{
+ "task": "family",
+ "fset": "all",
+ "split_id": "50f18d0c",
+ "model": {
+  "name": "lgbm",
+  "test_macro_f1": 0.7638,
+  "ci": [
+   0.6788,
+   0.8452
+  ],
+  "test_mcc": 0.9709
+ },
+ "n_shap_test": 2000,
+ "top10_global": [
+  "strace_sem_mmap_max",
+  "strace_sem_set_tid_address_mean",
+  "strace_sem_mprotect_std",
+  "strace_sem_readlink_mean",
+  "strace_sem_setsockopt_std",
+  "pcap_Telnet_mean",
+  "strace_sem_mmap_std",
+  "strace_sem_sendto_mean",
+  "strace_sem_sendto_std",
+  "strace_sem_writev_max"
+ ],
+ "method_jaccard_top20": {
+  "shap~gain": 0.379,
+  "shap~permutation": 0.25,
+  "shap~shap_val": 0.739,
+  "gain~permutation": 0.176,
+  "gain~shap_val": 0.481,
+  "permutation~shap_val": 0.25
+ },
+ "arch_jaccard_mean": 0.128,
+ "arch_jaccard_min": 0.053,
+ "arch_common_top20": [
+  "strace_sem_mmap_max"
+ ],
+ "arch_jaccard_nua_vs_nua": {
+  "ARM": 0.176,
+  "MIPS": 0.212,
+  "MIPSEL": 0.212,
+  "x86": 0.081
+ },
+ "local_cases": {
+  "mirai_dung": {
+   "hash": "3675b4ee8ea7682e70dcca203d26df7d1bc6c5e6715f8560be08a71282d3d736",
+   "arch": "ARM",
+   "label": "Mirai",
+   "pred": "Mirai",
+   "p_mirai": 0.9999999969997513,
+   "n_cases": 1161
+  },
+  "benign_bi_doan_mirai": null,
+  "mirai_bi_bo_sot": {
+   "hash": "2005348bc31fcab3ac381cd990cabd0fc738ab3f8b64e6f804c2a7127a5f00de",
+   "arch": "MIPS",
+   "label": "Mirai",
+   "pred": "DarkNexus",
+   "p_mirai": 2.583974059381732e-05,
+   "n_cases": 30
+  },
+  "ho_khac_bi_doan_mirai": {
+   "hash": "b0f726add5d91a1f158ccab33080713a1749a768a569d6eaec5c30e0260ce7b9",
+   "arch": "x86",
+   "label": "DarkNexus",
+   "pred": "Mirai",
+   "p_mirai": 0.9999992952974023,
+   "n_cases": 11
+  }
+ },
+ "length_flags": [],
+ "cost": {
+  "predict_p50_ms": 5.998,
+  "shap_p50_ms": 8.277,
+  "shap_p95_ms": 11.66,
+  "ti_le_shap_tren_predict": 1.38,
+  "n_mau": 50
+ },
+ "compact": {
+  "K": 30,
+  "config": {
+   "n_estimators": 100,
+   "max_depth": 4
+  },
+  "top10": [
+   "strace_sem_mmap_max",
+   "strace_sem_set_tid_address_mean",
+   "strace_sem_readlink_mean",
+   "strace_sem_mprotect_std",
+   "strace_sem_sigaction_mean",
+   "sar_serial_0_xmtin_mean",
+   "pcap_Telnet_mean",
+   "strace_sem_setsockopt_std",
+   "strace_sem_sendto_mean",
+   "strace_sem_setsid_mean"
+  ]
+ },
+ "caveats": [
+  "SHAP mô hình chính trên mẫu phân tầng 2000/2787 Hash test (giữ mọi Hash lớp < 50); mỗi kiến trúc <= 1000 Hash.",
+  "Permutation importance trên validation, n_repeats=3, chỉ 607 cột có gain > 0 (các cột còn lại = 0 đúng).",
+  "Mô hình riêng kiến trúc bỏ lớp < 5 Hash trong train của kiến trúc đó (xem arch_top.csv).",
+  "Thời gian đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
+  "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME.",
+  "Phản biện độc lập 2026-10-21: thêm nền nhiễu Jaccard (2 nửa train cùng kiến trúc) và SHAP trên validation để so với permutation cùng tập."
+ ],
+ "runtime_s": 208.0,
+ "notes": {
+  "nhan_qua": "SHAP chỉ cho biết MÔ HÌNH dựa vào đặc trưng nào để ra quyết định, không chứng minh đặc trưng đó gây ra hành vi độc hại; đặc trưng có SHAP lớn vẫn có thể là dấu vết đợt thu thập.",
+  "can_bang": "Tầm quan trọng 'cân bằng' = trung bình đều giữa các lớp của mean|SHAP| (lớp c, trên Hash lớp c), để họ hiếm (Gafgyt, Generic) có trọng số ngang Mirai/Benign.",
+  "permutation": "Permutation importance tính trên validation; đặc trưng không có trong cây nào (gain = 0) có importance đúng bằng 0 nên bỏ qua khi tính (không phải xấp xỉ).",
+  "kien_truc": "Mô hình riêng từng kiến trúc chỉ học trên kiến trúc đó (all:common). Jaccard giữa kiến trúc chỉ đọc được khi so với nền nhiễu cùng kiến trúc (arch_noise_baseline.csv): đo được TB 0,11 giữa kiến trúc so với 0,14-0,21 cùng kiến trúc, nên KHÔNG đủ để kết luận các kiến trúc dựa vào đặc trưng khác nhau; phần lớn là top-20 SHAP không ổn định. Các kiến trúc còn có tập lớp khác nhau.",
+  "loi_tat": "Đặc trưng có |Spearman| > 0.8 với n_strace / n_sar / n_pcap là ứng viên lối tắt độ dài bản ghi (VD strace_sem_*_mean tỉ lệ với 1/n_strace khi bản ghi ngắn).",
+  "lime": "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME."
+ }
+}

@@ -1,0 +1,19 @@
+thuoc_do,cho_F_du_thi,nguong_loai_split_chinh,duoc_chon,tot_nhat_xau_nhat,ung_vien
+5 lớp,False,0.05,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,A: K* gốc (100); C: K* gốc bỏ SAR; E: B bỏ SAR
+5 lớp,False,0.1,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+5 lớp,False,không loại,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+5 lớp,True,0.05,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,A: K* gốc (100); C: K* gốc bỏ SAR; E: B bỏ SAR
+5 lớp,True,0.1,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+5 lớp,True,không loại,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+4 lớp (không Generic),False,0.05,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+4 lớp (không Generic),False,0.1,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+4 lớp (không Generic),False,không loại,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+4 lớp (không Generic),True,0.05,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+4 lớp (không Generic),True,0.1,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+4 lớp (không Generic),True,không loại,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+3 lớp lớn,False,0.05,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+3 lớp lớn,False,0.1,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+3 lớp lớn,False,không loại,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+3 lớp lớn,True,0.05,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+3 lớp lớn,True,0.1,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+3 lớp lớn,True,không loại,C: K* gốc bỏ SAR,C: K* gốc bỏ SAR,"A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"

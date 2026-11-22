@@ -1,0 +1,16 @@
+nhom_sar,n_cot,n_trong_K_star,la_nhom_moi_truong
+sar_cpu,63,6,False
+sar_disk,39,3,True
+sar_filesystems,21,2,True
+sar_hugepages,15,0,False
+sar_interrupts,483,3,False
+sar_io,21,0,False
+sar_kernel,12,2,False
+sar_memory,66,8,False
+sar_network,648,10,False
+sar_paging,30,0,False
+sar_power,9,0,False
+sar_process,6,1,False
+sar_queue,18,1,False
+sar_serial,63,2,True
+sar_swap,6,0,False

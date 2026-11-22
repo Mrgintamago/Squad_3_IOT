@@ -1,0 +1,30 @@
+{
+ "A (K*=100 gốc)": {
+  "n_cot": 100,
+  "n_cot_gain_duong": 100
+ },
+ "B (K* trên cột lọc archinv)": {
+  "n_cot": 100,
+  "n_cot_gain_duong": 100
+ },
+ "C (K* gốc bỏ SAR)": {
+  "n_cot": 62,
+  "n_cot_gain_duong": 62
+ },
+ "tất cả cột": {
+  "n_cot": 2016,
+  "n_cot_gain_duong": 622
+ },
+ "B_so_voi_D": {
+  "cot_trung": 51,
+  "gain_duong_B": 100,
+  "gain_duong_D": 100,
+  "gain_duong_chung": 51,
+  "ti_le_du_doan_giong": 1.0,
+  "n_test": 3405
+ },
+ "mo_hinh_khong_SAR_day_du": {
+  "n_cot": 516,
+  "n_cot_gain_duong": 280
+ }
+}

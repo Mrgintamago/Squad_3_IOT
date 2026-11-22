@@ -1,0 +1,500 @@
+{
+ "runstate_by_arch_label": [
+  {
+   "Arch": "ARM",
+   "MalwareFamily": "Benign",
+   "n_hash": 1945.0,
+   "pct_exit_in_last_window": 0.9943,
+   "pct_exit_anywhere": 0.9995,
+   "pct_truncated_name": 0.0005,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 16.0
+  },
+  {
+   "Arch": "ARM",
+   "MalwareFamily": "DarkNexus",
+   "n_hash": 88.0,
+   "pct_exit_in_last_window": 0.0114,
+   "pct_exit_anywhere": 0.4432,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 22.0
+  },
+  {
+   "Arch": "ARM",
+   "MalwareFamily": "Gafgyt",
+   "n_hash": 5.0,
+   "pct_exit_in_last_window": 0.2,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 26550.0
+  },
+  {
+   "Arch": "ARM",
+   "MalwareFamily": "Generic",
+   "n_hash": 29.0,
+   "pct_exit_in_last_window": 0.1724,
+   "pct_exit_anywhere": 0.931,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 6603.0
+  },
+  {
+   "Arch": "ARM",
+   "MalwareFamily": "Mirai",
+   "n_hash": 2721.0,
+   "pct_exit_in_last_window": 0.2536,
+   "pct_exit_anywhere": 0.7133,
+   "pct_truncated_name": 0.0048,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 34.0
+  },
+  {
+   "Arch": "MIPS",
+   "MalwareFamily": "Benign",
+   "n_hash": 2433.0,
+   "pct_exit_in_last_window": 0.9523,
+   "pct_exit_anywhere": 0.9889,
+   "pct_truncated_name": 0.0004,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 827.0
+  },
+  {
+   "Arch": "MIPS",
+   "MalwareFamily": "DarkNexus",
+   "n_hash": 42.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0238,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 7469.0
+  },
+  {
+   "Arch": "MIPS",
+   "MalwareFamily": "Gafgyt",
+   "n_hash": 24.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 5944.0
+  },
+  {
+   "Arch": "MIPS",
+   "MalwareFamily": "Generic",
+   "n_hash": 2.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 2496.5
+  },
+  {
+   "Arch": "MIPS",
+   "MalwareFamily": "Mirai",
+   "n_hash": 1544.0,
+   "pct_exit_in_last_window": 0.0712,
+   "pct_exit_anywhere": 0.9734,
+   "pct_truncated_name": 0.0006,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 4615.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "MalwareFamily": "Benign",
+   "n_hash": 2375.0,
+   "pct_exit_in_last_window": 0.9528,
+   "pct_exit_anywhere": 0.9895,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 798.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "MalwareFamily": "DarkNexus",
+   "n_hash": 39.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 361.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "MalwareFamily": "Gafgyt",
+   "n_hash": 21.0,
+   "pct_exit_in_last_window": 0.0476,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 5977.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "MalwareFamily": "Generic",
+   "n_hash": 4.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 2991.5
+  },
+  {
+   "Arch": "MIPSEL",
+   "MalwareFamily": "Mirai",
+   "n_hash": 1483.0,
+   "pct_exit_in_last_window": 0.0607,
+   "pct_exit_anywhere": 0.9845,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 4323.0
+  },
+  {
+   "Arch": "x86",
+   "MalwareFamily": "Benign",
+   "n_hash": 2570.0,
+   "pct_exit_in_last_window": 0.9467,
+   "pct_exit_anywhere": 0.9883,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 693.0
+  },
+  {
+   "Arch": "x86",
+   "MalwareFamily": "DarkNexus",
+   "n_hash": 50.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.02,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 2634.5
+  },
+  {
+   "Arch": "x86",
+   "MalwareFamily": "Gafgyt",
+   "n_hash": 10.0,
+   "pct_exit_in_last_window": 0.1,
+   "pct_exit_anywhere": 1.0,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 1560.0
+  },
+  {
+   "Arch": "x86",
+   "MalwareFamily": "Generic",
+   "n_hash": 12.0,
+   "pct_exit_in_last_window": 0.0,
+   "pct_exit_anywhere": 0.9167,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 1445.5
+  },
+  {
+   "Arch": "x86",
+   "MalwareFamily": "Mirai",
+   "n_hash": 1620.0,
+   "pct_exit_in_last_window": 0.066,
+   "pct_exit_anywhere": 0.8605,
+   "pct_truncated_name": 0.0056,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 2774.0
+  }
+ ],
+ "runstate_by_length": [
+  {
+   "Arch": "ARM",
+   "len_bin": "<=34",
+   "n_hash": 3285.0,
+   "pct_exit_in_last_window": 0.7546,
+   "pct_exit_anywhere": 0.7546,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 16.0
+  },
+  {
+   "Arch": "ARM",
+   "len_bin": "35-100",
+   "n_hash": 48.0,
+   "pct_exit_in_last_window": 0.1458,
+   "pct_exit_anywhere": 0.625,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 61.5
+  },
+  {
+   "Arch": "ARM",
+   "len_bin": "101-1000",
+   "n_hash": 150.0,
+   "pct_exit_in_last_window": 0.4067,
+   "pct_exit_anywhere": 0.9733,
+   "pct_truncated_name": 0.0133,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 330.0
+  },
+  {
+   "Arch": "ARM",
+   "len_bin": ">1000",
+   "n_hash": 1305.0,
+   "pct_exit_in_last_window": 0.0644,
+   "pct_exit_anywhere": 0.9969,
+   "pct_truncated_name": 0.0092,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 6116.0
+  },
+  {
+   "Arch": "MIPS",
+   "len_bin": "<=34",
+   "n_hash": 134.0,
+   "pct_exit_in_last_window": 0.7761,
+   "pct_exit_anywhere": 0.7761,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 10.0
+  },
+  {
+   "Arch": "MIPS",
+   "len_bin": "35-100",
+   "n_hash": 77.0,
+   "pct_exit_in_last_window": 0.5325,
+   "pct_exit_anywhere": 0.8831,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 75.0
+  },
+  {
+   "Arch": "MIPS",
+   "len_bin": "101-1000",
+   "n_hash": 1427.0,
+   "pct_exit_in_last_window": 0.932,
+   "pct_exit_anywhere": 0.993,
+   "pct_truncated_name": 0.0021,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 505.0
+  },
+  {
+   "Arch": "MIPS",
+   "len_bin": ">1000",
+   "n_hash": 2407.0,
+   "pct_exit_in_last_window": 0.3955,
+   "pct_exit_anywhere": 0.9921,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 4012.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "len_bin": "<=34",
+   "n_hash": 108.0,
+   "pct_exit_in_last_window": 0.8148,
+   "pct_exit_anywhere": 0.8148,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 10.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "len_bin": "35-100",
+   "n_hash": 85.0,
+   "pct_exit_in_last_window": 0.5059,
+   "pct_exit_anywhere": 0.9059,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 75.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "len_bin": "101-1000",
+   "n_hash": 1387.0,
+   "pct_exit_in_last_window": 0.9495,
+   "pct_exit_anywhere": 0.9964,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 498.0
+  },
+  {
+   "Arch": "MIPSEL",
+   "len_bin": ">1000",
+   "n_hash": 2342.0,
+   "pct_exit_in_last_window": 0.3868,
+   "pct_exit_anywhere": 0.9936,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 3736.5
+  },
+  {
+   "Arch": "x86",
+   "len_bin": "<=34",
+   "n_hash": 333.0,
+   "pct_exit_in_last_window": 0.3153,
+   "pct_exit_anywhere": 0.3153,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 18.0
+  },
+  {
+   "Arch": "x86",
+   "len_bin": "35-100",
+   "n_hash": 73.0,
+   "pct_exit_in_last_window": 0.8082,
+   "pct_exit_anywhere": 0.9178,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 60.0
+  },
+  {
+   "Arch": "x86",
+   "len_bin": "101-1000",
+   "n_hash": 1615.0,
+   "pct_exit_in_last_window": 0.9449,
+   "pct_exit_anywhere": 0.9957,
+   "pct_truncated_name": 0.0,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 467.0
+  },
+  {
+   "Arch": "x86",
+   "len_bin": ">1000",
+   "n_hash": 2241.0,
+   "pct_exit_in_last_window": 0.3797,
+   "pct_exit_anywhere": 0.9929,
+   "pct_truncated_name": 0.0045,
+   "pct_first_window_lt20": 1.0,
+   "median_n_strace": 2966.0
+  }
+ ],
+ "sar_env": {
+  "n_env_cols": 129,
+  "n_sar_cols": 1500,
+  "n_env_in_Kstar": 11,
+  "n_sar_in_Kstar": 38
+ },
+ "sar_env_corr": {
+  "median_max_abs_rho_n_strace": 0.3566785022512128,
+  "frac_ge_0.5": 0.2248062015503876,
+  "n": 129
+ },
+ "sar_env_ablation": [
+  {
+   "eval": "split chính",
+   "bo_dac_trung": "all",
+   "n_features": 2016,
+   "macro_f1": 0.7951,
+   "ci_lo": 0.6781,
+   "ci_hi": 0.8696,
+   "mcc": 0.9868,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "split chính",
+   "bo_dac_trung": "all trừ 129 cột SAR môi trường",
+   "n_features": 1887,
+   "macro_f1": 0.7971,
+   "ci_lo": 0.6905,
+   "ci_hi": 0.8706,
+   "mcc": 0.9874,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "split chính",
+   "bo_dac_trung": "all trừ toàn bộ 1500 cột SAR",
+   "n_features": 516,
+   "macro_f1": 0.7657,
+   "ci_lo": 0.6621,
+   "ci_hi": 0.832,
+   "mcc": 0.9857,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "bo_dac_trung": "all",
+   "n_features": 2016,
+   "macro_f1": 0.2978,
+   "ci_lo": 0.2839,
+   "ci_hi": 0.3103,
+   "mcc": 0.145,
+   "benign_bao_nham": 0.9918
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "bo_dac_trung": "all trừ 129 cột SAR môi trường",
+   "n_features": 1887,
+   "macro_f1": 0.5472,
+   "ci_lo": 0.5326,
+   "ci_hi": 0.5593,
+   "mcc": 0.9447,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "bo_dac_trung": "all trừ toàn bộ 1500 cột SAR",
+   "n_features": 516,
+   "macro_f1": 0.518,
+   "ci_lo": 0.4979,
+   "ci_hi": 0.535,
+   "mcc": 0.9384,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "bo_dac_trung": "all",
+   "n_features": 2016,
+   "macro_f1": 0.5736,
+   "ci_lo": 0.5582,
+   "ci_hi": 0.586,
+   "mcc": 0.9833,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "bo_dac_trung": "all trừ 129 cột SAR môi trường",
+   "n_features": 1887,
+   "macro_f1": 0.5692,
+   "ci_lo": 0.5511,
+   "ci_hi": 0.5834,
+   "mcc": 0.9828,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "bo_dac_trung": "all trừ toàn bộ 1500 cột SAR",
+   "n_features": 516,
+   "macro_f1": 0.7106,
+   "ci_lo": 0.6337,
+   "ci_hi": 0.7549,
+   "mcc": 0.9843,
+   "benign_bao_nham": 0.0
+  }
+ ],
+ "test_by_runstate": [
+  {
+   "tap_con_test": "kết thúc (exit trong cửa sổ cuối)",
+   "n": 1986,
+   "accuracy": 0.9995,
+   "macro_f1": 0.7493,
+   "ty_le_Mirai": 0.0952
+  },
+  {
+   "tap_con_test": "không thấy exit ở cửa sổ cuối",
+   "n": 1419,
+   "accuracy": 0.9845,
+   "macro_f1": 0.7592,
+   "ty_le_Mirai": 0.9056
+  },
+  {
+   "tap_con_test": "bản ghi <= 34 dòng",
+   "n": 787,
+   "accuracy": 0.9949,
+   "macro_f1": 0.7131,
+   "ty_le_Mirai": 0.5184
+  },
+  {
+   "tap_con_test": "bản ghi > 34 dòng",
+   "n": 2618,
+   "accuracy": 0.9927,
+   "macro_f1": 0.8061,
+   "ty_le_Mirai": 0.4072
+  }
+ ],
+ "runtime_s": 228.2
+}

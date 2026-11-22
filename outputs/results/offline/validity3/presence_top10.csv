@@ -1,0 +1,151 @@
+nhom_kien_truc,label,feature,n,frac_gt0
+tất cả,Benign,strace_sem_mmap_max,9323,1.0000
+tất cả,Benign,strace_sem_set_tid_address_mean,9323,1.0000
+tất cả,Benign,strace_sem_sigprocmask_max,9323,0.7325
+tất cả,Benign,sar_network_net_etcp_retrseg_mean,9323,0.0097
+tất cả,Benign,strace_sem_readlink_mean,9323,0.0080
+tất cả,Benign,sar_network_net_sock_tcpsck_mean,9323,0.7914
+tất cả,Benign,strace_sem_mprotect_std,9323,1.0000
+tất cả,Benign,pcap_Telnet_mean,9323,0.0000
+tất cả,Benign,strace_sem_sendto_mean,9323,0.5925
+tất cả,Benign,strace_sem_writev_std,9323,0.9223
+tất cả,Mirai,strace_sem_mmap_max,7368,0.4414
+tất cả,Mirai,strace_sem_set_tid_address_mean,7368,0.0586
+tất cả,Mirai,strace_sem_sigprocmask_max,7368,0.7819
+tất cả,Mirai,sar_network_net_etcp_retrseg_mean,7368,0.4381
+tất cả,Mirai,strace_sem_readlink_mean,7368,0.6004
+tất cả,Mirai,sar_network_net_sock_tcpsck_mean,7368,0.6307
+tất cả,Mirai,strace_sem_mprotect_std,7368,0.4020
+tất cả,Mirai,pcap_Telnet_mean,7368,0.8658
+tất cả,Mirai,strace_sem_sendto_mean,7368,0.4468
+tất cả,Mirai,strace_sem_writev_std,7368,0.0825
+tất cả,DarkNexus,strace_sem_mmap_max,219,1.0000
+tất cả,DarkNexus,strace_sem_set_tid_address_mean,219,0.0183
+tất cả,DarkNexus,strace_sem_sigprocmask_max,219,0.6164
+tất cả,DarkNexus,sar_network_net_etcp_retrseg_mean,219,0.5936
+tất cả,DarkNexus,strace_sem_readlink_mean,219,1.0000
+tất cả,DarkNexus,sar_network_net_sock_tcpsck_mean,219,0.5982
+tất cả,DarkNexus,strace_sem_mprotect_std,219,1.0000
+tất cả,DarkNexus,pcap_Telnet_mean,219,0.8493
+tất cả,DarkNexus,strace_sem_sendto_mean,219,0.3562
+tất cả,DarkNexus,strace_sem_writev_std,219,0.0137
+tất cả,Gafgyt,strace_sem_mmap_max,60,0.1000
+tất cả,Gafgyt,strace_sem_set_tid_address_mean,60,0.0167
+tất cả,Gafgyt,strace_sem_sigprocmask_max,60,0.9167
+tất cả,Gafgyt,sar_network_net_etcp_retrseg_mean,60,0.9167
+tất cả,Gafgyt,strace_sem_readlink_mean,60,0.4500
+tất cả,Gafgyt,sar_network_net_sock_tcpsck_mean,60,0.9167
+tất cả,Gafgyt,strace_sem_mprotect_std,60,0.0667
+tất cả,Gafgyt,pcap_Telnet_mean,60,0.9667
+tất cả,Gafgyt,strace_sem_sendto_mean,60,0.5500
+tất cả,Gafgyt,strace_sem_writev_std,60,0.0167
+tất cả,Generic,strace_sem_mmap_max,47,1.0000
+tất cả,Generic,strace_sem_set_tid_address_mean,47,0.0426
+tất cả,Generic,strace_sem_sigprocmask_max,47,0.9787
+tất cả,Generic,sar_network_net_etcp_retrseg_mean,47,0.3617
+tất cả,Generic,strace_sem_readlink_mean,47,0.8723
+tất cả,Generic,sar_network_net_sock_tcpsck_mean,47,0.3830
+tất cả,Generic,strace_sem_mprotect_std,47,0.8723
+tất cả,Generic,pcap_Telnet_mean,47,0.9362
+tất cả,Generic,strace_sem_sendto_mean,47,0.8298
+tất cả,Generic,strace_sem_writev_std,47,0.0000
+ARM,Benign,strace_sem_mmap_max,1945,1.0000
+ARM,Benign,strace_sem_set_tid_address_mean,1945,1.0000
+ARM,Benign,strace_sem_sigprocmask_max,1945,0.0710
+ARM,Benign,sar_network_net_etcp_retrseg_mean,1945,0.0000
+ARM,Benign,strace_sem_readlink_mean,1945,0.0021
+ARM,Benign,sar_network_net_sock_tcpsck_mean,1945,0.0000
+ARM,Benign,strace_sem_mprotect_std,1945,1.0000
+ARM,Benign,pcap_Telnet_mean,1945,0.0000
+ARM,Benign,strace_sem_sendto_mean,1945,0.0396
+ARM,Benign,strace_sem_writev_std,1945,0.9995
+ARM,Mirai,strace_sem_mmap_max,2721,0.4495
+ARM,Mirai,strace_sem_set_tid_address_mean,2721,0.0687
+ARM,Mirai,strace_sem_sigprocmask_max,2721,0.5215
+ARM,Mirai,sar_network_net_etcp_retrseg_mean,2721,0.0000
+ARM,Mirai,strace_sem_readlink_mean,2721,0.5498
+ARM,Mirai,sar_network_net_sock_tcpsck_mean,2721,0.0000
+ARM,Mirai,strace_sem_mprotect_std,2721,0.3995
+ARM,Mirai,pcap_Telnet_mean,2721,0.6494
+ARM,Mirai,strace_sem_sendto_mean,2721,0.2573
+ARM,Mirai,strace_sem_writev_std,2721,0.2095
+ARM,DarkNexus,strace_sem_mmap_max,88,1.0000
+ARM,DarkNexus,strace_sem_set_tid_address_mean,88,0.0227
+ARM,DarkNexus,strace_sem_sigprocmask_max,88,0.0455
+ARM,DarkNexus,sar_network_net_etcp_retrseg_mean,88,0.0000
+ARM,DarkNexus,strace_sem_readlink_mean,88,1.0000
+ARM,DarkNexus,sar_network_net_sock_tcpsck_mean,88,0.0000
+ARM,DarkNexus,strace_sem_mprotect_std,88,1.0000
+ARM,DarkNexus,pcap_Telnet_mean,88,0.6477
+ARM,DarkNexus,strace_sem_sendto_mean,88,0.1705
+ARM,DarkNexus,strace_sem_writev_std,88,0.0227
+ARM,Gafgyt,strace_sem_mmap_max,5,0.6000
+ARM,Gafgyt,strace_sem_set_tid_address_mean,5,0.0000
+ARM,Gafgyt,strace_sem_sigprocmask_max,5,0.0000
+ARM,Gafgyt,sar_network_net_etcp_retrseg_mean,5,0.0000
+ARM,Gafgyt,strace_sem_readlink_mean,5,0.6000
+ARM,Gafgyt,sar_network_net_sock_tcpsck_mean,5,0.0000
+ARM,Gafgyt,strace_sem_mprotect_std,5,0.6000
+ARM,Gafgyt,pcap_Telnet_mean,5,0.8000
+ARM,Gafgyt,strace_sem_sendto_mean,5,0.6000
+ARM,Gafgyt,strace_sem_writev_std,5,0.2000
+ARM,Generic,strace_sem_mmap_max,29,1.0000
+ARM,Generic,strace_sem_set_tid_address_mean,29,0.0000
+ARM,Generic,strace_sem_sigprocmask_max,29,0.9655
+ARM,Generic,sar_network_net_etcp_retrseg_mean,29,0.0000
+ARM,Generic,strace_sem_readlink_mean,29,0.7931
+ARM,Generic,sar_network_net_sock_tcpsck_mean,29,0.0000
+ARM,Generic,strace_sem_mprotect_std,29,0.7931
+ARM,Generic,pcap_Telnet_mean,29,0.8966
+ARM,Generic,strace_sem_sendto_mean,29,0.7586
+ARM,Generic,strace_sem_writev_std,29,0.0000
+không phải ARM,Benign,strace_sem_mmap_max,7378,1.0000
+không phải ARM,Benign,strace_sem_set_tid_address_mean,7378,1.0000
+không phải ARM,Benign,strace_sem_sigprocmask_max,7378,0.9069
+không phải ARM,Benign,sar_network_net_etcp_retrseg_mean,7378,0.0122
+không phải ARM,Benign,strace_sem_readlink_mean,7378,0.0096
+không phải ARM,Benign,sar_network_net_sock_tcpsck_mean,7378,1.0000
+không phải ARM,Benign,strace_sem_mprotect_std,7378,1.0000
+không phải ARM,Benign,pcap_Telnet_mean,7378,0.0000
+không phải ARM,Benign,strace_sem_sendto_mean,7378,0.7383
+không phải ARM,Benign,strace_sem_writev_std,7378,0.9020
+không phải ARM,Mirai,strace_sem_mmap_max,4647,0.4366
+không phải ARM,Mirai,strace_sem_set_tid_address_mean,4647,0.0527
+không phải ARM,Mirai,strace_sem_sigprocmask_max,4647,0.9344
+không phải ARM,Mirai,sar_network_net_etcp_retrseg_mean,4647,0.6946
+không phải ARM,Mirai,strace_sem_readlink_mean,4647,0.6301
+không phải ARM,Mirai,sar_network_net_sock_tcpsck_mean,4647,1.0000
+không phải ARM,Mirai,strace_sem_mprotect_std,4647,0.4035
+không phải ARM,Mirai,pcap_Telnet_mean,4647,0.9925
+không phải ARM,Mirai,strace_sem_sendto_mean,4647,0.5578
+không phải ARM,Mirai,strace_sem_writev_std,4647,0.0082
+không phải ARM,DarkNexus,strace_sem_mmap_max,131,1.0000
+không phải ARM,DarkNexus,strace_sem_set_tid_address_mean,131,0.0153
+không phải ARM,DarkNexus,strace_sem_sigprocmask_max,131,1.0000
+không phải ARM,DarkNexus,sar_network_net_etcp_retrseg_mean,131,0.9924
+không phải ARM,DarkNexus,strace_sem_readlink_mean,131,1.0000
+không phải ARM,DarkNexus,sar_network_net_sock_tcpsck_mean,131,1.0000
+không phải ARM,DarkNexus,strace_sem_mprotect_std,131,1.0000
+không phải ARM,DarkNexus,pcap_Telnet_mean,131,0.9847
+không phải ARM,DarkNexus,strace_sem_sendto_mean,131,0.4809
+không phải ARM,DarkNexus,strace_sem_writev_std,131,0.0076
+không phải ARM,Gafgyt,strace_sem_mmap_max,55,0.0545
+không phải ARM,Gafgyt,strace_sem_set_tid_address_mean,55,0.0182
+không phải ARM,Gafgyt,strace_sem_sigprocmask_max,55,1.0000
+không phải ARM,Gafgyt,sar_network_net_etcp_retrseg_mean,55,1.0000
+không phải ARM,Gafgyt,strace_sem_readlink_mean,55,0.4364
+không phải ARM,Gafgyt,sar_network_net_sock_tcpsck_mean,55,1.0000
+không phải ARM,Gafgyt,strace_sem_mprotect_std,55,0.0182
+không phải ARM,Gafgyt,pcap_Telnet_mean,55,0.9818
+không phải ARM,Gafgyt,strace_sem_sendto_mean,55,0.5455
+không phải ARM,Gafgyt,strace_sem_writev_std,55,0.0000
+không phải ARM,Generic,strace_sem_mmap_max,18,1.0000
+không phải ARM,Generic,strace_sem_set_tid_address_mean,18,0.1111
+không phải ARM,Generic,strace_sem_sigprocmask_max,18,1.0000
+không phải ARM,Generic,sar_network_net_etcp_retrseg_mean,18,0.9444
+không phải ARM,Generic,strace_sem_readlink_mean,18,1.0000
+không phải ARM,Generic,sar_network_net_sock_tcpsck_mean,18,1.0000
+không phải ARM,Generic,strace_sem_mprotect_std,18,1.0000
+không phải ARM,Generic,pcap_Telnet_mean,18,1.0000
+không phải ARM,Generic,strace_sem_sendto_mean,18,0.9444
+không phải ARM,Generic,strace_sem_writev_std,18,0.0000

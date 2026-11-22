@@ -1,0 +1,169 @@
+{
+ "dup": {
+  "n_hash": 17023,
+  "n_sig": 13207,
+  "n_sig_gt1_hash": 88,
+  "n_hash_in_dup_group": 3904,
+  "n_sig_multilabel": 4,
+  "n_hash_in_multilabel_group": 1289,
+  "n_sig_across_parts": 65,
+  "test_n": 3405,
+  "test_sig_in_train": 781,
+  "test_in_multilabel_group": 285
+ },
+ "variants": [
+  {
+   "variant": "V0 tái hiện exp_select",
+   "K_star_tol0.01": 100,
+   "K_star_1se": 100,
+   "val_best_K": 100,
+   "val_best_f1": 0.8032661338855,
+   "val_se": 0.037780983220906436,
+   "jaccard_top100_vs_exp_select": 1.0,
+   "nogueira_K100": 0.654846364883402,
+   "jaccard_folds_K100": 0.5121452579340197
+  },
+  {
+   "variant": "V1 fold theo nhóm bản ghi trùng",
+   "K_star_tol0.01": 100,
+   "K_star_1se": 50,
+   "val_best_K": 100,
+   "val_best_f1": 0.802428185118045,
+   "val_se": 0.04457727886848322,
+   "jaccard_top100_vs_exp_select": 0.680672268907563,
+   "nogueira_K100": 0.6356117969821673,
+   "jaccard_folds_K100": 0.49187649421862806
+  },
+  {
+   "variant": "V2 MI có chỉ báo thiếu + SHAP phân tầng",
+   "K_star_tol0.01": 100,
+   "K_star_1se": 100,
+   "val_best_K": 100,
+   "val_best_f1": 0.8009331017611971,
+   "val_se": 0.03878776616344648,
+   "jaccard_top100_vs_exp_select": 0.9801980198019802,
+   "nogueira_K100": 0.655914951989026,
+   "jaccard_folds_K100": 0.5131657432003716
+  }
+ ],
+ "dup_test": [
+  {
+   "model": "gọn K*=100",
+   "subset": "toàn bộ test",
+   "n_test": 3405,
+   "macro_f1": 0.8399,
+   "ci_lo": 0.7399,
+   "ci_hi": 0.9011,
+   "macro_f1_lop_lon": 0.9698,
+   "mcc": 0.9863
+  },
+  {
+   "model": "gọn K*=100",
+   "subset": "bỏ Hash trùng bản ghi với train",
+   "n_test": 2624,
+   "macro_f1": 0.8487,
+   "ci_lo": 0.7676,
+   "ci_hi": 0.9091,
+   "macro_f1_lop_lon": 0.9771,
+   "mcc": 0.985
+  },
+  {
+   "model": "gọn K*=100",
+   "subset": "bỏ Hash thuộc nhóm đa nhãn",
+   "n_test": 3120,
+   "macro_f1": 0.8506,
+   "ci_lo": 0.7767,
+   "ci_hi": 0.9088,
+   "macro_f1_lop_lon": 0.9802,
+   "mcc": 0.9871
+  },
+  {
+   "model": "đầy đủ",
+   "subset": "toàn bộ test",
+   "n_test": 3405,
+   "macro_f1": 0.7951,
+   "ci_lo": 0.6781,
+   "ci_hi": 0.8696,
+   "macro_f1_lop_lon": 0.9711,
+   "mcc": 0.9868
+  },
+  {
+   "model": "đầy đủ",
+   "subset": "bỏ Hash trùng bản ghi với train",
+   "n_test": 2624,
+   "macro_f1": 0.7961,
+   "ci_lo": 0.6967,
+   "ci_hi": 0.8688,
+   "macro_f1_lop_lon": 0.9733,
+   "mcc": 0.9849
+  },
+  {
+   "model": "đầy đủ",
+   "subset": "bỏ Hash thuộc nhóm đa nhãn",
+   "n_test": 3120,
+   "macro_f1": 0.7983,
+   "ci_lo": 0.7029,
+   "ci_hi": 0.8783,
+   "macro_f1_lop_lon": 0.9768,
+   "mcc": 0.987
+  }
+ ],
+ "k_seed_noise": [
+  {
+   "K": 5,
+   "mean": 0.5841226262371748,
+   "sd": 0.0,
+   "min": 0.5841226262371748,
+   "max": 0.5841226262371748
+  },
+  {
+   "K": 10,
+   "mean": 0.7193421924761951,
+   "sd": 0.0,
+   "min": 0.7193421924761951,
+   "max": 0.7193421924761951
+  },
+  {
+   "K": 20,
+   "mean": 0.704663330807372,
+   "sd": 0.0,
+   "min": 0.704663330807372,
+   "max": 0.704663330807372
+  },
+  {
+   "K": 30,
+   "mean": 0.705421871264414,
+   "sd": 0.0,
+   "min": 0.705421871264414,
+   "max": 0.705421871264414
+  },
+  {
+   "K": 50,
+   "mean": 0.7417817667285078,
+   "sd": 0.0,
+   "min": 0.7417817667285078,
+   "max": 0.7417817667285078
+  },
+  {
+   "K": 100,
+   "mean": 0.8032661338855,
+   "sd": 0.0,
+   "min": 0.8032661338855,
+   "max": 0.8032661338855
+  },
+  {
+   "K": 200,
+   "mean": 0.7676397174595273,
+   "sd": 0.0,
+   "min": 0.7676397174595273,
+   "max": 0.7676397174595273
+  }
+ ],
+ "runtime_s": 720.7,
+ "caveats": [
+  "Không dùng test để chọn gì: dup_test chỉ đánh giá lại mô hình đã chọn trên các tập con của test.",
+  "V0 dùng cùng seed và thứ tự rút mẫu nên phải trùng tập đã chọn của exp_select (Jaccard = 1).",
+  "Quy tắc 1 sai số chuẩn dùng SE bootstrap của val ở K tốt nhất; val chỉ có ~10 Hash lớp hiếm.",
+  "Các biến thể dùng LightGBM nhanh (FAST) như exp_select."
+ ]
+}

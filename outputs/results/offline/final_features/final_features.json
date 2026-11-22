@@ -1,0 +1,268 @@
+{
+ "quy_tac": "(1) loại ứng viên có macro-F1 split chính thấp hơn ứng viên tốt nhất quá 0,05; (2) trong số còn lại chọn bộ có macro-F1 LOAO\nthấp nhất (trường hợp xấu nhất trong 4 kiến trúc) cao nhất; (3) nếu hai bộ chênh nhau dưới 0,02 thì ưu tiên bộ không cần dữ liệu\nkhông nhãn của kiến trúc đích, rồi bộ ít cột hơn. Các bộ cột cố định (A, B, C, E) lạc quan vì được chọn khi đã thấy mọi kiến trúc;\nD là phép đo trung thực nhưng chỉ cho cách chọn, không cho một danh sách cố định.",
+ "bang_tong_hop": [
+  {
+   "bo": "A: K* gốc (100)",
+   "macro_f1_split_chinh": 0.8239,
+   "macro_f1_LOAO_xau_nhat": 0.2763,
+   "macro_f1_LOAO_trung_binh": 0.5877
+  },
+  {
+   "bo": "B: K* trên cột lọc archinv (100)",
+   "macro_f1_split_chinh": 0.7584,
+   "macro_f1_LOAO_xau_nhat": 0.4901,
+   "macro_f1_LOAO_trung_binh": 0.6591
+  },
+  {
+   "bo": "C: K* gốc bỏ SAR",
+   "macro_f1_split_chinh": 0.7826,
+   "macro_f1_LOAO_xau_nhat": 0.5357,
+   "macro_f1_LOAO_trung_binh": 0.6759
+  },
+  {
+   "bo": "D: top-100 gain trên strace + pcap, chọn lại",
+   "macro_f1_split_chinh": 0.7584,
+   "macro_f1_LOAO_xau_nhat": 0.509,
+   "macro_f1_LOAO_trung_binh": 0.6698
+  },
+  {
+   "bo": "E: B bỏ SAR",
+   "macro_f1_split_chinh": 0.7897,
+   "macro_f1_LOAO_xau_nhat": 0.5279,
+   "macro_f1_LOAO_trung_binh": 0.6718
+  },
+  {
+   "bo": "F: strace dùng chung (tham chiếu)",
+   "macro_f1_split_chinh": 0.7692,
+   "macro_f1_LOAO_xau_nhat": 0.4913,
+   "macro_f1_LOAO_trung_binh": 0.6861
+  }
+ ],
+ "ung_vien_dat_rang_buoc": [
+  "A: K* gốc (100)",
+  "C: K* gốc bỏ SAR",
+  "E: B bỏ SAR"
+ ],
+ "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+ "duoc_chon": "C: K* gốc bỏ SAR",
+ "luu_y": "Bộ cột cố định lạc quan vì được chọn khi đã thấy mọi kiến trúc; D chỉ cho cách chọn.",
+ "B_so_voi_D_split_chinh": {
+  "so_cot_trung": 51,
+  "n_cot_B": 100,
+  "n_cot_D": 100,
+  "ti_le_du_doan_giong_nhau": 1.0,
+  "so_du_doan_khac_nhau": 0,
+  "n_test": 3405
+ },
+ "do_ben_quy_tac": [
+  {
+   "thuoc_do": "5 lớp",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": 0.05,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); C: K* gốc bỏ SAR; E: B bỏ SAR"
+  },
+  {
+   "thuoc_do": "5 lớp",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": 0.1,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "5 lớp",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": "không loại",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "5 lớp",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": 0.05,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); C: K* gốc bỏ SAR; E: B bỏ SAR"
+  },
+  {
+   "thuoc_do": "5 lớp",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": 0.1,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "5 lớp",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": "không loại",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "4 lớp (không Generic)",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": 0.05,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "4 lớp (không Generic)",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": 0.1,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "4 lớp (không Generic)",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": "không loại",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "4 lớp (không Generic)",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": 0.05,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "4 lớp (không Generic)",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": 0.1,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "4 lớp (không Generic)",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": "không loại",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "3 lớp lớn",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": 0.05,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "3 lớp lớn",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": 0.1,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "3 lớp lớn",
+   "cho_F_du_thi": false,
+   "nguong_loai_split_chinh": "không loại",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "3 lớp lớn",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": 0.05,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "3 lớp lớn",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": 0.1,
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  },
+  {
+   "thuoc_do": "3 lớp lớn",
+   "cho_F_du_thi": true,
+   "nguong_loai_split_chinh": "không loại",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+  }
+ ],
+ "features": [
+  "strace_sem_set_tid_address_mean",
+  "strace_sem_mmap_max",
+  "pcap_Telnet_mean",
+  "strace_sem_mmap_std",
+  "strace_sem_writev_max",
+  "strace_sem_mprotect_std",
+  "strace_sem_sigprocmask_max",
+  "strace_sem_setsid_mean",
+  "strace_sem_read_mean",
+  "strace_sem_brk_std",
+  "strace_sem_munmap_mean",
+  "pcap_Header_Length_mean",
+  "strace_sem_mmap_mean",
+  "strace_sem_execve_std",
+  "strace_sem_readlink_mean",
+  "pcap_Std_max",
+  "pcap_Telnet_std",
+  "pcap_Rate_mean",
+  "pcap_IAT_std",
+  "strace_sem_sendto_mean",
+  "pcap_syn_flag_number_mean",
+  "pcap_Min_mean",
+  "strace_sem_mprotect_mean",
+  "strace_sem_mprotect_max",
+  "pcap_Header_Length_max",
+  "strace_sem_times_mean",
+  "strace_sem_prctl_mean",
+  "strace_sem_time_std",
+  "strace_sem_sigaction_std",
+  "strace_sem_ioctl_std",
+  "strace_sem_fstat_mean",
+  "pcap_syn_flag_number_std",
+  "strace_sem_set_tid_address_std",
+  "strace_sem_send_mean",
+  "strace_sem_select_mean",
+  "pcap_Number_mean",
+  "pcap_IAT_max",
+  "strace_sem_open_mean",
+  "strace_sem_wait4_std",
+  "pcap_Min_std",
+  "pcap_Header_Length_std",
+  "strace_sem_sigprocmask_std",
+  "pcap_TCP_std",
+  "strace_sem_open_std",
+  "pcap_IPv_mean",
+  "pcap_Time_To_Live_mean",
+  "strace_sem_writev_mean",
+  "strace_sem_close_std",
+  "strace_sem_exit_group_std",
+  "strace_sem_getsockname_mean",
+  "pcap_Time_To_Live_max",
+  "strace_sem_fcntl_mean",
+  "strace_sem_cacheflush_mean",
+  "pcap_ack_flag_number_std",
+  "strace_sem_exit_std",
+  "pcap_Max_std",
+  "strace_sem_set_thread_area_mean",
+  "pcap_Tot_sum_mean",
+  "pcap_UDP_mean",
+  "strace_sem_fcntl_max",
+  "strace_sem_ioctl_max",
+  "strace_sem_close_mean"
+ ],
+ "n_features": 62
+}

@@ -1,0 +1,9 @@
+ranking,K,val_macro_f1,variant
+dong_thuan_da_tia,5,0.6356,malfam
+dong_thuan_da_tia,10,0.6786,malfam
+dong_thuan_da_tia,20,0.7152,malfam
+dong_thuan_da_tia,30,0.7561,malfam
+dong_thuan_da_tia,50,0.7858,malfam
+dong_thuan_da_tia,100,0.7949,malfam
+dong_thuan_da_tia,200,0.7638,malfam
+dong_thuan_da_tia,1438,0.7043,malfam

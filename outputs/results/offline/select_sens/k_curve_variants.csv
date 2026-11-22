@@ -1,0 +1,25 @@
+ranking,K,val_macro_f1,variant
+dong_thuan_da_tia,5,0.5841,V0 tái hiện exp_select
+dong_thuan_da_tia,10,0.7193,V0 tái hiện exp_select
+dong_thuan_da_tia,20,0.7047,V0 tái hiện exp_select
+dong_thuan_da_tia,30,0.7054,V0 tái hiện exp_select
+dong_thuan_da_tia,50,0.7418,V0 tái hiện exp_select
+dong_thuan_da_tia,100,0.8033,V0 tái hiện exp_select
+dong_thuan_da_tia,200,0.7676,V0 tái hiện exp_select
+dong_thuan_da_tia,1558,0.7658,V0 tái hiện exp_select
+dong_thuan_da_tia,5,0.5968,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,10,0.7067,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,20,0.7435,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,30,0.6946,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,50,0.7690,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,100,0.8024,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,200,0.7552,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,1558,0.7658,V1 fold theo nhóm bản ghi trùng
+dong_thuan_da_tia,5,0.5841,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,10,0.7193,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,20,0.7047,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,30,0.7054,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,50,0.7497,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,100,0.8009,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,200,0.7676,V2 MI có chỉ báo thiếu + SHAP phân tầng
+dong_thuan_da_tia,1558,0.7658,V2 MI có chỉ báo thiếu + SHAP phân tầng

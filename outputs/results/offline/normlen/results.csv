@@ -1,0 +1,17 @@
+eval,task,variant,n_features,n_test,macro_f1,ci_lo,ci_hi,mcc,macro_f1_lop_lon
+split chính,family,cur,276,3405,0.7692,0.6970,0.8124,0.9662,0.9697
+split chính,family,share,276,3405,0.7827,0.7121,0.8276,0.9680,0.9698
+split chính,family,cnt,276,3405,0.7710,0.6997,0.8190,0.9679,0.9700
+split chính,family,share_only,92,3405,0.7671,0.6975,0.8130,0.9662,0.9653
+split chính,malfam,cur,276,1540,0.7230,0.6476,0.7813,0.6742,0.9598
+split chính,malfam,share,276,1540,0.7063,0.6203,0.7687,0.6618,0.9596
+split chính,malfam,cnt,276,1540,0.7037,0.6245,0.7561,0.6523,0.9547
+split chính,malfam,share_only,92,1540,0.6928,0.6094,0.7520,0.6244,0.9319
+LOAO giữ lại ARM,family,cur,276,4788,0.4913,0.4714,0.5111,0.9560,0.8241
+LOAO giữ lại ARM,family,share,276,4788,0.4473,0.4260,0.4666,0.9538,0.7474
+LOAO giữ lại ARM,family,cnt,276,4788,0.2912,0.2695,0.3114,0.2362,0.4864
+LOAO giữ lại ARM,family,share_only,92,4788,0.4757,0.4529,0.4986,0.9532,0.7948
+LOAO giữ lại x86,family,cur,276,4262,0.7280,0.6522,0.7893,0.9768,0.9526
+LOAO giữ lại x86,family,share,276,4262,0.7392,0.6695,0.7911,0.9750,0.9519
+LOAO giữ lại x86,family,cnt,276,4262,0.6400,0.5891,0.6849,0.9800,0.9618
+LOAO giữ lại x86,family,share_only,92,4262,0.6596,0.5981,0.7081,0.9785,0.8887
