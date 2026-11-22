@@ -58,3 +58,9 @@ outputs/cache/
 outputs/results/realtime/live_*.jsonl
 outputs/results/realtime/live_status.json
 outputs/results/realtime/live_console.*
+
+# Bản sao tệp chia dữ liệu theo từng chế độ phụ (grouped/noenv/archinv): sinh lại được, xác định theo seed.
+# Tệp chính outputs/results/offline/split_offline.json vẫn được theo dõi.
+outputs/results/offline_*/split_offline.json
+# Hình của các chế độ phụ, sinh lại bằng src/run_offline.py
+outputs/figures/offline_*/
