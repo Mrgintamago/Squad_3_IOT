@@ -85,6 +85,26 @@ def _common_names(meta: dict, key: str) -> set:
     return set.intersection(*(set(v) for v in meta[key].values()))
 
 
+# Nhóm cột SAR đo trạng thái máy ảo, không đo hành vi chương trình (xem exp_validity4.py)
+ENV_SAR_RE = re.compile(r"^sar_(disk|serial|memory_pgtbl|kernel_file_nr|filesystems|tty|inode)")
+
+
+_ARCHINV = None
+
+
+def _archinv_drop() -> set:
+    """Cột bị bỏ do lệch phân phối giữa các kiến trúc (bước archinv ghi file này)."""
+    global _ARCHINV
+    if _ARCHINV is None:
+        import json
+        import os
+        if not os.path.exists(cfg.ARCHINV_DROP_PATH):
+            raise FileNotFoundError("chưa có archinv_drop.json: chạy `run_offline.py --steps archinv` trước")
+        with open(cfg.ARCHINV_DROP_PATH, encoding="utf-8") as f:
+            _ARCHINV = set(json.load(f)["drop"])
+    return _ARCHINV
+
+
 def feature_columns(columns, fset: str = "all") -> list:
     """Danh sách cột của 1 nhóm đặc trưng, giữ đúng thứ tự cột trong bảng."""
     fset, _, mod = fset.partition(":")
@@ -118,6 +138,10 @@ def feature_columns(columns, fset: str = "all") -> list:
         cols = [c for c in cols if keep(c)]
     elif mod:
         raise ValueError(f"hậu tố không hợp lệ: {mod}")
+    if cfg.OFFLINE_FEATURE_MODE == "noenv":
+        cols = [c for c in cols if not ENV_SAR_RE.match(c)]
+    elif cfg.OFFLINE_FEATURE_MODE == "archinv":
+        cols = [c for c in cols if c not in _archinv_drop()]
     return cols
 
 

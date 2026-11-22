@@ -117,19 +117,37 @@ def _jaccard(a, b) -> float:
 # ----------------------------------------------------------------------
 # Các bước
 # ----------------------------------------------------------------------
+def _macro_f1_int(y, p, labels) -> float:
+    """macro-F1 trên nhãn số (giống sklearn f1_score(labels=..., average='macro', zero_division=0))."""
+    k = int(max(y.max(), p.max())) + 1
+    m = np.bincount(y * k + p, minlength=k * k).reshape(k, k)
+    tp = np.diag(m)[labels]
+    den = m[:, labels].sum(axis=0) + m[labels, :].sum(axis=1)
+    return float(np.mean(np.divide(2.0 * tp, den, out=np.zeros(len(labels)), where=den > 0)))
+
+
 def _permutation(model, X_va, y_va, used) -> pd.Series:
     """Permutation importance (giảm macro-F1 trên val) chỉ cho cột có gain > 0; các cột khác = 0.
-    Tự viết vòng lặp vì sklearn hoán vị MỌI cột (2016 cột, phần lớn không có trong cây nào)."""
-    labels = sorted(set(y_va))
+    Tự viết vòng lặp vì sklearn hoán vị MỌI cột (2016 cột, phần lớn không có trong cây nào).
+    Dự đoán trên ndarray + F1 bằng bincount: cùng giá trị với metrics.evaluate nhưng nhanh hơn nhiều."""
+    y_int = model.le.transform(np.asarray(y_va, dtype=object))
+    labels = np.array(sorted(set(y_int)))
     rng = np.random.default_rng(cfg.OFFLINE_SEED)
-    base = metrics.evaluate(y_va, model.predict(X_va), labels)["macro_f1"]
-    Xp, imp = X_va.copy(), pd.Series(0.0, index=X_va.columns)
+    Xp = X_va.to_numpy().copy()
+    col = {c: i for i, c in enumerate(X_va.columns)}
+
+    def f1(a):
+        return _macro_f1_int(y_int, np.asarray(model.est.predict(a)).astype(int), labels)
+
+    base = f1(Xp)
+    imp = pd.Series(0.0, index=X_va.columns)
     for c in used:
-        orig, drops = Xp[c].to_numpy().copy(), []
+        j = col[c]
+        orig, drops = Xp[:, j].copy(), []
         for _ in range(PERM_REPEATS):
-            Xp[c] = rng.permutation(orig)
-            drops.append(base - metrics.evaluate(y_va, model.predict(Xp), labels)["macro_f1"])
-        Xp[c] = orig
+            Xp[:, j] = rng.permutation(orig)
+            drops.append(base - f1(Xp))
+        Xp[:, j] = orig
         imp[c] = float(np.mean(drops))
     return imp
 
@@ -171,6 +189,20 @@ def _arch_stability(df, split) -> tuple:
     jac = pd.DataFrame([[_jaccard(tops[a], tops[b]) for b in archs] for a in archs], index=archs, columns=archs)
     common = sorted(set.intersection(*(set(v) for v in tops.values())))
     return pd.DataFrame(rows), jac, common, pd.DataFrame(noise)
+
+
+def _direction(sv_mirai, X, feats) -> pd.DataFrame:
+    """Hướng tác động của từng đặc trưng lên đầu ra (logit) Mirai: Spearman giữa giá trị đặc trưng và SHAP.
+    Âm = giá trị thấp/bằng 0 đẩy về Mirai. Chỉ tính trên mẫu không thiếu; NaN nếu đặc trưng hằng."""
+    rows = []
+    for f in feats:
+        j = X.columns.get_loc(f)
+        v = X.iloc[:, j].to_numpy(dtype=float)
+        ok = ~np.isnan(v)
+        rho = spearmanr(v[ok], sv_mirai[ok, j])[0] if ok.sum() > 10 and np.ptp(v[ok]) > 0 else np.nan
+        rows.append({"feature": f, "rho_value_vs_shap_mirai": rho, "mean_abs_shap_mirai": float(np.abs(sv_mirai[:, j]).mean()),
+                     "pct_nan": float(1 - ok.mean()), "pct_zero": float((v[ok] == 0).mean()) if ok.any() else np.nan})
+    return pd.DataFrame(rows)
 
 
 def _local_cases(model, Xte, yte, info_te) -> tuple:
@@ -365,6 +397,7 @@ def run() -> dict:
 
         ci = model.classes_.index(MIRAI)
         _fig_beeswarm(sv[:, :, ci], Xte.iloc[idx])
+        direction = _direction(sv[:, :, ci], Xte.iloc[idx], list(imp['feature'][:TOP]))
 
     report.save_csv(imp, EXP, "global_top")
     report.save_csv(per_fam, EXP, "per_family_top")
@@ -373,6 +406,7 @@ def run() -> dict:
     report.save_csv(arch_jac.rename_axis("arch").reset_index(), EXP, "arch_jaccard")
     report.save_csv(arch_noise, EXP, "arch_noise_baseline")
     report.save_csv(local, EXP, "local_cases")
+    report.save_csv(direction, EXP, "shap_direction")
     report.save_csv(flags, EXP, "length_flags")
     report.save_csv(pd.DataFrame([cost]), EXP, "cost")
     if compact is not None:

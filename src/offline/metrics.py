@@ -79,12 +79,23 @@ def bootstrap_ci(y_true, y_pred, fn=None, n: int = cfg.N_BOOTSTRAP, seed: int = 
     """(thấp, cao) của khoảng tin cậy 95%; mặc định cho macro-F1 trên tập nhãn cố định."""
     y_true, y_pred = np.asarray(y_true, dtype=object), np.asarray(y_pred, dtype=object)
     labels = sorted(set(y_true)) if labels is None else list(labels)
-    if fn is None:
-        def fn(a, b):
-            return f1_score(a, b, labels=labels, average="macro", zero_division=0)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(y_true), size=(n, len(y_true)))
-    vals = np.array([fn(y_true[i], y_pred[i]) for i in idx])
+    if fn is None:
+        # macro-F1 vector hóa (cùng giá trị với sklearn f1_score(labels=..., average='macro', zero_division=0)):
+        # nhãn ngoài `labels` gộp vào 1 lớp phụ, chỉ góp vào mẫu số (fp/fn) của các lớp trong `labels`.
+        k = len(labels)
+        code = {lab: i for i, lab in enumerate(labels)}
+        yt = np.array([code.get(v, k) for v in y_true])
+        yp = np.array([code.get(v, k) for v in y_pred])
+        vals = np.empty(n)
+        for r, i in enumerate(idx):
+            m = np.bincount(yt[i] * (k + 1) + yp[i], minlength=(k + 1) ** 2).reshape(k + 1, k + 1)
+            tp = np.diag(m)[:k]
+            den = m[:, :k].sum(axis=0) + m[:k, :].sum(axis=1)
+            vals[r] = np.mean(np.divide(2.0 * tp, den, out=np.zeros(k), where=den > 0))
+    else:
+        vals = np.array([fn(y_true[i], y_pred[i]) for i in idx])
     return float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
 
 

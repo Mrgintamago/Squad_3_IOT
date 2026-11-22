@@ -15,7 +15,7 @@ import os
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, train_test_split
 
 import config as cfg
 
@@ -34,7 +34,40 @@ def _split_id(test: list) -> str:
     return hashlib.sha1("\n".join(sorted(test)).encode()).hexdigest()[:8]
 
 
+MAX_GROUP_IN_EVAL = 100   # nhóm bản ghi giống hệt lớn hơn ngưỡng này luôn vào train (tránh nhóm khổng lồ làm lệch val/test)
+
+
+def make_group_split(df: pd.DataFrame, seed: int = cfg.OFFLINE_SEED) -> dict:
+    """Như make_split nhưng các Hash có bản ghi strace giống hệt (cùng strace_sig) luôn ở CÙNG một phần.
+    Nhóm có > MAX_GROUP_IN_EVAL Hash (VD 1.662 Hash lành tính ARM chung 1 bản ghi) đưa hẳn vào train; phần còn lại chia
+    theo nhóm, phân tầng (họ, kiến trúc), test ~20% và val ~20% phần dư của phần không bị ép vào train.
+    Kích thước thực tế chỉ xấp xỉ 64/16/20 và test thiếu các bản ghi trùng cỡ lớn (ghi trong kết quả)."""
+    df = df.reset_index(drop=True)
+    strata, groups = _strata(df).to_numpy(), df["strace_sig"].to_numpy()
+    size = pd.Series(groups).map(pd.Series(groups).value_counts()).to_numpy()
+    forced, free = np.flatnonzero(size > MAX_GROUP_IN_EVAL), np.flatnonzero(size <= MAX_GROUP_IN_EVAL)
+
+    rng = np.random.default_rng(seed)
+
+    def first_fold(sub_idx):
+        # StratifiedGroupKFold xếp nhóm lớn vào cùng một vị trí fold dù đổi seed, nên chọn NGẪU NHIÊN fold làm phần giữ lại
+        cv = StratifiedGroupKFold(5, shuffle=True, random_state=seed)
+        folds = list(cv.split(np.zeros(len(sub_idx)), strata[sub_idx], groups[sub_idx]))
+        a, b = folds[int(rng.integers(5))]
+        return sub_idx[a], sub_idx[b]
+
+    rest, test = first_fold(free)
+    train, val = first_fold(rest)
+    train = np.concatenate([train, forced])
+    h = df["Hash"].to_numpy()
+    return {"seed": seed, "mode": "grouped", "max_group_in_eval": MAX_GROUP_IN_EVAL, "n_forced_train": int(len(forced)),
+            "split_id": _split_id(list(h[test])),
+            "train": sorted(h[train]), "val": sorted(h[val]), "test": sorted(h[test])}
+
+
 def make_split(df: pd.DataFrame, seed: int = cfg.OFFLINE_SEED) -> dict:
+    if cfg.OFFLINE_SPLIT_MODE == "grouped":
+        return make_group_split(df, seed)
     h = df["Hash"].to_numpy()
     rest, test = train_test_split(h, test_size=cfg.TEST_SIZE, random_state=seed, stratify=_strata(df))
     rest_df = df[df["Hash"].isin(set(rest))]

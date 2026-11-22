@@ -164,6 +164,26 @@ def feature_cache_dir() -> str:
     return os.path.join(CACHE_DIR, "roots", f"{os.path.basename(root)}_{tag}")
 
 
+# Chế độ chia: mặc định "hash" (chia theo Hash, split_id 12c71c5d, kết quả trong báo cáo). Đặt biến môi trường
+# IOT_OFFLINE_SPLIT=grouped để chia theo NHÓM bản ghi strace giống hệt (không nhóm nào nằm ở 2 phần) và ghi mọi
+# kết quả vào outputs/*/offline_grouped/ (không đè kết quả chính).
+OFFLINE_SPLIT_MODE = os.environ.get("IOT_OFFLINE_SPLIT", "hash")
+if OFFLINE_SPLIT_MODE == "grouped":
+    OFFLINE_RESULTS_DIR = os.path.join(RESULTS_DIR, "offline_grouped")
+    OFFLINE_FIGURES_DIR = os.path.join(FIGURES_DIR, "offline_grouped")
+# Bộ đặc trưng: mặc định "full" (đủ cột). Đặt IOT_OFFLINE_FEATURES=noenv để bỏ các nhóm cột SAR đo trạng thái máy ảo
+# (đĩa, cổng nối tiếp, hệ thống tệp, bảng trang, file_nr; xem exp_validity4.py); kết quả ghi riêng vào offline_noenv/.
+# IOT_OFFLINE_FEATURES=archinv: bỏ cột lệch phân phối giữa các kiến trúc (KS một-so-với-còn-lại >= ARCHINV_TAU, không dùng nhãn);
+# danh sách cột bị bỏ do bước `archinv` ghi vào outputs/cache/archinv_drop.json (chạy bước đó trước). Kết quả vào offline_archinv/.
+ARCHINV_TAU = 0.8
+ARCHINV_DROP_PATH = os.path.join(CACHE_DIR, "archinv_drop.json")
+OFFLINE_FEATURE_MODE = os.environ.get("IOT_OFFLINE_FEATURES", "full")
+if OFFLINE_FEATURE_MODE == "noenv":
+    OFFLINE_RESULTS_DIR = os.path.join(RESULTS_DIR, "offline_noenv")
+    OFFLINE_FIGURES_DIR = os.path.join(FIGURES_DIR, "offline_noenv")
+if OFFLINE_FEATURE_MODE == "archinv":
+    OFFLINE_RESULTS_DIR = os.path.join(RESULTS_DIR, "offline_archinv")
+    OFFLINE_FIGURES_DIR = os.path.join(FIGURES_DIR, "offline_archinv")
 OFFLINE_SPLIT_PATH = os.path.join(OFFLINE_RESULTS_DIR, "split_offline.json")
 # Dữ liệu sandbox của Quang (cùng bố cục dataset/, mỗi lần chạy 1 thư mục), E10 / E11 và test đọc
 SANDBOX_DIR = os.path.join(RESULTS_DIR, "sandbox")
