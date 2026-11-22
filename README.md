@@ -322,7 +322,7 @@ Theo yêu cầu GVHD, đề tài chỉ dùng Python, không sử dụng C/C++/C#
     └── figures/               # Biểu đồ đối sánh mô hình và biểu đồ giải thích SHAP (có trên Git)
 ```
 
-## 8. Phân tích đặc trưng, SHAP và chọn bộ đặc trưng (nhánh `feat/feature-shap-analysis`)
+## 8. Phân tích đặc trưng, SHAP và chọn bộ đặc trưng (nhánh `feature/analysis`)
 
 Nhánh này, tách từ `dev`, bổ sung các phép kiểm tra tính hợp lệ cho phần đặc trưng và giải thích SHAP, đo lại mô hình gọn trên bộ đặc trưng được chọn, và vẽ lại hình cho báo cáo. **Kết quả chính của pipeline không đổi**: mặc định vẫn chia theo Hash (`split_id` 12c71c5d) và dùng bộ đặc trưng đầy đủ; mọi bước mới là bước tùy chọn, không chạy khi gọi `run_offline.py` không có `--steps`.
 
