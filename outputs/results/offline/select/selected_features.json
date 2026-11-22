@@ -127,9 +127,9 @@
    "mirai_fp_other_family": 7,
    "mirai_recall": 0.9891,
    "mirai_precision": 0.9952,
-   "lat_p50_ms": 1.4938,
-   "lat_p95_ms": 2.0313,
-   "lat_p99_ms": 3.6702
+   "lat_p50_ms": 1.0509,
+   "lat_p95_ms": 1.4183,
+   "lat_p99_ms": 1.7003
   },
   {
    "model": "đầy đủ (300 cây, sâu 8)",
@@ -146,9 +146,9 @@
    "mirai_fp_other_family": 13,
    "mirai_recall": 0.9932,
    "mirai_precision": 0.9912,
-   "lat_p50_ms": 5.1851,
-   "lat_p95_ms": 7.8001,
-   "lat_p99_ms": 12.0034
+   "lat_p50_ms": 4.4216,
+   "lat_p95_ms": 6.8007,
+   "lat_p99_ms": 7.0016
   },
   {
    "model": "chỉ STRACE top-50 (đối chiếu Zhang)",
@@ -165,9 +165,9 @@
    "mirai_fp_other_family": 10,
    "mirai_recall": 0.9674,
    "mirai_precision": 0.993,
-   "lat_p50_ms": 1.6851,
-   "lat_p95_ms": 2.9387,
-   "lat_p99_ms": 3.6359
+   "lat_p50_ms": 0.9777,
+   "lat_p95_ms": 1.1111,
+   "lat_p99_ms": 2.0794
   }
  ],
  "stability": [
@@ -192,8 +192,8 @@
   {
    "ranking": "dong_thuan",
    "K": 100,
-   "nogueira": 0.657,
-   "jaccard_tb": 0.514
+   "nogueira": 0.655,
+   "jaccard_tb": 0.512
   }
  ],
  "cost": {
@@ -334,5 +334,5 @@
   "Bài toán mirai chỉ xếp hạng bằng gain (rút gọn). Độ trễ đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
   "Bước 1 giữ cột hằng-có-NaN (sửa theo phản biện độc lập 2026-10-21); cột này mang dấu kiến trúc."
  ],
- "runtime_s": 376.6
+ "runtime_s": 245.9
 }

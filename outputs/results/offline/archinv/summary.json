@@ -1,0 +1,145 @@
+{
+ "tau": 0.8,
+ "n_drop": 758,
+ "n_total": 2016,
+ "avgqu_bi_bo": true,
+ "drop_summary": [
+  {
+   "nguon": "pcap",
+   "n_cot": 117,
+   "n_bo": 0,
+   "ty_le_bo": 0.0
+  },
+  {
+   "nguon": "sar",
+   "n_cot": 1500,
+   "n_bo": 758,
+   "ty_le_bo": 0.5053
+  },
+  {
+   "nguon": "strace",
+   "n_cot": 399,
+   "n_bo": 0,
+   "ty_le_bo": 0.0
+  },
+  {
+   "nguon": "sar (cột môi trường)",
+   "n_cot": 129,
+   "n_bo": 96,
+   "ty_le_bo": 0.7442
+  }
+ ],
+ "eval": [
+  {
+   "eval": "split chính",
+   "bo_cot": "đầy đủ",
+   "n_features": 2016,
+   "macro_f1": 0.7951,
+   "ci_lo": 0.6781,
+   "ci_hi": 0.8696,
+   "mcc": 0.9868,
+   "macro_f1_lop_lon": 0.9711,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "split chính",
+   "bo_cot": "bỏ cột KS >= 0.8",
+   "n_features": 1258,
+   "macro_f1": 0.7786,
+   "ci_lo": 0.6693,
+   "ci_hi": 0.8556,
+   "mcc": 0.9874,
+   "macro_f1_lop_lon": 0.9745,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "bo_cot": "đầy đủ",
+   "n_features": 2016,
+   "macro_f1": 0.2978,
+   "ci_lo": 0.2839,
+   "ci_hi": 0.3103,
+   "mcc": 0.145,
+   "macro_f1_lop_lon": 0.5029,
+   "benign_bao_nham": 0.9918
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "bo_cot": "bỏ cột KS >= 0.8",
+   "n_features": 1258,
+   "macro_f1": 0.5099,
+   "ci_lo": 0.4897,
+   "ci_hi": 0.5276,
+   "mcc": 0.9399,
+   "macro_f1_lop_lon": 0.8533,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại MIPS",
+   "bo_cot": "đầy đủ",
+   "n_features": 2016,
+   "macro_f1": 0.7568,
+   "ci_lo": 0.7256,
+   "ci_hi": 0.7796,
+   "mcc": 0.9935,
+   "macro_f1_lop_lon": 0.9832,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại MIPS",
+   "bo_cot": "bỏ cột KS >= 0.8",
+   "n_features": 1258,
+   "macro_f1": 0.748,
+   "ci_lo": 0.7106,
+   "ci_hi": 0.7744,
+   "mcc": 0.993,
+   "macro_f1_lop_lon": 0.9875,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại MIPSEL",
+   "bo_cot": "đầy đủ",
+   "n_features": 2016,
+   "macro_f1": 0.7483,
+   "ci_lo": 0.713,
+   "ci_hi": 0.7754,
+   "mcc": 0.9912,
+   "macro_f1_lop_lon": 0.9747,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại MIPSEL",
+   "bo_cot": "bỏ cột KS >= 0.8",
+   "n_features": 1258,
+   "macro_f1": 0.7501,
+   "ci_lo": 0.718,
+   "ci_hi": 0.7729,
+   "mcc": 0.9912,
+   "macro_f1_lop_lon": 0.9746,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "bo_cot": "đầy đủ",
+   "n_features": 2016,
+   "macro_f1": 0.5736,
+   "ci_lo": 0.5582,
+   "ci_hi": 0.586,
+   "mcc": 0.9833,
+   "macro_f1_lop_lon": 0.9582,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "bo_cot": "bỏ cột KS >= 0.8",
+   "n_features": 1258,
+   "macro_f1": 0.5714,
+   "ci_lo": 0.5559,
+   "ci_hi": 0.5849,
+   "mcc": 0.9828,
+   "macro_f1_lop_lon": 0.9545,
+   "benign_bao_nham": 0.0
+  }
+ ],
+ "runtime_s": 216.4
+}

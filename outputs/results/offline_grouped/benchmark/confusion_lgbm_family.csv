@@ -1,0 +1,6 @@
+true,Benign,DarkNexus,Gafgyt,Generic,Mirai
+Benign,1504,0,0,1,0
+DarkNexus,0,70,0,0,4
+Gafgyt,0,0,7,0,3
+Generic,0,1,0,2,4
+Mirai,0,23,2,5,1161

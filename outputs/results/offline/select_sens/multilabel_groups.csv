@@ -1,0 +1,5 @@
+strace_sig,n_hash,arch,n_strace,n_pcap_med,labels
+11993045,481,ARM,20.0000,26.0000,"{'Mirai': np.int64(480), 'Agent': np.int64(1)}"
+68401597,71,ARM,22.0000,26.0000,"{'DarkNexus': np.int64(49), 'Mirai': np.int64(21), 'Generic': np.int64(1)}"
+90329950,191,x86,18.0000,56.0000,"{'Mirai': np.int64(190), 'Generic': np.int64(1)}"
+96072359,546,ARM,4.0000,26.0000,"{'Mirai': np.int64(545), 'Gafgyt': np.int64(1)}"

@@ -1,0 +1,5 @@
+model,n_features,n_test,macro_f1,macro_f1_lop_lon,mcc
+chỉ chỉ báo thiếu (561 cột),561,3405,0.0040,0.0000,0.0035
+chỉ one-hot kiến trúc,4,3405,0.0040,0.0000,0.0035
+all:common (bỏ cột chỉ có ở một số kiến trúc),1329,3405,0.7871,0.9745,0.9874
+all (như báo cáo),2016,3405,0.7951,0.9711,0.9868

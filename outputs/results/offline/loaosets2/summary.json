@@ -1,0 +1,422 @@
+{
+ "drop_clean": [
+  {
+   "giu_lai": "ARM",
+   "bien_the": "không bỏ",
+   "n_cot_bo": 0,
+   "n_features": 2016,
+   "macro_f1": 0.2978,
+   "ci_lo": 0.2839,
+   "ci_hi": 0.3103,
+   "mcc": 0.145,
+   "benign_bao_nham": 0.9918
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "chỉ bỏ disk",
+   "n_cot_bo": 39,
+   "n_features": 1977,
+   "macro_f1": 0.5434,
+   "ci_lo": 0.5289,
+   "ci_hi": 0.5554,
+   "mcc": 0.9426,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "chỉ bỏ serial",
+   "n_cot_bo": 63,
+   "n_features": 1953,
+   "macro_f1": 0.309,
+   "ci_lo": 0.2949,
+   "ci_hi": 0.3211,
+   "mcc": 0.1832,
+   "benign_bao_nham": 0.9671
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "chỉ bỏ bảng trang (sar_memory_pgtbl)",
+   "n_cot_bo": 3,
+   "n_features": 2013,
+   "macro_f1": 0.3023,
+   "ci_lo": 0.2874,
+   "ci_hi": 0.3143,
+   "mcc": 0.1615,
+   "benign_bao_nham": 0.981
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "chỉ bỏ file_nr (sar_kernel_file_nr)",
+   "n_cot_bo": 3,
+   "n_features": 2013,
+   "macro_f1": 0.2583,
+   "ci_lo": 0.2385,
+   "ci_hi": 0.2774,
+   "mcc": 0.1133,
+   "benign_bao_nham": 0.9877
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "chỉ bỏ filesystems",
+   "n_cot_bo": 21,
+   "n_features": 1995,
+   "macro_f1": 0.3052,
+   "ci_lo": 0.2916,
+   "ci_hi": 0.3179,
+   "mcc": 0.1563,
+   "benign_bao_nham": 0.9882
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "bỏ mọi nhóm môi trường trừ đĩa",
+   "n_cot_bo": 90,
+   "n_features": 1926,
+   "macro_f1": 0.299,
+   "ci_lo": 0.285,
+   "ci_hi": 0.3117,
+   "mcc": 0.1513,
+   "benign_bao_nham": 0.9851
+  },
+  {
+   "giu_lai": "ARM",
+   "bien_the": "bỏ mọi nhóm môi trường",
+   "n_cot_bo": 129,
+   "n_features": 1887,
+   "macro_f1": 0.5472,
+   "ci_lo": 0.5326,
+   "ci_hi": 0.5593,
+   "mcc": 0.9447,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "không bỏ",
+   "n_cot_bo": 0,
+   "n_features": 2016,
+   "macro_f1": 0.5736,
+   "ci_lo": 0.5582,
+   "ci_hi": 0.586,
+   "mcc": 0.9833,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "chỉ bỏ disk",
+   "n_cot_bo": 39,
+   "n_features": 1977,
+   "macro_f1": 0.5512,
+   "ci_lo": 0.5318,
+   "ci_hi": 0.5694,
+   "mcc": 0.9771,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "chỉ bỏ serial",
+   "n_cot_bo": 63,
+   "n_features": 1953,
+   "macro_f1": 0.5657,
+   "ci_lo": 0.5489,
+   "ci_hi": 0.5797,
+   "mcc": 0.9818,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "chỉ bỏ bảng trang (sar_memory_pgtbl)",
+   "n_cot_bo": 3,
+   "n_features": 2013,
+   "macro_f1": 0.5528,
+   "ci_lo": 0.532,
+   "ci_hi": 0.5726,
+   "mcc": 0.9804,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "chỉ bỏ file_nr (sar_kernel_file_nr)",
+   "n_cot_bo": 3,
+   "n_features": 2013,
+   "macro_f1": 0.5967,
+   "ci_lo": 0.5472,
+   "ci_hi": 0.661,
+   "mcc": 0.9819,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "chỉ bỏ filesystems",
+   "n_cot_bo": 21,
+   "n_features": 1995,
+   "macro_f1": 0.5439,
+   "ci_lo": 0.519,
+   "ci_hi": 0.5654,
+   "mcc": 0.9751,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "bỏ mọi nhóm môi trường trừ đĩa",
+   "n_cot_bo": 90,
+   "n_features": 1926,
+   "macro_f1": 0.5913,
+   "ci_lo": 0.5393,
+   "ci_hi": 0.6569,
+   "mcc": 0.9804,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "bien_the": "bỏ mọi nhóm môi trường",
+   "n_cot_bo": 129,
+   "n_features": 1887,
+   "macro_f1": 0.5692,
+   "ci_lo": 0.5511,
+   "ci_hi": 0.5834,
+   "mcc": 0.9828,
+   "benign_bao_nham": 0.0
+  }
+ ],
+ "disk_only": [
+  {
+   "bo_cot": "chỉ 39 cột đĩa",
+   "n_features": 39,
+   "macro_f1": 0.148,
+   "ci_lo": 0.1453,
+   "ci_hi": 0.151,
+   "mcc": 0.0043,
+   "benign_bao_nham": 0.9907
+  },
+  {
+   "bo_cot": "chỉ 39 cột đĩa, huấn luyện và kiểm thử trên split chính",
+   "n_features": 39,
+   "macro_f1": 0.4684,
+   "ci_lo": 0.4067,
+   "ci_hi": 0.5359,
+   "mcc": 0.9047,
+   "benign_bao_nham": 0.0295
+  }
+ ],
+ "gain_share_disk_train_khong_ARM": 0.23121688007504823,
+ "prefix_loao": [
+  {
+   "N": 5,
+   "giu_lai": "ARM",
+   "n_features": 399,
+   "macro_f1": 0.2959,
+   "ci_lo": 0.2818,
+   "ci_hi": 0.3076,
+   "mcc": 0.1365,
+   "benign_bao_nham": 1.0
+  },
+  {
+   "N": 5,
+   "giu_lai": "x86",
+   "n_features": 399,
+   "macro_f1": 0.3645,
+   "ci_lo": 0.3526,
+   "ci_hi": 0.3782,
+   "mcc": 0.679,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "N": 10,
+   "giu_lai": "ARM",
+   "n_features": 399,
+   "macro_f1": 0.3647,
+   "ci_lo": 0.3184,
+   "ci_hi": 0.4058,
+   "mcc": 0.1477,
+   "benign_bao_nham": 1.0
+  },
+  {
+   "N": 10,
+   "giu_lai": "x86",
+   "n_features": 399,
+   "macro_f1": 0.4439,
+   "ci_lo": 0.4218,
+   "ci_hi": 0.4659,
+   "mcc": 0.6868,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "N": 20,
+   "giu_lai": "ARM",
+   "n_features": 399,
+   "macro_f1": 0.2668,
+   "ci_lo": 0.2521,
+   "ci_hi": 0.279,
+   "mcc": -0.1267,
+   "benign_bao_nham": 1.0
+  },
+  {
+   "N": 20,
+   "giu_lai": "x86",
+   "n_features": 399,
+   "macro_f1": 0.4173,
+   "ci_lo": 0.4022,
+   "ci_hi": 0.4346,
+   "mcc": 0.8753,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "N": 50,
+   "giu_lai": "ARM",
+   "n_features": 399,
+   "macro_f1": 0.1449,
+   "ci_lo": 0.1428,
+   "ci_hi": 0.1473,
+   "mcc": 0.0,
+   "benign_bao_nham": 1.0
+  },
+  {
+   "N": 50,
+   "giu_lai": "x86",
+   "n_features": 399,
+   "macro_f1": 0.5267,
+   "ci_lo": 0.4908,
+   "ci_hi": 0.5612,
+   "mcc": 0.9342,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "N": 100,
+   "giu_lai": "ARM",
+   "n_features": 399,
+   "macro_f1": 0.1447,
+   "ci_lo": 0.1425,
+   "ci_hi": 0.147,
+   "mcc": -0.0049,
+   "benign_bao_nham": 1.0
+  },
+  {
+   "N": 100,
+   "giu_lai": "x86",
+   "n_features": 399,
+   "macro_f1": 0.6237,
+   "ci_lo": 0.5869,
+   "ci_hi": 0.6606,
+   "mcc": 0.967,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "N": 200,
+   "giu_lai": "ARM",
+   "n_features": 399,
+   "macro_f1": 0.1555,
+   "ci_lo": 0.1432,
+   "ci_hi": 0.1815,
+   "mcc": -0.0092,
+   "benign_bao_nham": 1.0
+  },
+  {
+   "N": 200,
+   "giu_lai": "x86",
+   "n_features": 399,
+   "macro_f1": 0.6192,
+   "ci_lo": 0.5796,
+   "ci_hi": 0.6559,
+   "mcc": 0.9674,
+   "benign_bao_nham": 0.0
+  }
+ ],
+ "reselect_loao": [
+  {
+   "giu_lai": "ARM",
+   "K": 100,
+   "n_sar": 44,
+   "n_env": 9,
+   "n_features": 100,
+   "macro_f1": 0.2907,
+   "ci_lo": 0.2757,
+   "ci_hi": 0.3034,
+   "mcc": 0.136,
+   "benign_bao_nham": 0.9949
+  },
+  {
+   "giu_lai": "ARM",
+   "K": 200,
+   "n_sar": 105,
+   "n_env": 16,
+   "n_features": 200,
+   "macro_f1": 0.2736,
+   "ci_lo": 0.2578,
+   "ci_hi": 0.2892,
+   "mcc": 0.1168,
+   "benign_bao_nham": 0.9954
+  },
+  {
+   "giu_lai": "MIPS",
+   "K": 100,
+   "n_sar": 44,
+   "n_env": 6,
+   "n_features": 100,
+   "macro_f1": 0.7542,
+   "ci_lo": 0.7223,
+   "ci_hi": 0.7766,
+   "mcc": 0.993,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPS",
+   "K": 200,
+   "n_sar": 111,
+   "n_env": 17,
+   "n_features": 200,
+   "macro_f1": 0.7538,
+   "ci_lo": 0.7203,
+   "ci_hi": 0.7785,
+   "mcc": 0.9935,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPSEL",
+   "K": 100,
+   "n_sar": 46,
+   "n_env": 7,
+   "n_features": 100,
+   "macro_f1": 0.7527,
+   "ci_lo": 0.72,
+   "ci_hi": 0.7783,
+   "mcc": 0.9917,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "MIPSEL",
+   "K": 200,
+   "n_sar": 113,
+   "n_env": 17,
+   "n_features": 200,
+   "macro_f1": 0.7634,
+   "ci_lo": 0.7375,
+   "ci_hi": 0.7838,
+   "mcc": 0.9927,
+   "benign_bao_nham": 0.0
+  },
+  {
+   "giu_lai": "x86",
+   "K": 100,
+   "n_sar": 47,
+   "n_env": 9,
+   "n_features": 100,
+   "macro_f1": 0.5228,
+   "ci_lo": 0.491,
+   "ci_hi": 0.5471,
+   "mcc": 0.9747,
+   "benign_bao_nham": 0.0004
+  },
+  {
+   "giu_lai": "x86",
+   "K": 200,
+   "n_sar": 100,
+   "n_env": 21,
+   "n_features": 200,
+   "macro_f1": 0.5616,
+   "ci_lo": 0.5429,
+   "ci_hi": 0.5776,
+   "mcc": 0.9799,
+   "benign_bao_nham": 0.0
+  }
+ ],
+ "runtime_s": 517.1
+}

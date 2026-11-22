@@ -1,0 +1,224 @@
+{
+ "results": [
+  {
+   "eval": "split chính",
+   "task": "family",
+   "variant": "cur",
+   "n_features": 276,
+   "n_test": 3405,
+   "macro_f1": 0.7692,
+   "ci_lo": 0.697,
+   "ci_hi": 0.8124,
+   "mcc": 0.9662,
+   "macro_f1_lop_lon": 0.9697
+  },
+  {
+   "eval": "split chính",
+   "task": "family",
+   "variant": "share",
+   "n_features": 276,
+   "n_test": 3405,
+   "macro_f1": 0.7827,
+   "ci_lo": 0.7121,
+   "ci_hi": 0.8276,
+   "mcc": 0.968,
+   "macro_f1_lop_lon": 0.9698
+  },
+  {
+   "eval": "split chính",
+   "task": "family",
+   "variant": "cnt",
+   "n_features": 276,
+   "n_test": 3405,
+   "macro_f1": 0.771,
+   "ci_lo": 0.6997,
+   "ci_hi": 0.819,
+   "mcc": 0.9679,
+   "macro_f1_lop_lon": 0.97
+  },
+  {
+   "eval": "split chính",
+   "task": "family",
+   "variant": "share_only",
+   "n_features": 92,
+   "n_test": 3405,
+   "macro_f1": 0.7671,
+   "ci_lo": 0.6975,
+   "ci_hi": 0.813,
+   "mcc": 0.9662,
+   "macro_f1_lop_lon": 0.9653
+  },
+  {
+   "eval": "split chính",
+   "task": "malfam",
+   "variant": "cur",
+   "n_features": 276,
+   "n_test": 1540,
+   "macro_f1": 0.723,
+   "ci_lo": 0.6476,
+   "ci_hi": 0.7813,
+   "mcc": 0.6742,
+   "macro_f1_lop_lon": 0.9598
+  },
+  {
+   "eval": "split chính",
+   "task": "malfam",
+   "variant": "share",
+   "n_features": 276,
+   "n_test": 1540,
+   "macro_f1": 0.7063,
+   "ci_lo": 0.6203,
+   "ci_hi": 0.7687,
+   "mcc": 0.6618,
+   "macro_f1_lop_lon": 0.9596
+  },
+  {
+   "eval": "split chính",
+   "task": "malfam",
+   "variant": "cnt",
+   "n_features": 276,
+   "n_test": 1540,
+   "macro_f1": 0.7037,
+   "ci_lo": 0.6245,
+   "ci_hi": 0.7561,
+   "mcc": 0.6523,
+   "macro_f1_lop_lon": 0.9547
+  },
+  {
+   "eval": "split chính",
+   "task": "malfam",
+   "variant": "share_only",
+   "n_features": 92,
+   "n_test": 1540,
+   "macro_f1": 0.6928,
+   "ci_lo": 0.6094,
+   "ci_hi": 0.752,
+   "mcc": 0.6244,
+   "macro_f1_lop_lon": 0.9319
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "task": "family",
+   "variant": "cur",
+   "n_features": 276,
+   "n_test": 4788,
+   "macro_f1": 0.4913,
+   "ci_lo": 0.4714,
+   "ci_hi": 0.5111,
+   "mcc": 0.956,
+   "macro_f1_lop_lon": 0.8241
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "task": "family",
+   "variant": "share",
+   "n_features": 276,
+   "n_test": 4788,
+   "macro_f1": 0.4473,
+   "ci_lo": 0.426,
+   "ci_hi": 0.4666,
+   "mcc": 0.9538,
+   "macro_f1_lop_lon": 0.7474
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "task": "family",
+   "variant": "cnt",
+   "n_features": 276,
+   "n_test": 4788,
+   "macro_f1": 0.2912,
+   "ci_lo": 0.2695,
+   "ci_hi": 0.3114,
+   "mcc": 0.2362,
+   "macro_f1_lop_lon": 0.4864
+  },
+  {
+   "eval": "LOAO giữ lại ARM",
+   "task": "family",
+   "variant": "share_only",
+   "n_features": 92,
+   "n_test": 4788,
+   "macro_f1": 0.4757,
+   "ci_lo": 0.4529,
+   "ci_hi": 0.4986,
+   "mcc": 0.9532,
+   "macro_f1_lop_lon": 0.7948
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "task": "family",
+   "variant": "cur",
+   "n_features": 276,
+   "n_test": 4262,
+   "macro_f1": 0.728,
+   "ci_lo": 0.6522,
+   "ci_hi": 0.7893,
+   "mcc": 0.9768,
+   "macro_f1_lop_lon": 0.9526
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "task": "family",
+   "variant": "share",
+   "n_features": 276,
+   "n_test": 4262,
+   "macro_f1": 0.7392,
+   "ci_lo": 0.6695,
+   "ci_hi": 0.7911,
+   "mcc": 0.975,
+   "macro_f1_lop_lon": 0.9519
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "task": "family",
+   "variant": "cnt",
+   "n_features": 276,
+   "n_test": 4262,
+   "macro_f1": 0.64,
+   "ci_lo": 0.5891,
+   "ci_hi": 0.6849,
+   "mcc": 0.98,
+   "macro_f1_lop_lon": 0.9618
+  },
+  {
+   "eval": "LOAO giữ lại x86",
+   "task": "family",
+   "variant": "share_only",
+   "n_features": 92,
+   "n_test": 4262,
+   "macro_f1": 0.6596,
+   "ci_lo": 0.5981,
+   "ci_hi": 0.7081,
+   "mcc": 0.9785,
+   "macro_f1_lop_lon": 0.8887
+  }
+ ],
+ "length_corr": [
+  {
+   "variant": "cur",
+   "n_features": 276,
+   "n_abs_rho_gt_0.8_with_n_strace": 1
+  },
+  {
+   "variant": "share",
+   "n_features": 276,
+   "n_abs_rho_gt_0.8_with_n_strace": 1
+  },
+  {
+   "variant": "cnt",
+   "n_features": 276,
+   "n_abs_rho_gt_0.8_with_n_strace": 1
+  },
+  {
+   "variant": "share_only",
+   "n_features": 92,
+   "n_abs_rho_gt_0.8_with_n_strace": 1
+  }
+ ],
+ "runtime_s": 55.1,
+ "caveats": [
+  "Chỉ tập cột strace dùng chung 4 kiến trúc (strace:common), không gồm sar/pcap.",
+  "LightGBM mặc định, không chọn siêu tham số; chênh nhỏ hơn khoảng tin cậy không có ý nghĩa.",
+  "LOAO: macro-F1 tính trên các lớp có ở cả train và test."
+ ]
+}

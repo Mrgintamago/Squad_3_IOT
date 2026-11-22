@@ -1,0 +1,9 @@
+ranking,K,val_macro_f1
+gain,5,1.0000
+gain,10,0.9996
+gain,20,1.0000
+gain,30,0.9996
+gain,50,0.9996
+gain,100,1.0000
+gain,200,1.0000
+gain,1432,1.0000

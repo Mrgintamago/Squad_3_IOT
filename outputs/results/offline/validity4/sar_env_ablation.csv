@@ -1,0 +1,10 @@
+eval,bo_dac_trung,n_features,macro_f1,ci_lo,ci_hi,mcc,benign_bao_nham
+split chính,all,2016,0.7951,0.6781,0.8696,0.9868,0.0000
+split chính,all trừ 129 cột SAR môi trường,1887,0.7971,0.6905,0.8706,0.9874,0.0000
+split chính,all trừ toàn bộ 1500 cột SAR,516,0.7657,0.6621,0.8320,0.9857,0.0000
+LOAO giữ lại ARM,all,2016,0.2978,0.2839,0.3103,0.1450,0.9918
+LOAO giữ lại ARM,all trừ 129 cột SAR môi trường,1887,0.5472,0.5326,0.5593,0.9447,0.0000
+LOAO giữ lại ARM,all trừ toàn bộ 1500 cột SAR,516,0.5180,0.4979,0.5350,0.9384,0.0000
+LOAO giữ lại x86,all,2016,0.5736,0.5582,0.5860,0.9833,0.0000
+LOAO giữ lại x86,all trừ 129 cột SAR môi trường,1887,0.5692,0.5511,0.5834,0.9828,0.0000
+LOAO giữ lại x86,all trừ toàn bộ 1500 cột SAR,516,0.7106,0.6337,0.7549,0.9843,0.0000

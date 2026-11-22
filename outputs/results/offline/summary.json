@@ -9,7 +9,7 @@
  },
  "audit": {
   "status": "ok",
-  "seconds": null,
+  "seconds": 221.8,
   "result": {
    "split_id": "12c71c5d",
    "counts": {
@@ -381,7 +381,7 @@
      0.0081
     ]
    },
-   "seconds": 259.8
+   "seconds": 220.1
   }
  },
  "benchmark": {
@@ -1692,7 +1692,7 @@
  },
  "select": {
   "status": "ok",
-  "seconds": 376.6,
+  "seconds": 247.4,
   "result": {
    "task": "family",
    "split_id": "12c71c5d",
@@ -1822,9 +1822,9 @@
      "mirai_fp_other_family": 7,
      "mirai_recall": 0.9891,
      "mirai_precision": 0.9952,
-     "lat_p50_ms": 1.4938,
-     "lat_p95_ms": 2.0313,
-     "lat_p99_ms": 3.6702
+     "lat_p50_ms": 1.0509,
+     "lat_p95_ms": 1.4183,
+     "lat_p99_ms": 1.7003
     },
     {
      "model": "đầy đủ (300 cây, sâu 8)",
@@ -1841,9 +1841,9 @@
      "mirai_fp_other_family": 13,
      "mirai_recall": 0.9932,
      "mirai_precision": 0.9912,
-     "lat_p50_ms": 5.1851,
-     "lat_p95_ms": 7.8001,
-     "lat_p99_ms": 12.0034
+     "lat_p50_ms": 4.4216,
+     "lat_p95_ms": 6.8007,
+     "lat_p99_ms": 7.0016
     },
     {
      "model": "chỉ STRACE top-50 (đối chiếu Zhang)",
@@ -1860,9 +1860,9 @@
      "mirai_fp_other_family": 10,
      "mirai_recall": 0.9674,
      "mirai_precision": 0.993,
-     "lat_p50_ms": 1.6851,
-     "lat_p95_ms": 2.9387,
-     "lat_p99_ms": 3.6359
+     "lat_p50_ms": 0.9777,
+     "lat_p95_ms": 1.1111,
+     "lat_p99_ms": 2.0794
     }
    ],
    "stability": [
@@ -1887,8 +1887,8 @@
     {
      "ranking": "dong_thuan",
      "K": 100,
-     "nogueira": 0.657,
-     "jaccard_tb": 0.514
+     "nogueira": 0.655,
+     "jaccard_tb": 0.512
     }
    ],
    "cost": {
@@ -2029,12 +2029,12 @@
     "Bài toán mirai chỉ xếp hạng bằng gain (rút gọn). Độ trễ đo bằng Python trên máy trạm, KHÔNG phải thiết bị IoT.",
     "Bước 1 giữ cột hằng-có-NaN (sửa theo phản biện độc lập 2026-10-21); cột này mang dấu kiến trúc."
    ],
-   "runtime_s": 376.6
+   "runtime_s": 245.9
   }
  },
  "explain": {
   "status": "ok",
-  "seconds": 440.1,
+  "seconds": 216.0,
   "result": {
    "task": "family",
    "fset": "all",
@@ -2109,10 +2109,10 @@
    },
    "length_flags": [],
    "cost": {
-    "predict_p50_ms": 4.844,
-    "shap_p50_ms": 6.212,
-    "shap_p95_ms": 10.313,
-    "ti_le_shap_tren_predict": 1.283,
+    "predict_p50_ms": 4.97,
+    "shap_p50_ms": 7.033,
+    "shap_p95_ms": 11.638,
+    "ti_le_shap_tren_predict": 1.415,
     "n_mau": 50
    },
    "compact": {
@@ -2142,7 +2142,7 @@
     "LIME không cài trong môi trường (requirements.txt) nên không so sánh SHAP với LIME.",
     "Phản biện độc lập 2026-10-21: thêm nền nhiễu Jaccard (2 nửa train cùng kiến trúc) và SHAP trên validation để so với permutation cùng tập."
    ],
-   "runtime_s": 440.1
+   "runtime_s": 214.9
   }
  },
  "response": {
@@ -2481,6 +2481,4191 @@
     "gop_khac là bài toán khác (4 lớp): chỉ so macro_f1_lop_lon với các cấu hình còn lại."
    ],
    "runtime_s": 1582.9
+  }
+ },
+ "select_sens": {
+  "status": "ok",
+  "seconds": 722.8,
+  "result": {
+   "dup": {
+    "n_hash": 17023,
+    "n_sig": 13207,
+    "n_sig_gt1_hash": 88,
+    "n_hash_in_dup_group": 3904,
+    "n_sig_multilabel": 4,
+    "n_hash_in_multilabel_group": 1289,
+    "n_sig_across_parts": 65,
+    "test_n": 3405,
+    "test_sig_in_train": 781,
+    "test_in_multilabel_group": 285
+   },
+   "variants": [
+    {
+     "variant": "V0 tái hiện exp_select",
+     "K_star_tol0.01": 100,
+     "K_star_1se": 100,
+     "val_best_K": 100,
+     "val_best_f1": 0.8032661338855,
+     "val_se": 0.037780983220906436,
+     "jaccard_top100_vs_exp_select": 1.0,
+     "nogueira_K100": 0.654846364883402,
+     "jaccard_folds_K100": 0.5121452579340197
+    },
+    {
+     "variant": "V1 fold theo nhóm bản ghi trùng",
+     "K_star_tol0.01": 100,
+     "K_star_1se": 50,
+     "val_best_K": 100,
+     "val_best_f1": 0.802428185118045,
+     "val_se": 0.04457727886848322,
+     "jaccard_top100_vs_exp_select": 0.680672268907563,
+     "nogueira_K100": 0.6356117969821673,
+     "jaccard_folds_K100": 0.49187649421862806
+    },
+    {
+     "variant": "V2 MI có chỉ báo thiếu + SHAP phân tầng",
+     "K_star_tol0.01": 100,
+     "K_star_1se": 100,
+     "val_best_K": 100,
+     "val_best_f1": 0.8009331017611971,
+     "val_se": 0.03878776616344648,
+     "jaccard_top100_vs_exp_select": 0.9801980198019802,
+     "nogueira_K100": 0.655914951989026,
+     "jaccard_folds_K100": 0.5131657432003716
+    }
+   ],
+   "dup_test": [
+    {
+     "model": "gọn K*=100",
+     "subset": "toàn bộ test",
+     "n_test": 3405,
+     "macro_f1": 0.8399,
+     "ci_lo": 0.7399,
+     "ci_hi": 0.9011,
+     "macro_f1_lop_lon": 0.9698,
+     "mcc": 0.9863
+    },
+    {
+     "model": "gọn K*=100",
+     "subset": "bỏ Hash trùng bản ghi với train",
+     "n_test": 2624,
+     "macro_f1": 0.8487,
+     "ci_lo": 0.7676,
+     "ci_hi": 0.9091,
+     "macro_f1_lop_lon": 0.9771,
+     "mcc": 0.985
+    },
+    {
+     "model": "gọn K*=100",
+     "subset": "bỏ Hash thuộc nhóm đa nhãn",
+     "n_test": 3120,
+     "macro_f1": 0.8506,
+     "ci_lo": 0.7767,
+     "ci_hi": 0.9088,
+     "macro_f1_lop_lon": 0.9802,
+     "mcc": 0.9871
+    },
+    {
+     "model": "đầy đủ",
+     "subset": "toàn bộ test",
+     "n_test": 3405,
+     "macro_f1": 0.7951,
+     "ci_lo": 0.6781,
+     "ci_hi": 0.8696,
+     "macro_f1_lop_lon": 0.9711,
+     "mcc": 0.9868
+    },
+    {
+     "model": "đầy đủ",
+     "subset": "bỏ Hash trùng bản ghi với train",
+     "n_test": 2624,
+     "macro_f1": 0.7961,
+     "ci_lo": 0.6967,
+     "ci_hi": 0.8688,
+     "macro_f1_lop_lon": 0.9733,
+     "mcc": 0.9849
+    },
+    {
+     "model": "đầy đủ",
+     "subset": "bỏ Hash thuộc nhóm đa nhãn",
+     "n_test": 3120,
+     "macro_f1": 0.7983,
+     "ci_lo": 0.7029,
+     "ci_hi": 0.8783,
+     "macro_f1_lop_lon": 0.9768,
+     "mcc": 0.987
+    }
+   ],
+   "k_seed_noise": [
+    {
+     "K": 5,
+     "mean": 0.5841226262371748,
+     "sd": 0.0,
+     "min": 0.5841226262371748,
+     "max": 0.5841226262371748
+    },
+    {
+     "K": 10,
+     "mean": 0.7193421924761951,
+     "sd": 0.0,
+     "min": 0.7193421924761951,
+     "max": 0.7193421924761951
+    },
+    {
+     "K": 20,
+     "mean": 0.704663330807372,
+     "sd": 0.0,
+     "min": 0.704663330807372,
+     "max": 0.704663330807372
+    },
+    {
+     "K": 30,
+     "mean": 0.705421871264414,
+     "sd": 0.0,
+     "min": 0.705421871264414,
+     "max": 0.705421871264414
+    },
+    {
+     "K": 50,
+     "mean": 0.7417817667285078,
+     "sd": 0.0,
+     "min": 0.7417817667285078,
+     "max": 0.7417817667285078
+    },
+    {
+     "K": 100,
+     "mean": 0.8032661338855,
+     "sd": 0.0,
+     "min": 0.8032661338855,
+     "max": 0.8032661338855
+    },
+    {
+     "K": 200,
+     "mean": 0.7676397174595273,
+     "sd": 0.0,
+     "min": 0.7676397174595273,
+     "max": 0.7676397174595273
+    }
+   ],
+   "runtime_s": 720.7,
+   "caveats": [
+    "Không dùng test để chọn gì: dup_test chỉ đánh giá lại mô hình đã chọn trên các tập con của test.",
+    "V0 dùng cùng seed và thứ tự rút mẫu nên phải trùng tập đã chọn của exp_select (Jaccard = 1).",
+    "Quy tắc 1 sai số chuẩn dùng SE bootstrap của val ở K tốt nhất; val chỉ có ~10 Hash lớp hiếm.",
+    "Các biến thể dùng LightGBM nhanh (FAST) như exp_select."
+   ]
+  }
+ },
+ "temporal": {
+  "status": "ok",
+  "seconds": 84.5,
+  "result": {
+   "results": [
+    {
+     "protocol": "T1 04/2025 -> 06+09/2025",
+     "fset": "all",
+     "n_train": 2044,
+     "n_test": 5650,
+     "macro_f1": 0.4627,
+     "ci_lo": 0.4124,
+     "ci_hi": 0.5188,
+     "mcc": 0.5186,
+     "macro_f1_lop_lon": 0.8064,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T1 04/2025 -> 06+09/2025",
+     "fset": "strace",
+     "n_train": 2044,
+     "n_test": 5650,
+     "macro_f1": 0.4973,
+     "ci_lo": 0.4529,
+     "ci_hi": 0.5438,
+     "mcc": 0.6451,
+     "macro_f1_lop_lon": 0.9041,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T1 04/2025 -> 06+09/2025",
+     "fset": "sar",
+     "n_train": 2044,
+     "n_test": 5650,
+     "macro_f1": 0.3455,
+     "ci_lo": 0.2945,
+     "ci_hi": 0.403,
+     "mcc": 0.2099,
+     "macro_f1_lop_lon": 0.5875,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T1 04/2025 -> 06+09/2025",
+     "fset": "pcap",
+     "n_train": 2044,
+     "n_test": 5650,
+     "macro_f1": 0.2446,
+     "ci_lo": 0.2439,
+     "ci_hi": 0.2452,
+     "mcc": 0.0097,
+     "macro_f1_lop_lon": 0.4929,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T3 chỉ ARM: 04/2025 -> 06/2025",
+     "fset": "all",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.7347,
+     "ci_lo": 0.4981,
+     "ci_hi": 0.8602,
+     "mcc": 0.7269,
+     "macro_f1_lop_lon": 0.9157,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T3 chỉ ARM: 04/2025 -> 06/2025",
+     "fset": "strace",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.7066,
+     "ci_lo": 0.4737,
+     "ci_hi": 0.8282,
+     "mcc": 0.6976,
+     "macro_f1_lop_lon": 0.9154,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T3 chỉ ARM: 04/2025 -> 06/2025",
+     "fset": "sar",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.7161,
+     "ci_lo": 0.4805,
+     "ci_hi": 0.845,
+     "mcc": 0.6927,
+     "macro_f1_lop_lon": 0.9012,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T3 chỉ ARM: 04/2025 -> 06/2025",
+     "fset": "pcap",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.2447,
+     "ci_lo": 0.2431,
+     "ci_hi": 0.2463,
+     "mcc": 0.0416,
+     "macro_f1_lop_lon": 0.4926,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R3 đối chứng ngẫu nhiên cùng cỡ T3 (chỉ ARM)",
+     "fset": "all",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.8154,
+     "ci_lo": 0.471,
+     "ci_hi": 0.8949,
+     "mcc": 0.8124,
+     "macro_f1_lop_lon": 0.9509,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R3 đối chứng ngẫu nhiên cùng cỡ T3 (chỉ ARM)",
+     "fset": "strace",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.5159,
+     "ci_lo": 0.4335,
+     "ci_hi": 0.5963,
+     "mcc": 0.3406,
+     "macro_f1_lop_lon": 0.8838,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R3 đối chứng ngẫu nhiên cùng cỡ T3 (chỉ ARM)",
+     "fset": "sar",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.8083,
+     "ci_lo": 0.4468,
+     "ci_hi": 0.8777,
+     "mcc": 0.7073,
+     "macro_f1_lop_lon": 0.8682,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R3 đối chứng ngẫu nhiên cùng cỡ T3 (chỉ ARM)",
+     "fset": "pcap",
+     "n_train": 2044,
+     "n_test": 799,
+     "macro_f1": 0.2634,
+     "ci_lo": 0.2436,
+     "ci_hi": 0.3021,
+     "mcc": 0.1645,
+     "macro_f1_lop_lon": 0.5296,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T2 64% đầu -> 20% cuối theo thời gian",
+     "fset": "all",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.5418,
+     "ci_lo": 0.4796,
+     "ci_hi": 0.5976,
+     "mcc": 0.7497,
+     "macro_f1_lop_lon": 0.9624,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T2 64% đầu -> 20% cuối theo thời gian",
+     "fset": "strace",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.6047,
+     "ci_lo": 0.5366,
+     "ci_hi": 0.6594,
+     "mcc": 0.7901,
+     "macro_f1_lop_lon": 0.9624,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T2 64% đầu -> 20% cuối theo thời gian",
+     "fset": "sar",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.374,
+     "ci_lo": 0.3141,
+     "ci_hi": 0.4343,
+     "mcc": 0.3932,
+     "macro_f1_lop_lon": 0.7065,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "T2 64% đầu -> 20% cuối theo thời gian",
+     "fset": "pcap",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.2675,
+     "ci_lo": 0.2436,
+     "ci_hi": 0.3117,
+     "mcc": 0.1235,
+     "macro_f1_lop_lon": 0.4935,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R2 đối chứng ngẫu nhiên cùng cỡ T2",
+     "fset": "all",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.6613,
+     "ci_lo": 0.5506,
+     "ci_hi": 0.7506,
+     "mcc": 0.782,
+     "macro_f1_lop_lon": 0.9597,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R2 đối chứng ngẫu nhiên cùng cỡ T2",
+     "fset": "strace",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.7888,
+     "ci_lo": 0.6853,
+     "ci_hi": 0.8726,
+     "mcc": 0.837,
+     "macro_f1_lop_lon": 0.966,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R2 đối chứng ngẫu nhiên cùng cỡ T2",
+     "fset": "sar",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.5906,
+     "ci_lo": 0.4867,
+     "ci_hi": 0.6508,
+     "mcc": 0.6414,
+     "macro_f1_lop_lon": 0.8504,
+     "lop_khong_co_trong_train": ""
+    },
+    {
+     "protocol": "R2 đối chứng ngẫu nhiên cùng cỡ T2",
+     "fset": "pcap",
+     "n_train": 4924,
+     "n_test": 1539,
+     "macro_f1": 0.3114,
+     "ci_lo": 0.2443,
+     "ci_hi": 0.3882,
+     "mcc": 0.1402,
+     "macro_f1_lop_lon": 0.4925,
+     "lop_khong_co_trong_train": ""
+    }
+   ],
+   "caveats": [
+    "Chỉ malfam; lành tính không chia theo thời gian được (toàn bộ ở 01/2026).",
+    "Mốc thời gian là sar_t0 (bắt đầu ghi SAR), không phải ngày mẫu xuất hiện ngoài đời.",
+    "Mã độc chỉ thuộc 3 cụm thời gian (04, 06, 09/2025; 09 chỉ 14 mẫu) nên 'tương lai' là một đợt thu khác, có thể cùng đổi cấu hình sandbox.",
+    "Họ hiếm (Gafgyt, Generic) rất ít ở 04/2025; macro-F1 của T1 dao động mạnh theo mẫu.",
+    "Cùng bản ghi strace vẫn có thể xuất hiện ở train và test (chia theo thời gian, không theo nhóm)."
+   ],
+   "runtime_s": 83.5
+  }
+ },
+ "normlen": {
+  "status": "ok",
+  "seconds": 56.4,
+  "result": {
+   "results": [
+    {
+     "eval": "split chính",
+     "task": "family",
+     "variant": "cur",
+     "n_features": 276,
+     "n_test": 3405,
+     "macro_f1": 0.7692,
+     "ci_lo": 0.697,
+     "ci_hi": 0.8124,
+     "mcc": 0.9662,
+     "macro_f1_lop_lon": 0.9697
+    },
+    {
+     "eval": "split chính",
+     "task": "family",
+     "variant": "share",
+     "n_features": 276,
+     "n_test": 3405,
+     "macro_f1": 0.7827,
+     "ci_lo": 0.7121,
+     "ci_hi": 0.8276,
+     "mcc": 0.968,
+     "macro_f1_lop_lon": 0.9698
+    },
+    {
+     "eval": "split chính",
+     "task": "family",
+     "variant": "cnt",
+     "n_features": 276,
+     "n_test": 3405,
+     "macro_f1": 0.771,
+     "ci_lo": 0.6997,
+     "ci_hi": 0.819,
+     "mcc": 0.9679,
+     "macro_f1_lop_lon": 0.97
+    },
+    {
+     "eval": "split chính",
+     "task": "family",
+     "variant": "share_only",
+     "n_features": 92,
+     "n_test": 3405,
+     "macro_f1": 0.7671,
+     "ci_lo": 0.6975,
+     "ci_hi": 0.813,
+     "mcc": 0.9662,
+     "macro_f1_lop_lon": 0.9653
+    },
+    {
+     "eval": "split chính",
+     "task": "malfam",
+     "variant": "cur",
+     "n_features": 276,
+     "n_test": 1540,
+     "macro_f1": 0.723,
+     "ci_lo": 0.6476,
+     "ci_hi": 0.7813,
+     "mcc": 0.6742,
+     "macro_f1_lop_lon": 0.9598
+    },
+    {
+     "eval": "split chính",
+     "task": "malfam",
+     "variant": "share",
+     "n_features": 276,
+     "n_test": 1540,
+     "macro_f1": 0.7063,
+     "ci_lo": 0.6203,
+     "ci_hi": 0.7687,
+     "mcc": 0.6618,
+     "macro_f1_lop_lon": 0.9596
+    },
+    {
+     "eval": "split chính",
+     "task": "malfam",
+     "variant": "cnt",
+     "n_features": 276,
+     "n_test": 1540,
+     "macro_f1": 0.7037,
+     "ci_lo": 0.6245,
+     "ci_hi": 0.7561,
+     "mcc": 0.6523,
+     "macro_f1_lop_lon": 0.9547
+    },
+    {
+     "eval": "split chính",
+     "task": "malfam",
+     "variant": "share_only",
+     "n_features": 92,
+     "n_test": 1540,
+     "macro_f1": 0.6928,
+     "ci_lo": 0.6094,
+     "ci_hi": 0.752,
+     "mcc": 0.6244,
+     "macro_f1_lop_lon": 0.9319
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "task": "family",
+     "variant": "cur",
+     "n_features": 276,
+     "n_test": 4788,
+     "macro_f1": 0.4913,
+     "ci_lo": 0.4714,
+     "ci_hi": 0.5111,
+     "mcc": 0.956,
+     "macro_f1_lop_lon": 0.8241
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "task": "family",
+     "variant": "share",
+     "n_features": 276,
+     "n_test": 4788,
+     "macro_f1": 0.4473,
+     "ci_lo": 0.426,
+     "ci_hi": 0.4666,
+     "mcc": 0.9538,
+     "macro_f1_lop_lon": 0.7474
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "task": "family",
+     "variant": "cnt",
+     "n_features": 276,
+     "n_test": 4788,
+     "macro_f1": 0.2912,
+     "ci_lo": 0.2695,
+     "ci_hi": 0.3114,
+     "mcc": 0.2362,
+     "macro_f1_lop_lon": 0.4864
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "task": "family",
+     "variant": "share_only",
+     "n_features": 92,
+     "n_test": 4788,
+     "macro_f1": 0.4757,
+     "ci_lo": 0.4529,
+     "ci_hi": 0.4986,
+     "mcc": 0.9532,
+     "macro_f1_lop_lon": 0.7948
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "task": "family",
+     "variant": "cur",
+     "n_features": 276,
+     "n_test": 4262,
+     "macro_f1": 0.728,
+     "ci_lo": 0.6522,
+     "ci_hi": 0.7893,
+     "mcc": 0.9768,
+     "macro_f1_lop_lon": 0.9526
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "task": "family",
+     "variant": "share",
+     "n_features": 276,
+     "n_test": 4262,
+     "macro_f1": 0.7392,
+     "ci_lo": 0.6695,
+     "ci_hi": 0.7911,
+     "mcc": 0.975,
+     "macro_f1_lop_lon": 0.9519
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "task": "family",
+     "variant": "cnt",
+     "n_features": 276,
+     "n_test": 4262,
+     "macro_f1": 0.64,
+     "ci_lo": 0.5891,
+     "ci_hi": 0.6849,
+     "mcc": 0.98,
+     "macro_f1_lop_lon": 0.9618
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "task": "family",
+     "variant": "share_only",
+     "n_features": 92,
+     "n_test": 4262,
+     "macro_f1": 0.6596,
+     "ci_lo": 0.5981,
+     "ci_hi": 0.7081,
+     "mcc": 0.9785,
+     "macro_f1_lop_lon": 0.8887
+    }
+   ],
+   "length_corr": [
+    {
+     "variant": "cur",
+     "n_features": 276,
+     "n_abs_rho_gt_0.8_with_n_strace": 1
+    },
+    {
+     "variant": "share",
+     "n_features": 276,
+     "n_abs_rho_gt_0.8_with_n_strace": 1
+    },
+    {
+     "variant": "cnt",
+     "n_features": 276,
+     "n_abs_rho_gt_0.8_with_n_strace": 1
+    },
+    {
+     "variant": "share_only",
+     "n_features": 92,
+     "n_abs_rho_gt_0.8_with_n_strace": 1
+    }
+   ],
+   "runtime_s": 55.1,
+   "caveats": [
+    "Chỉ tập cột strace dùng chung 4 kiến trúc (strace:common), không gồm sar/pcap.",
+    "LightGBM mặc định, không chọn siêu tham số; chênh nhỏ hơn khoảng tin cậy không có ý nghĩa.",
+    "LOAO: macro-F1 tính trên các lớp có ở cả train và test."
+   ]
+  }
+ },
+ "shapstab": {
+  "status": "ok",
+  "seconds": 337.9,
+  "result": {
+   "B": 8,
+   "n_shap_rows": 2000,
+   "jaccard_top10_mean": 0.37234124418998366,
+   "jaccard_top10_min": 0.17647058823529413,
+   "jaccard_top20_mean": 0.33061751599213857,
+   "jaccard_top20_min": 0.21212121212121213,
+   "spearman_all_mean": 0.903751901528333,
+   "jaccard_top20_vs_main_mean": 0.369047619047619,
+   "n_in_top20_all_replicates": 5,
+   "n_in_top20_ge_half": 15,
+   "top10_main_freq": {
+    "strace_sem_mmap_max": 1.0,
+    "strace_sem_set_tid_address_mean": 1.0,
+    "strace_sem_sigprocmask_max": 1.0,
+    "sar_network_net_etcp_retrseg_mean": 0.875,
+    "strace_sem_readlink_mean": 1.0,
+    "sar_network_net_sock_tcpsck_mean": 0.75,
+    "strace_sem_mprotect_std": 0.5,
+    "pcap_Telnet_mean": 0.625,
+    "strace_sem_sendto_mean": 0.5,
+    "strace_sem_writev_std": 0.75
+   },
+   "runtime_s": 336.4,
+   "caveats": [
+    "Bootstrap có hoàn lại trong từng lớp; Gafgyt/Generic chỉ 38/29 Hash train nên bản sao rất khác nhau ở các lớp này.",
+    "SHAP trên cùng mẫu test cố định (exp_explain); cấu hình LightGBM như mô hình chính (300 cây, sâu 8)."
+   ]
+  }
+ },
+ "validity": {
+  "status": "ok",
+  "seconds": 667.6,
+  "result": {
+   "arch_signature": [
+    {
+     "model": "chỉ chỉ báo thiếu (561 cột)",
+     "n_features": 561,
+     "n_test": 3405,
+     "macro_f1": 0.004,
+     "macro_f1_lop_lon": 0.0,
+     "mcc": 0.0035
+    },
+    {
+     "model": "chỉ one-hot kiến trúc",
+     "n_features": 4,
+     "n_test": 3405,
+     "macro_f1": 0.004,
+     "macro_f1_lop_lon": 0.0,
+     "mcc": 0.0035
+    },
+    {
+     "model": "all:common (bỏ cột chỉ có ở một số kiến trúc)",
+     "n_features": 1329,
+     "n_test": 3405,
+     "macro_f1": 0.7871,
+     "macro_f1_lop_lon": 0.9745,
+     "mcc": 0.9874
+    },
+    {
+     "model": "all (như báo cáo)",
+     "n_features": 2016,
+     "n_test": 3405,
+     "macro_f1": 0.7951,
+     "macro_f1_lop_lon": 0.9711,
+     "mcc": 0.9868
+    }
+   ],
+   "label_ratio_by_arch": {
+    "ARM": {
+     "Benign": 0.4062,
+     "DarkNexus": 0.0184,
+     "Gafgyt": 0.001,
+     "Generic": 0.0061,
+     "Mirai": 0.5683
+    },
+    "MIPS": {
+     "Benign": 0.6015,
+     "DarkNexus": 0.0104,
+     "Gafgyt": 0.0059,
+     "Generic": 0.0005,
+     "Mirai": 0.3817
+    },
+    "MIPSEL": {
+     "Benign": 0.6056,
+     "DarkNexus": 0.0099,
+     "Gafgyt": 0.0054,
+     "Generic": 0.001,
+     "Mirai": 0.3781
+    },
+    "x86": {
+     "Benign": 0.603,
+     "DarkNexus": 0.0117,
+     "Gafgyt": 0.0023,
+     "Generic": 0.0028,
+     "Mirai": 0.3801
+    }
+   },
+   "length": {
+    "n_drop": 98,
+    "stat_type": {
+     "max": {
+      "gộp": 0.143,
+      "ARM": 0.226,
+      "MIPS": 0.09,
+      "MIPSEL": 0.09,
+      "x86": 0.075,
+      "n_cols": 133
+     },
+     "mean": {
+      "gộp": 0.053,
+      "ARM": 0.211,
+      "MIPS": 0.068,
+      "MIPSEL": 0.09,
+      "x86": 0.03,
+      "n_cols": 133
+     },
+     "std": {
+      "gộp": 0.053,
+      "ARM": 0.211,
+      "MIPS": 0.068,
+      "MIPSEL": 0.083,
+      "x86": 0.023,
+      "n_cols": 133
+     }
+    },
+    "ablation": [
+     {
+      "model": "all - split chính",
+      "n_features": 2016,
+      "n_test": 3405,
+      "macro_f1": 0.7951,
+      "macro_f1_lop_lon": 0.9711,
+      "mcc": 0.9868,
+      "eval": "split chính"
+     },
+     {
+      "model": "all trừ 98 cột strace tương quan độ dài - split chính",
+      "n_features": 1918,
+      "n_test": 3405,
+      "macro_f1": 0.8082,
+      "macro_f1_lop_lon": 0.9745,
+      "mcc": 0.988,
+      "eval": "split chính"
+     },
+     {
+      "model": "all - giữ lại ARM",
+      "n_features": 2016,
+      "n_test": 4788,
+      "macro_f1": 0.2978,
+      "macro_f1_lop_lon": 0.5029,
+      "mcc": 0.145,
+      "eval": "LOAO ARM"
+     },
+     {
+      "model": "all trừ 98 cột - giữ lại ARM",
+      "n_features": 1918,
+      "n_test": 4788,
+      "macro_f1": 0.2934,
+      "macro_f1_lop_lon": 0.5017,
+      "mcc": 0.1437,
+      "eval": "LOAO ARM"
+     },
+     {
+      "model": "all - giữ lại x86",
+      "n_features": 2016,
+      "n_test": 4262,
+      "macro_f1": 0.5736,
+      "macro_f1_lop_lon": 0.9582,
+      "mcc": 0.9833,
+      "eval": "LOAO x86"
+     },
+     {
+      "model": "all trừ 98 cột - giữ lại x86",
+      "n_features": 1918,
+      "n_test": 4262,
+      "macro_f1": 0.5675,
+      "macro_f1_lop_lon": 0.9481,
+      "mcc": 0.9814,
+      "eval": "LOAO x86"
+     }
+    ],
+    "top20_max_abs_rho_per_arch": {
+     "strace_sem_mmap_max": 0.659,
+     "strace_sem_set_tid_address_mean": 0.775,
+     "strace_sem_sigprocmask_max": 0.741,
+     "sar_network_net_etcp_retrseg_mean": 0.695,
+     "strace_sem_readlink_mean": 0.605,
+     "sar_network_net_sock_tcpsck_mean": 0.767,
+     "strace_sem_mprotect_std": 0.749,
+     "pcap_Telnet_mean": 0.849,
+     "strace_sem_sendto_mean": 0.613,
+     "strace_sem_writev_std": 0.701,
+     "strace_sem_mmap_std": 0.742,
+     "strace_sem_gettid_max": 0.197,
+     "strace_sem_nanosleep_std": 0.704,
+     "sar_serial_0_xmtin_mean": 0.516,
+     "pcap_Rate_mean": 0.787,
+     "strace_sem_prctl_mean": 0.68,
+     "sar_disk_0_await_std": 0.723,
+     "sar_disk_0_avgrq_sz_std": 0.764,
+     "pcap_Std_max": 0.635,
+     "sar_network_net_ip6_imcpck6_mean": 0.613
+    }
+   },
+   "shap_by_variable_top10": [
+    {
+     "variable": "strace_sem_mmap",
+     "shap_sum_stats": 2.0773,
+     "n_columns": 3,
+     "top_column": "strace_sem_mmap_max"
+    },
+    {
+     "variable": "strace_sem_set_tid_address",
+     "shap_sum_stats": 1.3981,
+     "n_columns": 3,
+     "top_column": "strace_sem_set_tid_address_mean"
+    },
+    {
+     "variable": "strace_sem_sigprocmask",
+     "shap_sum_stats": 0.7973,
+     "n_columns": 3,
+     "top_column": "strace_sem_sigprocmask_max"
+    },
+    {
+     "variable": "strace_sem_writev",
+     "shap_sum_stats": 0.3854,
+     "n_columns": 3,
+     "top_column": "strace_sem_writev_std"
+    },
+    {
+     "variable": "sar_network_net_etcp_retrseg",
+     "shap_sum_stats": 0.3606,
+     "n_columns": 3,
+     "top_column": "sar_network_net_etcp_retrseg_mean"
+    },
+    {
+     "variable": "strace_sem_readlink",
+     "shap_sum_stats": 0.3346,
+     "n_columns": 3,
+     "top_column": "strace_sem_readlink_mean"
+    },
+    {
+     "variable": "strace_sem_sendto",
+     "shap_sum_stats": 0.3257,
+     "n_columns": 3,
+     "top_column": "strace_sem_sendto_mean"
+    },
+    {
+     "variable": "strace_sem_mprotect",
+     "shap_sum_stats": 0.3209,
+     "n_columns": 3,
+     "top_column": "strace_sem_mprotect_std"
+    },
+    {
+     "variable": "pcap_Telnet",
+     "shap_sum_stats": 0.3056,
+     "n_columns": 3,
+     "top_column": "pcap_Telnet_mean"
+    },
+    {
+     "variable": "sar_network_net_sock_tcpsck",
+     "shap_sum_stats": 0.2742,
+     "n_columns": 3,
+     "top_column": "sar_network_net_sock_tcpsck_mean"
+    }
+   ],
+   "k_criteria": {
+    "macro_f1_5": {
+     "K_best": 100,
+     "K_tol": 100
+    },
+    "macro_f1_lop_lon": {
+     "K_best": 1558,
+     "K_tol": 100
+    },
+    "mcc": {
+     "K_best": 1558,
+     "K_tol": 10
+    },
+    "log_loss": {
+     "K_best": 1558,
+     "K_tol": 1558
+    },
+    "malfam_macro_f1": {
+     "K_best": 100,
+     "K_tol": 50
+    },
+    "malfam_macro_f1_lop_lon": {
+     "K_best": 200,
+     "K_tol": 100
+    }
+   },
+   "shap_per_class_stability": [
+    {
+     "label": "Benign",
+     "n_train": 5967,
+     "n_shap_rows": 1080,
+     "jaccard_top10_mean": 0.412,
+     "jaccard_top10_min": 0.333
+    },
+    {
+     "label": "DarkNexus",
+     "n_train": 140,
+     "n_shap_rows": 44,
+     "jaccard_top10_mean": 0.227,
+     "jaccard_top10_min": 0.176
+    },
+    {
+     "label": "Gafgyt",
+     "n_train": 38,
+     "n_shap_rows": 12,
+     "jaccard_top10_mean": 0.294,
+     "jaccard_top10_min": 0.111
+    },
+    {
+     "label": "Generic",
+     "n_train": 29,
+     "n_shap_rows": 10,
+     "jaccard_top10_mean": 0.18,
+     "jaccard_top10_min": 0.111
+    },
+    {
+     "label": "Mirai",
+     "n_train": 4715,
+     "n_shap_rows": 854,
+     "jaccard_top10_mean": 0.375,
+     "jaccard_top10_min": 0.25
+    }
+   ],
+   "logreg": [
+    {
+     "model": "logreg add_indicator=False",
+     "macro_f1": 0.6522,
+     "mcc": 0.9648,
+     "macro_f1_lop_lon": 0.9351
+    },
+    {
+     "model": "logreg add_indicator=True",
+     "macro_f1": 0.6546,
+     "mcc": 0.9653,
+     "macro_f1_lop_lon": 0.934
+    }
+   ],
+   "runtime_s": 665.6
+  }
+ },
+ "validity2": {
+  "status": "ok",
+  "seconds": 401.6,
+  "result": {
+   "length_all_sources": {
+    "n_drop": 574,
+    "drop_by_source": {
+     "sar": 359,
+     "strace": 134,
+     "pcap": 81
+    },
+    "rows": [
+     {
+      "eval": "split chính",
+      "model": "all",
+      "n_features": 2016,
+      "macro_f1": 0.7951,
+      "ci_lo": 0.6781,
+      "ci_hi": 0.8696,
+      "macro_f1_lop_lon": 0.9711,
+      "mcc": 0.9868
+     },
+     {
+      "eval": "split chính",
+      "model": "all:common",
+      "n_features": 1329,
+      "macro_f1": 0.7871,
+      "ci_lo": 0.6742,
+      "ci_hi": 0.8663,
+      "macro_f1_lop_lon": 0.9745,
+      "mcc": 0.9874
+     },
+     {
+      "eval": "split chính",
+      "model": "strace:common",
+      "n_features": 276,
+      "macro_f1": 0.7692,
+      "ci_lo": 0.697,
+      "ci_hi": 0.8124,
+      "macro_f1_lop_lon": 0.9697,
+      "mcc": 0.9662
+     },
+     {
+      "eval": "split chính",
+      "model": "all trừ 574 cột tương quan độ dài (mọi nguồn)",
+      "n_features": 1442,
+      "macro_f1": 0.7132,
+      "ci_lo": 0.6037,
+      "ci_hi": 0.7948,
+      "macro_f1_lop_lon": 0.9322,
+      "mcc": 0.9782
+     },
+     {
+      "eval": "split chính",
+      "model": "strace:common trừ cột tương quan độ dài (151 cột còn lại)",
+      "n_features": 151,
+      "macro_f1": 0.6766,
+      "ci_lo": 0.5908,
+      "ci_hi": 0.7324,
+      "macro_f1_lop_lon": 0.9276,
+      "mcc": 0.9525
+     },
+     {
+      "eval": "LOAO giữ lại ARM",
+      "model": "all",
+      "n_features": 2016,
+      "macro_f1": 0.2978,
+      "ci_lo": 0.2839,
+      "ci_hi": 0.3103,
+      "macro_f1_lop_lon": 0.5029,
+      "mcc": 0.145
+     },
+     {
+      "eval": "LOAO giữ lại ARM",
+      "model": "all:common",
+      "n_features": 1329,
+      "macro_f1": 0.2811,
+      "ci_lo": 0.2657,
+      "ci_hi": 0.2978,
+      "macro_f1_lop_lon": 0.4751,
+      "mcc": 0.1237
+     },
+     {
+      "eval": "LOAO giữ lại ARM",
+      "model": "strace:common",
+      "n_features": 276,
+      "macro_f1": 0.4913,
+      "ci_lo": 0.4714,
+      "ci_hi": 0.5111,
+      "macro_f1_lop_lon": 0.8241,
+      "mcc": 0.956
+     },
+     {
+      "eval": "LOAO giữ lại ARM",
+      "model": "all trừ 574 cột tương quan độ dài (mọi nguồn)",
+      "n_features": 1442,
+      "macro_f1": 0.3715,
+      "ci_lo": 0.3461,
+      "ci_hi": 0.3958,
+      "macro_f1_lop_lon": 0.6206,
+      "mcc": 0.5641
+     },
+     {
+      "eval": "LOAO giữ lại ARM",
+      "model": "strace:common trừ cột tương quan độ dài (151 cột còn lại)",
+      "n_features": 151,
+      "macro_f1": 0.4568,
+      "ci_lo": 0.4321,
+      "ci_hi": 0.481,
+      "macro_f1_lop_lon": 0.7633,
+      "mcc": 0.8943
+     },
+     {
+      "eval": "LOAO giữ lại x86",
+      "model": "all",
+      "n_features": 2016,
+      "macro_f1": 0.5736,
+      "ci_lo": 0.5582,
+      "ci_hi": 0.586,
+      "macro_f1_lop_lon": 0.9582,
+      "mcc": 0.9833
+     },
+     {
+      "eval": "LOAO giữ lại x86",
+      "model": "all:common",
+      "n_features": 1329,
+      "macro_f1": 0.5774,
+      "ci_lo": 0.5627,
+      "ci_hi": 0.5894,
+      "macro_f1_lop_lon": 0.9646,
+      "mcc": 0.9842
+     },
+     {
+      "eval": "LOAO giữ lại x86",
+      "model": "strace:common",
+      "n_features": 276,
+      "macro_f1": 0.728,
+      "ci_lo": 0.6522,
+      "ci_hi": 0.7893,
+      "macro_f1_lop_lon": 0.9526,
+      "mcc": 0.9768
+     },
+     {
+      "eval": "LOAO giữ lại x86",
+      "model": "all trừ 574 cột tương quan độ dài (mọi nguồn)",
+      "n_features": 1442,
+      "macro_f1": 0.4946,
+      "ci_lo": 0.4207,
+      "ci_hi": 0.5527,
+      "macro_f1_lop_lon": 0.6356,
+      "mcc": 0.8914
+     },
+     {
+      "eval": "LOAO giữ lại x86",
+      "model": "strace:common trừ cột tương quan độ dài (151 cột còn lại)",
+      "n_features": 151,
+      "macro_f1": 0.5927,
+      "ci_lo": 0.5069,
+      "ci_hi": 0.6544,
+      "macro_f1_lop_lon": 0.8563,
+      "mcc": 0.9636
+     }
+    ]
+   },
+   "logreg_fair": [
+    {
+     "C": 0.01,
+     "hoi_tu": true,
+     "macro_f1_val": 0.6779,
+     "macro_f1_test": 0.6922,
+     "ci_lo": 0.6305,
+     "ci_hi": 0.7425,
+     "macro_f1_lop_lon": 0.9316,
+     "mcc": 0.9553
+    },
+    {
+     "C": 0.1,
+     "hoi_tu": true,
+     "macro_f1_val": 0.6516,
+     "macro_f1_test": 0.6661,
+     "ci_lo": 0.5993,
+     "ci_hi": 0.7216,
+     "macro_f1_lop_lon": 0.9306,
+     "mcc": 0.9594
+    },
+    {
+     "C": 1.0,
+     "hoi_tu": true,
+     "macro_f1_val": 0.6424,
+     "macro_f1_test": 0.6514,
+     "ci_lo": 0.5815,
+     "ci_hi": 0.7108,
+     "macro_f1_lop_lon": 0.9264,
+     "mcc": 0.9636
+    },
+    {
+     "C": 10.0,
+     "hoi_tu": true,
+     "macro_f1_val": 0.6326,
+     "macro_f1_test": 0.6851,
+     "ci_lo": 0.6116,
+     "ci_hi": 0.7485,
+     "macro_f1_lop_lon": 0.9419,
+     "mcc": 0.9703
+    }
+   ],
+   "logreg_best_C_by_val": 0.01,
+   "logloss_ci": [
+    {
+     "K": 100,
+     "log_loss": 0.06085,
+     "ci_lo": 0.03088,
+     "ci_hi": 0.09521,
+     "diff_vs_full": 0.00751,
+     "diff_ci_lo": -0.00278,
+     "diff_ci_hi": 0.01791
+    },
+    {
+     "K": 200,
+     "log_loss": 0.05648,
+     "ci_lo": 0.02748,
+     "ci_hi": 0.08739,
+     "diff_vs_full": 0.00314,
+     "diff_ci_lo": -0.00573,
+     "diff_ci_hi": 0.01085
+    },
+    {
+     "K": 1558,
+     "log_loss": 0.05334,
+     "ci_lo": 0.0266,
+     "ci_hi": 0.08353,
+     "diff_vs_full": 0.0,
+     "diff_ci_lo": 0.0,
+     "diff_ci_hi": 0.0
+    }
+   ],
+   "n_semantic_merges": 32,
+   "runtime_s": 399.6
+  }
+ },
+ "validity3": {
+  "status": "ok",
+  "seconds": 567.0,
+  "result": {
+   "label_x_month": {
+    "DarkNexus": {
+     "2025-04": 67,
+     "2025-06": 152,
+     "2025-09": 0
+    },
+    "Gafgyt": {
+     "2025-04": 3,
+     "2025-06": 57,
+     "2025-09": 0
+    },
+    "Generic": {
+     "2025-04": 20,
+     "2025-06": 27,
+     "2025-09": 0
+    },
+    "Mirai": {
+     "2025-04": 1954,
+     "2025-06": 5400,
+     "2025-09": 14
+    }
+   },
+   "big_group": {
+    "n_hash": 71,
+    "labels": {
+     "DarkNexus": 49,
+     "Mirai": 21,
+     "Generic": 1
+    }
+   },
+   "shap_cases": [
+    {
+     "case": "family",
+     "recall_DarkNexus": 1.0,
+     "n_test": 3405,
+     "mmap_max_shap_DarkNexus": 7.4938,
+     "mmap_max_shap_balanced": 1.8188,
+     "so_dac_trung_sar_pcap_trong_top20": 9,
+     "jaccard_top20_voi_family": 1.0
+    },
+    {
+     "case": "family bỏ nhóm 71 Hash",
+     "recall_DarkNexus": 1.0,
+     "n_test": 3393,
+     "mmap_max_shap_DarkNexus": 7.5259,
+     "mmap_max_shap_balanced": 1.8239,
+     "so_dac_trung_sar_pcap_trong_top20": 6,
+     "jaccard_top20_voi_family": 0.6667
+    },
+    {
+     "case": "malfam",
+     "recall_DarkNexus": 0.9773,
+     "n_test": 1540,
+     "mmap_max_shap_DarkNexus": 10.7918,
+     "mmap_max_shap_balanced": 2.8597,
+     "so_dac_trung_sar_pcap_trong_top20": 9,
+     "jaccard_top20_voi_family": 0.3793
+    },
+    {
+     "case": "malfam bỏ nhóm 71 Hash",
+     "recall_DarkNexus": 1.0,
+     "n_test": 1528,
+     "mmap_max_shap_DarkNexus": 11.3777,
+     "mmap_max_shap_balanced": 2.9807,
+     "so_dac_trung_sar_pcap_trong_top20": 8,
+     "jaccard_top20_voi_family": 0.3793
+    }
+   ],
+   "malfam_selection": {
+    "variant": "malfam",
+    "K_star_tol0.01": 50,
+    "K_star_1se": 30,
+    "val_best_K": 100,
+    "val_best_f1": 0.7949,
+    "val_se": 0.0588,
+    "jaccard_top100_vs_exp_select": 0.2987,
+    "nogueira_K100": 0.6378,
+    "jaccard_folds_K100": 0.4968,
+    "n_sar_pcap_strace_top100": {
+     "sar": 48,
+     "strace": 43,
+     "pcap": 9
+    },
+    "n_sar_pcap_strace_Kstar": {
+     "strace": 30,
+     "sar": 17,
+     "pcap": 3
+    },
+    "family_Kstar_sar_pcap_strace": {
+     "strace": 40,
+     "sar": 38,
+     "pcap": 22
+    }
+   },
+   "k_standardized": [
+    {
+     "thuoc_do": "macro_f1_5",
+     "K_best": 100,
+     "SE_bootstrap": 0.0405,
+     "K_star_1se": 100,
+     "K_star_khong_phan_biet_duoc_voi_best": 10
+    },
+    {
+     "thuoc_do": "macro_f1_lop_lon",
+     "K_best": 1558,
+     "SE_bootstrap": 0.0117,
+     "K_star_1se": 100,
+     "K_star_khong_phan_biet_duoc_voi_best": 20
+    },
+    {
+     "thuoc_do": "mcc",
+     "K_best": 1558,
+     "SE_bootstrap": 0.0031,
+     "K_star_1se": 100,
+     "K_star_khong_phan_biet_duoc_voi_best": 100
+    },
+    {
+     "thuoc_do": "log_loss",
+     "K_best": 1558,
+     "SE_bootstrap": 0.0147,
+     "K_star_1se": 100,
+     "K_star_khong_phan_biet_duoc_voi_best": 100
+    }
+   ],
+   "design_2x2": [
+    {
+     "dac_trung": "100 đặc trưng",
+     "cau_hinh": "50 cây, sâu 4",
+     "n_features": 100,
+     "size_kb": 394.1914,
+     "macro_f1": 0.8399,
+     "ci_lo": 0.7399,
+     "ci_hi": 0.9011,
+     "macro_f1_lop_lon": 0.9698,
+     "mcc": 0.9863,
+     "log_loss": 0.0315,
+     "brier": 0.0128,
+     "ece_mirai": 0.0076,
+     "lat_p50_ms": 1.4452,
+     "lat_p99_ms": 1.8359
+    },
+    {
+     "dac_trung": "100 đặc trưng",
+     "cau_hinh": "300 cây, sâu 8",
+     "n_features": 100,
+     "size_kb": 2207.2432,
+     "macro_f1": 0.8239,
+     "ci_lo": 0.7021,
+     "ci_hi": 0.8945,
+     "macro_f1_lop_lon": 0.9745,
+     "mcc": 0.9885,
+     "log_loss": 0.0557,
+     "brier": 0.0114,
+     "ece_mirai": 0.0057,
+     "lat_p50_ms": 1.5139,
+     "lat_p99_ms": 1.8038
+    },
+    {
+     "dac_trung": "tất cả đặc trưng",
+     "cau_hinh": "50 cây, sâu 4",
+     "n_features": 1558,
+     "size_kb": 445.9346,
+     "macro_f1": 0.8216,
+     "ci_lo": 0.7266,
+     "ci_hi": 0.8882,
+     "macro_f1_lop_lon": 0.9703,
+     "mcc": 0.9851,
+     "log_loss": 0.0302,
+     "brier": 0.0134,
+     "ece_mirai": 0.0064,
+     "lat_p50_ms": 4.4549,
+     "lat_p99_ms": 5.8717
+    },
+    {
+     "dac_trung": "tất cả đặc trưng",
+     "cau_hinh": "300 cây, sâu 8",
+     "n_features": 1558,
+     "size_kb": 2142.3135,
+     "macro_f1": 0.7951,
+     "ci_lo": 0.6781,
+     "ci_hi": 0.8696,
+     "macro_f1_lop_lon": 0.9711,
+     "mcc": 0.9868,
+     "log_loss": 0.0517,
+     "brier": 0.0115,
+     "ece_mirai": 0.0058,
+     "lat_p50_ms": 4.565,
+     "lat_p99_ms": 5.5684
+    }
+   ],
+   "shapstab_methods": {
+    "shap~shap (các bản sao)": 0.331,
+    "gain~gain (các bản sao)": 0.269,
+    "shap~gain (cùng bản sao)": 0.319,
+    "shap~gain (khác bản sao)": 0.197
+   },
+   "meta": {
+    "n_cols": 2016,
+    "n_cols_co_NaN": 561,
+    "n_cot_chung_4_kien_truc": 1329,
+    "n_cot_khong_chung": 687,
+    "n_cot_khong_chung_khong_NaN": 126,
+    "nguon_cot_khong_chung_khong_NaN": {
+     "strace": 123,
+     "sar": 3
+    }
+   },
+   "runtime_s": 564.6
+  }
+ },
+ "validity4": {
+  "status": "ok",
+  "seconds": 229.9,
+  "result": {
+   "runstate_by_arch_label": [
+    {
+     "Arch": "ARM",
+     "MalwareFamily": "Benign",
+     "n_hash": 1945.0,
+     "pct_exit_in_last_window": 0.9943,
+     "pct_exit_anywhere": 0.9995,
+     "pct_truncated_name": 0.0005,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 16.0
+    },
+    {
+     "Arch": "ARM",
+     "MalwareFamily": "DarkNexus",
+     "n_hash": 88.0,
+     "pct_exit_in_last_window": 0.0114,
+     "pct_exit_anywhere": 0.4432,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 22.0
+    },
+    {
+     "Arch": "ARM",
+     "MalwareFamily": "Gafgyt",
+     "n_hash": 5.0,
+     "pct_exit_in_last_window": 0.2,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 26550.0
+    },
+    {
+     "Arch": "ARM",
+     "MalwareFamily": "Generic",
+     "n_hash": 29.0,
+     "pct_exit_in_last_window": 0.1724,
+     "pct_exit_anywhere": 0.931,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 6603.0
+    },
+    {
+     "Arch": "ARM",
+     "MalwareFamily": "Mirai",
+     "n_hash": 2721.0,
+     "pct_exit_in_last_window": 0.2536,
+     "pct_exit_anywhere": 0.7133,
+     "pct_truncated_name": 0.0048,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 34.0
+    },
+    {
+     "Arch": "MIPS",
+     "MalwareFamily": "Benign",
+     "n_hash": 2433.0,
+     "pct_exit_in_last_window": 0.9523,
+     "pct_exit_anywhere": 0.9889,
+     "pct_truncated_name": 0.0004,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 827.0
+    },
+    {
+     "Arch": "MIPS",
+     "MalwareFamily": "DarkNexus",
+     "n_hash": 42.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0238,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 7469.0
+    },
+    {
+     "Arch": "MIPS",
+     "MalwareFamily": "Gafgyt",
+     "n_hash": 24.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 5944.0
+    },
+    {
+     "Arch": "MIPS",
+     "MalwareFamily": "Generic",
+     "n_hash": 2.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 2496.5
+    },
+    {
+     "Arch": "MIPS",
+     "MalwareFamily": "Mirai",
+     "n_hash": 1544.0,
+     "pct_exit_in_last_window": 0.0712,
+     "pct_exit_anywhere": 0.9734,
+     "pct_truncated_name": 0.0006,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 4615.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "MalwareFamily": "Benign",
+     "n_hash": 2375.0,
+     "pct_exit_in_last_window": 0.9528,
+     "pct_exit_anywhere": 0.9895,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 798.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "MalwareFamily": "DarkNexus",
+     "n_hash": 39.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 361.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "MalwareFamily": "Gafgyt",
+     "n_hash": 21.0,
+     "pct_exit_in_last_window": 0.0476,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 5977.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "MalwareFamily": "Generic",
+     "n_hash": 4.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 2991.5
+    },
+    {
+     "Arch": "MIPSEL",
+     "MalwareFamily": "Mirai",
+     "n_hash": 1483.0,
+     "pct_exit_in_last_window": 0.0607,
+     "pct_exit_anywhere": 0.9845,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 4323.0
+    },
+    {
+     "Arch": "x86",
+     "MalwareFamily": "Benign",
+     "n_hash": 2570.0,
+     "pct_exit_in_last_window": 0.9467,
+     "pct_exit_anywhere": 0.9883,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 693.0
+    },
+    {
+     "Arch": "x86",
+     "MalwareFamily": "DarkNexus",
+     "n_hash": 50.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.02,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 2634.5
+    },
+    {
+     "Arch": "x86",
+     "MalwareFamily": "Gafgyt",
+     "n_hash": 10.0,
+     "pct_exit_in_last_window": 0.1,
+     "pct_exit_anywhere": 1.0,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 1560.0
+    },
+    {
+     "Arch": "x86",
+     "MalwareFamily": "Generic",
+     "n_hash": 12.0,
+     "pct_exit_in_last_window": 0.0,
+     "pct_exit_anywhere": 0.9167,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 1445.5
+    },
+    {
+     "Arch": "x86",
+     "MalwareFamily": "Mirai",
+     "n_hash": 1620.0,
+     "pct_exit_in_last_window": 0.066,
+     "pct_exit_anywhere": 0.8605,
+     "pct_truncated_name": 0.0056,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 2774.0
+    }
+   ],
+   "runstate_by_length": [
+    {
+     "Arch": "ARM",
+     "len_bin": "<=34",
+     "n_hash": 3285.0,
+     "pct_exit_in_last_window": 0.7546,
+     "pct_exit_anywhere": 0.7546,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 16.0
+    },
+    {
+     "Arch": "ARM",
+     "len_bin": "35-100",
+     "n_hash": 48.0,
+     "pct_exit_in_last_window": 0.1458,
+     "pct_exit_anywhere": 0.625,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 61.5
+    },
+    {
+     "Arch": "ARM",
+     "len_bin": "101-1000",
+     "n_hash": 150.0,
+     "pct_exit_in_last_window": 0.4067,
+     "pct_exit_anywhere": 0.9733,
+     "pct_truncated_name": 0.0133,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 330.0
+    },
+    {
+     "Arch": "ARM",
+     "len_bin": ">1000",
+     "n_hash": 1305.0,
+     "pct_exit_in_last_window": 0.0644,
+     "pct_exit_anywhere": 0.9969,
+     "pct_truncated_name": 0.0092,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 6116.0
+    },
+    {
+     "Arch": "MIPS",
+     "len_bin": "<=34",
+     "n_hash": 134.0,
+     "pct_exit_in_last_window": 0.7761,
+     "pct_exit_anywhere": 0.7761,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 10.0
+    },
+    {
+     "Arch": "MIPS",
+     "len_bin": "35-100",
+     "n_hash": 77.0,
+     "pct_exit_in_last_window": 0.5325,
+     "pct_exit_anywhere": 0.8831,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 75.0
+    },
+    {
+     "Arch": "MIPS",
+     "len_bin": "101-1000",
+     "n_hash": 1427.0,
+     "pct_exit_in_last_window": 0.932,
+     "pct_exit_anywhere": 0.993,
+     "pct_truncated_name": 0.0021,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 505.0
+    },
+    {
+     "Arch": "MIPS",
+     "len_bin": ">1000",
+     "n_hash": 2407.0,
+     "pct_exit_in_last_window": 0.3955,
+     "pct_exit_anywhere": 0.9921,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 4012.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "len_bin": "<=34",
+     "n_hash": 108.0,
+     "pct_exit_in_last_window": 0.8148,
+     "pct_exit_anywhere": 0.8148,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 10.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "len_bin": "35-100",
+     "n_hash": 85.0,
+     "pct_exit_in_last_window": 0.5059,
+     "pct_exit_anywhere": 0.9059,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 75.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "len_bin": "101-1000",
+     "n_hash": 1387.0,
+     "pct_exit_in_last_window": 0.9495,
+     "pct_exit_anywhere": 0.9964,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 498.0
+    },
+    {
+     "Arch": "MIPSEL",
+     "len_bin": ">1000",
+     "n_hash": 2342.0,
+     "pct_exit_in_last_window": 0.3868,
+     "pct_exit_anywhere": 0.9936,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 3736.5
+    },
+    {
+     "Arch": "x86",
+     "len_bin": "<=34",
+     "n_hash": 333.0,
+     "pct_exit_in_last_window": 0.3153,
+     "pct_exit_anywhere": 0.3153,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 18.0
+    },
+    {
+     "Arch": "x86",
+     "len_bin": "35-100",
+     "n_hash": 73.0,
+     "pct_exit_in_last_window": 0.8082,
+     "pct_exit_anywhere": 0.9178,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 60.0
+    },
+    {
+     "Arch": "x86",
+     "len_bin": "101-1000",
+     "n_hash": 1615.0,
+     "pct_exit_in_last_window": 0.9449,
+     "pct_exit_anywhere": 0.9957,
+     "pct_truncated_name": 0.0,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 467.0
+    },
+    {
+     "Arch": "x86",
+     "len_bin": ">1000",
+     "n_hash": 2241.0,
+     "pct_exit_in_last_window": 0.3797,
+     "pct_exit_anywhere": 0.9929,
+     "pct_truncated_name": 0.0045,
+     "pct_first_window_lt20": 1.0,
+     "median_n_strace": 2966.0
+    }
+   ],
+   "sar_env": {
+    "n_env_cols": 129,
+    "n_sar_cols": 1500,
+    "n_env_in_Kstar": 11,
+    "n_sar_in_Kstar": 38
+   },
+   "sar_env_corr": {
+    "median_max_abs_rho_n_strace": 0.3566785022512128,
+    "frac_ge_0.5": 0.2248062015503876,
+    "n": 129
+   },
+   "sar_env_ablation": [
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "all",
+     "n_features": 2016,
+     "macro_f1": 0.7951,
+     "ci_lo": 0.6781,
+     "ci_hi": 0.8696,
+     "mcc": 0.9868,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "all trừ 129 cột SAR môi trường",
+     "n_features": 1887,
+     "macro_f1": 0.7971,
+     "ci_lo": 0.6905,
+     "ci_hi": 0.8706,
+     "mcc": 0.9874,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "all trừ toàn bộ 1500 cột SAR",
+     "n_features": 516,
+     "macro_f1": 0.7657,
+     "ci_lo": 0.6621,
+     "ci_hi": 0.832,
+     "mcc": 0.9857,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "all",
+     "n_features": 2016,
+     "macro_f1": 0.2978,
+     "ci_lo": 0.2839,
+     "ci_hi": 0.3103,
+     "mcc": 0.145,
+     "benign_bao_nham": 0.9918
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "all trừ 129 cột SAR môi trường",
+     "n_features": 1887,
+     "macro_f1": 0.5472,
+     "ci_lo": 0.5326,
+     "ci_hi": 0.5593,
+     "mcc": 0.9447,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "all trừ toàn bộ 1500 cột SAR",
+     "n_features": 516,
+     "macro_f1": 0.518,
+     "ci_lo": 0.4979,
+     "ci_hi": 0.535,
+     "mcc": 0.9384,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "all",
+     "n_features": 2016,
+     "macro_f1": 0.5736,
+     "ci_lo": 0.5582,
+     "ci_hi": 0.586,
+     "mcc": 0.9833,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "all trừ 129 cột SAR môi trường",
+     "n_features": 1887,
+     "macro_f1": 0.5692,
+     "ci_lo": 0.5511,
+     "ci_hi": 0.5834,
+     "mcc": 0.9828,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "all trừ toàn bộ 1500 cột SAR",
+     "n_features": 516,
+     "macro_f1": 0.7106,
+     "ci_lo": 0.6337,
+     "ci_hi": 0.7549,
+     "mcc": 0.9843,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "test_by_runstate": [
+    {
+     "tap_con_test": "kết thúc (exit trong cửa sổ cuối)",
+     "n": 1986,
+     "accuracy": 0.9995,
+     "macro_f1": 0.7493,
+     "ty_le_Mirai": 0.0952
+    },
+    {
+     "tap_con_test": "không thấy exit ở cửa sổ cuối",
+     "n": 1419,
+     "accuracy": 0.9845,
+     "macro_f1": 0.7592,
+     "ty_le_Mirai": 0.9056
+    },
+    {
+     "tap_con_test": "bản ghi <= 34 dòng",
+     "n": 787,
+     "accuracy": 0.9949,
+     "macro_f1": 0.7131,
+     "ty_le_Mirai": 0.5184
+    },
+    {
+     "tap_con_test": "bản ghi > 34 dòng",
+     "n": 2618,
+     "accuracy": 0.9927,
+     "macro_f1": 0.8061,
+     "ty_le_Mirai": 0.4072
+    }
+   ],
+   "runtime_s": 228.2
+  }
+ },
+ "ordfeat": {
+  "status": "ok",
+  "seconds": 503.3,
+  "result": {
+   "corr": [
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_n_distinct",
+     "rho_n_strace_ARM": 0.819,
+     "rho_n_strace_MIPS": 0.26,
+     "rho_n_strace_MIPSEL": 0.247,
+     "rho_n_strace_x86": 0.357
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_entropy",
+     "rho_n_strace_ARM": -0.29,
+     "rho_n_strace_MIPS": -0.499,
+     "rho_n_strace_MIPSEL": -0.506,
+     "rho_n_strace_x86": -0.456
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_entropy_h1",
+     "rho_n_strace_ARM": -0.034,
+     "rho_n_strace_MIPS": -0.47,
+     "rho_n_strace_MIPSEL": -0.48,
+     "rho_n_strace_x86": -0.335
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_entropy_h2",
+     "rho_n_strace_ARM": -0.361,
+     "rho_n_strace_MIPS": -0.435,
+     "rho_n_strace_MIPSEL": -0.437,
+     "rho_n_strace_x86": -0.403
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_entropy_shift",
+     "rho_n_strace_ARM": -0.664,
+     "rho_n_strace_MIPS": -0.221,
+     "rho_n_strace_MIPSEL": -0.204,
+     "rho_n_strace_x86": -0.273
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_callset_jaccard",
+     "rho_n_strace_ARM": -0.484,
+     "rho_n_strace_MIPS": -0.068,
+     "rho_n_strace_MIPSEL": -0.088,
+     "rho_n_strace_x86": -0.012
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_first_net_frac",
+     "rho_n_strace_ARM": -0.85,
+     "rho_n_strace_MIPS": -0.741,
+     "rho_n_strace_MIPSEL": -0.738,
+     "rho_n_strace_x86": -0.762
+    },
+    {
+     "phien_ban": "toàn bộ bản ghi",
+     "cot": "ord_has_net",
+     "rho_n_strace_ARM": 0.811,
+     "rho_n_strace_MIPS": 0.254,
+     "rho_n_strace_MIPSEL": 0.259,
+     "rho_n_strace_x86": 0.126
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_n_distinct",
+     "rho_n_strace_ARM": 0.785,
+     "rho_n_strace_MIPS": 0.378,
+     "rho_n_strace_MIPSEL": 0.384,
+     "rho_n_strace_x86": 0.452
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_entropy",
+     "rho_n_strace_ARM": 0.487,
+     "rho_n_strace_MIPS": 0.182,
+     "rho_n_strace_MIPSEL": 0.178,
+     "rho_n_strace_x86": 0.182
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_entropy_h1",
+     "rho_n_strace_ARM": 0.727,
+     "rho_n_strace_MIPS": 0.427,
+     "rho_n_strace_MIPSEL": 0.434,
+     "rho_n_strace_x86": 0.506
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_entropy_h2",
+     "rho_n_strace_ARM": -0.015,
+     "rho_n_strace_MIPS": -0.184,
+     "rho_n_strace_MIPSEL": -0.197,
+     "rho_n_strace_x86": -0.176
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_entropy_shift",
+     "rho_n_strace_ARM": 0.07,
+     "rho_n_strace_MIPS": 0.219,
+     "rho_n_strace_MIPSEL": 0.256,
+     "rho_n_strace_x86": 0.186
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_callset_jaccard",
+     "rho_n_strace_ARM": -0.35,
+     "rho_n_strace_MIPS": -0.162,
+     "rho_n_strace_MIPSEL": -0.189,
+     "rho_n_strace_x86": -0.111
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_first_net_frac",
+     "rho_n_strace_ARM": -0.472,
+     "rho_n_strace_MIPS": -0.455,
+     "rho_n_strace_MIPSEL": -0.498,
+     "rho_n_strace_x86": -0.604
+    },
+    {
+     "phien_ban": "tiền tố 100",
+     "cot": "ord_has_net",
+     "rho_n_strace_ARM": 0.75,
+     "rho_n_strace_MIPS": 0.274,
+     "rho_n_strace_MIPSEL": 0.283,
+     "rho_n_strace_x86": 0.131
+    }
+   ],
+   "eval": [
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "cả ba nguồn (toàn bản ghi, tham chiếu)",
+     "n_features": 2016,
+     "macro_f1_5": 0.7951,
+     "ci5_lo": 0.6781,
+     "ci5_hi": 0.8696,
+     "macro_f1_4_khong_Generic": 0.8939,
+     "ci4_lo": 0.788,
+     "ci4_hi": 0.9484,
+     "macro_f1_3_lop_lon": 0.9711,
+     "ci3_lo": 0.9483,
+     "ci3_hi": 0.9893,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "strace dùng chung (toàn bản ghi)",
+     "n_features": 276,
+     "macro_f1_5": 0.7692,
+     "ci5_lo": 0.697,
+     "ci5_hi": 0.8124,
+     "macro_f1_4_khong_Generic": 0.9264,
+     "ci4_lo": 0.8485,
+     "ci4_hi": 0.9739,
+     "macro_f1_3_lop_lon": 0.9697,
+     "ci3_lo": 0.9484,
+     "ci3_hi": 0.987,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "thứ tự, toàn bản ghi (không nhân quả)",
+     "n_features": 8,
+     "macro_f1_5": 0.6733,
+     "ci5_lo": 0.595,
+     "ci5_hi": 0.7326,
+     "macro_f1_4_khong_Generic": 0.8228,
+     "ci4_lo": 0.7259,
+     "ci4_hi": 0.8876,
+     "macro_f1_3_lop_lon": 0.9232,
+     "ci3_lo": 0.889,
+     "ci3_hi": 0.9529,
+     "benign_bao_nham": 0.0032
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "strace dùng chung + thứ tự toàn bản ghi (không nhân quả)",
+     "n_features": 284,
+     "macro_f1_5": 0.7718,
+     "ci5_lo": 0.6942,
+     "ci5_hi": 0.8166,
+     "macro_f1_4_khong_Generic": 0.9291,
+     "ci4_lo": 0.8517,
+     "ci4_hi": 0.976,
+     "macro_f1_3_lop_lon": 0.9732,
+     "ci3_lo": 0.9527,
+     "ci3_hi": 0.9876,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "n_features": 399,
+     "macro_f1_5": 0.6958,
+     "ci5_lo": 0.6357,
+     "ci5_hi": 0.744,
+     "macro_f1_4_khong_Generic": 0.8434,
+     "ci4_lo": 0.7749,
+     "ci4_hi": 0.8947,
+     "macro_f1_3_lop_lon": 0.9641,
+     "ci3_lo": 0.9402,
+     "ci3_hi": 0.9829,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "thứ tự tiền tố 100 (nhân quả)",
+     "n_features": 8,
+     "macro_f1_5": 0.6709,
+     "ci5_lo": 0.6105,
+     "ci5_hi": 0.7212,
+     "macro_f1_4_khong_Generic": 0.7955,
+     "ci4_lo": 0.7297,
+     "ci4_hi": 0.8528,
+     "macro_f1_3_lop_lon": 0.9112,
+     "ci3_lo": 0.8752,
+     "ci3_hi": 0.939,
+     "benign_bao_nham": 0.0091
+    },
+    {
+     "eval": "split chính",
+     "bo_dac_trung": "strace tiền tố 100 + thứ tự tiền tố (nhân quả)",
+     "n_features": 407,
+     "macro_f1_5": 0.7022,
+     "ci5_lo": 0.6446,
+     "ci5_hi": 0.7518,
+     "macro_f1_4_khong_Generic": 0.8438,
+     "ci4_lo": 0.7765,
+     "ci4_hi": 0.897,
+     "macro_f1_3_lop_lon": 0.9646,
+     "ci3_lo": 0.9417,
+     "ci3_hi": 0.9827,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "cả ba nguồn (toàn bản ghi, tham chiếu)",
+     "n_features": 2016,
+     "macro_f1_5": 0.2978,
+     "ci5_lo": 0.2839,
+     "ci5_hi": 0.3103,
+     "macro_f1_4_khong_Generic": 0.3722,
+     "ci4_lo": 0.3549,
+     "ci4_hi": 0.3879,
+     "macro_f1_3_lop_lon": 0.5029,
+     "ci3_lo": 0.4791,
+     "ci3_hi": 0.5249,
+     "benign_bao_nham": 0.9918
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "strace dùng chung (toàn bản ghi)",
+     "n_features": 276,
+     "macro_f1_5": 0.4913,
+     "ci5_lo": 0.4714,
+     "ci5_hi": 0.5111,
+     "macro_f1_4_khong_Generic": 0.6142,
+     "ci4_lo": 0.5893,
+     "ci4_hi": 0.6389,
+     "macro_f1_3_lop_lon": 0.8241,
+     "ci3_lo": 0.7909,
+     "ci3_hi": 0.8566,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "thứ tự, toàn bản ghi (không nhân quả)",
+     "n_features": 8,
+     "macro_f1_5": 0.2138,
+     "ci5_lo": 0.1983,
+     "ci5_hi": 0.2288,
+     "macro_f1_4_khong_Generic": 0.2672,
+     "ci4_lo": 0.2478,
+     "ci4_hi": 0.2861,
+     "macro_f1_3_lop_lon": 0.359,
+     "ci3_lo": 0.3317,
+     "ci3_hi": 0.3848,
+     "benign_bao_nham": 0.8545
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "strace dùng chung + thứ tự toàn bản ghi (không nhân quả)",
+     "n_features": 284,
+     "macro_f1_5": 0.49,
+     "ci5_lo": 0.4696,
+     "ci5_hi": 0.5104,
+     "macro_f1_4_khong_Generic": 0.6125,
+     "ci4_lo": 0.587,
+     "ci4_hi": 0.638,
+     "macro_f1_3_lop_lon": 0.8228,
+     "ci3_lo": 0.7881,
+     "ci3_hi": 0.857,
+     "benign_bao_nham": 0.0005
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "n_features": 399,
+     "macro_f1_5": 0.1447,
+     "ci5_lo": 0.1425,
+     "ci5_hi": 0.147,
+     "macro_f1_4_khong_Generic": 0.1809,
+     "ci4_lo": 0.1781,
+     "ci4_hi": 0.1838,
+     "macro_f1_3_lop_lon": 0.2421,
+     "ci3_lo": 0.2383,
+     "ci3_hi": 0.246,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "thứ tự tiền tố 100 (nhân quả)",
+     "n_features": 8,
+     "macro_f1_5": 0.2301,
+     "ci5_lo": 0.2155,
+     "ci5_hi": 0.2466,
+     "macro_f1_4_khong_Generic": 0.2876,
+     "ci4_lo": 0.2693,
+     "ci4_hi": 0.3082,
+     "macro_f1_3_lop_lon": 0.3896,
+     "ci3_lo": 0.363,
+     "ci3_hi": 0.4182,
+     "benign_bao_nham": 0.856
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_dac_trung": "strace tiền tố 100 + thứ tự tiền tố (nhân quả)",
+     "n_features": 407,
+     "macro_f1_5": 0.1578,
+     "ci5_lo": 0.1434,
+     "ci5_hi": 0.1873,
+     "macro_f1_4_khong_Generic": 0.1812,
+     "ci4_lo": 0.1784,
+     "ci4_hi": 0.1841,
+     "macro_f1_3_lop_lon": 0.2426,
+     "ci3_lo": 0.2389,
+     "ci3_hi": 0.2466,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "cả ba nguồn (toàn bản ghi, tham chiếu)",
+     "n_features": 2016,
+     "macro_f1_5": 0.5736,
+     "ci5_lo": 0.5582,
+     "ci5_hi": 0.586,
+     "macro_f1_4_khong_Generic": 0.7169,
+     "ci4_lo": 0.6978,
+     "ci4_hi": 0.7325,
+     "macro_f1_3_lop_lon": 0.9582,
+     "ci3_lo": 0.9329,
+     "ci3_hi": 0.9791,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "strace dùng chung (toàn bản ghi)",
+     "n_features": 276,
+     "macro_f1_5": 0.728,
+     "ci5_lo": 0.6522,
+     "ci5_hi": 0.7893,
+     "macro_f1_4_khong_Generic": 0.8386,
+     "ci4_lo": 0.7681,
+     "ci4_hi": 0.8896,
+     "macro_f1_3_lop_lon": 0.9526,
+     "ci3_lo": 0.9268,
+     "ci3_hi": 0.9722,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "thứ tự, toàn bản ghi (không nhân quả)",
+     "n_features": 8,
+     "macro_f1_5": 0.6326,
+     "ci5_lo": 0.559,
+     "ci5_hi": 0.6853,
+     "macro_f1_4_khong_Generic": 0.7907,
+     "ci4_lo": 0.6987,
+     "ci4_hi": 0.8566,
+     "macro_f1_3_lop_lon": 0.8338,
+     "ci3_lo": 0.7768,
+     "ci3_hi": 0.8741,
+     "benign_bao_nham": 0.0097
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "strace dùng chung + thứ tự toàn bản ghi (không nhân quả)",
+     "n_features": 284,
+     "macro_f1_5": 0.7775,
+     "ci5_lo": 0.704,
+     "ci5_hi": 0.8296,
+     "macro_f1_4_khong_Generic": 0.8908,
+     "ci4_lo": 0.8086,
+     "ci4_hi": 0.9405,
+     "macro_f1_3_lop_lon": 0.9553,
+     "ci3_lo": 0.9284,
+     "ci3_hi": 0.974,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "n_features": 399,
+     "macro_f1_5": 0.6237,
+     "ci5_lo": 0.5869,
+     "ci5_hi": 0.6606,
+     "macro_f1_4_khong_Generic": 0.7796,
+     "ci4_lo": 0.7336,
+     "ci4_hi": 0.8258,
+     "macro_f1_3_lop_lon": 0.9458,
+     "ci3_lo": 0.9177,
+     "ci3_hi": 0.9664,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "thứ tự tiền tố 100 (nhân quả)",
+     "n_features": 8,
+     "macro_f1_5": 0.4535,
+     "ci5_lo": 0.4168,
+     "ci5_hi": 0.4918,
+     "macro_f1_4_khong_Generic": 0.5668,
+     "ci4_lo": 0.5209,
+     "ci4_hi": 0.6148,
+     "macro_f1_3_lop_lon": 0.7122,
+     "ci3_lo": 0.6674,
+     "ci3_hi": 0.7563,
+     "benign_bao_nham": 0.0058
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_dac_trung": "strace tiền tố 100 + thứ tự tiền tố (nhân quả)",
+     "n_features": 407,
+     "macro_f1_5": 0.6262,
+     "ci5_lo": 0.5889,
+     "ci5_hi": 0.6624,
+     "macro_f1_4_khong_Generic": 0.7827,
+     "ci4_lo": 0.7361,
+     "ci4_hi": 0.828,
+     "macro_f1_3_lop_lon": 0.9479,
+     "ci3_lo": 0.9203,
+     "ci3_hi": 0.9689,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "runtime_s": 501.6
+  }
+ },
+ "loaosets": {
+  "status": "ok",
+  "seconds": 243.5,
+  "result": {
+   "loao_sets": [
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "tất cả cột",
+     "n_features": 2016,
+     "macro_f1": 0.2978,
+     "ci_lo": 0.2839,
+     "ci_hi": 0.3103,
+     "mcc": 0.145,
+     "benign_bao_nham": 0.9918
+    },
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "K* = 100 (bản chính)",
+     "n_features": 100,
+     "macro_f1": 0.2763,
+     "ci_lo": 0.2523,
+     "ci_hi": 0.2994,
+     "mcc": 0.2686,
+     "benign_bao_nham": 0.892
+    },
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+     "n_features": 200,
+     "macro_f1": 0.491,
+     "ci_lo": 0.4718,
+     "ci_hi": 0.5116,
+     "mcc": 0.9326,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bo_cot": "tất cả cột",
+     "n_features": 2016,
+     "macro_f1": 0.7568,
+     "ci_lo": 0.7256,
+     "ci_hi": 0.7796,
+     "mcc": 0.9935,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bo_cot": "K* = 100 (bản chính)",
+     "n_features": 100,
+     "macro_f1": 0.748,
+     "ci_lo": 0.7134,
+     "ci_hi": 0.7741,
+     "mcc": 0.993,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+     "n_features": 200,
+     "macro_f1": 0.7427,
+     "ci_lo": 0.7006,
+     "ci_hi": 0.7694,
+     "mcc": 0.992,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bo_cot": "tất cả cột",
+     "n_features": 2016,
+     "macro_f1": 0.7483,
+     "ci_lo": 0.713,
+     "ci_hi": 0.7754,
+     "mcc": 0.9912,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bo_cot": "K* = 100 (bản chính)",
+     "n_features": 100,
+     "macro_f1": 0.7536,
+     "ci_lo": 0.7204,
+     "ci_hi": 0.7776,
+     "mcc": 0.9922,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+     "n_features": 200,
+     "macro_f1": 0.7543,
+     "ci_lo": 0.7237,
+     "ci_hi": 0.7764,
+     "mcc": 0.9917,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "tất cả cột",
+     "n_features": 2016,
+     "macro_f1": 0.5736,
+     "ci_lo": 0.5582,
+     "ci_hi": 0.586,
+     "mcc": 0.9833,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "K* = 100 (bản chính)",
+     "n_features": 100,
+     "macro_f1": 0.5731,
+     "ci_lo": 0.5575,
+     "ci_hi": 0.5845,
+     "mcc": 0.9823,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "K* = 200 (bỏ cột SAR môi trường)",
+     "n_features": 200,
+     "macro_f1": 0.5742,
+     "ci_lo": 0.5594,
+     "ci_hi": 0.5858,
+     "mcc": 0.9823,
+     "benign_bao_nham": 0.0004
+    }
+   ],
+   "ks_by_group": [
+    {
+     "moi_truong": false,
+     "nhom": "sar_cpu",
+     "n_cot": 63,
+     "ks_trung_vi": 0.0,
+     "ks_ge_0_5": 0.286,
+     "arm_ngoai_p5_p95_trung_vi": 0.0
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_hugepages",
+     "n_cot": 15,
+     "ks_trung_vi": 0.0,
+     "ks_ge_0_5": 0.0,
+     "arm_ngoai_p5_p95_trung_vi": 0.0
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_interrupts",
+     "n_cot": 483,
+     "ks_trung_vi": 0.0,
+     "ks_ge_0_5": 0.079,
+     "arm_ngoai_p5_p95_trung_vi": 0.0
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_io",
+     "n_cot": 21,
+     "ks_trung_vi": 0.474,
+     "ks_ge_0_5": 0.429,
+     "arm_ngoai_p5_p95_trung_vi": 0.082
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_kernel",
+     "n_cot": 9,
+     "ks_trung_vi": 0.551,
+     "ks_ge_0_5": 0.556,
+     "arm_ngoai_p5_p95_trung_vi": 0.177
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_memory",
+     "n_cot": 63,
+     "ks_trung_vi": 0.611,
+     "ks_ge_0_5": 0.571,
+     "arm_ngoai_p5_p95_trung_vi": 0.002
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_network",
+     "n_cot": 648,
+     "ks_trung_vi": 0.0,
+     "ks_ge_0_5": 0.176,
+     "arm_ngoai_p5_p95_trung_vi": 0.0
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_paging",
+     "n_cot": 30,
+     "ks_trung_vi": 0.499,
+     "ks_ge_0_5": 0.5,
+     "arm_ngoai_p5_p95_trung_vi": 0.5
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_power",
+     "n_cot": 9,
+     "ks_trung_vi": 0.0,
+     "ks_ge_0_5": 0.222,
+     "arm_ngoai_p5_p95_trung_vi": 0.0
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_process",
+     "n_cot": 6,
+     "ks_trung_vi": 0.609,
+     "ks_ge_0_5": 0.833,
+     "arm_ngoai_p5_p95_trung_vi": 0.016
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_queue",
+     "n_cot": 18,
+     "ks_trung_vi": 0.612,
+     "ks_ge_0_5": 0.722,
+     "arm_ngoai_p5_p95_trung_vi": 0.4
+    },
+    {
+     "moi_truong": false,
+     "nhom": "sar_swap",
+     "n_cot": 6,
+     "ks_trung_vi": 0.0,
+     "ks_ge_0_5": 0.0,
+     "arm_ngoai_p5_p95_trung_vi": 0.0
+    },
+    {
+     "moi_truong": true,
+     "nhom": "sar_disk",
+     "n_cot": 39,
+     "ks_trung_vi": 0.681,
+     "ks_ge_0_5": 0.538,
+     "arm_ngoai_p5_p95_trung_vi": 0.134
+    },
+    {
+     "moi_truong": true,
+     "nhom": "sar_filesystems",
+     "n_cot": 21,
+     "ks_trung_vi": 1.0,
+     "ks_ge_0_5": 0.81,
+     "arm_ngoai_p5_p95_trung_vi": 1.0
+    },
+    {
+     "moi_truong": true,
+     "nhom": "sar_kernel",
+     "n_cot": 3,
+     "ks_trung_vi": 0.647,
+     "ks_ge_0_5": 1.0,
+     "arm_ngoai_p5_p95_trung_vi": 0.014
+    },
+    {
+     "moi_truong": true,
+     "nhom": "sar_memory",
+     "n_cot": 3,
+     "ks_trung_vi": 0.999,
+     "ks_ge_0_5": 1.0,
+     "arm_ngoai_p5_p95_trung_vi": 1.0
+    },
+    {
+     "moi_truong": true,
+     "nhom": "sar_serial",
+     "n_cot": 63,
+     "ks_trung_vi": NaN,
+     "ks_ge_0_5": 0.0,
+     "arm_ngoai_p5_p95_trung_vi": NaN
+    }
+   ],
+   "ks_summary": {
+    "env_median_ks": 0.7259382009506226,
+    "nonenv_median_ks": 0.0,
+    "env_frac_ks_ge_0.5": 0.34108527131782945,
+    "nonenv_frac_ks_ge_0.5": 0.18599562363238512
+   },
+   "drop_group_arm": [
+    {
+     "nhom_bi_bo": "sar_disk",
+     "n_cot_bo": 39,
+     "n_features": 1977,
+     "macro_f1": 0.5434,
+     "ci_lo": 0.5289,
+     "ci_hi": 0.5554,
+     "mcc": 0.9426,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "nhom_bi_bo": "sar_filesystems",
+     "n_cot_bo": 21,
+     "n_features": 1995,
+     "macro_f1": 0.3052,
+     "ci_lo": 0.2916,
+     "ci_hi": 0.3179,
+     "mcc": 0.1563,
+     "benign_bao_nham": 0.9882
+    },
+    {
+     "nhom_bi_bo": "sar_kernel",
+     "n_cot_bo": 12,
+     "n_features": 2004,
+     "macro_f1": 0.3114,
+     "ci_lo": 0.2986,
+     "ci_hi": 0.3232,
+     "mcc": 0.1554,
+     "benign_bao_nham": 0.9928
+    },
+    {
+     "nhom_bi_bo": "sar_memory",
+     "n_cot_bo": 66,
+     "n_features": 1950,
+     "macro_f1": 0.251,
+     "ci_lo": 0.2273,
+     "ci_hi": 0.2734,
+     "mcc": 0.1264,
+     "benign_bao_nham": 0.9871
+    },
+    {
+     "nhom_bi_bo": "sar_serial",
+     "n_cot_bo": 63,
+     "n_features": 1953,
+     "macro_f1": 0.309,
+     "ci_lo": 0.2949,
+     "ci_hi": 0.3211,
+     "mcc": 0.1832,
+     "benign_bao_nham": 0.9671
+    }
+   ],
+   "runtime_s": 243.5
+  }
+ },
+ "loaosets2": {
+  "status": "ok",
+  "seconds": 518.8,
+  "result": {
+   "drop_clean": [
+    {
+     "giu_lai": "ARM",
+     "bien_the": "không bỏ",
+     "n_cot_bo": 0,
+     "n_features": 2016,
+     "macro_f1": 0.2978,
+     "ci_lo": 0.2839,
+     "ci_hi": 0.3103,
+     "mcc": 0.145,
+     "benign_bao_nham": 0.9918
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "chỉ bỏ disk",
+     "n_cot_bo": 39,
+     "n_features": 1977,
+     "macro_f1": 0.5434,
+     "ci_lo": 0.5289,
+     "ci_hi": 0.5554,
+     "mcc": 0.9426,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "chỉ bỏ serial",
+     "n_cot_bo": 63,
+     "n_features": 1953,
+     "macro_f1": 0.309,
+     "ci_lo": 0.2949,
+     "ci_hi": 0.3211,
+     "mcc": 0.1832,
+     "benign_bao_nham": 0.9671
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "chỉ bỏ bảng trang (sar_memory_pgtbl)",
+     "n_cot_bo": 3,
+     "n_features": 2013,
+     "macro_f1": 0.3023,
+     "ci_lo": 0.2874,
+     "ci_hi": 0.3143,
+     "mcc": 0.1615,
+     "benign_bao_nham": 0.981
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "chỉ bỏ file_nr (sar_kernel_file_nr)",
+     "n_cot_bo": 3,
+     "n_features": 2013,
+     "macro_f1": 0.2583,
+     "ci_lo": 0.2385,
+     "ci_hi": 0.2774,
+     "mcc": 0.1133,
+     "benign_bao_nham": 0.9877
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "chỉ bỏ filesystems",
+     "n_cot_bo": 21,
+     "n_features": 1995,
+     "macro_f1": 0.3052,
+     "ci_lo": 0.2916,
+     "ci_hi": 0.3179,
+     "mcc": 0.1563,
+     "benign_bao_nham": 0.9882
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "bỏ mọi nhóm môi trường trừ đĩa",
+     "n_cot_bo": 90,
+     "n_features": 1926,
+     "macro_f1": 0.299,
+     "ci_lo": 0.285,
+     "ci_hi": 0.3117,
+     "mcc": 0.1513,
+     "benign_bao_nham": 0.9851
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "bỏ mọi nhóm môi trường",
+     "n_cot_bo": 129,
+     "n_features": 1887,
+     "macro_f1": 0.5472,
+     "ci_lo": 0.5326,
+     "ci_hi": 0.5593,
+     "mcc": 0.9447,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "không bỏ",
+     "n_cot_bo": 0,
+     "n_features": 2016,
+     "macro_f1": 0.5736,
+     "ci_lo": 0.5582,
+     "ci_hi": 0.586,
+     "mcc": 0.9833,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "chỉ bỏ disk",
+     "n_cot_bo": 39,
+     "n_features": 1977,
+     "macro_f1": 0.5512,
+     "ci_lo": 0.5318,
+     "ci_hi": 0.5694,
+     "mcc": 0.9771,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "chỉ bỏ serial",
+     "n_cot_bo": 63,
+     "n_features": 1953,
+     "macro_f1": 0.5657,
+     "ci_lo": 0.5489,
+     "ci_hi": 0.5797,
+     "mcc": 0.9818,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "chỉ bỏ bảng trang (sar_memory_pgtbl)",
+     "n_cot_bo": 3,
+     "n_features": 2013,
+     "macro_f1": 0.5528,
+     "ci_lo": 0.532,
+     "ci_hi": 0.5726,
+     "mcc": 0.9804,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "chỉ bỏ file_nr (sar_kernel_file_nr)",
+     "n_cot_bo": 3,
+     "n_features": 2013,
+     "macro_f1": 0.5967,
+     "ci_lo": 0.5472,
+     "ci_hi": 0.661,
+     "mcc": 0.9819,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "chỉ bỏ filesystems",
+     "n_cot_bo": 21,
+     "n_features": 1995,
+     "macro_f1": 0.5439,
+     "ci_lo": 0.519,
+     "ci_hi": 0.5654,
+     "mcc": 0.9751,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "bỏ mọi nhóm môi trường trừ đĩa",
+     "n_cot_bo": 90,
+     "n_features": 1926,
+     "macro_f1": 0.5913,
+     "ci_lo": 0.5393,
+     "ci_hi": 0.6569,
+     "mcc": 0.9804,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "bỏ mọi nhóm môi trường",
+     "n_cot_bo": 129,
+     "n_features": 1887,
+     "macro_f1": 0.5692,
+     "ci_lo": 0.5511,
+     "ci_hi": 0.5834,
+     "mcc": 0.9828,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "disk_only": [
+    {
+     "bo_cot": "chỉ 39 cột đĩa",
+     "n_features": 39,
+     "macro_f1": 0.148,
+     "ci_lo": 0.1453,
+     "ci_hi": 0.151,
+     "mcc": 0.0043,
+     "benign_bao_nham": 0.9907
+    },
+    {
+     "bo_cot": "chỉ 39 cột đĩa, huấn luyện và kiểm thử trên split chính",
+     "n_features": 39,
+     "macro_f1": 0.4684,
+     "ci_lo": 0.4067,
+     "ci_hi": 0.5359,
+     "mcc": 0.9047,
+     "benign_bao_nham": 0.0295
+    }
+   ],
+   "gain_share_disk_train_khong_ARM": 0.23121688007504823,
+   "prefix_loao": [
+    {
+     "N": 5,
+     "giu_lai": "ARM",
+     "n_features": 399,
+     "macro_f1": 0.2959,
+     "ci_lo": 0.2818,
+     "ci_hi": 0.3076,
+     "mcc": 0.1365,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "N": 5,
+     "giu_lai": "x86",
+     "n_features": 399,
+     "macro_f1": 0.3645,
+     "ci_lo": 0.3526,
+     "ci_hi": 0.3782,
+     "mcc": 0.679,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "N": 10,
+     "giu_lai": "ARM",
+     "n_features": 399,
+     "macro_f1": 0.3647,
+     "ci_lo": 0.3184,
+     "ci_hi": 0.4058,
+     "mcc": 0.1477,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "N": 10,
+     "giu_lai": "x86",
+     "n_features": 399,
+     "macro_f1": 0.4439,
+     "ci_lo": 0.4218,
+     "ci_hi": 0.4659,
+     "mcc": 0.6868,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "N": 20,
+     "giu_lai": "ARM",
+     "n_features": 399,
+     "macro_f1": 0.2668,
+     "ci_lo": 0.2521,
+     "ci_hi": 0.279,
+     "mcc": -0.1267,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "N": 20,
+     "giu_lai": "x86",
+     "n_features": 399,
+     "macro_f1": 0.4173,
+     "ci_lo": 0.4022,
+     "ci_hi": 0.4346,
+     "mcc": 0.8753,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "N": 50,
+     "giu_lai": "ARM",
+     "n_features": 399,
+     "macro_f1": 0.1449,
+     "ci_lo": 0.1428,
+     "ci_hi": 0.1473,
+     "mcc": 0.0,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "N": 50,
+     "giu_lai": "x86",
+     "n_features": 399,
+     "macro_f1": 0.5267,
+     "ci_lo": 0.4908,
+     "ci_hi": 0.5612,
+     "mcc": 0.9342,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "N": 100,
+     "giu_lai": "ARM",
+     "n_features": 399,
+     "macro_f1": 0.1447,
+     "ci_lo": 0.1425,
+     "ci_hi": 0.147,
+     "mcc": -0.0049,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "N": 100,
+     "giu_lai": "x86",
+     "n_features": 399,
+     "macro_f1": 0.6237,
+     "ci_lo": 0.5869,
+     "ci_hi": 0.6606,
+     "mcc": 0.967,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "N": 200,
+     "giu_lai": "ARM",
+     "n_features": 399,
+     "macro_f1": 0.1555,
+     "ci_lo": 0.1432,
+     "ci_hi": 0.1815,
+     "mcc": -0.0092,
+     "benign_bao_nham": 1.0
+    },
+    {
+     "N": 200,
+     "giu_lai": "x86",
+     "n_features": 399,
+     "macro_f1": 0.6192,
+     "ci_lo": 0.5796,
+     "ci_hi": 0.6559,
+     "mcc": 0.9674,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "reselect_loao": [
+    {
+     "giu_lai": "ARM",
+     "K": 100,
+     "n_sar": 44,
+     "n_env": 9,
+     "n_features": 100,
+     "macro_f1": 0.2907,
+     "ci_lo": 0.2757,
+     "ci_hi": 0.3034,
+     "mcc": 0.136,
+     "benign_bao_nham": 0.9949
+    },
+    {
+     "giu_lai": "ARM",
+     "K": 200,
+     "n_sar": 105,
+     "n_env": 16,
+     "n_features": 200,
+     "macro_f1": 0.2736,
+     "ci_lo": 0.2578,
+     "ci_hi": 0.2892,
+     "mcc": 0.1168,
+     "benign_bao_nham": 0.9954
+    },
+    {
+     "giu_lai": "MIPS",
+     "K": 100,
+     "n_sar": 44,
+     "n_env": 6,
+     "n_features": 100,
+     "macro_f1": 0.7542,
+     "ci_lo": 0.7223,
+     "ci_hi": 0.7766,
+     "mcc": 0.993,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "K": 200,
+     "n_sar": 111,
+     "n_env": 17,
+     "n_features": 200,
+     "macro_f1": 0.7538,
+     "ci_lo": 0.7203,
+     "ci_hi": 0.7785,
+     "mcc": 0.9935,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "K": 100,
+     "n_sar": 46,
+     "n_env": 7,
+     "n_features": 100,
+     "macro_f1": 0.7527,
+     "ci_lo": 0.72,
+     "ci_hi": 0.7783,
+     "mcc": 0.9917,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "K": 200,
+     "n_sar": 113,
+     "n_env": 17,
+     "n_features": 200,
+     "macro_f1": 0.7634,
+     "ci_lo": 0.7375,
+     "ci_hi": 0.7838,
+     "mcc": 0.9927,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "K": 100,
+     "n_sar": 47,
+     "n_env": 9,
+     "n_features": 100,
+     "macro_f1": 0.5228,
+     "ci_lo": 0.491,
+     "ci_hi": 0.5471,
+     "mcc": 0.9747,
+     "benign_bao_nham": 0.0004
+    },
+    {
+     "giu_lai": "x86",
+     "K": 200,
+     "n_sar": 100,
+     "n_env": 21,
+     "n_features": 200,
+     "macro_f1": 0.5616,
+     "ci_lo": 0.5429,
+     "ci_hi": 0.5776,
+     "mcc": 0.9799,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "runtime_s": 517.1
+  }
+ },
+ "diskproxy": {
+  "status": "ok",
+  "seconds": 2.9,
+  "result": {
+   "auc_by_arch": [
+    {
+     "kien_truc": "ARM",
+     "hang_so": false,
+     "rho_n_strace": 0.0372,
+     "auc_avgqu": 0.4788,
+     "auc_n_strace": 0.2807
+    },
+    {
+     "kien_truc": "MIPS",
+     "hang_so": false,
+     "rho_n_strace": -0.3265,
+     "auc_avgqu": 0.9997,
+     "auc_n_strace": 0.2118
+    },
+    {
+     "kien_truc": "MIPSEL",
+     "hang_so": false,
+     "rho_n_strace": -0.3614,
+     "auc_avgqu": 0.9946,
+     "auc_n_strace": 0.1819
+    },
+    {
+     "kien_truc": "x86",
+     "hang_so": false,
+     "rho_n_strace": -0.1622,
+     "auc_avgqu": 1.0,
+     "auc_n_strace": 0.3275
+    }
+   ],
+   "auc_by_length": [
+    {
+     "n_strace_tu": 1,
+     "n_strace_den": 34,
+     "n_hash": 572,
+     "n_benign": 23,
+     "auc_avgqu": 1.0
+    },
+    {
+     "n_strace_tu": 35,
+     "n_strace_den": 1000,
+     "n_hash": 4595,
+     "n_benign": 4358,
+     "auc_avgqu": 0.9998
+    },
+    {
+     "n_strace_tu": 1001,
+     "n_strace_den": 1000000000,
+     "n_hash": 6858,
+     "n_benign": 2997,
+     "auc_avgqu": 0.9978
+    }
+   ]
+  }
+ },
+ "remedy": {
+  "status": "ok",
+  "seconds": 566.2,
+  "result": {
+   "ks_filter": [
+    {
+     "giu_lai": "ARM",
+     "bien_the": "không lọc",
+     "tau": NaN,
+     "n_cot_bo": 0,
+     "co_bo_avgqu": false,
+     "n_features": 2016,
+     "macro_f1": 0.2978,
+     "ci_lo": 0.2839,
+     "ci_hi": 0.3103,
+     "benign_bao_nham": 0.9918,
+     "n_sar_bo": NaN,
+     "n_strace_bo": NaN,
+     "n_pcap_bo": NaN
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "bỏ cột KS >= 0.95",
+     "tau": 0.95,
+     "n_cot_bo": 596,
+     "co_bo_avgqu": true,
+     "n_features": 1420,
+     "macro_f1": 0.2844,
+     "ci_lo": 0.2621,
+     "ci_hi": 0.3046,
+     "benign_bao_nham": 0.9352,
+     "n_sar_bo": 596.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "bỏ cột KS >= 0.8",
+     "tau": 0.8,
+     "n_cot_bo": 637,
+     "co_bo_avgqu": true,
+     "n_features": 1379,
+     "macro_f1": 0.496,
+     "ci_lo": 0.4758,
+     "ci_hi": 0.5173,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 637.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "ARM",
+     "bien_the": "bỏ cột KS >= 0.6",
+     "tau": 0.6,
+     "n_cot_bo": 744,
+     "co_bo_avgqu": true,
+     "n_features": 1272,
+     "macro_f1": 0.5088,
+     "ci_lo": 0.4862,
+     "ci_hi": 0.5267,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 720.0,
+     "n_strace_bo": 15.0,
+     "n_pcap_bo": 9.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bien_the": "không lọc",
+     "tau": NaN,
+     "n_cot_bo": 0,
+     "co_bo_avgqu": false,
+     "n_features": 2016,
+     "macro_f1": 0.7568,
+     "ci_lo": 0.7256,
+     "ci_hi": 0.7796,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": NaN,
+     "n_strace_bo": NaN,
+     "n_pcap_bo": NaN
+    },
+    {
+     "giu_lai": "MIPS",
+     "bien_the": "bỏ cột KS >= 0.95",
+     "tau": 0.95,
+     "n_cot_bo": 104,
+     "co_bo_avgqu": false,
+     "n_features": 1912,
+     "macro_f1": 0.7538,
+     "ci_lo": 0.7203,
+     "ci_hi": 0.7785,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 104.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bien_the": "bỏ cột KS >= 0.8",
+     "tau": 0.8,
+     "n_cot_bo": 104,
+     "co_bo_avgqu": false,
+     "n_features": 1912,
+     "macro_f1": 0.7538,
+     "ci_lo": 0.7203,
+     "ci_hi": 0.7785,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 104.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bien_the": "bỏ cột KS >= 0.6",
+     "tau": 0.6,
+     "n_cot_bo": 152,
+     "co_bo_avgqu": false,
+     "n_features": 1864,
+     "macro_f1": 0.7538,
+     "ci_lo": 0.7211,
+     "ci_hi": 0.7759,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 152.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bien_the": "không lọc",
+     "tau": NaN,
+     "n_cot_bo": 0,
+     "co_bo_avgqu": false,
+     "n_features": 2016,
+     "macro_f1": 0.7483,
+     "ci_lo": 0.713,
+     "ci_hi": 0.7754,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": NaN,
+     "n_strace_bo": NaN,
+     "n_pcap_bo": NaN
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bien_the": "bỏ cột KS >= 0.95",
+     "tau": 0.95,
+     "n_cot_bo": 98,
+     "co_bo_avgqu": false,
+     "n_features": 1918,
+     "macro_f1": 0.7587,
+     "ci_lo": 0.7308,
+     "ci_hi": 0.78,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 98.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bien_the": "bỏ cột KS >= 0.8",
+     "tau": 0.8,
+     "n_cot_bo": 100,
+     "co_bo_avgqu": false,
+     "n_features": 1916,
+     "macro_f1": 0.7527,
+     "ci_lo": 0.72,
+     "ci_hi": 0.7783,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 100.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bien_the": "bỏ cột KS >= 0.6",
+     "tau": 0.6,
+     "n_cot_bo": 151,
+     "co_bo_avgqu": false,
+     "n_features": 1865,
+     "macro_f1": 0.7587,
+     "ci_lo": 0.7308,
+     "ci_hi": 0.78,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 151.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "không lọc",
+     "tau": NaN,
+     "n_cot_bo": 0,
+     "co_bo_avgqu": false,
+     "n_features": 2016,
+     "macro_f1": 0.5736,
+     "ci_lo": 0.5582,
+     "ci_hi": 0.586,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": NaN,
+     "n_strace_bo": NaN,
+     "n_pcap_bo": NaN
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "bỏ cột KS >= 0.95",
+     "tau": 0.95,
+     "n_cot_bo": 256,
+     "co_bo_avgqu": false,
+     "n_features": 1760,
+     "macro_f1": 0.5756,
+     "ci_lo": 0.5591,
+     "ci_hi": 0.5873,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 256.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "bỏ cột KS >= 0.8",
+     "tau": 0.8,
+     "n_cot_bo": 288,
+     "co_bo_avgqu": false,
+     "n_features": 1728,
+     "macro_f1": 0.5564,
+     "ci_lo": 0.5335,
+     "ci_hi": 0.5729,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 288.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bien_the": "bỏ cột KS >= 0.6",
+     "tau": 0.6,
+     "n_cot_bo": 333,
+     "co_bo_avgqu": false,
+     "n_features": 1683,
+     "macro_f1": 0.5585,
+     "ci_lo": 0.5368,
+     "ci_hi": 0.5751,
+     "benign_bao_nham": 0.0,
+     "n_sar_bo": 333.0,
+     "n_strace_bo": 0.0,
+     "n_pcap_bo": 0.0
+    }
+   ],
+   "pcap_role": [
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "K* trừ SAR (strace + pcap)",
+     "n_features": 62,
+     "macro_f1": 0.5357,
+     "ci_lo": 0.5177,
+     "ci_hi": 0.5512,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "chỉ strace (K*)",
+     "n_features": 40,
+     "macro_f1": 0.3278,
+     "ci_lo": 0.3123,
+     "ci_hi": 0.3404,
+     "benign_bao_nham": 0.9296
+    },
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "chỉ pcap (K*)",
+     "n_features": 22,
+     "macro_f1": 0.2501,
+     "ci_lo": 0.206,
+     "ci_hi": 0.3113,
+     "benign_bao_nham": 0.8057
+    },
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "K* đủ ba nguồn",
+     "n_features": 100,
+     "macro_f1": 0.2763,
+     "ci_lo": 0.2523,
+     "ci_hi": 0.2994,
+     "benign_bao_nham": 0.892
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "K* trừ SAR (strace + pcap)",
+     "n_features": 62,
+     "macro_f1": 0.6793,
+     "ci_lo": 0.6212,
+     "ci_hi": 0.7242,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "chỉ strace (K*)",
+     "n_features": 40,
+     "macro_f1": 0.6686,
+     "ci_lo": 0.6114,
+     "ci_hi": 0.7123,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "chỉ pcap (K*)",
+     "n_features": 22,
+     "macro_f1": 0.4851,
+     "ci_lo": 0.393,
+     "ci_hi": 0.5527,
+     "benign_bao_nham": 0.0078
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "K* đủ ba nguồn",
+     "n_features": 100,
+     "macro_f1": 0.5731,
+     "ci_lo": 0.5575,
+     "ci_hi": 0.5845,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "fewshot": [
+    {
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "ty_le_arm_them": 0.0,
+     "macro_f1_tb": 0.1447,
+     "macro_f1_min": 0.1447,
+     "macro_f1_max": 0.1447,
+     "benign_bao_nham_tb": 1.0
+    },
+    {
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "ty_le_arm_them": 0.005,
+     "macro_f1_tb": 0.5265,
+     "macro_f1_min": 0.4614,
+     "macro_f1_max": 0.5638,
+     "benign_bao_nham_tb": 0.0026
+    },
+    {
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "ty_le_arm_them": 0.01,
+     "macro_f1_tb": 0.5809,
+     "macro_f1_min": 0.5261,
+     "macro_f1_max": 0.6424,
+     "benign_bao_nham_tb": 0.0047
+    },
+    {
+     "bo_dac_trung": "strace tiền tố 100 (nhân quả)",
+     "ty_le_arm_them": 0.02,
+     "macro_f1_tb": 0.5907,
+     "macro_f1_min": 0.5734,
+     "macro_f1_max": 0.6037,
+     "benign_bao_nham_tb": 0.001
+    },
+    {
+     "bo_dac_trung": "strace toàn bản ghi",
+     "ty_le_arm_them": 0.0,
+     "macro_f1_tb": 0.2964,
+     "macro_f1_min": 0.2964,
+     "macro_f1_max": 0.2964,
+     "benign_bao_nham_tb": 1.0
+    },
+    {
+     "bo_dac_trung": "strace toàn bản ghi",
+     "ty_le_arm_them": 0.005,
+     "macro_f1_tb": 0.5715,
+     "macro_f1_min": 0.5516,
+     "macro_f1_max": 0.6072,
+     "benign_bao_nham_tb": 0.0084
+    },
+    {
+     "bo_dac_trung": "strace toàn bản ghi",
+     "ty_le_arm_them": 0.01,
+     "macro_f1_tb": 0.613,
+     "macro_f1_min": 0.5753,
+     "macro_f1_max": 0.6349,
+     "benign_bao_nham_tb": 0.01
+    },
+    {
+     "bo_dac_trung": "strace toàn bản ghi",
+     "ty_le_arm_them": 0.02,
+     "macro_f1_tb": 0.5717,
+     "macro_f1_min": 0.5407,
+     "macro_f1_max": 0.6092,
+     "benign_bao_nham_tb": 0.004
+    }
+   ],
+   "runtime_s": 564.4
+  }
+ },
+ "archinv": {
+  "status": "ok",
+  "seconds": 218.1,
+  "result": {
+   "tau": 0.8,
+   "n_drop": 758,
+   "n_total": 2016,
+   "avgqu_bi_bo": true,
+   "drop_summary": [
+    {
+     "nguon": "pcap",
+     "n_cot": 117,
+     "n_bo": 0,
+     "ty_le_bo": 0.0
+    },
+    {
+     "nguon": "sar",
+     "n_cot": 1500,
+     "n_bo": 758,
+     "ty_le_bo": 0.5053
+    },
+    {
+     "nguon": "strace",
+     "n_cot": 399,
+     "n_bo": 0,
+     "ty_le_bo": 0.0
+    },
+    {
+     "nguon": "sar (cột môi trường)",
+     "n_cot": 129,
+     "n_bo": 96,
+     "ty_le_bo": 0.7442
+    }
+   ],
+   "eval": [
+    {
+     "eval": "split chính",
+     "bo_cot": "đầy đủ",
+     "n_features": 2016,
+     "macro_f1": 0.7951,
+     "ci_lo": 0.6781,
+     "ci_hi": 0.8696,
+     "mcc": 0.9868,
+     "macro_f1_lop_lon": 0.9711,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "split chính",
+     "bo_cot": "bỏ cột KS >= 0.8",
+     "n_features": 1258,
+     "macro_f1": 0.7786,
+     "ci_lo": 0.6693,
+     "ci_hi": 0.8556,
+     "mcc": 0.9874,
+     "macro_f1_lop_lon": 0.9745,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_cot": "đầy đủ",
+     "n_features": 2016,
+     "macro_f1": 0.2978,
+     "ci_lo": 0.2839,
+     "ci_hi": 0.3103,
+     "mcc": 0.145,
+     "macro_f1_lop_lon": 0.5029,
+     "benign_bao_nham": 0.9918
+    },
+    {
+     "eval": "LOAO giữ lại ARM",
+     "bo_cot": "bỏ cột KS >= 0.8",
+     "n_features": 1258,
+     "macro_f1": 0.5099,
+     "ci_lo": 0.4897,
+     "ci_hi": 0.5276,
+     "mcc": 0.9399,
+     "macro_f1_lop_lon": 0.8533,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại MIPS",
+     "bo_cot": "đầy đủ",
+     "n_features": 2016,
+     "macro_f1": 0.7568,
+     "ci_lo": 0.7256,
+     "ci_hi": 0.7796,
+     "mcc": 0.9935,
+     "macro_f1_lop_lon": 0.9832,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại MIPS",
+     "bo_cot": "bỏ cột KS >= 0.8",
+     "n_features": 1258,
+     "macro_f1": 0.748,
+     "ci_lo": 0.7106,
+     "ci_hi": 0.7744,
+     "mcc": 0.993,
+     "macro_f1_lop_lon": 0.9875,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại MIPSEL",
+     "bo_cot": "đầy đủ",
+     "n_features": 2016,
+     "macro_f1": 0.7483,
+     "ci_lo": 0.713,
+     "ci_hi": 0.7754,
+     "mcc": 0.9912,
+     "macro_f1_lop_lon": 0.9747,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại MIPSEL",
+     "bo_cot": "bỏ cột KS >= 0.8",
+     "n_features": 1258,
+     "macro_f1": 0.7501,
+     "ci_lo": 0.718,
+     "ci_hi": 0.7729,
+     "mcc": 0.9912,
+     "macro_f1_lop_lon": 0.9746,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_cot": "đầy đủ",
+     "n_features": 2016,
+     "macro_f1": 0.5736,
+     "ci_lo": 0.5582,
+     "ci_hi": 0.586,
+     "mcc": 0.9833,
+     "macro_f1_lop_lon": 0.9582,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "eval": "LOAO giữ lại x86",
+     "bo_cot": "bỏ cột KS >= 0.8",
+     "n_features": 1258,
+     "macro_f1": 0.5714,
+     "ci_lo": 0.5559,
+     "ci_hi": 0.5849,
+     "mcc": 0.9828,
+     "macro_f1_lop_lon": 0.9545,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "runtime_s": 216.4
+  }
+ },
+ "archinv_eval": {
+  "status": "ok",
+  "seconds": 89.3,
+  "result": {
+   "K_star": 100,
+   "n_kstar": 100,
+   "loao_kstar": [
+    {
+     "giu_lai": "ARM",
+     "bo_cot": "K* = 100 (archinv)",
+     "n_features": 100,
+     "macro_f1": 0.4901,
+     "ci_lo": 0.4668,
+     "ci_hi": 0.513,
+     "mcc": 0.9386,
+     "macro_f1_lop_lon": 0.8188,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "bo_cot": "K* = 100 (archinv)",
+     "n_features": 100,
+     "macro_f1": 0.7538,
+     "ci_lo": 0.72,
+     "ci_hi": 0.778,
+     "mcc": 0.9935,
+     "macro_f1_lop_lon": 0.9875,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "bo_cot": "K* = 100 (archinv)",
+     "n_features": 100,
+     "macro_f1": 0.742,
+     "ci_lo": 0.7065,
+     "ci_hi": 0.7704,
+     "mcc": 0.9906,
+     "macro_f1_lop_lon": 0.9747,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "bo_cot": "K* = 100 (archinv)",
+     "n_features": 100,
+     "macro_f1": 0.6504,
+     "ci_lo": 0.5666,
+     "ci_hi": 0.7138,
+     "mcc": 0.9823,
+     "macro_f1_lop_lon": 0.9431,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "loao_reselect": [
+    {
+     "giu_lai": "ARM",
+     "K": 100,
+     "n_features": 100,
+     "macro_f1": 0.511,
+     "ci_lo": 0.4917,
+     "ci_hi": 0.5285,
+     "mcc": 0.9388,
+     "macro_f1_lop_lon": 0.8565,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "ARM",
+     "K": 200,
+     "n_features": 200,
+     "macro_f1": 0.4741,
+     "ci_lo": 0.4519,
+     "ci_hi": 0.4973,
+     "mcc": 0.9349,
+     "macro_f1_lop_lon": 0.7922,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "K": 100,
+     "n_features": 100,
+     "macro_f1": 0.7427,
+     "ci_lo": 0.7066,
+     "ci_hi": 0.7696,
+     "mcc": 0.992,
+     "macro_f1_lop_lon": 0.9788,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPS",
+     "K": 200,
+     "n_features": 200,
+     "macro_f1": 0.7512,
+     "ci_lo": 0.7158,
+     "ci_hi": 0.7758,
+     "mcc": 0.993,
+     "macro_f1_lop_lon": 0.9832,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "K": 100,
+     "n_features": 100,
+     "macro_f1": 0.7501,
+     "ci_lo": 0.718,
+     "ci_hi": 0.7729,
+     "mcc": 0.9912,
+     "macro_f1_lop_lon": 0.9746,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "MIPSEL",
+     "K": 200,
+     "n_features": 200,
+     "macro_f1": 0.7501,
+     "ci_lo": 0.718,
+     "ci_hi": 0.7729,
+     "mcc": 0.9912,
+     "macro_f1_lop_lon": 0.9746,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "K": 100,
+     "n_features": 100,
+     "macro_f1": 0.5413,
+     "ci_lo": 0.5158,
+     "ci_hi": 0.5625,
+     "mcc": 0.9775,
+     "macro_f1_lop_lon": 0.9044,
+     "benign_bao_nham": 0.0
+    },
+    {
+     "giu_lai": "x86",
+     "K": 200,
+     "n_features": 200,
+     "macro_f1": 0.6355,
+     "ci_lo": 0.5701,
+     "ci_hi": 0.699,
+     "mcc": 0.9842,
+     "macro_f1_lop_lon": 0.9587,
+     "benign_bao_nham": 0.0
+    }
+   ],
+   "runtime_s": 88.5
+  }
+ },
+ "chooseset": {
+  "status": "ok",
+  "seconds": 115.8,
+  "result": {
+   "quy_tac": "(1) loại ứng viên có macro-F1 split chính thấp hơn ứng viên tốt nhất quá 0,05; (2) trong số còn lại chọn bộ có macro-F1 LOAO\nthấp nhất (trường hợp xấu nhất trong 4 kiến trúc) cao nhất; (3) nếu hai bộ chênh nhau dưới 0,02 thì ưu tiên bộ không cần dữ liệu\nkhông nhãn của kiến trúc đích, rồi bộ ít cột hơn. Các bộ cột cố định (A, B, C, E) lạc quan vì được chọn khi đã thấy mọi kiến trúc;\nD là phép đo trung thực nhưng chỉ cho cách chọn, không cho một danh sách cố định.",
+   "bang_tong_hop": [
+    {
+     "bo": "A: K* gốc (100)",
+     "macro_f1_split_chinh": 0.8239,
+     "macro_f1_LOAO_xau_nhat": 0.2763,
+     "macro_f1_LOAO_trung_binh": 0.5877
+    },
+    {
+     "bo": "B: K* trên cột lọc archinv (100)",
+     "macro_f1_split_chinh": 0.7584,
+     "macro_f1_LOAO_xau_nhat": 0.4901,
+     "macro_f1_LOAO_trung_binh": 0.6591
+    },
+    {
+     "bo": "C: K* gốc bỏ SAR",
+     "macro_f1_split_chinh": 0.7826,
+     "macro_f1_LOAO_xau_nhat": 0.5357,
+     "macro_f1_LOAO_trung_binh": 0.6759
+    },
+    {
+     "bo": "D: top-100 gain trên strace + pcap, chọn lại",
+     "macro_f1_split_chinh": 0.7584,
+     "macro_f1_LOAO_xau_nhat": 0.509,
+     "macro_f1_LOAO_trung_binh": 0.6698
+    },
+    {
+     "bo": "E: B bỏ SAR",
+     "macro_f1_split_chinh": 0.7897,
+     "macro_f1_LOAO_xau_nhat": 0.5279,
+     "macro_f1_LOAO_trung_binh": 0.6718
+    },
+    {
+     "bo": "F: strace dùng chung (tham chiếu)",
+     "macro_f1_split_chinh": 0.7692,
+     "macro_f1_LOAO_xau_nhat": 0.4913,
+     "macro_f1_LOAO_trung_binh": 0.6861
+    }
+   ],
+   "ung_vien_dat_rang_buoc": [
+    "A: K* gốc (100)",
+    "C: K* gốc bỏ SAR",
+    "E: B bỏ SAR"
+   ],
+   "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+   "duoc_chon": "C: K* gốc bỏ SAR",
+   "luu_y": "Bộ cột cố định lạc quan vì được chọn khi đã thấy mọi kiến trúc; D chỉ cho cách chọn.",
+   "B_so_voi_D_split_chinh": {
+    "so_cot_trung": 51,
+    "n_cot_B": 100,
+    "n_cot_D": 100,
+    "ti_le_du_doan_giong_nhau": 1.0,
+    "so_du_doan_khac_nhau": 0,
+    "n_test": 3405
+   },
+   "do_ben_quy_tac": [
+    {
+     "thuoc_do": "5 lớp",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": 0.05,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); C: K* gốc bỏ SAR; E: B bỏ SAR"
+    },
+    {
+     "thuoc_do": "5 lớp",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": 0.1,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "5 lớp",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": "không loại",
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "5 lớp",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": 0.05,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); C: K* gốc bỏ SAR; E: B bỏ SAR"
+    },
+    {
+     "thuoc_do": "5 lớp",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": 0.1,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "5 lớp",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": "không loại",
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "4 lớp (không Generic)",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": 0.05,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "4 lớp (không Generic)",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": 0.1,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "4 lớp (không Generic)",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": "không loại",
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "4 lớp (không Generic)",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": 0.05,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "4 lớp (không Generic)",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": 0.1,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "4 lớp (không Generic)",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": "không loại",
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "3 lớp lớn",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": 0.05,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "3 lớp lớn",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": 0.1,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "3 lớp lớn",
+     "cho_F_du_thi": false,
+     "nguong_loai_split_chinh": "không loại",
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "3 lớp lớn",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": 0.05,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "3 lớp lớn",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": 0.1,
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    },
+    {
+     "thuoc_do": "3 lớp lớn",
+     "cho_F_du_thi": true,
+     "nguong_loai_split_chinh": "không loại",
+     "duoc_chon": "C: K* gốc bỏ SAR",
+     "tot_nhat_xau_nhat": "C: K* gốc bỏ SAR",
+     "ung_vien": "A: K* gốc (100); B: K* trên cột lọc archinv (100); C: K* gốc bỏ SAR; E: B bỏ SAR; F: strace dùng chung (tham chiếu); D: top-100 gain trên strace + pcap, chọn lại"
+    }
+   ],
+   "features": [
+    "strace_sem_set_tid_address_mean",
+    "strace_sem_mmap_max",
+    "pcap_Telnet_mean",
+    "strace_sem_mmap_std",
+    "strace_sem_writev_max",
+    "strace_sem_mprotect_std",
+    "strace_sem_sigprocmask_max",
+    "strace_sem_setsid_mean",
+    "strace_sem_read_mean",
+    "strace_sem_brk_std",
+    "strace_sem_munmap_mean",
+    "pcap_Header_Length_mean",
+    "strace_sem_mmap_mean",
+    "strace_sem_execve_std",
+    "strace_sem_readlink_mean",
+    "pcap_Std_max",
+    "pcap_Telnet_std",
+    "pcap_Rate_mean",
+    "pcap_IAT_std",
+    "strace_sem_sendto_mean",
+    "pcap_syn_flag_number_mean",
+    "pcap_Min_mean",
+    "strace_sem_mprotect_mean",
+    "strace_sem_mprotect_max",
+    "pcap_Header_Length_max",
+    "strace_sem_times_mean",
+    "strace_sem_prctl_mean",
+    "strace_sem_time_std",
+    "strace_sem_sigaction_std",
+    "strace_sem_ioctl_std",
+    "strace_sem_fstat_mean",
+    "pcap_syn_flag_number_std",
+    "strace_sem_set_tid_address_std",
+    "strace_sem_send_mean",
+    "strace_sem_select_mean",
+    "pcap_Number_mean",
+    "pcap_IAT_max",
+    "strace_sem_open_mean",
+    "strace_sem_wait4_std",
+    "pcap_Min_std",
+    "pcap_Header_Length_std",
+    "strace_sem_sigprocmask_std",
+    "pcap_TCP_std",
+    "strace_sem_open_std",
+    "pcap_IPv_mean",
+    "pcap_Time_To_Live_mean",
+    "strace_sem_writev_mean",
+    "strace_sem_close_std",
+    "strace_sem_exit_group_std",
+    "strace_sem_getsockname_mean",
+    "pcap_Time_To_Live_max",
+    "strace_sem_fcntl_mean",
+    "strace_sem_cacheflush_mean",
+    "pcap_ack_flag_number_std",
+    "strace_sem_exit_std",
+    "pcap_Max_std",
+    "strace_sem_set_thread_area_mean",
+    "pcap_Tot_sum_mean",
+    "pcap_UDP_mean",
+    "strace_sem_fcntl_max",
+    "strace_sem_ioctl_max",
+    "strace_sem_close_mean"
+   ],
+   "n_features": 62,
+   "runtime_s": 114.2
   }
  }
 }

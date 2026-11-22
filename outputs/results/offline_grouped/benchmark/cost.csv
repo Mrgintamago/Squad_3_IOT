@@ -1,0 +1,8 @@
+model,fset,fit_s,size_bytes,latency_p50_ms,latency_p95_ms,latency_p99_ms,env,input
+majority,all,0.0109,59515,0.1331,0.1931,0.2163,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"
+logreg,all,7.2675,157285,7.4596,8.6400,9.3603,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"
+tree,all,3.1854,75924,7.2759,8.1097,11.0511,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"
+rf,all,5.0948,7233825,72.9020,74.4747,83.9877,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"
+xgb,all,42.2436,1655189,47.2497,67.4533,76.4034,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"
+lgbm,all,26.6829,2197965,4.8495,5.7163,6.9283,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"
+lgbm,repo,28.1044,2210143,5.2079,5.9745,7.4185,"Python trên máy trạm, không phải thiết bị IoT","DataFrame 1 dòng, predict() trả nhãn"

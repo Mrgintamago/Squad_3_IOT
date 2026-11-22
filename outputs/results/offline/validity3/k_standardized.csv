@@ -1,0 +1,5 @@
+thuoc_do,K_best,SE_bootstrap,K_star_1se,K_star_khong_phan_biet_duoc_voi_best
+macro_f1_5,100,0.0405,100,10
+macro_f1_lop_lon,1558,0.0117,100,20
+mcc,1558,0.0031,100,100
+log_loss,1558,0.0147,100,100

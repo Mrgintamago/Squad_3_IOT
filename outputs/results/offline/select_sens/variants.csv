@@ -1,0 +1,4 @@
+variant,K_star_tol0.01,K_star_1se,val_best_K,val_best_f1,val_se,jaccard_top100_vs_exp_select,nogueira_K100,jaccard_folds_K100
+V0 tái hiện exp_select,100,100,100,0.8033,0.0378,1.0000,0.6548,0.5121
+V1 fold theo nhóm bản ghi trùng,100,50,100,0.8024,0.0446,0.6807,0.6356,0.4919
+V2 MI có chỉ báo thiếu + SHAP phân tầng,100,100,100,0.8009,0.0388,0.9802,0.6559,0.5132

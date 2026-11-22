@@ -1,0 +1,13 @@
+by,value,n_full,n_kept,pct_kept
+MalwareFamily,Agent,2,2,1.0000
+MalwareFamily,Benign,9678,9323,0.9633
+MalwareFamily,DarkNexus,225,219,0.9733
+MalwareFamily,Gafgyt,69,60,0.8696
+MalwareFamily,Generic,47,47,1.0000
+MalwareFamily,Mirai,7602,7368,0.9692
+MalwareFamily,Rudedevil,1,1,1.0000
+MalwareFamily,Tsunami,3,3,1.0000
+Arch,ARM,4904,4792,0.9772
+Arch,MIPS,4308,4045,0.9390
+Arch,MIPSEL,4114,3924,0.9538
+Arch,x86,4301,4262,0.9909

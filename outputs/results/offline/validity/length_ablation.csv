@@ -1,0 +1,7 @@
+model,n_features,n_test,macro_f1,macro_f1_lop_lon,mcc,eval
+all - split chính,2016,3405,0.7951,0.9711,0.9868,split chính
+all trừ 98 cột strace tương quan độ dài - split chính,1918,3405,0.8082,0.9745,0.9880,split chính
+all - giữ lại ARM,2016,4788,0.2978,0.5029,0.1450,LOAO ARM
+all trừ 98 cột - giữ lại ARM,1918,4788,0.2934,0.5017,0.1437,LOAO ARM
+all - giữ lại x86,2016,4262,0.5736,0.9582,0.9833,LOAO x86
+all trừ 98 cột - giữ lại x86,1918,4262,0.5675,0.9481,0.9814,LOAO x86

@@ -1,0 +1,4 @@
+model,old_model,old_accuracy,old_macro_f1,old_mcc,old_macro_f1_5cls_if_tsunami0,new_accuracy,new_macro_f1,new_macro_f1_lo,new_macro_f1_hi,new_mcc,diff_macro_f1,new_n_test,new_n_classes,new_split_id,old_n_test,old_n_classes_in_test,old_smallest_class_support
+rf,RandomForest_CW,0.9909,0.6393,0.9823,0.7672,0.9763,0.6818,0.5674,0.7689,0.9550,0.0425,2787,5,50f18d0c,3405,6,1
+xgb,XGBoost_CW,0.9935,0.6824,0.9874,0.8189,0.9846,0.7669,0.6904,0.8418,0.9709,0.0844,2787,5,50f18d0c,3405,6,1
+lgbm,LightGBM_CW,0.9944,0.6969,0.9891,0.8363,0.9846,0.7638,0.6810,0.8410,0.9709,0.0669,2787,5,50f18d0c,3405,6,1

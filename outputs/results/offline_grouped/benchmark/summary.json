@@ -1,0 +1,202 @@
+{
+ "split_id": "50f18d0c",
+ "fset": "all",
+ "test": {
+  "family": {
+   "majority": {
+    "macro_f1": 0.1403,
+    "mcc": 0.0,
+    "macro_f1_lop_lon": 0.2347
+   },
+   "logreg": {
+    "macro_f1": 0.6362,
+    "mcc": 0.9391,
+    "macro_f1_lop_lon": 0.7955
+   },
+   "tree": {
+    "macro_f1": 0.5414,
+    "mcc": 0.867,
+    "macro_f1_lop_lon": 0.7921
+   },
+   "rf": {
+    "macro_f1": 0.6818,
+    "mcc": 0.955,
+    "macro_f1_lop_lon": 0.8171
+   },
+   "xgb": {
+    "macro_f1": 0.7669,
+    "mcc": 0.9709,
+    "macro_f1_lop_lon": 0.9433
+   },
+   "lgbm": {
+    "macro_f1": 0.7638,
+    "mcc": 0.9709,
+    "macro_f1_lop_lon": 0.9412
+   }
+  },
+  "binary": {
+   "majority": {
+    "macro_f1": 0.3506,
+    "mcc": 0.0,
+    "macro_f1_lop_lon": null
+   },
+   "logreg": {
+    "macro_f1": 0.9989,
+    "mcc": 0.9978,
+    "macro_f1_lop_lon": null
+   },
+   "tree": {
+    "macro_f1": 0.9996,
+    "mcc": 0.9993,
+    "macro_f1_lop_lon": null
+   },
+   "rf": {
+    "macro_f1": 1.0,
+    "mcc": 1.0,
+    "macro_f1_lop_lon": null
+   },
+   "xgb": {
+    "macro_f1": 0.9996,
+    "mcc": 0.9993,
+    "macro_f1_lop_lon": null
+   },
+   "lgbm": {
+    "macro_f1": 0.9993,
+    "mcc": 0.9986,
+    "macro_f1_lop_lon": null
+   }
+  },
+  "mirai": {
+   "majority": {
+    "macro_f1": 0.3582,
+    "mcc": 0.0,
+    "macro_f1_lop_lon": null
+   },
+   "logreg": {
+    "macro_f1": 0.9989,
+    "mcc": 0.9977,
+    "macro_f1_lop_lon": null
+   },
+   "tree": {
+    "macro_f1": 0.9996,
+    "mcc": 0.9992,
+    "macro_f1_lop_lon": null
+   },
+   "rf": {
+    "macro_f1": 1.0,
+    "mcc": 1.0,
+    "macro_f1_lop_lon": null
+   },
+   "xgb": {
+    "macro_f1": 1.0,
+    "mcc": 1.0,
+    "macro_f1_lop_lon": null
+   },
+   "lgbm": {
+    "macro_f1": 0.9985,
+    "mcc": 0.997,
+    "macro_f1_lop_lon": null
+   }
+  },
+  "malfam": {
+   "majority": {
+    "macro_f1": 0.2408,
+    "mcc": 0.0,
+    "macro_f1_lop_lon": 0.4849
+   },
+   "logreg": {
+    "macro_f1": 0.541,
+    "mcc": 0.4003,
+    "macro_f1_lop_lon": 0.7043
+   },
+   "tree": {
+    "macro_f1": 0.4065,
+    "mcc": 0.2714,
+    "macro_f1_lop_lon": 0.6828
+   },
+   "rf": {
+    "macro_f1": 0.5834,
+    "mcc": 0.4666,
+    "macro_f1_lop_lon": 0.7166
+   },
+   "xgb": {
+    "macro_f1": 0.7286,
+    "mcc": 0.7892,
+    "macro_f1_lop_lon": 0.9161
+   },
+   "lgbm": {
+    "macro_f1": 0.6242,
+    "mcc": 0.5184,
+    "macro_f1_lop_lon": 0.7278
+   }
+  }
+ },
+ "mirai_breakdown_lgbm": {
+  "family": {
+   "tp": 1161,
+   "fn": 30,
+   "fp_benign": 0,
+   "fp_other_family": 11
+  },
+  "mirai": {
+   "tp": 1188,
+   "fn": 3,
+   "fp_benign": 1,
+   "fp_other_family": 0
+  },
+  "malfam": {
+   "tp": 1182,
+   "fn": 9,
+   "fp_benign": 0,
+   "fp_other_family": 58
+  }
+ },
+ "best_by_val": {
+  "family": [
+   "lgbm"
+  ],
+  "binary": [
+   "logreg",
+   "tree",
+   "rf",
+   "xgb",
+   "lgbm"
+  ],
+  "mirai": [
+   "tree"
+  ],
+  "malfam": [
+   "lgbm"
+  ]
+ },
+ "lgbm_family_ci": [
+  0.681,
+  0.841
+ ],
+ "lgbm_family_repo": {
+  "macro_f1": 0.7086,
+  "mcc": 0.9543
+ },
+ "dedup_lgbm_family": {
+  "n_removed": 0,
+  "n_test_dedup": 2787,
+  "macro_f1_dedup": 0.7638,
+  "mcc_dedup": 0.9709
+ },
+ "dedup_removed_by_arch": {},
+ "old_lightgbm_cw_macro_f1": 0.6969026259311444,
+ "logreg_not_converged": [],
+ "seconds": 266.1,
+ "figures": [
+  "/mnt/d/N5/ĐATN/Squad_3_IOT/outputs/figures/offline_grouped/benchmark/macro_f1_ci.png",
+  "/mnt/d/N5/ĐATN/Squad_3_IOT/outputs/figures/offline_grouped/benchmark/confusion_lgbm_family.png",
+  "/mnt/d/N5/ĐATN/Squad_3_IOT/outputs/figures/offline_grouped/benchmark/dedup.png",
+  "/mnt/d/N5/ĐATN/Squad_3_IOT/outputs/figures/offline_grouped/benchmark/cost.png"
+ ],
+ "notes": {
+  "cost": "Python trên máy trạm (n_jobs=2), KHÔNG phải thiết bị IoT",
+  "hyperparams": "cấu hình mặc định của zoo, không tinh chỉnh",
+  "lop_lon": "test_macro_f1_lop_lon = macro-F1 bỏ Gafgyt, Generic (~10 Hash test mỗi lớp); chênh lệch macro-F1 đầy đủ giữa mô hình (VD xgb vs lgbm) nằm trong CI - xem exp_robust (phản biện độc lập 2026-10-21).",
+  "vs_old": "pipeline cũ điền mean trên toàn bộ dữ liệu trước khi chia, split chỉ phân tầng theo nhãn, có 7 lớp (gồm Agent, Tsunami); tập test khác split chính."
+ }
+}

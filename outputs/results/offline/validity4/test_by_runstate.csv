@@ -1,0 +1,5 @@
+tap_con_test,n,accuracy,macro_f1,ty_le_Mirai
+kết thúc (exit trong cửa sổ cuối),1986,0.9995,0.7493,0.0952
+không thấy exit ở cửa sổ cuối,1419,0.9845,0.7592,0.9056
+bản ghi <= 34 dòng,787,0.9949,0.7131,0.5184
+bản ghi > 34 dòng,2618,0.9927,0.8061,0.4072

@@ -1,0 +1,2 @@
+variant,K_star_tol0.01,K_star_1se,val_best_K,val_best_f1,val_se,jaccard_top100_vs_exp_select,nogueira_K100,jaccard_folds_K100,n_sar_pcap_strace_top100,n_sar_pcap_strace_Kstar,family_Kstar_sar_pcap_strace
+malfam,50,30,100,0.7949140321329545,0.05876894351007945,0.2987012987012987,0.637813153961136,0.4967773679177756,"{'sar': 48, 'strace': 43, 'pcap': 9}","{'strace': 30, 'sar': 17, 'pcap': 3}","{'strace': 40, 'sar': 38, 'pcap': 22}"

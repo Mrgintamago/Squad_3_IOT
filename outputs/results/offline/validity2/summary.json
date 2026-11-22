@@ -1,0 +1,236 @@
+{
+ "length_all_sources": {
+  "n_drop": 574,
+  "drop_by_source": {
+   "sar": 359,
+   "strace": 134,
+   "pcap": 81
+  },
+  "rows": [
+   {
+    "eval": "split chính",
+    "model": "all",
+    "n_features": 2016,
+    "macro_f1": 0.7951,
+    "ci_lo": 0.6781,
+    "ci_hi": 0.8696,
+    "macro_f1_lop_lon": 0.9711,
+    "mcc": 0.9868
+   },
+   {
+    "eval": "split chính",
+    "model": "all:common",
+    "n_features": 1329,
+    "macro_f1": 0.7871,
+    "ci_lo": 0.6742,
+    "ci_hi": 0.8663,
+    "macro_f1_lop_lon": 0.9745,
+    "mcc": 0.9874
+   },
+   {
+    "eval": "split chính",
+    "model": "strace:common",
+    "n_features": 276,
+    "macro_f1": 0.7692,
+    "ci_lo": 0.697,
+    "ci_hi": 0.8124,
+    "macro_f1_lop_lon": 0.9697,
+    "mcc": 0.9662
+   },
+   {
+    "eval": "split chính",
+    "model": "all trừ 574 cột tương quan độ dài (mọi nguồn)",
+    "n_features": 1442,
+    "macro_f1": 0.7132,
+    "ci_lo": 0.6037,
+    "ci_hi": 0.7948,
+    "macro_f1_lop_lon": 0.9322,
+    "mcc": 0.9782
+   },
+   {
+    "eval": "split chính",
+    "model": "strace:common trừ cột tương quan độ dài (151 cột còn lại)",
+    "n_features": 151,
+    "macro_f1": 0.6766,
+    "ci_lo": 0.5908,
+    "ci_hi": 0.7324,
+    "macro_f1_lop_lon": 0.9276,
+    "mcc": 0.9525
+   },
+   {
+    "eval": "LOAO giữ lại ARM",
+    "model": "all",
+    "n_features": 2016,
+    "macro_f1": 0.2978,
+    "ci_lo": 0.2839,
+    "ci_hi": 0.3103,
+    "macro_f1_lop_lon": 0.5029,
+    "mcc": 0.145
+   },
+   {
+    "eval": "LOAO giữ lại ARM",
+    "model": "all:common",
+    "n_features": 1329,
+    "macro_f1": 0.2811,
+    "ci_lo": 0.2657,
+    "ci_hi": 0.2978,
+    "macro_f1_lop_lon": 0.4751,
+    "mcc": 0.1237
+   },
+   {
+    "eval": "LOAO giữ lại ARM",
+    "model": "strace:common",
+    "n_features": 276,
+    "macro_f1": 0.4913,
+    "ci_lo": 0.4714,
+    "ci_hi": 0.5111,
+    "macro_f1_lop_lon": 0.8241,
+    "mcc": 0.956
+   },
+   {
+    "eval": "LOAO giữ lại ARM",
+    "model": "all trừ 574 cột tương quan độ dài (mọi nguồn)",
+    "n_features": 1442,
+    "macro_f1": 0.3715,
+    "ci_lo": 0.3461,
+    "ci_hi": 0.3958,
+    "macro_f1_lop_lon": 0.6206,
+    "mcc": 0.5641
+   },
+   {
+    "eval": "LOAO giữ lại ARM",
+    "model": "strace:common trừ cột tương quan độ dài (151 cột còn lại)",
+    "n_features": 151,
+    "macro_f1": 0.4568,
+    "ci_lo": 0.4321,
+    "ci_hi": 0.481,
+    "macro_f1_lop_lon": 0.7633,
+    "mcc": 0.8943
+   },
+   {
+    "eval": "LOAO giữ lại x86",
+    "model": "all",
+    "n_features": 2016,
+    "macro_f1": 0.5736,
+    "ci_lo": 0.5582,
+    "ci_hi": 0.586,
+    "macro_f1_lop_lon": 0.9582,
+    "mcc": 0.9833
+   },
+   {
+    "eval": "LOAO giữ lại x86",
+    "model": "all:common",
+    "n_features": 1329,
+    "macro_f1": 0.5774,
+    "ci_lo": 0.5627,
+    "ci_hi": 0.5894,
+    "macro_f1_lop_lon": 0.9646,
+    "mcc": 0.9842
+   },
+   {
+    "eval": "LOAO giữ lại x86",
+    "model": "strace:common",
+    "n_features": 276,
+    "macro_f1": 0.728,
+    "ci_lo": 0.6522,
+    "ci_hi": 0.7893,
+    "macro_f1_lop_lon": 0.9526,
+    "mcc": 0.9768
+   },
+   {
+    "eval": "LOAO giữ lại x86",
+    "model": "all trừ 574 cột tương quan độ dài (mọi nguồn)",
+    "n_features": 1442,
+    "macro_f1": 0.4946,
+    "ci_lo": 0.4207,
+    "ci_hi": 0.5527,
+    "macro_f1_lop_lon": 0.6356,
+    "mcc": 0.8914
+   },
+   {
+    "eval": "LOAO giữ lại x86",
+    "model": "strace:common trừ cột tương quan độ dài (151 cột còn lại)",
+    "n_features": 151,
+    "macro_f1": 0.5927,
+    "ci_lo": 0.5069,
+    "ci_hi": 0.6544,
+    "macro_f1_lop_lon": 0.8563,
+    "mcc": 0.9636
+   }
+  ]
+ },
+ "logreg_fair": [
+  {
+   "C": 0.01,
+   "hoi_tu": true,
+   "macro_f1_val": 0.6779,
+   "macro_f1_test": 0.6922,
+   "ci_lo": 0.6305,
+   "ci_hi": 0.7425,
+   "macro_f1_lop_lon": 0.9316,
+   "mcc": 0.9553
+  },
+  {
+   "C": 0.1,
+   "hoi_tu": true,
+   "macro_f1_val": 0.6516,
+   "macro_f1_test": 0.6661,
+   "ci_lo": 0.5993,
+   "ci_hi": 0.7216,
+   "macro_f1_lop_lon": 0.9306,
+   "mcc": 0.9594
+  },
+  {
+   "C": 1.0,
+   "hoi_tu": true,
+   "macro_f1_val": 0.6424,
+   "macro_f1_test": 0.6514,
+   "ci_lo": 0.5815,
+   "ci_hi": 0.7108,
+   "macro_f1_lop_lon": 0.9264,
+   "mcc": 0.9636
+  },
+  {
+   "C": 10.0,
+   "hoi_tu": true,
+   "macro_f1_val": 0.6326,
+   "macro_f1_test": 0.6851,
+   "ci_lo": 0.6116,
+   "ci_hi": 0.7485,
+   "macro_f1_lop_lon": 0.9419,
+   "mcc": 0.9703
+  }
+ ],
+ "logreg_best_C_by_val": 0.01,
+ "logloss_ci": [
+  {
+   "K": 100,
+   "log_loss": 0.06085,
+   "ci_lo": 0.03088,
+   "ci_hi": 0.09521,
+   "diff_vs_full": 0.00751,
+   "diff_ci_lo": -0.00278,
+   "diff_ci_hi": 0.01791
+  },
+  {
+   "K": 200,
+   "log_loss": 0.05648,
+   "ci_lo": 0.02748,
+   "ci_hi": 0.08739,
+   "diff_vs_full": 0.00314,
+   "diff_ci_lo": -0.00573,
+   "diff_ci_hi": 0.01085
+  },
+  {
+   "K": 1558,
+   "log_loss": 0.05334,
+   "ci_lo": 0.0266,
+   "ci_hi": 0.08353,
+   "diff_vs_full": 0.0,
+   "diff_ci_lo": 0.0,
+   "diff_ci_hi": 0.0
+  }
+ ],
+ "n_semantic_merges": 32,
+ "runtime_s": 399.6
+}
