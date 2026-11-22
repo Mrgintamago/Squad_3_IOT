@@ -55,7 +55,8 @@ def _estimator(name: str, n_jobs: int, seed: int, **kw):
     if name == "lgbm":
         return LGBMClassifier(n_estimators=kw.get("n_estimators", 300), learning_rate=kw.get("learning_rate", 0.1),
                               max_depth=kw.get("max_depth", 8), num_leaves=kw.get("num_leaves", 31),
-                              class_weight="balanced", n_jobs=n_jobs, random_state=seed, verbose=-1)
+                              class_weight="balanced", n_jobs=n_jobs, random_state=seed, verbose=-1,
+                              deterministic=True, force_row_wise=True)
     raise ValueError(f"mô hình không hợp lệ: {name} (chọn trong {MODELS})")
 
 
