@@ -315,13 +315,90 @@ Theo yêu cầu GVHD, đề tài chỉ dùng Python, không sử dụng C/C++/C#
 ├── src/                       # Toàn bộ mã nguồn Python của pipeline (xem chi tiết tại src/WALKTHROUGH.md)
 ├── emu/                       # Giả lập: image QEMU của CIC (cic_images/, có trên Git); sandbox/ (4 máy IoT + máy biên giống sandbox CIC); edge_openwrt/ (thiết bị biên OpenWrt cho demo: setup_env.sh, run_vm.sh); xem emu/README.md
 ├── reports/                   # Báo cáo kỹ thuật chính thức
-├── docs/                      # research_notes/, 200lab/, WORKLOG.md, JOURNAL.md
+├── docs/                      # research_notes/, 200lab/, WORKLOG.md, JOURNAL.md, dataset_guide.md, survey_datasets.md, feature_analysis_review_2026-11-22.md
 └── outputs/
     ├── models/                # Tệp mô hình đã huấn luyện (.joblib, .keras), sinh ra khi chạy code, không lưu trên Git
     ├── results/               # Bảng kết quả (.csv, .parquet), feature_list.txt, phan_tich_shap.md (có trên Git)
     └── figures/               # Biểu đồ đối sánh mô hình và biểu đồ giải thích SHAP (có trên Git)
 ```
 
-## 8. Tài liệu tham khảo (References)
+## 8. Phân tích đặc trưng, SHAP và chọn bộ đặc trưng (nhánh `feat/feature-shap-analysis`)
+
+Nhánh này, tách từ `dev`, bổ sung các phép kiểm tra tính hợp lệ cho phần đặc trưng và giải thích SHAP, đo lại mô hình gọn trên bộ đặc trưng được chọn, và vẽ lại hình cho báo cáo. **Kết quả chính của pipeline không đổi**: mặc định vẫn chia theo Hash (`split_id` 12c71c5d) và dùng bộ đặc trưng đầy đủ; mọi bước mới là bước tùy chọn, không chạy khi gọi `run_offline.py` không có `--steps`.
+
+### 8.1 Kết quả chính
+
+- **Kết quả cao trên chia ngẫu nhiên chưa chứng minh năng lực phát hiện.** Khi giữ lại ARM (LOAO), mô hình ba nguồn đạt macro-F1 0,298 và 99,2% Hash lành tính bị báo nhầm là mã độc (cấu hình LightGBM mặc định).
+- **Nhóm 39 cột SAR về đĩa là nguyên nhân chính của sự sụp đổ ở ARM.** Cột `sar_disk_0_avgqu_sz_mean` tách gần hoàn hảo lành tính khỏi Mirai ở MIPS, MIPSEL, x86 (AUC 0,995-1,000) và luôn bằng 0 ở ARM; chỉ bỏ nhóm đĩa đưa LOAO ARM từ 0,298 lên 0,543, không lành tính nào bị báo nhầm.
+- **Điền 0 cho lời gọi hệ thống không có ở một kiến trúc làm hỏng LOAO.** Bộ 399 cột strace (điền 0) đạt 0,296 ở ARM, bộ 276 cột chỉ gồm 92 lời gọi có ở cả bốn kiến trúc đạt 0,491 và không báo nhầm lành tính nào.
+- **Bộ đặc trưng nền là bộ F: 276 cột strace dùng chung, không SAR, không PCAP, không chọn K.** Quy tắc đặt trước (`chooseset`) chọn bộ C (K* gốc bỏ SAR, 62 cột) trong cả 18 tổ hợp thước đo/ngưỡng, nhưng khoảng tin cậy theo cụm không phân biệt được các bộ không SAR; bộ F được chọn vì không có bước chọn cột (không lạc quan) và tránh điền 0. Bộ C giữ làm biến thể gọn. Giới hạn: quyết định đưa ra sau khi đã thấy kết quả LOAO, bộ F vẫn chứa các chỉ báo khởi động/liên kết động, chưa kiểm chứng trên sandbox.
+- **Mô hình gọn trên bộ F** (50 cây, sâu 8, chọn trên tập kiểm định): 876 KB, độ trễ p50 1,3 ms, macro-F1 0,774, so với mô hình đầy đủ 1.558 cột (2.142 KB; 4,0 ms; 0,795). MCC 0,966 so với 0,987 và ECE của Mirai 0,021 so với 0,006: bộ F đổi một phần chất lượng xác suất trong phân phối lấy độ bền theo kiến trúc.
+- **K\* = 100 là một khoảng bão hòa, không phải điểm tối ưu**, và danh sách đặc trưng chọn được không ổn định (Jaccard 0,68 khi chia fold theo nhóm bản ghi trùng).
+- **SHAP**: các đặc trưng đứng đầu phần lớn là chỉ báo có/không (liên kết động, lưu lượng Telnet), chủ yếu phục vụ họ khác Mirai, nên không diễn giải là hành vi quét cổng; xếp hạng toàn bộ ổn định (Spearman 0,90) nhưng top-20 không (Jaccard 0,33 giữa các bản bootstrap).
+- **Khoảng tin cậy theo cụm `strace_sig`** thay cho bootstrap theo Hash, vì 69% Hash ARM có bản ghi strace giống hệt (với bộ K\* gốc, khoảng ở ARM là [0,17; 0,51] thay vì [0,25; 0,30]).
+
+### 8.2 Bước và mô-đun mới
+
+Các bước dưới đây chạy bằng `python src/run_offline.py --steps <tên>`; mỗi bước là `src/offline/exp_<tên>.py`, kết quả ghi vào `outputs/results/offline/<thư mục>/`.
+
+| Bước | Nội dung | Kết quả |
+|------|----------|---------|
+| `select_sens` | Độ nhạy chọn đặc trưng, bản ghi trùng, nhóm đa nhãn, Hash bị loại khi căn chỉnh | `select_sens/` |
+| `temporal` | Chia theo thời gian cho `malfam`: T1, T2, T3 (chỉ ARM) và đối chứng ngẫu nhiên R2, R3 | `temporal/` |
+| `normlen` | Thử chuẩn hóa đặc trưng strace theo độ dài bản ghi | `normlen/` |
+| `shapstab` | Độ ổn định xếp hạng SHAP, gain theo bootstrap dữ liệu huấn luyện | `shapstab/` |
+| `validity`, `validity2`, `validity3` | Lối tắt kiến trúc, độ dài, tiêu chí chọn K, SHAP theo họ, hồi quy logistic công bằng hơn, thiết kế 2×2, nhãn theo tháng | `validity/`, `validity2/`, `validity3/` |
+| `validity4` | Trạng thái chạy của bản ghi strace; nhóm cột SAR môi trường | `validity4/` |
+| `ordfeat` | Đặc trưng có thứ tự, ít phụ thuộc độ dài (toàn bản ghi và tiền tố 100) | `ordfeat/` |
+| `loaosets`, `loaosets2` | LOAO cho bộ K\*, loại sạch từng nhóm SAR môi trường, cơ chế cột đĩa, tiền tố N, chọn lại trong từng lần giữ lại | `loaosets/`, `loaosets2/` |
+| `diskproxy` | Cột đĩa có phải đại diện của độ dài không; 5 lời gọi đầu theo kiến trúc và nhãn | `diskproxy/` |
+| `remedy` | Lọc lệch miền không nhãn, vai trò PCAP, học thêm ít mẫu ARM | `remedy/` |
+| `archinv`, `archinv_eval` | Lọc cột bất biến theo kiến trúc (KS, không nhãn); LOAO cho bộ K\* mới | `archinv/`, `archinv_eval/` |
+| `chooseset` | So sánh các bộ ứng viên theo quy tắc đặt trước; khoảng tin cậy theo cụm; độ bền của quy tắc | `final_features/` (`comparison.csv`, `rule_robustness.csv`, `final_features.json`) |
+
+Các mô-đun chạy riêng (từ thư mục `src`): `python -m offline.exp_extrasets` (bộ F, G1, G2; `final_features/extra_sets.csv`), `python -m offline.exp_bvsd` (kiểm tra hai bộ cột cho dự đoán giống hệt nhau; `final_features/b_vs_d.json`), `python -m offline.exp_noenvk` (LOAO cho noenv với K = 50, 100, 200; `noenvk/`), `python -m offline.exp_compactf` (mô hình gọn trên bộ F; `compactf/`).
+
+Hình cho báo cáo: `python src/offline/fig_thesis.py` vẽ lại và bổ sung 15 hình vào `outputs/figures/thesis/` (đường K, kích thước mô hình, top-20 SHAP, top-10 theo họ, các bộ đặc trưng ứng viên, điền 0, cột đĩa, bỏ từng nhóm SAR, chia theo thời gian, tiền tố N, mô hình gọn, ...).
+
+### 8.3 Chế độ chạy và thay đổi trong lõi
+
+| Biến môi trường | Tác dụng | Thư mục kết quả |
+|-----------------|----------|-----------------|
+| `IOT_OFFLINE_SPLIT=grouped` | Chia theo nhóm bản ghi strace giống hệt (không nhóm nào nằm ở hai phần) | `offline_grouped/` |
+| `IOT_OFFLINE_FEATURES=noenv` | Bỏ 129 cột SAR đo trạng thái máy ảo (đĩa, cổng nối tiếp, hệ thống tệp, bảng trang, `file_nr`) | `offline_noenv/` |
+| `IOT_OFFLINE_FEATURES=archinv` | Bỏ cột lệch phân phối giữa các kiến trúc (KS không nhãn; chạy bước `archinv` trước) | `offline_archinv/` |
+
+Thay đổi trong mã lõi, không đổi kết quả chính: `zoo.py` đặt `deterministic=True, force_row_wise=True` cho LightGBM; `metrics.py` vector hóa `bootstrap_ci`; `splits.py` thêm `make_group_split`; `config.py` và `data.py` thêm các chế độ trên; `exp_explain.py` ghi thêm `explain/shap_direction.csv`. Kiểm thử: `python -m pytest src/offline/test_offline.py src/realtime -q` (38 test đạt).
+
+### 8.4 Chạy lại
+
+Trên Windows, pandas bị chặn DLL; chạy trong WSL (xem `docs/worklog/thuyen.md`).
+
+```bash
+python src/run_offline.py --steps select explain                          # chọn đặc trưng và SHAP (mặc định)
+python src/run_offline.py --steps validity validity2 validity3 validity4 ordfeat temporal select_sens normlen shapstab
+python src/run_offline.py --steps loaosets loaosets2 diskproxy remedy archinv archinv_eval chooseset
+cd src && python -m offline.exp_extrasets && python -m offline.exp_bvsd && python -m offline.exp_noenvk && python -m offline.exp_compactf
+python src/offline/fig_thesis.py                                          # hình trong outputs/figures/thesis/
+```
+
+Mỗi bước mất từ vài phút đến khoảng 12 phút (`select_sens`); `exp_compactf` khoảng 1 phút. Bước `chooseset` ghi bộ mà quy tắc đặt trước chọn (bộ C); bộ nền của báo cáo là bộ F, lý do ở báo cáo mục 4.11.11.
+
+### 8.5 Những gì không đưa lên git
+
+- Bản sao `split_offline.json` của các chế độ phụ (`outputs/results/offline_*/`): sinh lại được và xác định theo seed; tệp chính `outputs/results/offline/split_offline.json` vẫn được theo dõi.
+- Hình của các chế độ phụ (`outputs/figures/offline_*/`): sinh lại bằng `run_offline.py`.
+- `src/debug_model_input.py`: script gỡ lỗi cục bộ, không thuộc pipeline.
+- Bảng đặc trưng trung gian `outputs/cache/` (đã có trong `.gitignore`).
+
+### 8.6 Tài liệu liên quan
+
+- `docs/feature_analysis_review_2026-11-22.md`: nhật ký kiểm chứng phần đặc trưng, tiền xử lý, chọn đặc trưng và SHAP (các vòng phản biện và số liệu kiểm chứng).
+- `docs/dataset_guide.md`: hướng dẫn bộ dữ liệu và đường đi từ dữ liệu thô đến vector đặc trưng.
+- `docs/survey_datasets.md`: khảo sát các bộ dữ liệu IoT công khai (một số ô đánh dấu `(*)` chưa đối chiếu bài gốc).
+
+Giới hạn còn lại: bộ đặc trưng nền chưa được kiểm chứng trên dữ liệu sandbox; `Bảng 4.4` của báo cáo vẫn chứa hai hàng từ lần chạy trước (K\* = 100 gốc, strace top-50) để đối chiếu; tập kiểm thử đã được dùng nhiều lần nên các so sánh trên đó không còn là phép mở một lần.
+
+## 9. Tài liệu tham khảo (References)
 
 Dadkhah et al., *CIC-YNU-IoTMal 2026*, Information Systems 140 (2026), DOI: `10.1016/j.is.2026.102722`. Đối chiếu kết quả thực nghiệm với Bảng 8 (Table 8) trong bài báo gốc.
