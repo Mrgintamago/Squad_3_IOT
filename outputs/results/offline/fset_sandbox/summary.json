@@ -1,0 +1,551 @@
+{
+ "rule": "FR-012: báo nhầm lành tính thấp hơn, phát hiện Mirai (trên mọi lượt Mirai) không thấp hơn bộ kia quá 5 điểm %, chênh ≤ 2 lượt = chưa phân biệt",
+ "decide_batch": "20261102",
+ "half": "select",
+ "pairs": {
+  "C_vs_F": {
+   "C": {
+    "benign_alarm": 17,
+    "n_benign": 23,
+    "mirai_alarm": 155,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 0.08
+   },
+   "F": {
+    "benign_alarm": 11,
+    "n_benign": 23,
+    "mirai_alarm": 155,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 0.08
+   },
+   "decision": "F",
+   "why": "báo nhầm ít hơn 6 lượt, phát hiện Mirai không kém quá 5 điểm %",
+   "check_20261103": "C",
+   "same_direction_20261103": false
+  },
+  "C_bo100_vs_F_bo100": {
+   "C_bo100": {
+    "benign_alarm": 17,
+    "n_benign": 23,
+    "mirai_alarm": 128,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 4.43
+   },
+   "F_bo100": {
+    "benign_alarm": 5,
+    "n_benign": 23,
+    "mirai_alarm": 109,
+    "n_mirai": 155,
+    "mirai_not_scorable": 46,
+    "median_t_alarm_s": 7.51
+   },
+   "decision": "undecided",
+   "why": "F_bo100 báo nhầm ít hơn nhưng bắt Mirai thấp hơn C_bo100 12.3 điểm % (> 5)",
+   "check_20261103": "undecided",
+   "same_direction_20261103": true
+  },
+  "F_bo100_vs_bo100_nosar": {
+   "F_bo100": {
+    "benign_alarm": 5,
+    "n_benign": 23,
+    "mirai_alarm": 109,
+    "n_mirai": 155,
+    "mirai_not_scorable": 46,
+    "median_t_alarm_s": 7.51
+   },
+   "bo100_nosar": {
+    "benign_alarm": 5,
+    "n_benign": 23,
+    "mirai_alarm": 151,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 5.07
+   },
+   "decision": "undecided",
+   "why": "chênh báo nhầm 0 lượt ≤ 2",
+   "check_20261103": "undecided",
+   "same_direction_20261103": true
+  },
+  "C_bo100_vs_bo100_nosar": {
+   "C_bo100": {
+    "benign_alarm": 17,
+    "n_benign": 23,
+    "mirai_alarm": 128,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 4.43
+   },
+   "bo100_nosar": {
+    "benign_alarm": 5,
+    "n_benign": 23,
+    "mirai_alarm": 151,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 5.07
+   },
+   "decision": "bo100_nosar",
+   "why": "báo nhầm ít hơn 12 lượt, phát hiện Mirai không kém quá 5 điểm %",
+   "check_20261103": "bo100_nosar",
+   "same_direction_20261103": true
+  },
+  "F_vs_bo100_nosar": {
+   "F": {
+    "benign_alarm": 11,
+    "n_benign": 23,
+    "mirai_alarm": 155,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 0.08
+   },
+   "bo100_nosar": {
+    "benign_alarm": 5,
+    "n_benign": 23,
+    "mirai_alarm": 151,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 5.07
+   },
+   "decision": "bo100_nosar",
+   "why": "báo nhầm ít hơn 6 lượt, phát hiện Mirai không kém quá 5 điểm %",
+   "check_20261103": "bo100_nosar",
+   "same_direction_20261103": true
+  },
+  "C_vs_bo100_nosar": {
+   "C": {
+    "benign_alarm": 17,
+    "n_benign": 23,
+    "mirai_alarm": 155,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 0.08
+   },
+   "bo100_nosar": {
+    "benign_alarm": 5,
+    "n_benign": 23,
+    "mirai_alarm": 151,
+    "n_mirai": 155,
+    "mirai_not_scorable": 0,
+    "median_t_alarm_s": 5.07
+   },
+   "decision": "bo100_nosar",
+   "why": "báo nhầm ít hơn 12 lượt, phát hiện Mirai không kém quá 5 điểm %",
+   "check_20261103": "bo100_nosar",
+   "same_direction_20261103": true
+  }
+ },
+ "by_fset": {
+  "bo100_nosar": {
+   "20261102": {
+    "select": {
+     "benign_alarm": 5,
+     "n_benign": 23,
+     "mirai_alarm": 151,
+     "n_mirai": 155,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.07
+    },
+    "holdout": {
+     "benign_alarm": 4,
+     "n_benign": 17,
+     "mirai_alarm": 130,
+     "n_mirai": 133,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.32
+    },
+    "all": {
+     "benign_alarm": 9,
+     "n_benign": 40,
+     "mirai_alarm": 281,
+     "n_mirai": 288,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.08
+    }
+   },
+   "20261103": {
+    "select": {
+     "benign_alarm": 5,
+     "n_benign": 23,
+     "mirai_alarm": 23,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 3.36
+    },
+    "holdout": {
+     "benign_alarm": 5,
+     "n_benign": 17,
+     "mirai_alarm": 13,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.32
+    },
+    "all": {
+     "benign_alarm": 10,
+     "n_benign": 40,
+     "mirai_alarm": 36,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 4.84
+    }
+   },
+   "20261029": {
+    "select": {
+     "benign_alarm": 3,
+     "n_benign": 23,
+     "mirai_alarm": 24,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 4.73
+    },
+    "holdout": {
+     "benign_alarm": 2,
+     "n_benign": 17,
+     "mirai_alarm": 13,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 7.94
+    },
+    "all": {
+     "benign_alarm": 5,
+     "n_benign": 40,
+     "mirai_alarm": 37,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.34
+    }
+   }
+  },
+  "F": {
+   "20261102": {
+    "select": {
+     "benign_alarm": 11,
+     "n_benign": 23,
+     "mirai_alarm": 155,
+     "n_mirai": 155,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.08
+    },
+    "holdout": {
+     "benign_alarm": 8,
+     "n_benign": 17,
+     "mirai_alarm": 133,
+     "n_mirai": 133,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.08
+    },
+    "all": {
+     "benign_alarm": 19,
+     "n_benign": 40,
+     "mirai_alarm": 288,
+     "n_mirai": 288,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.08
+    }
+   },
+   "20261103": {
+    "select": {
+     "benign_alarm": 11,
+     "n_benign": 23,
+     "mirai_alarm": 24,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 1.21
+    },
+    "holdout": {
+     "benign_alarm": 8,
+     "n_benign": 17,
+     "mirai_alarm": 13,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 1.82
+    },
+    "all": {
+     "benign_alarm": 19,
+     "n_benign": 40,
+     "mirai_alarm": 37,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 1.21
+    }
+   },
+   "20261029": {
+    "select": {
+     "benign_alarm": 11,
+     "n_benign": 23,
+     "mirai_alarm": 24,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.1
+    },
+    "holdout": {
+     "benign_alarm": 8,
+     "n_benign": 17,
+     "mirai_alarm": 13,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.11
+    },
+    "all": {
+     "benign_alarm": 19,
+     "n_benign": 40,
+     "mirai_alarm": 37,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.11
+    }
+   }
+  },
+  "F_bo100": {
+   "20261102": {
+    "select": {
+     "benign_alarm": 5,
+     "n_benign": 23,
+     "mirai_alarm": 109,
+     "n_mirai": 155,
+     "mirai_not_scorable": 46,
+     "median_t_alarm_s": 7.51
+    },
+    "holdout": {
+     "benign_alarm": 3,
+     "n_benign": 17,
+     "mirai_alarm": 105,
+     "n_mirai": 133,
+     "mirai_not_scorable": 28,
+     "median_t_alarm_s": 6.68
+    },
+    "all": {
+     "benign_alarm": 8,
+     "n_benign": 40,
+     "mirai_alarm": 214,
+     "n_mirai": 288,
+     "mirai_not_scorable": 74,
+     "median_t_alarm_s": 7.02
+    }
+   },
+   "20261103": {
+    "select": {
+     "benign_alarm": 5,
+     "n_benign": 23,
+     "mirai_alarm": 18,
+     "n_mirai": 24,
+     "mirai_not_scorable": 6,
+     "median_t_alarm_s": 11.48
+    },
+    "holdout": {
+     "benign_alarm": 3,
+     "n_benign": 17,
+     "mirai_alarm": 12,
+     "n_mirai": 13,
+     "mirai_not_scorable": 1,
+     "median_t_alarm_s": 9.07
+    },
+    "all": {
+     "benign_alarm": 8,
+     "n_benign": 40,
+     "mirai_alarm": 30,
+     "n_mirai": 37,
+     "mirai_not_scorable": 7,
+     "median_t_alarm_s": 10.23
+    }
+   },
+   "20261029": {
+    "select": {
+     "benign_alarm": 5,
+     "n_benign": 23,
+     "mirai_alarm": 18,
+     "n_mirai": 24,
+     "mirai_not_scorable": 6,
+     "median_t_alarm_s": 8.18
+    },
+    "holdout": {
+     "benign_alarm": 3,
+     "n_benign": 17,
+     "mirai_alarm": 12,
+     "n_mirai": 13,
+     "mirai_not_scorable": 1,
+     "median_t_alarm_s": 9.0
+    },
+    "all": {
+     "benign_alarm": 8,
+     "n_benign": 40,
+     "mirai_alarm": 30,
+     "n_mirai": 37,
+     "mirai_not_scorable": 7,
+     "median_t_alarm_s": 8.24
+    }
+   }
+  },
+  "C": {
+   "20261102": {
+    "select": {
+     "benign_alarm": 17,
+     "n_benign": 23,
+     "mirai_alarm": 155,
+     "n_mirai": 155,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.08
+    },
+    "holdout": {
+     "benign_alarm": 12,
+     "n_benign": 17,
+     "mirai_alarm": 133,
+     "n_mirai": 133,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.08
+    },
+    "all": {
+     "benign_alarm": 29,
+     "n_benign": 40,
+     "mirai_alarm": 288,
+     "n_mirai": 288,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.08
+    }
+   },
+   "20261103": {
+    "select": {
+     "benign_alarm": 10,
+     "n_benign": 23,
+     "mirai_alarm": 24,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 1.19
+    },
+    "holdout": {
+     "benign_alarm": 6,
+     "n_benign": 17,
+     "mirai_alarm": 13,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 1.82
+    },
+    "all": {
+     "benign_alarm": 16,
+     "n_benign": 40,
+     "mirai_alarm": 37,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 1.21
+    }
+   },
+   "20261029": {
+    "select": {
+     "benign_alarm": 10,
+     "n_benign": 23,
+     "mirai_alarm": 24,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.1
+    },
+    "holdout": {
+     "benign_alarm": 4,
+     "n_benign": 17,
+     "mirai_alarm": 13,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.11
+    },
+    "all": {
+     "benign_alarm": 14,
+     "n_benign": 40,
+     "mirai_alarm": 37,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 0.11
+    }
+   }
+  },
+  "C_bo100": {
+   "20261102": {
+    "select": {
+     "benign_alarm": 17,
+     "n_benign": 23,
+     "mirai_alarm": 128,
+     "n_mirai": 155,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 4.43
+    },
+    "holdout": {
+     "benign_alarm": 14,
+     "n_benign": 17,
+     "mirai_alarm": 113,
+     "n_mirai": 133,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 4.11
+    },
+    "all": {
+     "benign_alarm": 31,
+     "n_benign": 40,
+     "mirai_alarm": 241,
+     "n_mirai": 288,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 4.29
+    }
+   },
+   "20261103": {
+    "select": {
+     "benign_alarm": 10,
+     "n_benign": 23,
+     "mirai_alarm": 22,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 4.76
+    },
+    "holdout": {
+     "benign_alarm": 6,
+     "n_benign": 17,
+     "mirai_alarm": 12,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.87
+    },
+    "all": {
+     "benign_alarm": 16,
+     "n_benign": 40,
+     "mirai_alarm": 34,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 5.49
+    }
+   },
+   "20261029": {
+    "select": {
+     "benign_alarm": 8,
+     "n_benign": 23,
+     "mirai_alarm": 24,
+     "n_mirai": 24,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 3.08
+    },
+    "holdout": {
+     "benign_alarm": 4,
+     "n_benign": 17,
+     "mirai_alarm": 12,
+     "n_mirai": 13,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 6.56
+    },
+    "all": {
+     "benign_alarm": 12,
+     "n_benign": 40,
+     "mirai_alarm": 36,
+     "n_mirai": 37,
+     "mirai_not_scorable": 0,
+     "median_t_alarm_s": 3.84
+    }
+   }
+  }
+ },
+ "baseline_check": {
+  "benign_alarm": 10,
+  "n_benign": 40,
+  "mirai_alarm": 36,
+  "n_mirai": 37,
+  "mirai_not_scorable": 0,
+  "median_t_alarm_s": 4.84,
+  "expected": "10/40, 36/37",
+  "ok": true
+ }
+}

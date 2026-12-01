@@ -407,3 +407,14 @@ if __name__ == "__main__":
     test_splits(df)
     test_metrics()
     print(f"OK ({len(df):,} Hash aligned)")
+
+
+def test_fset_lists_va_chia_nua():
+    """Bộ C / F của D22 tách đúng nguồn; chia nửa sandbox theo Hash tất định (spec 002, FR-003)."""
+    from offline import fset_lists as FL
+    c, f = FL.load("C"), FL.load("F")
+    assert {m: len(v) for m, v in c["by_source"].items()} == {"strace": 40, "pcap": 22}
+    assert {m: len(v) for m, v in f["by_source"].items()} == {"strace": 276} and len(f["syscalls"]) == 92
+    hs = [f"{i:064x}" for i in range(200)]
+    assert [FL.half(h) for h in hs] == [FL.half(h) for h in hs]
+    assert 60 < sum(FL.half(h) == "select" for h in hs) < 140

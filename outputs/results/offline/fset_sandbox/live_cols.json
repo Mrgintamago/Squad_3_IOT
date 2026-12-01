@@ -1,0 +1,51 @@
+{
+ "ARM": {
+  "F_cols_produced_by_live_path": "276/276",
+  "F_syscalls_seen_live": 51,
+  "F_syscalls_seen_phase2": 51,
+  "F_seen_phase2_not_live": [],
+  "F_seen_live_not_phase2": [],
+  "live_syscalls_without_column": [],
+  "runs_live": 20,
+  "runs_phase2": 20,
+  "runs_paired": 20
+ },
+ "MIPS": {
+  "F_cols_produced_by_live_path": "276/276",
+  "F_syscalls_seen_live": 55,
+  "F_syscalls_seen_phase2": 55,
+  "F_seen_phase2_not_live": [],
+  "F_seen_live_not_phase2": [],
+  "live_syscalls_without_column": [
+   "opclose"
+  ],
+  "runs_live": 20,
+  "runs_phase2": 20,
+  "runs_paired": 20
+ },
+ "MIPSEL": {
+  "F_cols_produced_by_live_path": "276/276",
+  "F_syscalls_seen_live": 50,
+  "F_syscalls_seen_phase2": 50,
+  "F_seen_phase2_not_live": [],
+  "F_seen_live_not_phase2": [],
+  "live_syscalls_without_column": [],
+  "runs_live": 20,
+  "runs_phase2": 20,
+  "runs_paired": 20
+ },
+ "x86": {
+  "F_cols_produced_by_live_path": "276/276",
+  "F_syscalls_seen_live": 49,
+  "F_syscalls_seen_phase2": 49,
+  "F_seen_phase2_not_live": [],
+  "F_seen_live_not_phase2": [],
+  "live_syscalls_without_column": [
+   "readread",
+   "ren"
+  ],
+  "runs_live": 20,
+  "runs_phase2": 20,
+  "runs_paired": 20
+ }
+}
