@@ -145,6 +145,11 @@ số máy, gap, `rt_interval`), `concurrent_at_start`, `host_at_start` (load, RA
   -y` trong tmux `sbxfix`, khoá khi đang chạy; phía laptop vẫn sửa bằng `lab doctor`). Mẫu thật xác nhận 2 lần; lượt chạy
   trong tmux `sbxrun`, nút Dừng gửi Ctrl+C. Terminal (`lab`) lo cài / kiểm / gửi mẫu / bật worker, menu Chạy của terminal
   có cùng lựa chọn cho lúc không dùng dashboard.
+  Khung **Tổng kết đợt** (mục Cảnh báo & realtime, từ 15/11): theo luật `any`, tính trên mọi lượt từ lúc mở bộ nhận (không
+  giới hạn 40 lượt): Mirai phát hiện / bỏ lọt, trung vị và p90 giây tới báo động, bắt ≤ 10 s, theo chip; lành tính báo nhầm
+  theo chip. Số do `live.py` ghi vào `summary` của `live_status.json`; mở lại bộ nhận = đợt mới. Ubuntu bận (vừa bật,
+  `unattended-upgrades`) làm 1 lần hỏi SSH quá hạn thì dashboard giữ số liệu cũ, chỉ báo "Chưa SSH được" sau 3 lần trượt liền.
+  `lab` mở dashboard ở cửa sổ ẩn, lỗi ghi ra `emu/sandbox/dashboard.log` (git bỏ qua).
 
 ## 9b. Đồng bộ code và tái lập
 
