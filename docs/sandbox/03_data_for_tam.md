@@ -175,3 +175,5 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
 
 Bundle C / F dựng để chấm ở `outputs/models/fset_sandbox/` (không lên git), cùng dạng `bo100_nosar` nên `live.py --model-dir`
 nạp được. Chọn bộ trên sandbox là ngoại lệ có kiểm soát của D16 (nửa "giữ lại" chưa dùng).
+
+Tài liệu bàn giao cho Thuyên (kết quả, số để sửa README 8 / BCDK, lưu ý D23): `docs/sandbox/06_handoff_thuyen.md`.
