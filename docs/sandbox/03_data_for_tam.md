@@ -162,4 +162,16 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
 | 4 | **Lành tính:** sinh lại giống CIC (GPT-4.1-mini, in console, chủ yếu UDP / DHCP). Chưa có bộ đó thì không tách được "khác chương trình" với "khác máy" | Chưa làm (lành tính để sau mã độc) |
 | 5 | **Review D19** (`823dab8`): luật báo động bài `mirai` dùng strace sau khởi động + pcap, không sar; sar chỉ cho bài họ và giải thích. Cần 1 người review | ✅ Quang đồng ý (3/11), kèm 3 điều kiện báo cáo ở dòng D19 của `DECISIONS.md` |
 | 6 | **Xuất lượt cấu hình D18** (ARM không hàng xóm), lành tính + mã độc cùng khung giờ, để Tâm chấm lại giả thuyết ARM (4/10 báo nhầm do hàng xóm D17) | ✅ `outputs/results/sandbox/20261102/`. Chấm gần đúng: ARM 4/10 → 4/10 (không sar), 10/10 → 10/10 (E9) → không ủng hộ; chờ Tâm chấm bằng E11 |
-| 7 | **Chạy sống** (tin 3/11): `live.py --task mirai --model-dir outputs/models/shortcut/bo100_nosar` trên 1 đợt D18, lành tính + mã độc cùng khung giờ, `read = ram`; giữ `edge.ndjson` (giờ `t_host`) | ✅ `experiments/live_nosar_20261103/`, bản xuất `outputs/results/sandbox/20261103/` (`live/`): lành tính 10/40, Mirai 36/37 (trung vị 4,8 s); khớp phát lại 80/80. `exp_sandbox_live.py` bỏ sót thư mục `arm_benign` (nhận theo `_benign_`). Theo hash (E13 phần B) qua 3 phiên 29/10 / 2/11 / 3/11 (5 / 9 / 10 trên 40): chỉ 3 chương trình bị báo cả 3 lần, 9 chỉ 1 lần → một phần do chương trình, phần lớn đổi theo phiên (`figures_20261104/`) |
+| 7 | **Chạy sống** (tin 3/11): `live.py --task mirai --model-dir outputs/models/shortcut/bo100_nosar` trên 1 đợt D18, lành tính + mã độc cùng khung giờ, `read = ram`; giữ `edge.ndjson` (giờ `t_host`) | ✅ `experiments/live_nosar_20261103/`, bản xuất `outputs/results/sandbox/20261103/` (`live/`): lành tính 10/40, Mirai 36/37 (trung vị 4,8 s); khớp phát lại 80/80. `exp_sandbox_live.py` bỏ sót thư mục `arm_benign` (nhận theo `_benign_`; Tâm sửa 4/11 bằng `cfg.sandbox_run_kind`, đã có trên `main`). Theo hash (E13 phần B) qua 3 phiên 29/10 / 2/11 / 3/11 (5 / 9 / 10 trên 40): chỉ 3 chương trình bị báo cả 3 lần, 9 chỉ 1 lần → một phần do chương trình, phần lớn đổi theo phiên (`figures_20261104/`) |
+
+## 9. Bàn giao D22 của Thuyên (README mục 8.1, 1/12) và trạng thái
+
+| # | Việc giao cho Quang | Trạng thái |
+|---|---|---|
+| 1 | Chạy bộ C (40 strace + 22 pcap) và F (276 cột strace dùng chung) trên sandbox, báo tỉ lệ báo nhầm lành tính; chia lượt theo Hash thành 2 nửa | ✅ `outputs/results/offline/fset_sandbox/` (`src/offline/exp_fset_sandbox.py`): chấm qua đường chạy sống, 3 đợt, kèm biến thể bỏ 100 syscall đầu và mốc `bo100_nosar`. Không bộ nào hơn mốc; đề xuất D23 giữ `bo100_nosar` (chờ duyệt) |
+| 2 | Kiểm luồng strace sống sinh được các cột strace dùng chung của F với tên lời gọi chuẩn hoá như dataset | ✅ `src/realtime/check_live_fcols.py`: 276/276 cột ở cả 4 chip, tập lời gọi trùng pha 2 (20 lượt / chip đợt 3/11) |
+| 3 | Thu đủ 3 nguồn strace, sar, pcap dạng thô | ✅ Như cũ (D14), không đổi |
+| 4 | Không đưa cột SAR môi trường vào bundle | ✅ Bundle chạy sống không dùng sar (D19) |
+
+Bundle C / F dựng để chấm ở `outputs/models/fset_sandbox/` (không lên git), cùng dạng `bo100_nosar` nên `live.py --model-dir`
+nạp được. Chọn bộ trên sandbox là ngoại lệ có kiểm soát của D16 (nửa "giữ lại" chưa dùng).
