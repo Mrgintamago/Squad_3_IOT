@@ -1402,7 +1402,7 @@ function CmdE2e([int]$from = 1) {
     }
     Score $rows
     if ($dash) {
-        Info "Chọn chạy trên dashboard http://127.0.0.1:8765 (tab Chạy mẫu). Xong thì kéo kết quả: .\lab.ps1 pull"
+        Info "Chọn chạy trên dashboard (trình duyệt tự mở; cổng 8765, bận thì cổng kế tiếp, tab Chạy mẫu). Xong thì kéo kết quả: .\lab.ps1 pull"
         return
     }
     if (AskYN "Tắt sandbox?" "n") { CmdStop }
@@ -1417,7 +1417,7 @@ function WizConsole {
 function WizWatch {
     Title "Theo dõi"
     switch (Choose "Xem gì?" 1 @("Bảng trạng thái các máy IoT (tự làm mới)", "Console 1 máy IoT", "Realtime các mẫu đang chạy (strace / pcap)",
-            "Kết quả realtime về laptop: mô hình E9 chấm từng mẫu, báo động ngay khi có (mở TRƯỚC khi chạy mẫu)",
+            "Kết quả realtime về laptop: máy biên chấm từng mẫu, báo động ngay khi có (mở TRƯỚC khi chạy mẫu)",
             "Dữ liệu realtime đổ về laptop, chưa chấm (xem luồng strace / sar / pcap tới tay)")) {
         1 { Sb "watch" | Out-Null } 2 { WizConsole } 3 { Sb "realtime --follow" | Out-Null } 4 { CmdLive $false } 5 { CmdLive $true }
     }
@@ -1439,10 +1439,18 @@ function CmdLive([bool]$raw) {
         Sbq "conf set RT_EDGE=127.0.0.1:9900" | Out-Null
         Info "Đặt RT_EDGE=127.0.0.1:9900 trong sandbox.conf của Ubuntu"
     }
+    # Mô hình: mặc định luật không sar (D19, đã chạy sống 3/11, ĐATN mục 3.8.5). Họ mã độc E9 không có lớp lành tính
+    # nên chương trình lành tính cũng bị gán 1 họ mã độc: chỉ dùng khi demo toàn mẫu mã độc
+    $model = @("--raw")
+    if (-not $raw) {
+        $m = Choose "Mô hình chấm?" 1 @("Mirai / lành tính, không dùng sar (luật đã chạy sống 3/11, ĐATN mục 3.8.5)",
+            "Họ mã độc E9, 3 nguồn (không có lớp lành tính: chỉ dùng với mẫu mã độc)")
+        $model = if ($m -eq 1) { @("--task", "mirai", "--model-dir", (Join-Path $RepoDir "outputs\models\shortcut\bo100_nosar")) } else { @() }
+    }
     $tun = TunnelUp
     $env:PYTHONIOENCODING = "utf-8"
     SetBoard "live"                       # bảng phải: màn REALTIME (đọc outputs/results/realtime/live_status.json)
-    try { & python (Join-Path $RepoDir "src\realtime\live.py") --listen 127.0.0.1:9900 @(if ($raw) { "--raw" }) }
+    try { & python (Join-Path $RepoDir "src\realtime\live.py") --listen 127.0.0.1:9900 @model }
     finally { TunnelDown $tun }
 }
 # TunnelUp: đường hầm ssh -R 9900 (Ubuntu → laptop) chạy trong vòng lặp ẩn: rớt (Ubuntu tải nặng, máy ảo khởi động lại,
@@ -1465,7 +1473,9 @@ function DashOk { (Test-Path (Join-Path $HostDir "dashboard\app.py")) -and [bool
 function StartDashboard {
     $app = Join-Path $HostDir "dashboard\app.py"
     if (-not (Test-Path $app)) { Info "Dashboard web chưa có (đang làm, bản mẫu: dashboard\prototype_ui.html): tiếp tục trong terminal"; return }
-    $p = Start-Process python -ArgumentList @("`"$app`"") -WindowStyle Hidden -PassThru
+    # cửa sổ ẩn: lỗi của dashboard ghi ra dashboard.log (gitignore), không thì mất hết dấu vết
+    $p = Start-Process python -ArgumentList @("`"$app`"") -WindowStyle Hidden -PassThru `
+        -RedirectStandardError (Join-Path $HostDir "dashboard.log") -RedirectStandardOutput (Join-Path $env:TEMP "iot_dashboard.out.log")
     Info "Dashboard: tiến trình $($p.Id), mở trình duyệt khi máy chủ sẵn sàng"
 }
 function WizPrepare {

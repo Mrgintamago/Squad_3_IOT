@@ -202,9 +202,11 @@ def live_alerts(d):
         if al and not r.get("ended"):
             blink = "bold white on red" if int(time.time() * 2) % 2 else "bold white on dark_red"
             kind = {"sample": "mẫu thật"}.get(r.get("kind"), r.get("kind", ""))
-            alerts.append(Text(f" ⚠ CẢNH BÁO  {r.get('chip')} {r.get('sha')} ({kind}): mô hình E9 nghi ngờ mã độc "
-                               f"(họ {al[1]}) từ nguồn {al[2]}, giây {al[0]} sau khi chạy · E9 chưa hiệu chỉnh cho "
-                               f"sandbox, có thể báo nhầm ", style=blink))
+            gt = r.get("truth", "?")
+            alerts.append(Text(f" ⚠ CẢNH BÁO  {r.get('chip')} {r.get('sha')} ({kind}): máy biên đoán {al[1]} từ nguồn "
+                               f"{al[2]}, giây {al[0]} sau khi chạy · nhãn gốc {gt}"
+                               + (f" (web {r['web']})" if r.get("web") else "")
+                               + (" → BÁO NHẦM " if gt == "Benign" else " "), style=blink))
     return alerts or [Text(" ✓ Chưa có cảnh báo ở mẫu đang chạy ", style="bold black on green")]
 
 
@@ -232,7 +234,7 @@ def view_live():
                          (f"{d.get('connections')}", "green" if d.get("connections") else "yellow"),
                          ("  lệch đồng hồ Ubuntu ≈ ", "grey70"), (f"{skew} ms" if skew is not None else "-", "grey70"))
     t = Table(box=None, padding=(0, 1), header_style="bold cyan", expand=False)
-    for col in ("Chip", "Mẫu", "Loại", "Tiến độ", "+giây", "strace", "sar", "pcap", "Mất", "Trễ", "Báo động (luật any)", "Đoán",
+    for col in ("Chip", "Mẫu", "Gốc", "Tiến độ", "+giây", "strace", "sar", "pcap", "Mất", "Trễ", "Báo động (luật any)", "Đoán",
                 "Trạng thái"):
         t.add_column(col, justify="right" if col in ("+giây", "strace", "sar", "pcap", "Mất", "Trễ") else "left",
                      no_wrap=True)
@@ -251,7 +253,9 @@ def view_live():
         done = 120 if r.get("ended") else min(120.0, max(0.0, r.get("t", 0)))
         bar = ProgressBar(total=120, completed=done, width=14,
                           complete_style="red" if al else ("green" if r.get("ended") else "cyan"))
-        t.add_row(r.get("chip", ""), r.get("sha", ""), r.get("kind", "") + (" · giả" if r.get("fake_net") else ""),
+        gt = r.get("truth", "?")
+        t.add_row(r.get("chip", ""), r.get("sha", ""),
+                  Text(gt + (" · BÁO NHẦM" if gt == "Benign" and al else ""), style="bold red" if gt == "Benign" and al else ""),
                   bar, f"{r.get('t', 0):.0f}", str(n.get("strace", 0)), str(n.get("sar", 0)), str(n.get("pcap_window", 0)),
                   Text(str(lost), style="red" if lost else "grey50"),
                   f"{r.get('lag_ms_median_minus_skew', 0)} ms",
