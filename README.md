@@ -322,82 +322,109 @@ Theo yêu cầu GVHD, đề tài chỉ dùng Python, không sử dụng C/C++/C#
     └── figures/               # Biểu đồ đối sánh mô hình và biểu đồ giải thích SHAP (có trên Git)
 ```
 
-## 8. Phân tích đặc trưng, SHAP và chọn bộ đặc trưng (nhánh `feature/analysis`)
+## 8. Phân tích đặc trưng, SHAP và bộ đặc trưng (phần việc của Thuyên, nhánh `feature/analysis`)
 
-Nhánh này, tách từ `dev`, bổ sung các phép kiểm tra tính hợp lệ cho phần đặc trưng và giải thích SHAP, đo lại mô hình gọn trên bộ đặc trưng được chọn, và vẽ lại hình cho báo cáo. **Kết quả chính của pipeline không đổi**: mặc định vẫn chia theo Hash (`split_id` 12c71c5d) và dùng bộ đặc trưng đầy đủ; mọi bước mới là bước tùy chọn, không chạy khi gọi `run_offline.py` không có `--steps`.
+Phần này tóm tắt những gì đã làm về đặc trưng, giải thích SHAP và chọn bộ đặc trưng, và **những gì Tâm (realtime, máy biên) và Quang (sandbox) cần làm tiếp**. **Kết quả chính của pipeline không đổi**: mặc định vẫn chia theo Hash (`split_id` 12c71c5d) và dùng bộ đặc trưng đầy đủ; mọi bước mới là bước tùy chọn, không chạy khi gọi `run_offline.py` không có `--steps`. Báo cáo đồ án (`reports/BCDK_A02.docx`) là nơi trình bày đầy đủ; mục này chỉ để bàn giao.
 
-### 8.1 Kết quả chính
+### 8.1 Việc cần làm tiếp (đọc phần này trước)
 
-- **Kết quả cao trên chia ngẫu nhiên chưa chứng minh năng lực phát hiện.** Khi giữ lại ARM (LOAO), mô hình ba nguồn đạt macro-F1 0,298 và 99,2% Hash lành tính bị báo nhầm là mã độc (cấu hình LightGBM mặc định).
-- **Nhóm 39 cột SAR về đĩa là nguyên nhân chính của sự sụp đổ ở ARM.** Cột `sar_disk_0_avgqu_sz_mean` tách gần hoàn hảo lành tính khỏi Mirai ở MIPS, MIPSEL, x86 (AUC 0,995-1,000) và luôn bằng 0 ở ARM; chỉ bỏ nhóm đĩa đưa LOAO ARM từ 0,298 lên 0,543, không lành tính nào bị báo nhầm.
-- **Điền 0 cho lời gọi hệ thống không có ở một kiến trúc làm hỏng LOAO.** Bộ 399 cột strace (điền 0) đạt 0,296 ở ARM, bộ 276 cột chỉ gồm 92 lời gọi có ở cả bốn kiến trúc đạt 0,491 và không báo nhầm lành tính nào.
-- **Bộ đặc trưng nền là bộ F: 276 cột strace dùng chung, không SAR, không PCAP, không chọn K.** Quy tắc đặt trước (`chooseset`) chọn bộ C (K* gốc bỏ SAR, 62 cột) trong cả 18 tổ hợp thước đo/ngưỡng, nhưng khoảng tin cậy theo cụm không phân biệt được các bộ không SAR; bộ F được chọn vì không có bước chọn cột (không lạc quan) và tránh điền 0. Bộ C giữ làm biến thể gọn. Giới hạn: quyết định đưa ra sau khi đã thấy kết quả LOAO, bộ F vẫn chứa các chỉ báo khởi động/liên kết động, chưa kiểm chứng trên sandbox.
-- **Mô hình gọn trên bộ F** (50 cây, sâu 8, chọn trên tập kiểm định): 876 KB, độ trễ p50 1,3 ms, macro-F1 0,774, so với mô hình đầy đủ 1.558 cột (2.142 KB; 4,0 ms; 0,795). MCC 0,966 so với 0,987 và ECE của Mirai 0,021 so với 0,006: bộ F đổi một phần chất lượng xác suất trong phân phối lấy độ bền theo kiến trúc.
-- **K\* = 100 là một khoảng bão hòa, không phải điểm tối ưu**, và danh sách đặc trưng chọn được không ổn định (Jaccard 0,68 khi chia fold theo nhóm bản ghi trùng).
-- **SHAP**: các đặc trưng đứng đầu phần lớn là chỉ báo có/không (liên kết động, lưu lượng Telnet), chủ yếu phục vụ họ khác Mirai, nên không diễn giải là hành vi quét cổng; xếp hạng toàn bộ ổn định (Spearman 0,90) nhưng top-20 không (Jaccard 0,33 giữa các bản bootstrap).
-- **Khoảng tin cậy theo cụm `strace_sig`** thay cho bootstrap theo Hash, vì 69% Hash ARM có bản ghi strace giống hệt (với bộ K\* gốc, khoảng ở ARM là [0,17; 0,51] thay vì [0,25; 0,30]).
+**Thứ tự làm việc.** Việc thu dữ liệu sandbox (Quang) không phụ thuộc bộ đặc trưng; nên thu đủ ba nguồn strace, sar, pcap dạng thô. Huấn luyện bundle cuối và đánh giá trên sandbox (Tâm) phụ thuộc bộ đặc trưng. Vì CIC có lối tắt và C, D, F không phân biệt được trên CIC, sandbox là nơi chọn giữa C và F: (1) Quang chạy cả hai trên sandbox, (2) Tâm chấm, (3) chọn bộ báo nhầm lành tính thấp hơn, khóa lại (D23), (4) Tâm huấn luyện bundle cuối. Vì sandbox dùng để chọn nên **chia các lượt chạy sandbox theo Hash thành hai nửa**: một nửa để chọn bộ, một nửa chưa dùng để báo cáo kết quả cuối.
 
-### 8.2 Bước và mô-đun mới
+**Chưa có bộ đặc trưng nào được khóa.** Repo đang có ba bộ, và bundle thời gian thực của Tâm (`bo100_nosar`, DECISIONS D19) là một thiết kế thứ tư. Việc đầu tiên là nhóm chốt một bộ nền và ghi thành quyết định mới trong `docs/DECISIONS.md`.
 
-Các bước dưới đây chạy bằng `python src/run_offline.py --steps <tên>`; mỗi bước là `src/offline/exp_<tên>.py`, kết quả ghi vào `outputs/results/offline/<thư mục>/`.
+| Ai | Việc | Ghi chú |
+|----|------|---------|
+| Cả nhóm | Review và chốt quyết định **D22** trong `docs/DECISIONS.md` (bộ nền F hay C, mục 8.2) | D22 là đề xuất của Thuyên, chưa được duyệt: F làm bộ nền, C làm ứng viên gọn, phép thử trên sandbox quyết định (ghi kết quả thành D23) |
+| Quang | Chạy C và F trên lượt lành tính và mã độc của sandbox theo quy trình `exp_shortcut` (Tâm và Quang), báo tỉ lệ báo động nhầm lành tính | Mốc hiện tại của bundle cũ: 90,2% (main), 72,8% (bỏ SAR), 59,9% (bỏ SAR và 119 lời gọi đầu). Chưa có số cho C hay F |
+| Quang | Kiểm tra luồng strace sống có sinh được các cột `strace` dùng chung của F với tên lời gọi đã chuẩn hóa như bộ dữ liệu | Luồng sống có nhiều dòng strace hơn tệp pha 2 của CIC (đã ghi ở báo cáo mục 4.8.1) |
+| Tâm | Huấn luyện lại bundle trên bộ đã chốt, dùng `feature_contract` cho đường ngoại tuyến và thời gian thực | Mô hình gọn đã đo trên F: 50 cây, sâu 8 (mục 8.3) |
+| Tâm | So C với `bo100_nosar` (strace bỏ 119 lời gọi đầu + pcap) | Chưa ai so hai thiết kế này; C tính trên toàn bản ghi và không chấm được bản ghi rất ngắn |
+| Tâm | Nếu dùng F: thêm biến thể F bỏ 100 lời gọi đầu để thử | F vẫn chứa chỉ báo khởi động và liên kết động, chưa đo |
+| Tâm và Quang | Không đưa các cột SAR môi trường (đĩa, cổng nối tiếp, hệ thống tệp, bảng trang, `file_nr`) vào bundle | Định nghĩa của nhóm: `data.SAR_BATCH_GROUPS`, `data.SAR_STATE_GROUPS` |
+| Thuyên | Điền hàng phân công trong báo cáo, thêm LIME hoặc nêu lý do bỏ, lưu CSV cho phân tích nhóm 71 Hash, ghi bộ đặc trưng đã chốt vào README mục này | Mục 4 của README vẫn là số của pipeline cũ, cần cập nhật |
 
-| Bước | Nội dung | Kết quả |
-|------|----------|---------|
-| `select_sens` | Độ nhạy chọn đặc trưng, bản ghi trùng, nhóm đa nhãn, Hash bị loại khi căn chỉnh | `select_sens/` |
-| `temporal` | Chia theo thời gian cho `malfam`: T1, T2, T3 (chỉ ARM) và đối chứng ngẫu nhiên R2, R3 | `temporal/` |
-| `normlen` | Thử chuẩn hóa đặc trưng strace theo độ dài bản ghi | `normlen/` |
-| `shapstab` | Độ ổn định xếp hạng SHAP, gain theo bootstrap dữ liệu huấn luyện | `shapstab/` |
-| `validity`, `validity2`, `validity3` | Lối tắt kiến trúc, độ dài, tiêu chí chọn K, SHAP theo họ, hồi quy logistic công bằng hơn, thiết kế 2×2, nhãn theo tháng | `validity/`, `validity2/`, `validity3/` |
-| `validity4` | Trạng thái chạy của bản ghi strace; nhóm cột SAR môi trường | `validity4/` |
-| `ordfeat` | Đặc trưng có thứ tự, ít phụ thuộc độ dài (toàn bản ghi và tiền tố 100) | `ordfeat/` |
-| `loaosets`, `loaosets2` | LOAO cho bộ K\*, loại sạch từng nhóm SAR môi trường, cơ chế cột đĩa, tiền tố N, chọn lại trong từng lần giữ lại | `loaosets/`, `loaosets2/` |
-| `diskproxy` | Cột đĩa có phải đại diện của độ dài không; 5 lời gọi đầu theo kiến trúc và nhãn | `diskproxy/` |
-| `remedy` | Lọc lệch miền không nhãn, vai trò PCAP, học thêm ít mẫu ARM | `remedy/` |
-| `archinv`, `archinv_eval` | Lọc cột bất biến theo kiến trúc (KS, không nhãn); LOAO cho bộ K\* mới | `archinv/`, `archinv_eval/` |
-| `chooseset` | So sánh các bộ ứng viên theo quy tắc đặt trước; khoảng tin cậy theo cụm; độ bền của quy tắc | `final_features/` (`comparison.csv`, `rule_robustness.csv`, `final_features.json`) |
+### 8.2 Ba bộ đặc trưng và trạng thái
 
-Các mô-đun chạy riêng (từ thư mục `src`): `python -m offline.exp_extrasets` (bộ F, G1, G2; `final_features/extra_sets.csv`), `python -m offline.exp_bvsd` (kiểm tra hai bộ cột cho dự đoán giống hệt nhau; `final_features/b_vs_d.json`), `python -m offline.exp_noenvk` (LOAO cho noenv với K = 50, 100, 200; `noenvk/`), `python -m offline.exp_compactf` (mô hình gọn trên bộ F; `compactf/`).
+| Bộ | Nội dung | Số cột | Danh sách cột ở đâu | Vai trò |
+|----|----------|--------|--------------------|---------|
+| **F** | strace dùng chung bốn kiến trúc (92 lời gọi × mean/std/max), không SAR, không PCAP, không chọn cột | 276 | `outputs/results/offline/final_features/final_features_F.json` (khóa `features`; thêm `syscalls` là 92 tên lời gọi) | Đề xuất làm bộ nền (D22) |
+| **C** | K\* gốc bỏ SAR: 40 cột strace + 22 cột pcap | 62 | `outputs/results/offline/final_features/final_features.json` (khóa `features`) | Được quy tắc chọn; ứng viên gọn |
+| **A** | K\* gốc (K\* = 100), có 38 cột SAR trong tập 100 | 100 | `outputs/results/offline/select/selected_features.json` | Mặc định hiện tại, các thí nghiệm khác vẫn đọc; **sụp đổ khi giữ lại ARM** |
 
-Hình cho báo cáo: `python src/offline/fig_thesis.py` vẽ lại và bổ sung 15 hình vào `outputs/figures/thesis/` (đường K, kích thước mô hình, top-20 SHAP, top-10 theo họ, các bộ đặc trưng ứng viên, điền 0, cột đĩa, bỏ từng nhóm SAR, chia theo thời gian, tiền tố N, mô hình gọn, ...).
+| Bộ | Split chính 5 lớp | 4 lớp | 3 lớp lớn | LOAO ARM | MIPS | MIPSEL | x86 | Lành tính báo nhầm khi giữ lại một kiến trúc |
+|----|------|------|------|------|------|------|------|------|
+| A | 0,824 | 0,897 | 0,975 | 0,276 | 0,748 | 0,754 | 0,573 | 89% ở ARM |
+| C | 0,783 | 0,885 | 0,970 | 0,536 | 0,747 | 0,742 | 0,679 | 0% |
+| F | 0,769 | 0,926 | 0,970 | 0,491 | 0,755 | 0,770 | 0,728 | 0% |
 
-### 8.3 Chế độ chạy và thay đổi trong lõi
+Nguồn: `final_features/comparison.csv`. Vì sao đề xuất F làm nền dù quy tắc chọn C:
 
-| Biến môi trường | Tác dụng | Thư mục kết quả |
-|-----------------|----------|-----------------|
-| `IOT_OFFLINE_SPLIT=grouped` | Chia theo nhóm bản ghi strace giống hệt (không nhóm nào nằm ở hai phần) | `offline_grouped/` |
-| `IOT_OFFLINE_FEATURES=noenv` | Bỏ 129 cột SAR đo trạng thái máy ảo (đĩa, cổng nối tiếp, hệ thống tệp, bảng trang, `file_nr`) | `offline_noenv/` |
-| `IOT_OFFLINE_FEATURES=archinv` | Bỏ cột lệch phân phối giữa các kiến trúc (KS không nhãn; chạy bước `archinv` trước) | `offline_archinv/` |
+- Quy tắc đặt ra (`exp_chooseset.py`) chọn C trong cả 18 tổ hợp (3 thước đo × có hoặc không cho F dự thi × ngưỡng 0,05, 0,10, không loại). Nhưng các bộ ứng viên dựng sau khi đã thấy ARM sụp đổ, nên quy tắc không thật sự "đặt trước".
+- F trượt cổng split chính 5 lớp 0,005 (0,769 so với 0,824, ngưỡng 0,05). Mức chênh này nhỏ hơn nhiễu (một Hash của lớp hiếm làm lệch khoảng 0,02 macro-F1; khoảng tin cậy hai bộ gần như trùng), và F không bị loại ở thước 4 lớp hay 3 lớp lớn.
+- Khoảng tin cậy theo cụm `strace_sig` không phân biệt được C, D, F ở LOAO ARM. F không có bước chọn cột nên không lạc quan do chọn đặc trưng, và tránh việc điền 0 cho lời gọi vắng ở một kiến trúc.
+- Cái giá của F: MCC split chính 0,966 so với khoảng 0,986 của các bộ khác (nhiều lỗi hơn ở Benign và Mirai); chỉ có strace nên cần thu từ thiết bị; chọn F sau khi đã thấy kết quả LOAO; vẫn chứa chỉ báo khởi động, chưa kiểm chứng trên sandbox.
+- C tốt hơn F ở ARM (0,536 so với 0,491), kém ở x86 (0,679 so với 0,728); LOAO trung bình 0,676 so với 0,686, chênh rất nhỏ.
 
-Thay đổi trong mã lõi, không đổi kết quả chính: `zoo.py` đặt `deterministic=True, force_row_wise=True` cho LightGBM; `metrics.py` vector hóa `bootstrap_ci`; `splits.py` thêm `make_group_split`; `config.py` và `data.py` thêm các chế độ trên; `exp_explain.py` ghi thêm `explain/shap_direction.csv`. Kiểm thử: `python -m pytest src/offline/test_offline.py src/realtime -q` (38 test đạt).
+Cách tạo `final_features_F.json`: lấy giao của `meta["strace_sem"]` trên bốn kiến trúc trong `outputs/cache/feature_meta.json` (92 tên lời gọi), mỗi tên thêm ba hậu tố `_mean`, `_std`, `_max` với tiền tố `strace_sem_`; đây đúng là định nghĩa của `data.feature_columns(df.columns, "strace:common")`. Đã đối chiếu: đủ 276 cột (khớp `n_features` của bộ F trong `comparison.csv` và `strace_dung_chung` trong `extra_sets_info.json`), và 38/40 cột strace của bộ C nằm trong F (khớp `C_strace_trong_dung_chung` = 38). Lưu ý: tệp xếp cột theo tên lời gọi, không theo thứ tự cột trong bảng `features_full.parquet`; khi dựng vector đầu vào cần chọn cột theo tên, không theo vị trí. Tệp này sinh từ metadata, chưa được nạp lại vào bảng đặc trưng để so từng cột với `data.feature_columns` (pandas bị chặn trên máy Windows).
 
-### 8.4 Chạy lại
+### 8.3 Kết quả đã kiểm
 
-Trên Windows, pandas bị chặn DLL; chạy trong WSL (xem `docs/worklog/thuyen.md`).
+- **Kết quả cao trên chia ngẫu nhiên chưa chứng minh năng lực phát hiện.** Giữ lại ARM (LOAO), mô hình ba nguồn đạt macro-F1 0,298 và 99,2% Hash lành tính bị báo nhầm là mã độc (LightGBM mặc định).
+- **Nhóm 39 cột SAR về đĩa là nguyên nhân chính ở ARM (trên dữ liệu CIC).** `sar_disk_0_avgqu_sz_mean` tách lành tính khỏi Mirai ở MIPS, MIPSEL, x86 (AUC 0,995-1,000) và gần như bằng 0 ở ARM (AUC 0,48). Chỉ bỏ nhóm đĩa đưa LOAO ARM từ 0,298 lên 0,543, không lành tính nào báo nhầm. Trên sandbox mới tách được SAR nói chung, chưa tách riêng nhóm đĩa.
+- **Điền 0 cho lời gọi vắng ở một kiến trúc làm hỏng LOAO.** Bộ 399 cột strace (điền 0) đạt 0,296 ở ARM; bộ 276 cột chỉ gồm lời gọi có ở cả bốn kiến trúc đạt 0,491, không báo nhầm lành tính nào.
+- **Mô hình gọn trên F** (cấu hình chọn trên tập kiểm định): 50 cây, sâu 8, 876 KB, độ trễ p50 1,3 ms (p99 2,1 ms), macro-F1 0,774 [0,704; 0,817], MCC 0,966, ECE của Mirai 0,021. Mô hình đầy đủ 1.558 cột (300 cây, sâu 8): 2.142 KB, p50 4,0 ms, 0,795, MCC 0,987, ECE 0,006. Nguồn: `compactf/test_2x2.csv`.
+- **K\* = 100 là một khoảng bão hòa, không phải điểm tối ưu**; danh sách chọn được không ổn định (Jaccard 0,68 khi chia fold theo nhóm bản ghi trùng).
+- **SHAP.** Các đặc trưng đứng đầu phần lớn là chỉ báo có/không (liên kết động, lưu lượng Telnet), chủ yếu phục vụ họ khác Mirai; không diễn giải là hành vi quét cổng. Xếp hạng toàn bộ ổn định (Spearman 0,90) nhưng top-20 không (Jaccard 0,33 giữa các bản bootstrap). Chi phí: 7,0 ms mỗi mẫu (p95 11,6 ms) so với 5,0 ms dự đoán, đo trên 50 mẫu bằng Python trên máy trạm.
+- **Khoảng tin cậy theo cụm `strace_sig`** thay cho bootstrap theo Hash, vì 69% Hash ARM có bản ghi strace giống hệt (với bộ A, khoảng ở ARM là [0,17; 0,51] thay vì [0,25; 0,30]).
+
+### 8.4 Giới hạn cần giữ khi viết và khi bảo vệ
+
+- Bộ nền chưa được kiểm chứng trên sandbox; kết quả trên sandbox của bundle cũ là âm (báo động nhầm 90,2% lượt lành tính).
+- Tập kiểm thử đã dùng nhiều lần; việc chọn bộ F, ngưỡng KS 0,8 và nhóm cột SAR bỏ đi đều được quyết định sau khi thấy kết quả LOAO, nên các con số LOAO của chúng không phải ước lượng tổng quát hóa sạch.
+- Bộ dữ liệu có lối tắt (ngày thu lành tính 01/2026 so với mã độc 2025, liên kết động so với tĩnh, độ dài bản ghi), nên bài toán Mirai/Benign chỉ là cận trên; macro-F1 5 lớp bị chi phối bởi Gafgyt (12 mẫu kiểm thử) và Generic (10 mẫu).
+- Giả thuyết "liên kết động so với liên kết tĩnh" chưa được kiểm chứng (chưa phân tích tệp ELF).
+- Một số số liệu trong báo cáo chỉ có trong nhật ký rà soát, chưa có CSV: phân tích nhóm 71 Hash (2.716 Hash, 0/49 so với 49/49, 0,789 so với 0,778).
+
+### 8.5 Bước và mô-đun
+
+Các bước chạy bằng `python src/run_offline.py --steps <tên>` (16 bước tùy chọn, `OPTIONAL_STEPS` trong `run_offline.py`); mỗi bước là `src/offline/exp_<tên>.py`, kết quả ghi vào `outputs/results/offline/<thư mục>/`.
+
+| Nhóm việc | Bước | Thư mục kết quả |
+|-----------|------|-----------------|
+| Chọn đặc trưng, độ nhạy | `select`, `select_sens` | `select/`, `select_sens/` |
+| Kiểm tra lối tắt và tính hợp lệ | `validity`, `validity2`, `validity3`, `validity4`, `ordfeat`, `normlen`, `temporal` | `validity*/`, `ordfeat/`, `normlen/`, `temporal/` |
+| Giữ lại kiến trúc, cột đĩa, khắc phục | `loaosets`, `loaosets2`, `diskproxy`, `remedy`, `archinv`, `archinv_eval` | các thư mục cùng tên |
+| Chọn bộ khuyến nghị | `chooseset` | `final_features/` (`comparison.csv`, `rule_robustness.csv`, `final_features.json`) |
+| SHAP | `explain`, `shapstab` | `explain/`, `shapstab/` |
+
+Mô-đun chạy riêng (từ thư mục `src`): `python -m offline.exp_extrasets` (bộ F, G1, G2), `python -m offline.exp_bvsd`, `python -m offline.exp_noenvk`, `python -m offline.exp_compactf` (mô hình gọn trên bộ F; khoảng 1 phút). Hình cho báo cáo: `python src/offline/fig_thesis.py` (15 hình vào `outputs/figures/thesis/`).
 
 ```bash
-python src/run_offline.py --steps select explain                          # chọn đặc trưng và SHAP (mặc định)
+python src/run_offline.py --steps select explain
 python src/run_offline.py --steps validity validity2 validity3 validity4 ordfeat temporal select_sens normlen shapstab
 python src/run_offline.py --steps loaosets loaosets2 diskproxy remedy archinv archinv_eval chooseset
 cd src && python -m offline.exp_extrasets && python -m offline.exp_bvsd && python -m offline.exp_noenvk && python -m offline.exp_compactf
-python src/offline/fig_thesis.py                                          # hình trong outputs/figures/thesis/
+python src/offline/fig_thesis.py
 ```
 
-Mỗi bước mất từ vài phút đến khoảng 12 phút (`select_sens`); `exp_compactf` khoảng 1 phút. Bước `chooseset` ghi bộ mà quy tắc đặt trước chọn (bộ C); bộ nền của báo cáo là bộ F, lý do ở báo cáo mục 4.11.11.
+Mỗi bước mất từ vài phút đến khoảng 12 phút (`select_sens`). Trên Windows, pandas bị chặn DLL; chạy trong WSL (xem `docs/worklog/thuyen.md`).
 
-### 8.5 Những gì không đưa lên git
+### 8.6 Chế độ chạy và thay đổi trong lõi
 
-- Bản sao `split_offline.json` của các chế độ phụ (`outputs/results/offline_*/`): sinh lại được và xác định theo seed; tệp chính `outputs/results/offline/split_offline.json` vẫn được theo dõi.
-- Hình của các chế độ phụ (`outputs/figures/offline_*/`): sinh lại bằng `run_offline.py`.
-- `src/debug_model_input.py`: script gỡ lỗi cục bộ, không thuộc pipeline.
-- Bảng đặc trưng trung gian `outputs/cache/` (đã có trong `.gitignore`).
+| Biến môi trường | Tác dụng | Thư mục kết quả |
+|-----------------|----------|-----------------|
+| `IOT_OFFLINE_SPLIT=grouped` | Chia theo nhóm bản ghi strace giống hệt | `offline_grouped/` |
+| `IOT_OFFLINE_FEATURES=noenv` | Bỏ 129 cột SAR đo trạng thái máy ảo | `offline_noenv/` |
+| `IOT_OFFLINE_FEATURES=archinv` | Bỏ cột lệch phân phối giữa các kiến trúc (KS không nhãn; chạy `archinv` trước) | `offline_archinv/` |
 
-### 8.6 Tài liệu liên quan
+Thay đổi trong mã lõi, không đổi kết quả chính: `zoo.py` đặt `deterministic=True, force_row_wise=True` cho LightGBM; `metrics.py` vector hóa `bootstrap_ci`; `splits.py` thêm `make_group_split`; `config.py` và `data.py` thêm các chế độ trên; `exp_explain.py` ghi thêm `explain/shap_direction.csv`. Kiểm thử: `python -m pytest src/offline/test_offline.py src/realtime -q` (38 test đạt).
 
-- `docs/feature_analysis_review_2026-11-22.md`: nhật ký kiểm chứng phần đặc trưng, tiền xử lý, chọn đặc trưng và SHAP (các vòng phản biện và số liệu kiểm chứng).
-- `docs/dataset_guide.md`: hướng dẫn bộ dữ liệu và đường đi từ dữ liệu thô đến vector đặc trưng.
-- `docs/survey_datasets.md`: khảo sát các bộ dữ liệu IoT công khai (một số ô đánh dấu `(*)` chưa đối chiếu bài gốc).
+### 8.7 Không đưa lên git và tài liệu liên quan
 
-Giới hạn còn lại: bộ đặc trưng nền chưa được kiểm chứng trên dữ liệu sandbox; `Bảng 4.4` của báo cáo vẫn chứa hai hàng từ lần chạy trước (K\* = 100 gốc, strace top-50) để đối chiếu; tập kiểm thử đã được dùng nhiều lần nên các so sánh trên đó không còn là phép mở một lần.
+- Bản sao `split_offline.json` của các chế độ phụ (`outputs/results/offline_*/`) và hình của chúng: sinh lại bằng `run_offline.py`.
+- `src/debug_model_input.py`: script gỡ lỗi cục bộ, không thuộc pipeline. Bảng đặc trưng trung gian `outputs/cache/` (đã trong `.gitignore`).
+- `docs/feature_analysis_review_2026-11-22.md`: nhật ký kiểm chứng (các vòng phản biện, số liệu).
+- `docs/dataset_guide.md`: từ dữ liệu thô đến vector đặc trưng. `docs/survey_datasets.md`: khảo sát bộ dữ liệu IoT công khai (một số ô `(*)` chưa đối chiếu bài gốc).
 
 ## 9. Tài liệu tham khảo (References)
 
