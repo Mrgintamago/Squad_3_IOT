@@ -17,6 +17,20 @@
 
 ---
 
+## 2026-12-01 — Nhánh local bị viết lại lịch sử, dọn lại không force-push (Quang)
+
+**Bối cảnh:** Thuyên đẩy `feature/analysis` (bàn giao D22). Muốn nhận về và đẩy việc 8–15/11 lên thì thấy `feature/realtime`
+local lệch origin 182 / 189 commit dù nội dung tới 5/11 gần như trùng: lịch sử local đã bị viết lại (mã commit khác hết).
+**Vấn đề / quyết định:** không force-push (đè mất 4 commit tài liệu 5/11 trên origin). Dựng nhánh mới từ origin, cherry-pick
+đúng 11 commit chỉ có ở local (so theo tiêu đề + so nội dung), xung đột duy nhất ở sơ đồ 3.2 thì giữ bản 5/11 (vẽ rõ hơn, có
+bảng). `main` = `feature/analysis` (đã chứa `dev`) + `feature/realtime`, kiểm mọi nhánh là tổ tiên của `main` và pytest đạt
+trước khi đẩy. Mỗi bước có tag `backup/*-20261201`.
+**Kết luận / bài học:** trước khi đẩy, kiểm `git merge-base` với origin; lệch lớn mà nội dung giống là dấu hiệu viết lại lịch
+sử, xử lý bằng cherry-pick lên origin chứ không force. Làm trong worktree riêng để thư mục đang làm không bị đụng.
+**Câu hỏi mở:** Tâm (`dev`) và Thuyên (`feature/analysis`) nên gộp `main` về nhánh của mình trước khi làm tiếp.
+
+---
+
 ## 2026-11-15 — Dashboard báo "Chưa SSH được" khi Ubuntu chỉ đang bận (Quang)
 
 **Bối cảnh:** chạy thử đường demo bằng `lab.ps1` → 8 trước buổi trình bày. Ubuntu vừa bật và vừa cắm card NAT để lấy mẫu

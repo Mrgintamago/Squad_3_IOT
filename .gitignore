@@ -36,6 +36,11 @@ outputs/models/*
 # Ghi chú cục bộ, không đưa lên git
 *.local.md
 
+# Spec Kit và skill Claude Code cục bộ
+.claude/
+.specify/
+specs/
+
 # Key MalwareBazaar và cache tra hash (src/mb_check_hashes.py)
 .env
 outputs/results/mb_lookup.jsonl
@@ -47,6 +52,7 @@ emu/sandbox/host/lab.log
 emu/sandbox/host/sandbox_pull/
 emu/sandbox/lab.conf
 emu/sandbox/lab.log
+emu/sandbox/dashboard.log
 emu/sandbox/hyperv_backup.json*
 emu/sandbox/sandbox_pull/
 
