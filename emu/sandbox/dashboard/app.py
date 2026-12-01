@@ -95,8 +95,9 @@ def live_status():
         return {"fresh": False, "runs": []}
     runs = []
     for r in d.get("runs", [])[-40:]:
-        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "t", "ended", "alarms", "n", "gaps", "last")})
-    return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est")}
+        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "truth", "web", "t", "ended", "alarms", "n", "gaps", "last")})
+    return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est"),
+            "summary": d.get("summary")}
 
 
 def ssh_cmd(cmd, timeout=20):
@@ -165,7 +166,11 @@ def act_run(body):
     cmd, err = run_command(body)
     if err:
         return 400, err
-    tm = (f"rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun '{cmd}; rc=$?; echo $rc > ~/.sbx_run.rc; echo; "
+    if "--realtime" in cmd:
+        err = ensure_receiver()
+        if err:
+            return 409, err
+    tm =(f"rm -f ~/.sbx_run.rc; tmux new-session -d -s sbxrun '{cmd}; rc=$?; echo $rc > ~/.sbx_run.rc; echo; "
           f"echo [lượt chạy xong, mã $rc]; sleep 5' \\; set status off \\; set mouse on")
     r = ssh_cmd(tm)
     return (200, cmd) if r.returncode == 0 else (500, r.stderr.decode("utf-8", "replace")[-300:])
@@ -189,9 +194,75 @@ def act_check(fix):
         else (500, r.stderr.decode("utf-8", "replace")[-300:])
 
 
+REPO = os.path.normpath(os.path.join(HOST_DIR, "..", ".."))
+RX = {}                           # Phần II trên laptop: "tun" (vòng lặp đường hầm), "live" (Popen live.py)
+
+
+def port_open(port):
+    import socket
+    with socket.socket() as k:
+        k.settimeout(0.5)
+        return k.connect_ex(("127.0.0.1", port)) == 0
+
+
+def ubuntu_tun():
+    return b"1" in ssh_cmd("ss -ltn 2>/dev/null | grep -c '127.0.0.1:9900'").stdout
+
+
+def tunnel_loop():
+    """ssh -R 9900 (Ubuntu → laptop) như lab.ps1 TunnelUp: rớt thì 2 s sau mở lại; dừng khi dashboard tắt"""
+    c = read_conf()
+    key = c.get("SSH_KEY") or os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519")
+    while not RX.get("stop"):
+        RX["tun_p"] = subprocess.Popen(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15",
+             "-o", "ServerAliveCountMax=40", "-o", "StrictHostKeyChecking=accept-new", "-i", key, "-N",
+             "-R", "9900:127.0.0.1:9900", f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WIN)
+        RX["tun_p"].wait()
+        time.sleep(2)
+
+
+def ensure_receiver():
+    """Phần II: bộ nhận trên laptop phải chạy TRƯỚC khi gửi mẫu (lượt bắt đầu trước khi mở thì live.py bỏ).
+    Tự làm như lab.ps1 Theo dõi → 4 (mô hình 1): RT_EDGE, live.py luật không sar (D19) trong cửa sổ riêng để xem báo động,
+    đường hầm ssh -R 9900. Đã có (mở từ menu) thì dùng lại. Trả lỗi hoặc None."""
+    if LOCAL:
+        return None                   # dashboard chạy trong Ubuntu: bộ nhận vẫn mở từ laptop bằng lab
+    if b"=127.0.0.1:9900" not in ssh_cmd(". /etc/iot-sandbox.conf; sandbox conf get RT_EDGE").stdout:
+        ssh_cmd(". /etc/iot-sandbox.conf; sandbox conf set RT_EDGE=127.0.0.1:9900")
+    if not port_open(9900):
+        RX["live"] = subprocess.Popen(
+            [shutil.which("python") or "python", os.path.join(REPO, "src", "realtime", "live.py"), "--listen", "127.0.0.1:9900",
+             "--task", "mirai", "--model-dir", os.path.join(REPO, "outputs", "models", "shortcut", "bo100_nosar")],
+            cwd=REPO, env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+            creationflags=0x10 if os.name == "nt" else 0)          # CREATE_NEW_CONSOLE: cửa sổ báo động cho demo
+    if not ubuntu_tun() and not (RX.get("tun") and RX["tun"].is_alive()):
+        RX["stop"] = False
+        RX["tun"] = threading.Thread(target=tunnel_loop, daemon=True)
+        RX["tun"].start()
+    for _ in range(40):               # nạp mô hình vài giây, đường hầm ~1–3 s
+        if port_open(9900) and ubuntu_tun():
+            return None
+        if RX.get("live") and RX["live"].poll() is not None:
+            return "live.py thoát ngay (thiếu lightgbm / mô hình?): chạy thử .\\lab.ps1 → 5 → 4 để xem lỗi"
+        time.sleep(1)
+    return "chưa mở được đường hầm 9900 hoặc bộ nhận trong 40 s"
+
+
+def stop_receiver():
+    RX["stop"] = True                 # vòng lặp đường hầm không mở lại sau khi tắt
+    for p in (RX.get("tun_p"), RX.get("live")):
+        if p and p.poll() is None:
+            p.terminate()
+
+
 def act_stop():
     r = ssh_cmd("tmux has-session -t sbxrun 2>/dev/null && tmux send-keys -t sbxrun C-c && echo SENT")
     return (200, "đã gửi Ctrl+C: worker dọn mẫu dở (tối đa 120 s)") if b"SENT" in r.stdout else (409, "không có lượt nào đang chạy")
+
+
+SSH_MISS_MAX = 3
 
 
 def fetch_once(vmrun, ubuntu=True):
@@ -232,8 +303,14 @@ def fetch_once(vmrun, ubuntu=True):
             pass
     s["live"] = live_status()
     with LOCK:
+        # Ubuntu bận (vừa bật, unattended-upgrades) làm 1 lần hỏi quá hạn: chưa coi là mất SSH, giữ số liệu lần trước
+        # tới khi trượt SSH_MISS_MAX lần liền (không thì giao diện báo "Chưa SSH được" và chặn nút Chạy vô cớ)
+        miss = 0 if s["ssh"] else STATE.get("ssh_miss", 0) + 1
+        if not s["ssh"] and vm is not False and STATE.get("ssh") and miss < SSH_MISS_MAX:
+            STATE.update(at=s["at"], live=s["live"], ssh_miss=miss)
+            return
         STATE.clear()
-        STATE.update(s)
+        STATE.update(s, ssh_miss=miss)
 
 
 def parse(lines, s):
@@ -369,14 +446,27 @@ def main():
     a = ap.parse_args()
     global LOCAL
     LOCAL = a.local
+    # Windows: SO_REUSEADDR (mặc định của http.server) cho bind chồng lên cổng chương trình khác đang nghe, trình duyệt
+    # vẫn vào chương trình cũ (gặp 8/11: bot cá nhân giữ 8765, 8766) → tắt, cổng bận thì thử cổng kế tiếp
+    ThreadingHTTPServer.allow_reuse_address = os.name != "nt"
+    for port in range(a.port, a.port + 20):
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+            break
+        except OSError:
+            print(f"Cổng {port} đang bị chương trình khác dùng, thử {port + 1}", flush=True)
+    else:
+        raise SystemExit(f"Không có cổng trống trong {a.port}–{a.port + 19}")
     threading.Thread(target=fetch_loop, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     srv.daemon_threads = True
-    url = f"http://127.0.0.1:{a.port}/"
+    url = f"http://127.0.0.1:{port}/"
     print(f"Dashboard: {url}  (Ctrl+C để tắt)", flush=True)
     if not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    finally:
+        stop_receiver()
 
 
 if __name__ == "__main__":

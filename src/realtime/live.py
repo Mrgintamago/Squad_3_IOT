@@ -24,6 +24,8 @@ import argparse
 import asyncio
 import json
 import os
+import re
+import statistics
 import sys
 import time
 from collections import deque
@@ -37,6 +39,95 @@ import stream_policy as P  # noqa: E402
 
 
 STATUS = os.path.join(R.OUT, "live_status.json")
+HASH_LIST = os.path.join(R.OUT, "..", "hash_list.csv")      # Hash → MalwareFamily của dataset (nhãn gốc)
+_LABELS = {}
+
+
+def truth(sha, kind):
+    """Nhãn gốc để đối chiếu với họ mô hình đoán: chương trình lành tính của nhóm (kind benign) = Benign; mẫu thật tra
+    MalwareFamily theo Hash trong dataset; không có trong dataset = '?'."""
+    if kind in ("benign", "selftest"):
+        return {"benign": "Benign", "selftest": "selftest"}[kind]
+    if not _LABELS:
+        try:
+            import csv
+            with open(HASH_LIST, encoding="utf-8") as f:
+                _LABELS.update((r["Hash"], r["MalwareFamily"]) for r in csv.DictReader(f))
+        except OSError:
+            _LABELS["_"] = "?"
+    return _LABELS.get(sha, "?")
+
+
+_WEB = {}
+
+
+def web_label(sha):
+    """Nhãn tra từ web lúc tìm file mẫu (outputs/results/mb_lookup.csv + sample_sources_cache.jsonl của
+    src/sample_sources.py): ưu tiên chữ ký MalwareBazaar, rồi tên ClamAV của YARAify, rồi họ của Hybrid Analysis.
+    Không có thì ''. Chỉ để hiện kèm; kết luận đúng / sai vẫn theo nhãn dataset (nhãn mô hình học)."""
+    if not _WEB:
+        mb, yf, ha = {}, {}, {}
+        d = os.path.join(R.OUT, "..")
+        try:
+            import csv
+            with open(os.path.join(d, "mb_lookup.csv"), encoding="utf-8") as f:
+                mb = {r["Hash"]: f"MalwareBazaar: {r['mb_signature']}" for r in csv.DictReader(f) if r.get("mb_signature")}
+            with open(os.path.join(d, "sample_sources_cache.jsonl"), encoding="utf-8") as f:
+                for line in f:
+                    e = json.loads(line)
+                    if e.get("source") == "yaraify" and e.get("yf_clamav"):
+                        # "Unix.Trojan.Mirai-9954183-0;Unix.Dropper.Mirai-..." → "Mirai" (tên họ trong chữ ký ClamAV)
+                        fam = sorted(set(re.findall(r"\.([A-Za-z][A-Za-z0-9]+)-\d+", e["yf_clamav"])))
+                        yf[e["hash"]] = f"ClamAV (YARAify): {', '.join(fam) or e['yf_clamav'][:40]}"
+                    elif e.get("source") == "hybrid" and e.get("ha_vx_family"):
+                        ha[e["hash"]] = f"Hybrid Analysis: {e['ha_vx_family']}"
+        except (OSError, ValueError):
+            pass
+        _WEB["_"] = {**ha, **yf, **mb}                 # sau đè trước: MalwareBazaar > YARAify > Hybrid
+    return _WEB["_"].get(sha, "")
+
+
+def web_note(sha):
+    w = web_label(sha)
+    return f" [web {w}]" if w else ""
+
+
+def verdict(task, gt, pred=None):
+    """So báo động (pred) hoặc không báo (pred None, lúc lần chạy xong) với nhãn gốc gt."""
+    if gt in ("?", "Unknown", "selftest"):
+        return f"gốc {gt}: không đối chiếu được"
+    if pred is None:
+        return "ĐÚNG: lành tính, không báo" if gt == "Benign" else f"BỎ LỌT: gốc {gt}"
+    if gt == "Benign":
+        return "BÁO NHẦM: gốc lành tính"
+    if task == "mirai":       # mô hình chỉ phân Mirai / lành tính: báo động trên họ khác vẫn là bắt đúng mã độc
+        return "ĐÚNG: mã độc" + ("" if gt == "Mirai" else f" (gốc {gt}, mô hình chỉ phân Mirai / lành tính)")
+    return "ĐÚNG họ" if str(pred) == gt else f"SAI họ: gốc {gt}"
+
+
+def _q(xs, p):
+    return xs[min(len(xs) - 1, int(p * len(xs)))] if xs else None
+
+
+def summarize(hist, since, mode):
+    """Tổng kết đợt theo luật any (quyết định báo động), giờ tính từ lúc chạy mẫu (đồng hồ Ubuntu). Chỉ lượt đã xong;
+    selftest không tính. Mã độc: bài mirai chỉ đếm gốc Mirai (mô hình 2 lớp Benign / Mirai), bài khác mọi gốc khác
+    Benign; lành tính = gốc Benign."""
+    done = [h for h in hist if h[3] and h[1] != "selftest"]
+    mal = [h for h in done if (h[2] == "Mirai" if mode == "mirai" else h[2] not in ("Benign", "?", ""))]
+    ben = [h for h in done if h[2] == "Benign"]
+
+    def det(rows):
+        ts = sorted(h[4][0] for h in rows if h[4])
+        return {"n": len(rows), "hit": len(ts), "le10": sum(t <= 10 for t in ts),
+                "median_s": statistics.median(ts) if ts else None, "p90_s": _q(ts, 0.9)}
+
+    chips = sorted({h[0] for h in mal})
+    return {"since": since, "mode": mode, "done": len(done), "pending": sum(not h[3] for h in hist),
+            "malware": det(mal), "by_chip": {c: det([h for h in mal if h[0] == c]) for c in chips},
+            "benign": {"n": len(ben), "false_alarm": sum(bool(h[4]) for h in ben),
+                       "by_chip": {c: [sum(bool(h[4]) for h in ben if h[0] == c), sum(h[0] == c for h in ben)]
+                                   for c in sorted({h[0] for h in ben})}}}
 
 
 class Audit:
@@ -51,12 +142,15 @@ class Audit:
     def __init__(self, mode, source):
         self.runs, self.mode, self.source = {}, mode, source
         self.conns, self.min_lag, self.started = 0, None, time.time()
+        self.hist = {}           # run_id → (chip, kind, truth, ended, báo động any): tổng kết cả đợt (từ lúc mở bộ nhận)
 
     def event(self, e):
         now, typ, rid = time.time(), e.get("type"), e.get("run_id")
         if typ == "run_start":
             self.runs[rid] = {"run_id": rid, "chip": e.get("chip"), "sha": e.get("sha256", "")[:12],
-                              "kind": e.get("run_kind", ""), "fake_net": e.get("fake_net"), "read": e.get("read"),
+                              "kind": e.get("run_kind", ""), "truth": truth(e.get("sha256", ""), e.get("run_kind", "")),
+                              "web": web_label(e.get("sha256", "")),
+                              "fake_net": e.get("fake_net"), "read": e.get("read"),
                               "t0": e.get("t_exec_host") or e["t_host"], "t": 0.0, "recv_at": now,
                               "n": {"strace": 0, "sar": 0, "pcap_window": 0}, "seq": {},
                               "gaps": {"strace": 0, "sar": 0, "pcap_window": 0}, "lag": [], "alarms": {}, "last": {},
@@ -103,8 +197,11 @@ class Audit:
             out.append({**{k: v for k, v in r.items() if k not in ("lag", "seq", "tail")}, "tail": list(r["tail"]),
                         "lag_ms_median": round(med * 1000), "lag_ms_p99": round(p99 * 1000),
                         "lag_ms_median_minus_skew": round((med - skew) * 1000), "idle_s": round(now - r["recv_at"], 1)})
+        for r in self.runs.values():                 # giữ bản gọn của mọi lượt, kể cả lượt đã rơi khỏi KEEP
+            self.hist[r["run_id"]] = (r["chip"], r["kind"], r["truth"], r["ended"], r["alarms"].get("any"))
         doc = {"updated": now, "mode": self.mode, "source": self.source, "connections": self.conns,
-               "clock_skew_ms_est": None if self.min_lag is None else round(self.min_lag * 1000), "runs": out}
+               "clock_skew_ms_est": None if self.min_lag is None else round(self.min_lag * 1000),
+               "summary": summarize(self.hist.values(), self.started, self.mode), "runs": out}
         try:
             with open(STATUS + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(doc, f, ensure_ascii=False, default=str)
@@ -181,8 +278,12 @@ async def printer(pipe, feed, out, stop):
             feed.audit.score(rec["run_id"], rec["source"], rec["pred"])
             for rule in rec.get("alarm", []):
                 feed.audit.alarm(rec["run_id"], rule, rec["t_arr"], rec["pred"], rec["source"], rec["h"])
+                gt = truth(r.get("sha", ""), r.get("kind"))
+                # chỉ luật "any" (hợp nhất) là quyết định báo động; strace / pcap riêng lẻ chỉ là thành phần
+                vd = verdict(feed.audit.mode, gt, rec["pred"]) if rule == "any" else "luật 1 nguồn, chưa phải quyết định"
                 print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] BÁO ĐỘNG luật {rule}: "
-                      f"họ đoán {rec['pred']}, π {rec['pi']:.4f}, nguồn {rec['source']} tầm {rec['h']}, "
+                      f"họ đoán {rec['pred']}, gốc {gt}{web_note(r.get('sha', ''))} → {vd}; "
+                      f"π {rec['pi']:.4f}, nguồn {rec['source']} tầm {rec['h']}, "
                       f"{rec['t_arr']:.1f} s sau khi chạy mẫu (hiện ở đây sau "
                       f"{(time.time() - r.get('t0', 0) - rec['t_arr']) * 1000:.0f} ms kể từ lúc Ubuntu đọc ra)", flush=True)
             last[rec["run_id"]] = (rec["source"], rec["pred"])
@@ -197,8 +298,11 @@ async def printer(pipe, feed, out, stop):
                     al = {k: v for k, v in (st.alarm if st else {}).items() if v}
                     lag = sorted(r.get("lag") or [0.0])
                     src, pred = last.get(rid, ("-", "-"))
-                    print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] xong: lần chấm cuối {src} họ "
-                          f"{pred}; báo động: "
+                    gt = truth(r.get("sha", ""), r.get("kind"))
+                    first = al["any"][1] if al.get("any") else None       # quyết định = luật hợp nhất any
+                    print(f"[{r.get('chip')} {r.get('sha', '')[:12]} {r.get('kind')}] xong: gốc {gt}"
+                          f"{web_note(r.get('sha', ''))} → "
+                          f"{verdict(feed.audit.mode, gt, first)}; lần chấm cuối {src} họ {pred}; báo động: "
                           + (", ".join(f"{k} lúc {v[0]:.1f} s ({v[1]})" for k, v in al.items()) or "không")
                           + f"; trễ tới tay trung vị {lag[len(lag) // 2] * 1000:.0f} ms, p99 "
                             f"{lag[min(len(lag) - 1, int(0.99 * len(lag)))] * 1000:.0f} ms", flush=True)

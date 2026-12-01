@@ -17,6 +17,49 @@
 
 ---
 
+## 2026-11-15 — Dashboard báo "Chưa SSH được" khi Ubuntu chỉ đang bận (Quang)
+
+**Bối cảnh:** chạy thử đường demo bằng `lab.ps1` → 8 trước buổi trình bày. Ubuntu vừa bật và vừa cắm card NAT để lấy mẫu
+từ Drive, nên `unattended-upgrades` và `snap` chạy nền, load average 9–11.
+**Vấn đề / quyết định:** `fetch_once` của dashboard mỗi vòng ghi đè cả trạng thái. Chỉ một lần SSH quá hạn
+(ConnectTimeout 3 s, giới hạn 20 s) là đặt `ssh=False` và xoá luôn log, đường hầm, nên UI báo "Chưa SSH được" và nút Chạy bị
+chặn, dù SSH tay vẫn vào được. Sửa: trượt dưới 3 lần liền thì giữ số liệu lần trước. Dashboard do `lab.ps1` mở ở cửa sổ ẩn
+nên mọi lỗi mất dấu: nay stderr ghi ra `emu/sandbox/dashboard.log`.
+**Đã thử:** một lần nút Chạy đóng kết nối mà không trả lời, mở lại dashboard thì hết, dựng lại theo đúng cách `lab.ps1` mở
+cũng không lặp lại được. Chưa rõ nguyên nhân, lần sau xem `dashboard.log`.
+**Kết luận / bài học:** trạng thái lấy qua mạng thì một lần lỗi chưa phải là hỏng; tiến trình chạy ẩn phải có log.
+Ổ Ubuntu cũng đầy (2,7 GB < 3 GB): dọn log hệ thống + cache apt / pip được 2,5 GB, không đụng dữ liệu chạy.
+**Câu hỏi mở:** `runs/` (9,8 GB) và `live/events.jsonl` (3,3 GB) chỉ có trên Ubuntu từ 27/10: nén, kéo về laptop rồi mới
+xoá. Selftest MIPS có báo động pcap ở 127 s (luật 1 nguồn, luật `any` không báo).
+
+---
+
+## 2026-11-08 — Menu demo realtime chấm bằng mô hình không có lớp lành tính (Quang)
+
+**Bối cảnh:** chuẩn bị demo luồng thời gian thực cho GVHD qua menu `lab.ps1` (Theo dõi → 4, rồi Chạy, Realtime = Có).
+**Vấn đề / quyết định:** lượt sống 3/11 chạy bằng `run_round.sh` + `live.py --task mirai --model-dir bo100_nosar` gõ tay;
+menu thì gọi `live.py` không tham số = `malfam` (E9 3 nguồn). Bài toán malfam không có lớp Benign nên chương trình lành
+tính cũng bị gán 1 họ mã độc: demo mà chạy lành tính sẽ ra "Mirai". Menu nay hỏi mô hình, mặc định luật không sar (D19).
+**Đã thử:** phát lại 1 lượt MIPS 3/11 qua `live.py` + `bo100_nosar` trên laptop: nạp được, báo động Mirai.
+**Kết luận / bài học:** đường đã kiểm bằng script thí nghiệm chưa chắc là đường menu đi; trước demo phải đi lại đúng các
+phím menu sẽ bấm. Menu Chạy vẫn chưa áp cấu hình D18 / D20 (DNS6, hàng xóm MIPS / MIPSEL, tắt sysntpd, 1 máy x86): chỉ
+`run_resp.sh` có; mặc định repo giữ nguyên tới khi chạy hết hàng đợi.
+**Câu hỏi mở:** có đưa cấu hình D18 / D20 vào mặc định trước buổi demo không (ảnh hưởng số liệu đang so)?
+
+## 2026-11-04 — Báo nhầm lành tính qua 3 phiên: chủ yếu do phiên, không do chương trình (Quang)
+
+**Bối cảnh:** vẽ hình báo nhầm theo chương trình cho quyển ĐATN (`experiments/figures_20261104/`), cần thêm phiên 2/11
+(cùng 40 lành tính, D18) mà trước chỉ có số đếm gần đúng.
+**Vấn đề / quyết định:** phát lại 40 lành tính 20261102 bằng `exp_sandbox_live.py` (đổi tên thư mục né lỗi `_benign_`):
+9/40 (ARM 4, MIPS 1, MIPSEL 2, x86 2), khớp đếm gần đúng. Sửa kết luận 3/11 trong 03, 05, README thí nghiệm / bản xuất.
+**Đã thử:** 3 phiên 5 / 9 / 10 trên 40, gộp 15 chương trình: 3 bị báo cả 3 phiên (ARM 2, x86 1), 3 bị 2 phiên, 9 chỉ 1
+phiên. Hôm qua kết luận "gắn với chương trình" từ 2 phiên (5/5 báo lại) là quá mạnh.
+**Kết luận / bài học:** 2 phiên chưa đủ để nói "lặp lại"; cần ≥ 3 phiên. Với α hiện tại, phần lớn báo nhầm sandbox của
+luật không sar thay đổi theo phiên, chỉ một nhóm nhỏ ổn định; điều kiện (1) của review D19 càng đúng.
+**Câu hỏi mở:** phiên khác nhau ở đâu (tốc độ máy IoT, boot, thứ tự chạy)? So `t_exec_host − started` của 3 phiên.
+
+---
+
 ## 2026-11-03 — Review D19: đồng ý, nhưng số sandbox của luật không sar phụ thuộc phiên (Quang)
 
 **Bối cảnh:** Tâm đề xuất D19 (bài `mirai` báo động bằng strace sau 119 dòng + pcap, không sar), cần 1 người review.
