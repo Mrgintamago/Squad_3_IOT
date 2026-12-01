@@ -17,6 +17,23 @@
 
 ---
 
+## 2026-12-01 — C và F của D22 trên sandbox: không bộ nào hơn bo100_nosar (Quang)
+
+**Bối cảnh:** Thuyên đề xuất D22 (bộ nền F = 276 cột strace dùng chung, hoặc C = 40 strace + 22 pcap), giao Quang chấm cả hai
+trên sandbox vì trên CIC không tách được.
+**Vấn đề / quyết định:** chấm qua đúng đường chạy sống thay vì bảng tiền tố offline, để số so thẳng với 36/37, 10/40 (mốc chấm
+lại khớp cả 3/11 và 2/11 → đường chấm đáng tin). Phát hiện Mirai đếm trên mọi lượt: lượt strace < 119 dòng mà bộ không có pcap
+là bỏ lọt thật, không được loại khỏi mẫu số.
+**Đã thử:** F, C bản đầy đủ: báo ở cửa sổ syscall đầu (0,08 s) → học chỉ báo khởi động, lành tính tự build báo nhầm 14–29/40.
+Bỏ 100 syscall đầu: F_bo100 báo nhầm ngang mốc nhưng ARM nhiều lượt Mirai quá ngắn, không pcap bù → bỏ lọt 26 %. C_bo100
+vẫn báo nhầm 7–10/10 mỗi chip: 22 cột pcap của C là các cột lệch dataset nhiều nhất (KS D pcap 0,26–0,40).
+**Kết luận / bài học:** cột "tốt nhất trên CIC" không chuyển sang được môi trường khác; bỏ syscall khởi động và giữ pcap (đúng
+thiết kế D19) là cái giữ được cả báo nhầm thấp lẫn bắt Mirai. Luồng strace sống không phải giới hạn: cho đủ 276/276 cột F.
+**Câu hỏi mở:** nhóm duyệt D23 (đề xuất giữ `bo100_nosar`); lành tính chỉ 40 chương trình lặp lại ở 3 đợt nên chênh 1–2 lượt là
+nhiễu; nửa "giữ lại" chưa dùng.
+
+---
+
 ## 2026-12-01 — Nhánh local bị viết lại lịch sử, dọn lại không force-push (Quang)
 
 **Bối cảnh:** Thuyên đẩy `feature/analysis` (bàn giao D22). Muốn nhận về và đẩy việc 8–15/11 lên thì thấy `feature/realtime`
