@@ -14,6 +14,10 @@ MAX_PARALLEL="4"
 # chạy hết chip này rồi mới sang chip khác, mỗi lúc tối đa min(SLOTS_PER_CHIP, MAX_PARALLEL) máy. 1–10.
 # Đổi xong: sandbox check (dựng thêm/bớt netns).
 SLOTS_PER_CHIP="3"
+# Số máy chạy thật của từng chip (≤ SLOTS_PER_CHIP), như CIC: ARM 2 máy; x86 1 máy (D18: 3 máy x86 chậm hơn, NTP rơi
+# vào cửa sổ đo). Thiếu thì dùng SLOTS_PER_CHIP.
+SLOTS_ARM="2"
+SLOTS_X86="1"
 
 # Tham số của worker CIC (worker/config/settings.py), ghi vào .env của từng worker.
 # Code CIC ghi 30 s, nhưng sar trong dataset trải ~120 s mỗi mẫu → đoán 110–115 s, CHƯA CHỐT (README mục 4).

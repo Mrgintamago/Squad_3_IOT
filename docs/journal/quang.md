@@ -17,6 +17,19 @@
 
 ---
 
+## 2026-12-06 — Cấu hình tốt nhất chỉ nằm trong script thí nghiệm (Quang)
+
+**Bối cảnh:** rà phần sandbox trước khi chốt báo cáo.
+**Vấn đề / quyết định:** D18 / D20 chỉ được bật theo lượt (`run_resp.sh DNS6=1 NB=1 NTPOFF=x86 TAM_CONF=SLOTS_X86=1`),
+mặc định repo giữ bản 27/10 "tới khi chạy hết hàng đợi". Dashboard / menu lab đọc mặc định → ai cài mới hoặc chạy demo từ
+dashboard ra dữ liệu chưa hiệu chỉnh, khác số trong báo cáo. Đổi mặc định ngay, lấy đúng giá trị từ `run.json` đợt 2/11, 3/11.
+**Đã thử:** —
+**Kết luận / bài học:** cấu hình đã chốt phải về mặc định ngay khi chốt, không chờ một lượt chạy lớn; nguồn thật là `run.json`
+(ghi cấu hình từng lượt), không phải comment trong conf.
+**Câu hỏi mở:** `~/sandbox_var/responder.conf` và `sandbox.conf` trên Ubuntu có đè mặc định không — kiểm lần bật Ubuntu tới.
+
+---
+
 ## 2026-12-01 — C và F của D22 trên sandbox: không bộ nào hơn bo100_nosar (Quang)
 
 **Bối cảnh:** Thuyên đề xuất D22 (bộ nền F = 276 cột strace dùng chung, hoặc C = 40 strace + 22 pcap), giao Quang chấm cả hai
