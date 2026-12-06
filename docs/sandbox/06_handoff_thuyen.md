@@ -45,6 +45,17 @@
 | README 8.1 (bảng việc) | Quang: chạy C và F; kiểm cột F của luồng sống | ✅ xong, xem mục 1 | — |
 | README 8.4 | "Bộ nền chưa được kiểm chứng trên sandbox" | Đã chấm: C, F không hơn `bo100_nosar` (D23 đề xuất) | `outputs/results/offline/fset_sandbox/README.md` |
 | BCDK (bìa) | Chỉ ghi Quang, Tâm | Thêm Thuyên (trang thông tin nhóm đã có 3 người) | — |
+| BCDK 3.7.1 (đoạn "máy 4 vCPU … giới hạn 3 máy") | 4 vCPU, số máy = vCPU − 1 = 3 | Máy ảo 8 vCPU / 12 GB; số máy theo lịch CIC: ARM 2, MIPS / MIPSEL 3, x86 1 (D17, D18: 3 máy x86 làm NTP rơi vào cửa sổ đo) | `docs/sandbox/01_architecture.md` bảng cấu hình |
+| BCDK 3.7.1 (đoạn cô lập mạng) | Chỉ có tùy chọn "mạng giả" INetSim | Thêm cấu hình chuẩn: mạng im lặng + **responder** (SYN-ACK / RST / ICMP theo tỉ lệ đo từ sar và pcap của dataset, 5 vòng hiệu chỉnh), DNS AAAA trả NODATA, máy hàng xóm MIPS / MIPSEL, x86 tắt `sysntpd` (D17, D18, D20) | `docs/sandbox/05_compare_with_cic.md` mục 2, 4c |
+| BCDK 3.7.1 hoặc 4.8 (thiếu hẳn) | Không có kết quả so sandbox với dataset | Thêm 1 đoạn: đo độ giống bằng KS-D và \|Δlogit\| (TreeSHAP cùng hash); bộ 300 mã độc + 40 lành tính 2/11: 340/340 lượt đủ log; \|Δlogit\| sar MIPS 10,23 → 4,30, MIPSEL 8,71 → 4,65, x86 16,15 → 4,93; pcap ARM 4,26 → 3,01, x86 6,55 → 3,55 (so bản 29/10 cùng hash). Lệch còn lại: pcap SYN nhiều, x86 DNS, `sendto` ~½ dataset | `05` mục 4c, `emu/sandbox/experiments/set300_d18_20261102/` |
+| BCDK 3.7.1 (đoạn cuối) | "Đợt chạy mẫu mã độc chưa thực hiện vì chưa đủ tệp mẫu" | Đã chạy mã độc: bộ 160 (28/10), 300 + 40 (2/11), chạy sống 80 lượt (3/11); vẫn giữ câu về 4.211/7.949 Hash có tệp | `outputs/results/sandbox/` |
+| BCDK 3.7.2 (đọc RAM) | "ảnh hưởng gián tiếp do bộ đọc dùng chung CPU … chưa được đo" | Đã đo: bộ đọc tốn 40–75 % một vCPU mỗi thiết bị | như dòng Bảng 4.9 |
+| BCDK 3.7.3 (đoạn "Lưu ý về phạm vi") | Ghép mới ở mức giao thức; "báo động gần hết lượt lành tính"; đo trên sandbox "là bước tiếp theo" | Đã chạy sống 3/11 qua đúng đường NDJSON → máy biên (số ở dòng 4.8.1 phía trên); phát lại các lượt này khớp sống 80/80 | `outputs/results/sandbox/20261103/README.md` |
+| BCDK 3.8 (bảng cấu hình, dòng Sandbox) | Container 4 nhân; máy ảo 4 vCPU / 8 GB; 30 s "chưa hiệu chỉnh về 120 giây" | Máy ảo Ubuntu 24.04 (VMware) 8 vCPU / 12 GB, không KVM; QEMU 6.2, tshark 3.6; **120 s** | D14, `01` bảng cấu hình |
+| BCDK 4.8.2 (ý 2) | "thời gian phát hiện trên sandbox thật dự kiến dài hơn" | Đã đo: chạy sống trung vị 4,8 s (Mirai, giờ Ubuntu), trễ hơn phát lại trung vị 0,9 s | `20261103/README.md` |
+| BCDK 4.11 (tính hợp lệ ngoại tại) | "mô hình Mirai/Benign đã cho kết quả âm (mục 4.8.1). Biện pháp dự kiến: tập kiểm chứng từ sandbox…" | Đã có tập sandbox cùng điều kiện; với luật không sar báo nhầm 5–10/40 theo phiên; hạn chế còn: 40 lành tính lặp ở 3 phiên, mã độc là hash train / val của CIC, chưa có thiết bị thật | D19, D23 |
+| BCDK Kết luận | Không có câu nào về CH5 trên sandbox; khuyến nghị C / F | Thêm 1 câu kết quả chạy sống (36/37, 4,8 s, 10/40); thêm: trên sandbox C, F không hơn `bo100_nosar` (D23) | D23 |
+| BCDK 4.11.1 điều kiện (a), Phụ lục F.20 (90,2 → 72,8 %) | Số exp_shortcut | Giữ được nếu ghi rõ "bundle cũ, đợt lành tính 25–26/10, 30 s"; ba cách khắc phục F.20 đúng là chưa chấm trên sandbox | — |
 
 Những chỗ đã khớp, giữ nguyên: thu đủ 3 nguồn; bỏ cột SAR môi trường; lành tính sinh bằng LLM; sar đọc từ RAM khớp `sadf`
 (42/42, 43/43); phân công (Quang sandbox, Tâm bundle).

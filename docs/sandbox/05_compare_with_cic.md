@@ -197,8 +197,9 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 5. Chỉnh responder theo chip (mỗi lượt 1 thay đổi): RST / ACK cho MIPS / MIPSEL, SYN-ACK cho ARM / x86, ICMP; tìm nguyên
    nhân DNS x86 (✅ NTP do REFUSED AAAA, D18; ✅ ntpd hỏi DNS ra mạng theo lệnh `resolv.conf`, tắt `sysntpd`, D20).
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
-7. ✅ Bộ 300 + 40 lành tính theo D18 / D20 (2/11). Còn: cả hàng đợi; lúc đó sửa mặc định `NB_*` / `DNS_AAAA` / `SLOTS_X86` /
-   `NTP_OFF` (D18, D20).
+7. ✅ Bộ 300 + 40 lành tính theo D18 / D20 (2/11). ✅ Mặc định repo đã đổi sang D18 / D20 (6/12, khớp `run.json` 2/11 và 3/11:
+   MIPSEL rst 0.03, x86 unreach 0.15, hàng xóm MIPS / MIPSEL, `DNS_AAAA=nodata`, `NTP_OFF="x86"`, ARM 2 máy, x86 1 máy).
+   Còn: chạy hết hàng đợi (không bắt buộc, mục đích so phân phối đã đủ với bộ 300).
 8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
    (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Phiên chậm do Ubuntu chạy tiếp
    từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới. 2/11 (bật mới): MIPS khác lượt DNS6 29/10 cỡ 2–3 ở sar /
