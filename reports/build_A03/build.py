@@ -31,8 +31,36 @@ def text_of(el):
     return ''.join(el.itertext())
 
 
+REF_NUM = {k: i + 1 for i, (k, _) in enumerate(C.REFS_EN + C.REFS_WEB)}
+assert len(REF_NUM) == len(C.REFS_EN) + len(C.REFS_WEB), 'duplicate reference key'
+CITE = re.compile(r'\[(@\w+(?:,\s*@\w+)*)\]')
+
+
+def resolve(obj, used):
+    """Replace [@a, @b] citations with reference numbers, recursively."""
+    if isinstance(obj, str):
+        def sub(m):
+            keys = [k.strip()[1:] for k in m.group(1).split(',')]
+            for k in keys:
+                if k not in REF_NUM:
+                    raise KeyError(f'unknown citation key {k}')
+                used.add(k)
+            return '[' + ', '.join(str(n) for n in sorted(REF_NUM[k] for k in keys)) + ']'
+        out = CITE.sub(sub, obj)
+        assert '[@' not in out, out
+        return out
+    if isinstance(obj, (list, tuple)):
+        return type(obj)(resolve(x, used) for x in obj)
+    return obj
+
+
 def build(out_path, pages=None):
     pages = pages or {}
+    used = set()
+    parts = {name: resolve(getattr(C, name), used) for name in ('MODAU', 'CH1', 'CH2', 'CH3', 'END')}
+    unused = set(REF_NUM) - used
+    if unused:
+        raise ValueError(f'references never cited: {sorted(unused)}')
     tree = etree.parse(os.path.join(ORIG, 'word', 'document.xml'))
     body = tree.getroot()[0]
     els = list(body)
@@ -94,13 +122,13 @@ def build(out_path, pages=None):
     # Body headings must be registered in document order, with the reused ones in between.
     front_toc = [(1, bookmark_name(els[i]), text_of(els[i]).strip()) for i in (44, 53, 60, 202, 205)]
     ctx.entries = []
-    body_modau = render(C.MODAU)
+    body_modau = render(parts['MODAU'])
     ent_modau = list(ctx.entries)
     ctx.entries = []
     body_rest = []
-    for part in (C.CH1, C.CH2, C.CH3):
+    for part in (parts['CH1'], parts['CH2'], parts['CH3']):
         body_rest.append(render(part))
-    body_end = render(C.END)
+    body_end = render(parts['END'])
     ent_rest = list(ctx.entries)
 
     # references
@@ -122,11 +150,11 @@ def build(out_path, pages=None):
 
     refs = [els[912], els[913]]
     n = 0
-    for spec in C.REFS_EN:
+    for _, spec in C.REFS_EN:
         n += 1
         refs.append(ref_el(n, spec))
     refs.append(els[957])
-    for spec in C.REFS_WEB:
+    for _, spec in C.REFS_WEB:
         n += 1
         refs.append(ref_el(n, spec))
 

@@ -377,36 +377,30 @@ def fig_early():
 def fig_ttd(live):
     import numpy as np
     fam = {r["Hash"]: r["MalwareFamily"] for r in csv.DictReader(open(os.path.join(REPO, "outputs/results/hash_list.csv")))}
-    first, runs = {}, {}
+    groups = {"mirai": ({}, {}), "benign": ({}, {})}
     for j in live:
-        if j["kind"] == "benign" or fam.get(j["sha256"]) != "Mirai":
+        g = "benign" if j["kind"] == "benign" else ("mirai" if fam.get(j["sha256"]) == "Mirai" else None)
+        if g is None:
             continue
+        runs, first = groups[g]
         runs[j["run_id"]] = 1
         if "any" in (j.get("alarm") or []):
             first[j["run_id"]] = min(first.get(j["run_id"], 1e9), j["t_s"])
-    n = len(runs)
-    t = np.sort(np.array(list(first.values())))
-    # phát lại tập kiểm định (bo100_nosar, luật any)
-    val = None
-    for r in csv.DictReader(open(os.path.join(REPO, "outputs/results/offline/shortcut/alarm_val.csv"))):
-        if r["fset"] == "bo100_nosar" and r["rule"] == "any" and r["group"] == "tat_ca" and r["time_model"] == "U":
-            val = r
-    secs = [1, 2, 5, 10, 20, 30, 60, 120]
-    vy = [float(val[f"caught_by_{s}s"]) * 100 for s in secs]
-    fig, ax = plt.subplots(figsize=(8.5, 3.6))
-    ax.plot(secs, vy, color=BLUE, lw=2, marker="o", ms=6, mec="white", mew=1.5,
-            label="Phát lại tập kiểm định CIC (1.179 lần chạy Mirai)")
-    xs = np.concatenate([[0.5], t, [130]])
-    ys = np.concatenate([[0], np.arange(1, len(t) + 1) / n * 100, [len(t) / n * 100]])
-    ax.step(xs, ys, where="post", color=ORANGE, lw=2, label=f"Chạy thật trong lab 03/11 ({n} lần chạy Mirai)")
-    ax.set_xscale("log")
-    ax.set_xticks(secs)
-    ax.set_xticklabels([str(s) for s in secs])
-    ax.set_xlim(0.8, 130)
+    fig, ax = plt.subplots(figsize=(8.5, 3.4))
+    for g, color, name in (("mirai", ORANGE, "Mirai bị phát hiện"), ("benign", BLUE, "Lành tính bị báo nhầm")):
+        runs, first = groups[g]
+        n = len(runs)
+        t = np.sort(np.array(list(first.values())))
+        xs = np.concatenate([[0], t, [140]])
+        ys = np.concatenate([[0], np.arange(1, len(t) + 1) / n * 100, [len(t) / n * 100]])
+        ax.step(xs, ys, where="post", color=color, lw=2, label=f"{name} ({len(t)}/{n} lần chạy)")
+        print(g, n, len(t), float(np.median(t)), int(sum(t <= 10)))
+    ax.set_xlim(0, 140)
+    ax.set_xticks(range(0, 141, 10))
     ax.set_ylim(0, 100)
     ax.axvline(10, color=GRID, lw=1.2, zorder=0)
-    ax.set_xlabel("Thời gian từ lúc chạy mẫu (giây, thang log)", family=SANS)
-    ax.set_ylabel("% lần chạy Mirai đã bị báo động", family=SANS)
+    ax.set_xlabel("Thời gian từ lúc gửi lệnh chạy mẫu (giây)", family=SANS)
+    ax.set_ylabel("% số lần chạy đã có cảnh báo", family=SANS)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     ax.grid(axis="y", color=GRID, lw=0.8)
@@ -414,8 +408,7 @@ def fig_ttd(live):
     for tt in ax.get_xticklabels() + ax.get_yticklabels():
         tt.set_family(SANS)
         tt.set_fontsize(9.5)
-    ax.legend(frameon=False, prop={"family": SANS, "size": 9.5}, loc="lower right")
-    print("live", n, len(t), float(np.median(t)), sum(t <= 10))
+    ax.legend(frameon=False, prop={"family": SANS, "size": 9.5}, loc="center right")
     save(fig, "h_ttd.png")
 
 
