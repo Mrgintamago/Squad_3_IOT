@@ -291,6 +291,14 @@ class Analysis:
         logger.debug(proc.before)
         logger.info("Killed sar")
 
+        # [iot-sandbox] demo (SHOW_PROOF=1 trong $SBX_VAR/sandbox.conf, mặc định tắt): cho người xem thấy ngay trên console
+        # mẫu còn sống trong máy IoT: tiến trình (tên đã đổi), cổng mở, kết nối đang quét. Gõ SAU khi đã dừng strace / sar /
+        # bắt gói nên không đổi dữ liệu thu được; lượt dài thêm vài giây
+        if _show_proof():
+            proc.sendline(PROOF_CMD)
+            proc.expect([pexpect.TIMEOUT, 'SBX_PROOF_END', pexpect.EOF], timeout=30)
+            logger.info("Printed proof (ps / netstat)")
+
         # sandbox: ghi hẳn strace.log / sar.out xuống đĩa trước khi tắt (CIC chỉ chờ post_analysis_wait; khi 3 QEMU cùng
         # chạy, writeback của máy IoT có lúc chưa kịp → pha 2 đọc ra file 0 byte, gặp 2026-10-24 ARM). Sau khi đã dừng
         # strace / sar / bắt gói nên không đổi dữ liệu thu được
@@ -460,6 +468,26 @@ NTP_OFF_CMD = "uci set system.ntp.enabled=0; uci commit system; /etc/init.d/sysn
 NTP_LATE_CMD = (NTP_OFF_CMD + "; (until grep -q 8.8.8.8 /tmp/resolv.conf; do sleep 1; done;"
                 " until grep -q 127.0.0.1 /tmp/resolv.conf; do sleep 1; done;"
                 " uci set system.ntp.enabled=1; uci commit system; /etc/init.d/sysntpd start) >/dev/null 2>&1 &")
+
+
+# ps bỏ luồng nhân ([kthreadd]...); netstat của BusyBox, thiếu thì /proc/net/tcp; đếm kết nối ESTABLISHED|SYN_SENT (responder
+# của sandbox trả SYN-ACK giả nên kết nối quét hiện ESTABLISHED, gói vẫn chỉ tới gateway ngõ cụt)
+PROOF_CMD = ("echo '===== SBX: tien trinh trong may IoT ====='; ps w | grep -v ' [[]' | grep -v 'ps w'; "
+             "echo '===== SBX: cong mo / ket noi ====='; "
+             "(netstat -antu 2>/dev/null || cat /proc/net/tcp /proc/net/udp) | grep -v TIME_WAIT | head -30; "
+             "echo \"===== SBX: tong ket noi TCP mau dang mo: $(netstat -ant 2>/dev/null | grep -cE 'ESTABLISHED|SYN_SENT')"
+             " (cong 23: $(netstat -ant 2>/dev/null | grep -E 'ESTABLISHED|SYN_SENT' | grep -c ':23 ')) =====\"; "
+             "echo SBX_PROOF_''END")
+
+
+def _show_proof():
+    """[iot-sandbox] SHOW_PROOF=1 trong $SBX_VAR/sandbox.conf (đọc mỗi lượt: bật / tắt không cần khởi động lại worker)."""
+    try:
+        lines = open(os.path.join(os.environ.get("SBX_VAR", ""), "sandbox.conf")).read().splitlines()
+    except OSError:
+        return False
+    v = [ln.split("=", 1)[1].strip().strip('"') for ln in lines if ln.startswith("SHOW_PROOF=")]
+    return bool(v) and v[-1] == "1"
 
 
 def _conf_chip(key):

@@ -36,6 +36,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replay as R  # noqa: E402
 import stream_features as SF  # noqa: E402
 import stream_policy as P  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "emu", "sandbox", "showcase"))
+import behavior_report as B  # noqa: E402   nhãn hành vi (spec 003, US3): cùng luật với trang hồ sơ
 
 
 STATUS = os.path.join(R.OUT, "live_status.json")
@@ -138,6 +140,7 @@ class Audit:
 
     KEEP = 40
     TAIL = 40                # số dòng strace mới nhất giữ cho khung "Trace trực tiếp" của bảng REALTIME (đếm theo nhóm)
+    EVENTS = 50              # số hành vi gắn nhãn gần nhất cho khu "Hành vi" của dashboard
 
     def __init__(self, mode, source):
         self.runs, self.mode, self.source = {}, mode, source
@@ -154,7 +157,9 @@ class Audit:
                               "t0": e.get("t_exec_host") or e["t_host"], "t": 0.0, "recv_at": now,
                               "n": {"strace": 0, "sar": 0, "pcap_window": 0}, "seq": {},
                               "gaps": {"strace": 0, "sar": 0, "pcap_window": 0}, "lag": [], "alarms": {}, "last": {},
-                              "ended": False, "verified": None, "tail": deque(maxlen=self.TAIL)}
+                              "ended": False, "verified": None, "tail": deque(maxlen=self.TAIL),
+                              "events": deque(maxlen=self.EVENTS), "_sp": B.StraceParser(), "_scan": B.ScanTracker(),
+                              "_seen": {}}
             for old in sorted(self.runs, key=lambda k: self.runs[k]["recv_at"])[:-self.KEEP]:
                 del self.runs[old]
             return
@@ -167,6 +172,7 @@ class Audit:
         r["t"], r["recv_at"] = e["t_host"] - r["t0"], now
         if typ == "strace":
             r["tail"].append([round(r["t"], 1), e.get("line", "")[:160]])
+            self.behave(r, e.get("line", ""))
         if typ in r["n"]:
             r["n"][typ] += 1
             sq = e.get("seq")
@@ -177,6 +183,40 @@ class Audit:
                 r["seq"][typ] = max(prev, sq)
         elif typ == "run_end":
             r["ended"], r["verified"] = True, e.get("verified")
+
+    def behave(self, r, line):
+        """Dòng strace → hành vi gắn nhãn (B.label_line, B.ScanTracker). Hành vi trùng (cùng nhóm, nhãn, chi tiết) chỉ
+        tăng đếm n; quét cập nhật số IP của chính sự kiện quét."""
+        c = r["_sp"].feed(line)
+        if not c:
+            return
+        _, pid, _, sys_, args, ret = c
+        t = round(r["t"], 1)
+        a = B.ADDR.search(args) if sys_ in ("connect", "sendto") else None
+        if a and a.group(1) != "53" and not a.group(2).startswith("127."):
+            port = int(a.group(1))
+            new = r["_scan"].feed(r["t"], a.group(2), port)
+            cur = r["_scan"].cur.get(port)
+            ev = r["_seen"].get(("scan", port))
+            if new:
+                ev = {"t": round(new["t0"], 1), "g": "scan", "label": f"Quét cổng {port}", "n": 1, "raw": line[:200]}
+                r["_seen"][("scan", port)] = ev
+                r["events"].append(ev)
+            if ev and cur:
+                ev["detail"] = f"{cur['n_dst']} IP khác nhau"
+                if cur["n_dst"] >= B.SCAN_MIN_DST:
+                    return                           # lần thử trong đợt quét: không ghi thêm "Kết nối ra ngoài"
+        lab = B.label_line(sys_, args, ret, pid)
+        if not lab:
+            return
+        key = lab
+        ev = r["_seen"].get(key)
+        if ev:
+            ev["n"] += 1
+            return
+        ev = {"t": t, "g": lab[0], "label": lab[1], "detail": lab[2], "n": 1, "raw": line[:200]}
+        r["_seen"][key] = ev
+        r["events"].append(ev)
 
     def alarm(self, rid, rule, t, pred, src, h):
         r = self.runs.get(rid)
@@ -194,7 +234,8 @@ class Audit:
         for r in sorted(self.runs.values(), key=lambda x: x["recv_at"], reverse=True):
             lg = sorted(r["lag"]) or [0.0]
             med, p99 = lg[len(lg) // 2], lg[min(len(lg) - 1, int(0.99 * len(lg)))]
-            out.append({**{k: v for k, v in r.items() if k not in ("lag", "seq", "tail")}, "tail": list(r["tail"]),
+            out.append({**{k: v for k, v in r.items() if k not in ("lag", "seq", "tail", "events") and k[0] != "_"},
+                        "tail": list(r["tail"]), "events": list(r["events"]),
                         "lag_ms_median": round(med * 1000), "lag_ms_p99": round(p99 * 1000),
                         "lag_ms_median_minus_skew": round((med - skew) * 1000), "idle_s": round(now - r["recv_at"], 1)})
         for r in self.runs.values():                 # giữ bản gọn của mọi lượt, kể cả lượt đã rơi khỏi KEEP

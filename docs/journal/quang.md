@@ -17,6 +17,30 @@
 
 ---
 
+## 2026-12-15 — Demo trực tiếp: console máy IoT + hành vi gắn nhãn (Quang)
+
+- **Quyết định:** "thấy mã độc chạy trong máy ảo" lúc đang chạy = đặt cạnh nhau console của chính máy IoT (`root@OpenWrt`, lệnh
+  `strace ... ./exec`) và hành vi gắn nhãn từ strace sống. Nhãn sống dùng đúng hàm của trang hồ sơ (`label_line`), không viết
+  luật thứ hai, để demo và trang xem lại không bao giờ nói khác nhau.
+- **Giới hạn đã chấp nhận:** Phần I không có strace sống (máy IoT chỉ ghi file, đọc ra ở pha 2) nên chỉ có console; muốn thấy
+  nhãn theo giây phải chạy Phần II. Console đi theo nhịp hỏi Ubuntu 5 s (hỏi dày hơn thì giành CPU của máy IoT, đo 26/10).
+- **Câu hỏi mở:** chạy mẫu nào lúc bảo vệ (nên là mẫu đã biết chắc có quét sớm trong 10 s đầu, như Mirai ARM đợt 25/10).
+
+## 2026-12-15 — Trình bày "mã độc chạy thật, trong máy ảo" bằng log sẵn có (Quang)
+
+**Bối cảnh:** chuẩn bị bảo vệ; GVPB dễ hỏi "mã độc có chạy thật không, có chắc nằm trong máy ảo không", mà ta chỉ có bảng số.
+**Vấn đề / quyết định:** không thu thêm gì: `qemu.log` (console máy IoT do worker ghi) đã là bằng chứng "trong máy ảo" mạnh nhất
+(nhân ARMv7 / MIPS khởi động, OpenWrt, `root@OpenWrt`, IP 192.168.6x.3); `strace -y -yy` đủ để gắn nhãn hành vi bằng ~13 quy tắc;
+trang xem lại tự chứa là phương án chính, demo trực tiếp chỉ là phần thêm (phụ thuộc lab trong phòng bảo vệ).
+**Đã thử:** căn giờ pcap theo "gói đầu tiên ≈ lời gọi mạng đầu tiên" lệch 5 s (gói đầu của máy IoT là của CIC, trước `execve`) →
+căn theo IP đích chung đầu tiên giữa strace và pcap (lệch còn 0,05 s). Tóm tắt kiểu "hỏi DNS = tìm máy chủ điều khiển" sai với
+lành tính → chỉ ghi điều log cho thấy, không suy diễn.
+**Kết luận / bài học:** câu chữ trên trang trình bày phải trung tính, mỗi nhận định trỏ được về dòng log; lượt mẫu ARM tháng 10 chỉ
+quan sát 30 s và mạng INetSim (cấu hình cũ) → bản trình bày phải dùng lượt cấu hình chuẩn.
+**Câu hỏi mở:** chọn lượt nào của đợt 7/12 để trình bày (cần bật Ubuntu kéo thư mục thô); có làm demo trực tiếp (US3) không.
+
+---
+
 ## 2026-12-06 — Cấu hình tốt nhất chỉ nằm trong script thí nghiệm (Quang)
 
 **Bối cảnh:** rà phần sandbox trước khi chốt báo cáo.

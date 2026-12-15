@@ -794,7 +794,7 @@ ensure() {
 
 # ---------------------------------------------------------------- bảng theo dõi bên phải (lab_board.py) trong tmux
 # set_board màn [mô tả]: ghi bước đang làm cho lab_board.py (cùng file với lab.ps1: <tmp>/lab_board.txt).
-# ponytail: 1 file chung cho mọi phiên lab trên máy; 2 phiên cùng lúc thì bảng theo phiên đổi bước sau cùng
+# giới hạn: 1 file chung cho mọi phiên lab trên máy; 2 phiên cùng lúc thì bảng theo phiên đổi bước sau cùng
 BOARD_FILE="${TMPDIR:-/tmp}/lab_board.txt"
 set_board() { printf '%s\n%s\n' "$1" "${2:-}" > "$BOARD_FILE" 2>/dev/null || true; }
 board_of() {

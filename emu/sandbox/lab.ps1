@@ -1275,7 +1275,7 @@ function Score($rows) {
 # Board (lệnh nội bộ `board`): pane phải, mỗi bước 1 màn riêng. Pane trái ghi bước đang làm vào $BoardFile (SetBoard),
 # bảng đọc lại mỗi 1,5 s rồi vẽ đè tại chỗ (không xoá màn hình nên không nháy). Dữ liệu lấy qua SSH, chỉ đọc. Ubuntu chưa
 # SSH được (đang bật / cài / đổi IP) thì hiện chờ rồi tự nối lại. Đóng pane để tắt.
-# ponytail: 1 file chung cho mọi phiên lab trên máy; 2 phiên cùng lúc thì bảng theo phiên đổi bước sau cùng
+# giới hạn: 1 file chung cho mọi phiên lab trên máy; 2 phiên cùng lúc thì bảng theo phiên đổi bước sau cùng
 $BoardFile = Join-Path $env:TEMP "lab_board.txt"
 # SetBoard màn [mô tả]: màn = home | prepare | plan | push | start | run | pull (VIEWS trong lab_board.py); mô tả hiện dưới tên màn
 function SetBoard([string]$m, [string]$detail = "") { try { [IO.File]::WriteAllText($BoardFile, "$m`n$detail", (New-Object Text.UTF8Encoding $false)) } catch { } }
