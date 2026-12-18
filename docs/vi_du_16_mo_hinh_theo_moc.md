@@ -159,6 +159,50 @@ b = số lần chạy trong số đó có điểm ≥ p
 - Trên tập kiểm định: báo nhầm 10/1.491 lần chạy lành tính (0,67%), phát hiện 1.076/1.179 lần chạy Mirai (91,3%).
 - Khi chạy thật ngày 03/11: phát hiện 36/37 Mirai, thời gian phát hiện trung vị 4,84 s, nhưng **báo nhầm 10/40 lần chạy lành tính (25%)**, trong đó 8 lần ở ARM.
 
+## 6b. Bảng tính π theo từng mốc cho một mẫu (số thật)
+
+Mẫu `0a12a110…` (Mirai, ARM, tập kiểm định). Mỗi dòng là một mô hình mốc, chấm mẫu này **một lần**.
+
+- n = số mẫu lành tính của tập kiểm định mà mô hình đó chấm (pcap: 1.491; strace: 1.167).
+- b = **đếm** trong n mẫu lành tính đó có bao nhiêu mẫu được **cùng mô hình** chấm p ≥ p của dòng.
+- π = (1 + b) / (1 + n). Báo động nếu π ≤ α = 2/1.492 ≈ 0,00134.
+
+| Mô hình | p (xác suất Mirai) | n | b | π = (1 + b)/(1 + n) | π ≤ 0,00134? |
+|---|---|---|---|---|---|
+| pcap-1 | 0,5943 | 1.491 | 98 | 99/1.492 = 0,06635 | Không |
+| pcap-2 | 0,5711 | 1.491 | 94 | 95/1.492 = 0,06367 | Không |
+| pcap-5 | 0,1613 | 1.491 | 185 | 186/1.492 = 0,12466 | Không |
+| pcap-10 | 0,4728 | 1.491 | 52 | 53/1.492 = 0,03552 | Không |
+| pcap-20 | 0,8057 | 1.491 | 11 | 12/1.492 = 0,00804 | Không |
+| pcap-50 | 0,9996 | 1.491 | 0 | 1/1.492 = 0,00067 | **Có** |
+| strace-1 | 0,9935 | 1.167 | 4 | 5/1.168 = 0,00428 | Không |
+| strace-2 | 0,9997 | 1.167 | 0 | 1/1.168 = 0,00086 | **Có** |
+| strace-5 → strace-1.000 (8 mô hình) | 0,99998 → 1,0000 | 1.167 | 0 | 1/1.168 = 0,00086 | **Có** |
+
+### Làm tay hai dòng
+
+**Dòng pcap-20** (p = 0,8057):
+1. Lấy p của 1.491 mẫu lành tính do mô hình pcap-20 chấm, xếp giảm dần:
+   `0,9936  0,9872  0,9655  0,9260  0,9217  0,8957  0,8657  0,8428  0,8341  0,8250  0,8147 | 0,7488  0,7237 …`
+2. Đếm số giá trị ≥ 0,8057: có 11 giá trị (trước dấu `|`), nên b = 11.
+3. π = (1 + 11)/(1 + 1.491) = 12/1.492 = 0,00804.
+4. 0,00804 > 0,00134, nên **không báo động**. Có 11 mẫu lành tính bị chấm "giống Mirai" hơn mẫu này, nên chưa đủ hiếm.
+
+**Dòng strace-2** (p = 0,99972):
+1. p của 1.167 mẫu lành tính do mô hình strace-2 chấm, xếp giảm dần:
+   `0,9991  0,9983  0,9956  0,9956  0,5721 …`
+2. Giá trị lành tính cao nhất là 0,9991 < 0,99972, nên không có giá trị nào ≥ p và b = 0.
+3. π = (1 + 0)/(1 + 1.167) = 1/1.168 = 0,00086, là giá trị nhỏ nhất có thể.
+4. 0,00086 ≤ 0,00134, nên **báo động**.
+
+Hệ thống báo động ở **lần chấm đầu tiên theo thời gian** có π ≤ α. Thứ tự các dòng trong bảng không phải thứ tự thời gian.
+
+### So sánh: một mẫu lành tính (`41899346…`)
+
+Mọi p đều rất nhỏ (≤ 0,0003), nên ở mọi mốc có hàng trăm mẫu lành tính khác cũng có điểm cao như vậy. π nhỏ nhất của mẫu này là **0,545** (ở pcap-2: b = 812, π = 813/1.492), lớn hơn α rất nhiều, nên **không báo động** ở mốc nào.
+
+(Khi tính π cho chính một mẫu lành tính của tập kiểm định, mẫu đó được bỏ ra khỏi phép đếm. Ví dụ ở pcap-2: đếm được 813 mẫu, kể cả chính nó, nên b = 812.)
+
 ---
 
 ## 7. Tóm tắt một dòng
