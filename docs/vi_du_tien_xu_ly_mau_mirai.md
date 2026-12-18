@@ -231,7 +231,9 @@ Một mẫu MIPS không có đủ mọi cột của 4 kiến trúc, nên phải 
 | Chỗ trống | Mẫu này | Điền gì | Vì sao |
 |---|---|---|---|
 | Lời gọi không có trên MIPS | 133 − 117 = 16 tên → 48 cột | **0** | Không có cột = chương trình không gọi lời gọi đó = gọi 0 lần |
-| Cột sar không có trên MIPS (ví dụ `cpu-load[3]`, CPU thứ 4, trên máy chỉ có 1 nhân) | 500 − 373 = 127 cột → 381 cột | **để trống (NaN)** | Chỉ số đó không đo được trên máy này, không phải bằng 0 |
+| Cột sar không có trên MIPS (ví dụ `interrupts[13].intr`: máy ảo ARM có đường ngắt số 13, máy ảo MIPS không có) | 500 − 373 = 127 cột → 381 cột | **để trống (NaN)** | Chỉ số đó không đo được trên máy này, không phải bằng 0 |
+
+**Code làm việc này thế nào:** `build_full()` tính bảng đặc trưng riêng cho từng kiến trúc, rồi nối 4 bảng bằng `pd.concat`. Lệnh nối xếp các cột **theo tên**: cột nào một kiến trúc không có thì các dòng của kiến trúc đó nhận NaN. Sau đó code đổi NaN của các cột `strace_*` thành 0, còn NaN của sar giữ nguyên. Ví dụ `strace_sem_vfork_*` chỉ có ở ARM và x86, nên mẫu MIPS nhận 0.
 
 (Sar có 500 cột chứ không phải 499 vì `filesystems[0].Iused` và `filesystems[0].%Iused` sau khi làm sạch tên trùng nhau, nên một cột được đánh thêm số để phân biệt.)
 
