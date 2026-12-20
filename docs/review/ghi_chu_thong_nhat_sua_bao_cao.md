@@ -909,3 +909,134 @@ Rationale: tiêu chí loại không phải "hiếm" (304 cặp cột rải rác 
 `shmget`, `shmat` ở Mirai); 23 cột bị loại vì (1) tên không phải lời gọi hệ thống hợp lệ và (2) khác 0 đúng 1 dòng, luôn
 ở dòng cuối (100% so với 11,2% của cột rải rác khác) = dấu vết ngắt ghi `kill -9`. Lát cắt này đưa vào báo cáo cạnh
 bảng 23 cột.
+
+## Bước 5. Chuẩn hóa tên cột lời gọi hệ thống 181 → 133 (20/12, chờ duyệt)
+Gom các phần đã chốt ở 1.2, 1.2-bis và "Câu hỏi: chuẩn hóa tên có làm mất ý nghĩa" thành một bước, thêm script sinh
+bảng phụ lục và trả lời từng góp ý phản biện liên quan.
+
+**1. Script và đầu ra (commit `f9655b9`).** `src/offline/exp_rename.py`, bước tùy chọn `rename` của `run_offline.py`
+(chạy `python run_offline.py --steps rename`, khoảng 2 giây). Script đọc lại đúng các hàm của `features.py` đang dùng
+(`truncated_calls` dòng 61, `_ALIASES` dòng 39, `semantic_name` dòng 47, `_sem_groups` dòng 102, `_sem_expr` dòng
+110), không đổi đặc trưng. Có kiểm tra: các bước quy tắc script ghi ra phải cho đúng kết quả của `semantic_name`.
+Đầu ra `outputs/results/offline/rename/`:
+- `names.csv`: 181 tên gốc, mỗi tên 1 dòng: có ở kiến trúc nào, xử lý (bỏ / giữ nguyên / đổi tên), các bước quy tắc,
+  tên chung, nhóm biến thể, mã căn cứ, mô tả trong `description.xlsx`, số Hash khác 0 ở từng kiến trúc (từ bước domain).
+- `rename_diff.txt`: dạng diff theo góp ý "dùng diff để tập trung xem 181 → 133": mỗi tên chung bị thay đổi có dòng
+  `-` (tên gốc, kiến trúc, quy tắc, căn cứ) và dòng `+` (tên chung); cuối tệp là 23 cột bị bỏ.
+- `per_arch.csv`, `merged_within_arch.csv`, `sources.csv` (câu trích nguyên văn), `summary.json`.
+
+**2. Bảng thân bài** (`per_arch.csv`):
+
+| Kiến trúc | `Call_*` gốc | Bỏ 23 cột cắt cụt | Sau chuẩn hóa | Số cột đổi tên | Tên chung gom ≥ 2 cột |
+|---|---|---|---|---|---|
+| ARM | 131 | 119 | 109 | 28 | 9 |
+| MIPS | 127 | 124 | 117 | 18 | 7 |
+| MIPSEL | 129 | 129 | 121 | 21 | 8 |
+| x86 | 132 | 123 | 115 | 29 | 8 |
+| Hợp (∪) | 181 | 158 | 133 | 37 | — |
+| Giao (∩) | 87 | 87 | 92 | — | — |
+
+Số mới: **giao tăng 87 → 92** nhờ chuẩn hóa, tức có 5 lời gọi trước đây mang tên khác nhau giữa các kiến trúc, nay được
+nhận ra là có ở cả bốn kiến trúc. Đây là số đo trực tiếp cho mục đích của bước này.
+
+**3. 37 tên đổi, chia 6 nhóm, 0 tên thiếu căn cứ** (`names.csv`, `sources.csv`):
+
+| Nhóm biến thể | Số tên | Tên gốc | Căn cứ |
+|---|---|---|---|
+| Bản 64 bit trên máy 32 bit (offset, kích thước tệp, thời gian) | 13 | `_llseek`, `mmap2`, `fcntl64`, `fstat64`, `lstat64`, `stat64`, `truncate64`, `ftruncate64`, `getdents64`, `statfs64`, `sendfile64`, `clock_gettime64`, `clock_nanosleep_time64` | man-pages: llseek, mmap2, fcntl, stat, truncate, getdents, statfs, sendfile; glibc `clock_gettime.c`, `clock_nanosleep.c` |
+| UID/GID 32 bit (bản cũ chỉ 16 bit) | 7 | `chown32`, `getuid32`, `geteuid32`, `getgid32`, `setuid32`, `setgid32`, `setresuid32` | man-pages: chown, getuid, getgid, setuid, setgid, setresuid ("Linux 2.4 added …32(), supporting 32-bit IDs") |
+| Tín hiệu thời gian thực (`rt_`) | 4 | `rt_sigaction`, `rt_sigprocmask`, `rt_sigreturn`, `rt_sigsuspend` | man-pages: sigaction, sigprocmask, sigreturn, sigsuspend |
+| Cùng hàm thư viện, nhân đặt tên lời gọi khác | 5 | `_newselect`, `ugetrlimit`, `pread64`, `pwrite64`, `prlimit64` | syscalls(2); pread(2) "pread() became pread64() … The system call numbers remained the same"; getrlimit(2) |
+| Bản mới thêm tham số / cờ | 7 | `openat`, `unlinkat`, `pipe2`, `umount2`, `epoll_pwait`, `inotify_init1`, `fstatat64` | man-pages: open, unlink, pipe, umount, epoll_wait, inotify_init; glibc `fstat64.c` |
+| Tên riêng của kiến trúc | 1 | `set_tls` (ARM) | syscalls(2) "ARM OABI/EABI only"; glibc `TLS_INIT_TP` |
+
+Nguồn mới được bổ sung so với danh mục 1.2-bis: man-pages chown(2), getuid(2), getgid(2), setuid(2), setgid(2),
+setresuid(2), truncate(2), getdents(2), statfs(2), sendfile(2), pread(2), getrlimit(2), sigprocmask(2), sigreturn(2),
+sigsuspend(2) (cùng commit `ae6b2218`); glibc `clock_gettime.c` dòng 33–34, 68 và `clock_nanosleep.c` dòng 42–43, 48
+(cùng commit `04e750e7`): với kiến trúc không có lời gọi `_time64`, glibc định nghĩa `__NR_clock_gettime64` chính là
+`__NR_clock_gettime`, tức hai tên là một lời gọi. Quy tắc cắt `_time64` vì vậy có căn cứ trong mã glibc, không chỉ dựa
+vào thư glibc mà tác giả bộ dữ liệu trích.
+
+**4. Cộng số đếm trong cùng kiến trúc: biến thể nào được dùng phụ thuộc nhãn** (`merged_within_arch.csv`, số Hash có
+giá trị khác 0):
+
+| Kiến trúc | Tên chung | Biến thể cũ: Benign / Mirai | Biến thể mới: Benign / Mirai | Hash dùng cả hai |
+|---|---|---|---|---|
+| MIPS | fcntl | `fcntl` 0 / 1.475 | `fcntl64` 2.617 / 101 | 98 |
+| MIPS | mmap | `mmap` 0 / 514 | `mmap2` 2.617 / 95 | 11 |
+| x86 | mmap | `mmap` 0 / 837 | `mmap2` 2.570 / 142 | 160 |
+| MIPS | pipe | `pipe` 509 / 34 | `pipe2` 1.688 / 0 | 448 |
+| ARM | fcntl | `fcntl` 0 / 1.070 | `fcntl64` 1.980 / 1.269 | 1.068 |
+| x86 | getdents | `getdents` 0 / 12 | `getdents64` 355 / 949 | 0 |
+
+Đọc bảng: chương trình lành tính (biên dịch bằng bộ công cụ OpenWrt mới) luôn dùng biến thể mới; một phần mã độc dùng
+biến thể cũ. Vậy **tên biến thể là dấu vết của thư viện C và bộ công cụ biên dịch, không phải hành vi**, cùng loại với
+"dấu vân tay khởi động" đã nêu ở mục lối tắt. Chuẩn hóa cộng hai biến thể nên xóa dấu vết này. Đây là lý do chính để
+chuẩn hóa, ngoài việc khớp tên giữa các kiến trúc.
+
+**5. Chuẩn hóa có làm mất ý nghĩa của lời gọi không** (trả lời góp ý "khác version có cùng nghĩa không"):
+- Bộ dữ liệu chỉ giữ số lần gọi trong cửa sổ 20 lời gọi, đã bỏ đối số, cờ, giá trị trả về, thời gian [5 tr. 9]. Khác
+  biệt giữa hai biến thể (đơn vị offset của `mmap2`, cấu trúc `flock64` của `fcntl64`, cờ của `pipe2`…) nằm ở đối số nên
+  vốn không có trong dữ liệu; chuẩn hóa không làm mất thêm.
+- Thông tin duy nhất bị mất là "biến thể nào được dùng", tức dấu vết bộ công cụ biên dịch (mục 4). Đây là thông tin
+  nhóm chủ động loại vì là lối tắt.
+- Cặp có thể khác chức năng, đều hiếm, số Hash trên ARM: `unlinkat` (có thể là `rmdir`) 2, `fstatat64` (có thể là
+  `stat`/`lstat`) 2, `openat` 2, `epoll_pwait` 5. Ghi là hạn chế.
+- Đo bằng thực nghiệm (LightGBM, bài toán family; `benchmark/summary.csv`, `crossarch/macro_f1_table.csv`): bộ tên gốc
+  `repo` (3 × (181 + 500 + 39) = 2.160 đặc trưng, còn 23 cột cắt cụt) so với bộ chuẩn hóa `all` (2.016 đặc trưng):
+
+  | Đánh giá | Tên gốc | Chuẩn hóa |
+  |---|---|---|
+  | Chia chính, kiểm định | 0,7850 | 0,7589 |
+  | Chia chính, kiểm thử | 0,7535 [0,6619–0,8271] | 0,7951 [0,6844–0,8699] |
+  | Giữ lại ARM | 0,233 [0,214–0,252] | 0,312 [0,298–0,324] |
+  | Giữ lại x86 | 0,532 [0,503–0,555] | 0,565 [0,548–0,581] |
+  | Giữ lại MIPS | 0,742 [0,708–0,768] | 0,754 [0,723–0,777] |
+  | Giữ lại MIPSEL | 0,756 [0,727–0,777] | 0,753 [0,720–0,775] |
+
+  Trên chia chính, kiểm định và kiểm thử đi ngược chiều nhau và khoảng tin cậy chồng nhau: **không kết luận được** chuẩn
+  hóa tốt hơn hay kém hơn. Khi giữ lại một kiến trúc, chuẩn hóa tăng rõ ở ARM (khoảng tin cậy không chồng nhau) và x86,
+  là hai kiến trúc có nhiều tên khác biệt nhất (hậu tố `32`, `set_tls`, `openat`: 28 và 29 cột đổi tên); gần như không
+  đổi ở MIPS, MIPSEL (18, 21 cột đổi tên, phần lớn tên chung đã có sẵn). Bước 4 cho thấy 23 cột cắt cụt không ảnh hưởng
+  kết quả, nên chênh lệch chủ yếu đến từ chuẩn hóa. Malfam cùng chiều (ARM 0,353 → 0,432; x86 0,384 → 0,449).
+- Giới hạn: strace sau chuẩn hóa vẫn đoán được kiến trúc (macro-F1 0,686, tên gốc 0,689): chuẩn hóa không xóa hết dấu
+  vết kiến trúc. Căn cứ glibc chỉ đúng cho chương trình dùng glibc; mã độc IoT thường liên kết tĩnh với thư viện C
+  khác. Các câu trích man-pages nói về lời gọi của nhân Linux nên không phụ thuộc thư viện C.
+
+**6. Trả lời các góp ý phản biện liên quan:**
+- *"Không nên dùng từ gom, đề xuất tái phân loại":* nhóm dùng **"chuẩn hóa tên cột lời gọi hệ thống"**. Lý do: "phân
+  loại" trong báo cáo đã dùng cho bài toán gán nhãn (bài toán phân loại family, malfam…), nên "tái phân loại" dễ bị hiểu
+  là gán lại nhãn mẫu; bước này chỉ đưa các biến thể tên của cùng một lời gọi về một tên chung, đúng nghĩa thông dụng
+  của "chuẩn hóa" (normalization) trong xử lý dữ liệu. Báo cáo ghi một câu giải thích lựa chọn này khi định nghĩa.
+- *"Khi gom tên khác version là cùng nghĩa không? Nếu người tạo không có thông tin thì nhóm đề xuất xử lý":* tác giả bộ
+  dữ liệu không chuẩn hóa tên (dữ liệu phát hành giữ tên gốc) nhưng mô tả mỗi cặp bằng cùng một câu trong
+  `description.xlsx` và trích syscalls(2). Nhóm đề xuất xử lý và lấy căn cứ cho từng tên từ man-pages và mã glibc
+  (mục 3), kèm số liệu cho thấy điều gì bị mất (mục 4, 5).
+- *"Dùng diff để tập trung xem 181 → 133":* `rename_diff.txt`.
+- *"Kiến trúc có khác nhau không? So sánh ý nghĩa: thủ công":* có, bảng mục 2 theo từng kiến trúc. Việc so sánh ý
+  nghĩa là đối chiếu thủ công từng tên với man-pages và glibc; script không tự suy ra ý nghĩa mà chỉ áp hai quy tắc và
+  ghi lại căn cứ đã đối chiếu (`BASIS` trong `exp_rename.py`). Nếu dữ liệu mới có tên đổi mà chưa đối chiếu, script ghi
+  "CHƯA CÓ CĂN CỨ" (hiện 0).
+
+**7. Đoạn đề xuất cho báo cáo (mục 2.1.3, văn phong học thuật):**
+
+> **Chuẩn hóa tên cột lời gọi hệ thống.** Cùng một lời gọi hệ thống có thể mang tên khác nhau giữa các kiến trúc và
+> giữa các phiên bản nhân Linux (mục 1.2), vì vậy cột `Call_mmap2` của MIPS và `Call_mmap` của x86 ghi cùng một hành vi
+> nhưng là hai cột khác nhau. Đồ án đưa các biến thể này về một tên chung (chỉ áp dụng cho cột strace; tên cột sar, pcap
+> giữ nguyên) bằng hai quy tắc: (1) cắt theo mẫu: bỏ dấu `_` ở đầu, tiền tố `rt_`, hậu tố `_time64` và hậu tố `32`,
+> `64`; (2) tra bảng bí danh cho các biến thể có tên khác hẳn (`mmap2` → `mmap`, `openat` → `open`, `set_tls` →
+> `set_thread_area`, …) [C1]. Mỗi biến thể được đối chiếu với trang hướng dẫn Linux [M1] hoặc mã nguồn glibc [G1]–[G3];
+> danh sách đầy đủ 181 tên gốc, quy tắc áp dụng, tên chung và căn cứ được trình bày ở Phụ lục …. Trong cùng một kiến
+> trúc, các biến thể của cùng một lời gọi được cộng số đếm theo từng dòng; ví dụ trên ARM, `fstat` là tổng của
+> `fstat`, `fstat64` và `fstatat64`. Sau khi bỏ 23 cột bị cắt cụt và chuẩn hóa, số tên lời gọi giảm từ 181 xuống 133
+> (Bảng 2.x); số lời gọi có ở cả bốn kiến trúc tăng từ 87 lên 92.
+>
+> Thuật ngữ "chuẩn hóa" được dùng thay cho "phân loại lại" vì bước này không thay đổi nhãn của mẫu, chỉ đưa các tên
+> khác nhau của cùng một lời gọi về một tên. Do bộ dữ liệu chỉ ghi số lần gọi, không ghi đối số, khác biệt giữa các
+> biến thể vốn không có trong dữ liệu. Thông tin bị mất là biến thể nào được dùng; thông tin này phản ánh thư viện C và
+> bộ công cụ biên dịch hơn là hành vi: trên MIPS, 2.617 mẫu lành tính chỉ dùng `fcntl64`, trong khi 1.475 mẫu Mirai
+> dùng `fcntl` (Bảng 2.y). Giữ lại tên gốc vì vậy tạo điều kiện cho lối tắt (mục 1.8).
+
+**8. Còn mở:** (a) số trang [5] cho câu "chỉ giữ số lần gọi" (đối chiếu PDF); (b) số thứ tự [M1], [G1]–[G3], [C1] khi
+đưa vào danh mục tài liệu tham khảo; (c) Bảng 2.y trong báo cáo chọn mấy dòng của mục 4 (đề xuất 3 dòng: MIPS fcntl,
+x86 mmap, MIPS pipe).
