@@ -32,11 +32,23 @@ Kiến trúc CPU của máy chạy mẫu: ARM, MIPS, MIPSEL, x86.
 _Tránh_: chip, arch, nền tảng
 
 **Lần chạy** (run):
-Một mẫu chạy một lần trên một máy IoT. Lần chạy bắt đầu khi strace bắt đầu ghi và kết thúc khi dừng ghi.
+Một mẫu chạy một lần trên một máy IoT. Lần chạy bắt đầu khi strace bắt đầu ghi và kết thúc khi dừng ghi. Trong dataset mỗi Hash có đúng một lần chạy, nên khi nói về dataset dùng "Hash"; "lần chạy" dùng cho sandbox.
 _Tránh_: lượt
 
 **Dòng** (row):
-Một vector đặc trưng đưa vào mô hình. Offline, một dòng là một Hash. Sống, một dòng là trạng thái của một lần chạy tới một thời điểm.
+Một dòng của tệp parquet (dữ liệu thô), ví dụ một cửa sổ strace. Đầu vào mô hình gọi là vector đặc trưng của một Hash.
+
+**Cột** (column):
+Cột của tệp thô, ví dụ `Call_socket`.
+_Tránh_: đặc trưng (cho cột thô)
+
+**Đặc trưng** (feature):
+Cột của bảng đầu vào sau khi tổng hợp mean / std / max, ví dụ `strace_sem_socket_mean`.
+_Tránh_: cột (cho đặc trưng)
+
+**Chuẩn hóa tên cột lời gọi hệ thống**:
+Quy biến thể tên của cùng một lời gọi về một tên chung (cắt tiền tố / hậu tố theo mẫu, bảng bí danh), cộng số đếm khi một kiến trúc có nhiều biến thể.
+_Tránh_: gộp, gom, parsing, tái phân loại
 
 **Cửa sổ** (window):
 Một nhóm dữ liệu liên tiếp của một nguồn: 20 syscall với strace, 10 gói với pcap.
@@ -56,6 +68,10 @@ Câu hỏi mà mô hình trả lời. Có 4 bài toán:
 - `mirai`: Mirai và lành tính.
 - `malfam`: chỉ mã độc, phân biệt các họ.
 
+**Báo động** (alarm):
+Quyết định của hệ thống khi r ≤ α.
+_Tránh_: cảnh báo (khi nói về quyết định của hệ thống)
+
 **Lối tắt** (shortcut):
 Tín hiệu giúp mô hình đúng nhưng không phải hành vi mã độc. Ví dụ: lành tính và mã độc được thu ở hai thời kỳ khác nhau.
 _Tránh_: rò rỉ (rò rỉ là khái niệm khác)
@@ -64,8 +80,9 @@ _Tránh_: rò rỉ (rò rỉ là khái niệm khác)
 Thông tin của validation hoặc test đi vào bước học hoặc bước chọn.
 _Tránh_: lối tắt
 
-**Tầm** (horizon):
-Lượng dữ liệu đã biết của một lần chạy: N syscall đầu, T giây sar đầu, hoặc N cửa sổ pcap đầu.
+**Mốc quan sát** (checkpoint):
+Lượng dữ liệu đã biết của một lần chạy: N lời gọi hệ thống đầu, T giây sar đầu, hoặc N cửa sổ pcap đầu.
+_Tránh_: tầm, horizon
 
 **TTD** (time to detection):
 Thời gian từ lúc mẫu bắt đầu chạy tới báo động đúng đầu tiên. Đơn vị là giây. Khi dữ liệu không có giờ, đơn vị là số syscall hoặc số cửa sổ.
@@ -76,18 +93,26 @@ _Tránh_: FPR (khi không nói rõ theo lần chạy hay theo cửa sổ)
 
 ## Phát hiện sống
 
-**Phát hiện sống** (live detection):
-Mô hình chấm dữ liệu ngay khi dữ liệu tới, trong lúc mẫu đang chạy.
-_Tránh_: realtime (khi nói về mô hình), thời gian thực cứng
+**Phát hiện trực tuyến** (online detection):
+Mô hình chấm dữ liệu ngay khi dữ liệu tới, trong lúc mẫu đang chạy. Mô hình vẫn huấn luyện ngoại tuyến.
+_Tránh_: phát hiện sống, online, realtime (khi nói về mô hình), thời gian thực cứng
 
-**Mô hình theo tầm**:
-Một mô hình học trên dữ liệu của đúng một tầm.
+**Phát hiện ngoại tuyến** (offline detection):
+Huấn luyện và đánh giá trên dữ liệu đã thu xong của cả lần chạy.
 
-**Điểm π**:
-Điểm đã hiệu chỉnh của một lần chạy tại một tầm. π là tỉ lệ lần chạy âm có điểm cao bằng hoặc cao hơn. π nhỏ nghĩa là lần chạy khác các lần chạy âm.
+**Mô hình theo mốc**:
+Một mô hình học trên dữ liệu của đúng một mốc quan sát. Gọi tên pcap-1 … pcap-50, strace-1 … strace-1000.
+
+**Xác suất Mirai** (p):
+Xác suất lớp Mirai do mô hình cho ra ở một lần chấm.
+_Tránh_: điểm, điểm lành tính
+
+**Độ hiếm** (r):
+r = (1 + b) / (1 + n), b là số Hash lành tính của tập kiểm định có xác suất Mirai ≥ p. r nhỏ nghĩa là hiếm gặp ở dữ liệu lành tính. r không phải xác suất là mã độc.
+_Tránh_: điểm π, điểm hiếm, π
 
 **α**:
-Ngưỡng của π. Báo động khi π ≤ α. Mỗi luật hợp nhất có một α, chọn trên validation.
+Ngưỡng của độ hiếm r. Báo động khi r ≤ α. Mỗi luật hợp nhất có một α, chọn trên validation.
 
 **Luật hợp nhất**:
 Cách gộp kết quả của 3 nguồn thành một báo động:

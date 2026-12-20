@@ -508,7 +508,7 @@ trang man7.org tương ứng và ghi ngày truy cập).
   hết dấu vết kiến trúc.
 - Đoạn đề xuất cho báo cáo: xem trả lời trong hội thoại 20/12 (chờ duyệt).
 
-## Bảng thuật ngữ dùng xuyên suốt báo cáo (20/12, chờ chốt)
+## Bảng thuật ngữ dùng xuyên suốt báo cáo (20/12) — ✅ đã chốt; GLOSSARY.md đã cập nhật
 
 Nguyên tắc: giữ từ báo cáo đang dùng nếu đã chuẩn; chỉ đổi chỗ đã chốt hoặc gây nhầm. Trạng thái: giữ / đổi / mới.
 
