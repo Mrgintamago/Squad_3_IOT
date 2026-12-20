@@ -1,0 +1,25 @@
+column,arch,description,min,max,n_null,n_rows,n_rows_nonzero,n_hash_nonzero,labels,rows_from_end,record_length,all_nonzero_in_last_row,n_candidates,candidate_full_names
+Call_cloc,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,73ae75f7:Benign,0,3879,True,1,clock_gettime
+Call_g,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,71ba2e9b:Mirai,0,3236,True,14,"getcwd, getdents, getdents64, geteuid32, getgid32, getpgid, …"
+Call_ge,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,2,2,5baaa1df:Mirai; 15719089:Mirai,0; 0,3220; 3106,True,14,"getcwd, getdents, getdents64, geteuid32, getgid32, getpgid, …"
+Call_get,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,2,2,54640feb:Mirai; 0ad3d4a0:Mirai,0; 0,3105; 3403,True,14,"getcwd, getdents, getdents64, geteuid32, getgid32, getpgid, …"
+Call_gett,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,2,2,ea812e83:Mirai; f395406e:Mirai,0; 0,2439; 6383,True,2,"gettid, gettimeofday"
+Call_getti,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,2711b285:Mirai,0,4732,True,2,"gettid, gettimeofday"
+Call_gettime,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,b06692c1:Mirai,0,45349,True,1,gettimeofday
+Call_na,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,b1a3a339:Mirai,0,157,True,1,nanosleep
+Call_readlin,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,a13c6c32:Mirai,0,2952,True,1,readlink
+Call_rt_,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,7ba04865:Mirai,0,3150,True,3,"rt_sigaction, rt_sigprocmask, rt_sigreturn"
+Call_rt_sigact,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,b41f4a2e:Mirai,0,244,True,1,rt_sigaction
+Call_socke,ARM,Incomplete output due to program termination,0.0,1.0,0,21989296,1,1,5d17639f:Mirai,0,3059,True,1,socket
+Call_rt_si,MIPS,Incomplete output due to program termination,0.0,1.0,0,29993871,1,1,d153a697:DarkNexus,0,324,True,4,"rt_sigaction, rt_sigprocmask, rt_sigreturn, rt_sigsuspend"
+Call_setso,MIPS,Incomplete output due to program termination,0.0,1.0,0,29993871,1,1,1d944984:Benign,0,308,True,1,setsockopt
+Call_wri,MIPS,Incomplete output due to program termination,0.0,1.0,0,29993871,1,1,4bbe96b9:Mirai,0,602,True,2,"write, writev"
+Call_fc,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,ee1a5f58:Mirai,0,2635,True,2,"fcntl, fcntl64"
+Call_g,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,610d50e1:DarkNexus,0,36450,True,14,"getcwd, getdents, getdents64, geteuid32, getgid32, getpgid, …"
+Call_getd,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,54bb2281:Mirai,0,1622,True,2,"getdents, getdents64"
+Call_ioct,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,5036306b:Mirai,0,112261,True,1,ioctl
+Call_r,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,0aecb650:Mirai,0,7118,True,13,"read, readlink, readv, recv, recvfrom, recvmsg, …"
+Call_re,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,732e8dac:Mirai,0,4317,True,8,"read, readlink, readv, recv, recvfrom, recvmsg, …"
+Call_rt_sig,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,109bfa41:Mirai,0,4735,True,4,"rt_sigaction, rt_sigprocmask, rt_sigreturn, rt_sigsuspend"
+Call_s,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,1,1,b70380af:Mirai,0,1375,True,25,"sched_yield, send, sendfile64, sendmsg, sendto, set_thread_area, …"
+Call_tim,x86,Incomplete output due to program termination,0.0,1.0,0,25854653,2,2,04623ccf:Mirai; 4b4f335d:Mirai,0; 0,4526; 3400,True,2,"time, times"

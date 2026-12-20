@@ -6667,5 +6667,75 @@
    "n_features": 62,
    "runtime_s": 114.2
   }
+ },
+ "domain": {
+  "status": "ok",
+  "seconds": 332.6,
+  "result": {
+   "n_columns": {
+    "pcap/ARM": {
+     "chuỗi": 0,
+     "số": 39
+    },
+    "pcap/MIPS": {
+     "chuỗi": 0,
+     "số": 39
+    },
+    "pcap/MIPSEL": {
+     "chuỗi": 0,
+     "số": 39
+    },
+    "pcap/x86": {
+     "chuỗi": 0,
+     "số": 39
+    },
+    "sar/ARM": {
+     "chuỗi": 16,
+     "số": 444
+    },
+    "sar/MIPS": {
+     "chuỗi": 17,
+     "số": 374
+    },
+    "sar/MIPSEL": {
+     "chuỗi": 17,
+     "số": 374
+    },
+    "sar/x86": {
+     "chuỗi": 33,
+     "số": 375
+    },
+    "strace/ARM": {
+     "chuỗi": 0,
+     "số": 131
+    },
+    "strace/MIPS": {
+     "chuỗi": 0,
+     "số": 127
+    },
+    "strace/MIPSEL": {
+     "chuỗi": 0,
+     "số": 129
+    },
+    "strace/x86": {
+     "chuỗi": 0,
+     "số": 132
+    }
+   },
+   "truncated": {
+    "n_columns": 23,
+    "n_column_arch_pairs": 24,
+    "value_range": [
+     0.0,
+     1.0
+    ],
+    "n_rows_nonzero": 28,
+    "n_rows_total_in_files": 77837820,
+    "n_hash_nonzero": 28,
+    "all_in_last_row": true,
+    "n_unique_full_name": 8
+   },
+   "seconds": 332.4
+  }
  }
 }
