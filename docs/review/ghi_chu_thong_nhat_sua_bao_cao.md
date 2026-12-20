@@ -253,6 +253,14 @@ Hash Benign kiểm định có xác suất Mirai cao nhất (hạng 1 = t), ph�
   `2afcc732` vừa ở phần Thước (hạng 3) vừa ở phần Chấm → b = 2 sau khi bỏ chính nó.
 - Cần sửa trình bày: p rất nhỏ hiển thị "0,0000" nhưng b = 822 → ghi dạng 3·10⁻⁵ cho p < 0,0001.
 
+**Làm rõ cột và b (20/12):**
+- "Số dòng dùng" → đổi tên **"Dữ liệu đã dùng"**: pcap = N cửa sổ 10 gói đầu (ít hơn thì dùng hết, vd 26); strace =
+  N dòng sau khi bỏ 119 dòng (strace-2 = dòng 120–121).
+- b bằng lời: số Hash lành tính của tập kiểm định mà mô hình này chấm xác suất Mirai cao bằng hoặc cao hơn Hash đang xét.
+  Ký hiệu: b = #{ x ∈ B_h, x ≠ y : p_h(x) ≥ p_h(y) }, B_h = Hash Benign kiểm định có dữ liệu cho mô hình h, |B_h| = n_h.
+- Ví dụ pcap-20, `0a12a110`, p = 0,8057: các giá trị ≥ p: 0,8147; 0,8250; 0,8341; 0,8428; 0,8657; 0,8957; 0,9217;
+  0,9260; 0,9655; 0,9872; 0,9936 → b = 11; r = 12/1.492 ≈ 0,0080. b = 0 ⇔ p_h(y) > t_h ⇔ báo động.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
