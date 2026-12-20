@@ -22,7 +22,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 — **giao Thuyên sửa** | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ⏭ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
-| 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | ⬜ |
+| 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | 🟡 |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
 
 ---
@@ -1397,3 +1397,25 @@ Bước 10 các mục 1–3 vẫn chờ duyệt (mục 3: giữ "~3 ms" kèm tr�
 03/11) — duyệt; mục 3 — **bỏ** con số "truyền tới máy biên ~3 ms" khỏi Bảng 3.6 và văn bản (không có script tái lập);
 dòng "Truyền dữ liệu tới máy biên" giữ phần kiểm được: 80/80 lượt verified, 0 hụt số thứ tự, 0 sự kiện bị bỏ. Đợt 07/12
 chờ Quang.
+
+## Bước 11. Phụ lục (20/12, đề xuất danh mục chờ duyệt)
+Mỗi phụ lục: nội dung | mã nguồn | tệp kết quả | lệnh tái lập; đường dẫn ghim theo commit bản nộp.
+- **A** Mã nguồn, môi trường, tái lập: `src/run_offline.py`, `src/requirements.txt` (Python 3.13; lightgbm 4.7.0,
+  xgboost 3.4.1, scikit-learn 1.9.1, shap 0.54.1, duckdb 1.5.6); bảng ánh xạ bảng / hình → script → tệp.
+- **B** Sandbox và pipeline trực tuyến (Quang "mở script pipeline setup"): `emu/sandbox/setup/` (`jammy_qemu.sh`,
+  `sandbox_env.sh`, `sandbox.conf.example`, `ram_profile.conf`), `net/sandbox_net.sh`, `lab.sh`, `cli/rt_collect.py`,
+  `cli/edge_ndjson.py`, `src/realtime/live.py`; tài liệu `docs/sandbox/02_install.md`, `emu/sandbox/README.md` §10.
+- **C** Cấu hình thí nghiệm (Thuyên): `config.py`, `zoo.py`, `exp_select.py` dòng 36–39 — siêu tham số 6 mô hình,
+  seed 42, split `12c71c5d`, 64/16/20; chọn đặc trưng K ∈ {5,…,200}, TOL 0,01, MI 4.000, SHAP 1.500, Spearman 5.000 /
+  top 600 / |ρ| > 0,95; trực tuyến: lưới mốc, bỏ 119 dòng, τ 1%.
+- **D** Kết quả lựa chọn đặc trưng (Thuyên): `outputs/results/offline/select/` (k_curve, stability, selected_features,
+  compact, test).
+- **E** Xử lý thiếu / vô cực (Thuyên "mã nào bỏ NaN"): data.py:51 `aligned` (loại Hash thiếu nguồn); features.py:96
+  (inf/NaN → thiếu, sar/pcap); features.py:208 (strace → 0); exp_select.py:46 `_informative` (bỏ cột toàn NaN / hằng
+  không NaN, giữ hằng có NaN); exp_select.py:80, 97 (điền trung vị để tính MI / Spearman); zoo.py:40–47 (SimpleImputer
+  median cho logistic / cây / RF; LightGBM / XGBoost giữ NaN).
+- **F** Miền giá trị, phân bố (`tamhv14_domain`); **G** chuẩn hóa tên (`tamhv14_rename`); **H** họ hiếm
+  (`tamhv14_rare_families`); **I** hợp cột 4 kiến trúc (`tamhv14_crossarch`, `tamhv14_sar_probe`, chờ bước 7);
+  **J** trực tuyến mô hình theo mốc, chọn α (`tamhv14_online`); **K** kết quả trực tuyến (`tamhv14_online_results`);
+  **L** định dạng NDJSON (`cli/edge_ndjson.py`).
+- Đề xuất tệp mục lục tái lập `docs/review/tamhv14_phu_luc.md`.
