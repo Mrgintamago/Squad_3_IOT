@@ -1635,6 +1635,7 @@ Công cụ: `docs/review/scripts/tamhv14_docx_build.py` (đọc báo cáo gốc,
 | 4 | Mở đầu, Kết luận, danh mục ký hiệu / bảng, phụ lục A–L, tài liệu tham khảo (đánh số lại) | bước 1, 11, S8 | ⬜ |
 | 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ⬜ |
 
-Còn mở trong đợt 1: nguồn mới [N1]–[N10] để nguyên dạng [Nx] trong docx cho tới khi kiểm được trang gốc (mạng của phiên
-chặn arXiv, JMLR, Springer, Nature, AhnLab), rồi đánh số lại toàn bộ danh mục theo thứ tự tên tác giả ở đợt 4; số trang
+Còn mở trong đợt 1: nguồn mới để dạng [Nx] trong docx tới đợt 4 (đánh số lại). 20/12, sau khi mở mạng: kiểm được N1, N2, N3,
+N4, N5, N7, N8, N9 từ trang gốc (bảng nguồn ở cuối `chuong1_ban_chot.md`); N6, N10 chưa kiểm được (Springer chặn truy cập
+tự động) — nhóm kiểm trong trình duyệt hoặc bỏ hai câu trích, rồi đánh số lại toàn bộ danh mục theo thứ tự tên tác giả ở đợt 4; số trang
 [5, tr. 5, 8, 9] chờ bản PDF của nhóm; vị trí trong [19] cho tính chất P(r ≤ α) ≤ α.

@@ -357,18 +357,18 @@ thực tế có thể vượt τ. Giá trị cụ thể áp dụng trong đồ �
 
 ## Nguồn mới cần kiểm trước khi đưa vào Danh mục tài liệu tham khảo
 
-| Mã | Nguồn | Dùng ở | Tình trạng |
+| Mã | Mục tài liệu tham khảo (dạng đưa vào danh mục) | Dùng ở | Kiểm (20/12) |
 |---|---|---|---|
-| N1 | AhnLab ASEC, bài phân tích Tsunami (Kaiten) phát tán qua SSH Linux (https://asec.ahnlab.com/en/54647/) | 1.1 | có trong ghi chú nghiên cứu của nhóm; cần mở lại, ghi ngày truy cập |
-| N2 | Linux man-pages: syscalls(2), open(2), pipe(2), mmap2(2), llseek(2), fcntl(2), stat(2), sigaction(2) (https://man7.org/linux/man-pages/; đã đọc bản sao `mkerrisk/man-pages` commit `ae6b2218`) | 1.2 | đã trích nguyên văn (ghi chú 1.2-bis); cần đối chiếu trên man7.org |
-| N3 | GNU C Library (glibc), `sysdeps/unix/sysv/linux/fstat64.c` dòng 62–70; `sysdeps/unix/sysv/linux/arm/tls.h` dòng 35, `sysdeps/mips/nptl/tls.h` dòng 117, `sysdeps/i386/nptl/tls.h` dòng 193 (bản sao bminor/glibc, commit `04e750e7`) | 1.2 | đã kiểm |
-| N4 | S. Nogueira, K. Sechidis, G. Brown, "On the Stability of Feature Selection (Algorithms)", Journal of Machine Learning Research | 1.7 | tên đầy đủ, tập, trang cần đối chiếu jmlr.org |
-| N5 | R. Geirhos và cộng sự, "Shortcut learning in deep neural networks", Nature Machine Intelligence, 2020 | 1.8 | cần kiểm |
-| N6 | A. Dachraoui và cộng sự, phân loại sớm chuỗi thời gian như bài toán quyết định tuần tự không cận thị | 1.9 | ghi chú nhóm trích qua tài liệu tslearn; cần bài gốc |
-| N7 | M. Rhode, P. Burnap, K. Jones, "Early-stage malware prediction using recurrent neural networks", Computers & Security 77, 578–594, 2018 | 1.9 | số liệu Bảng 7 có trong ghi chú; cần kiểm |
-| N8 | M. Rhode, P. Burnap, A. Wedgbury, "Real-time malware process detection and automated process killing", arXiv:1902.02598 (tiền in) | 1.9 | ghi rõ chưa qua bình duyệt |
-| N9 | R. Sun và cộng sự, "Learning Fast and Slow: PROPEDEUTICA for Real-time Malware Detection", arXiv:1712.01145 | 1.9 | nhóm mới đọc tóm tắt |
-| N10 | U. Mori và cộng sự, "Reliable early classification of time series based on discriminating the classes over time", Data Mining and Knowledge Discovery, 2017 | 1.9 | chưa có trong ghi chú; phải kiểm |
+| N1 | AhnLab Security Emergency response Center (ASEC), "Tsunami DDoS Malware Distributed to Linux SSH Servers", ASEC Blog, 11/6/2023, https://asec.ahnlab.com/en/54647/ | 1.1 | ✅ trang gốc: "Tsunami is a DDoS bot that is also known as Kaiten … it operates as an IRC bot, utilizing IRC to communicate with the threat actor" |
+| N2 | M. Kerrisk và cộng sự, The Linux man-pages project: syscalls(2), open(2), pipe(2), mmap2(2), llseek(2), fcntl(2), stat(2), sigaction(2), https://man7.org/linux/man-pages/ (bản mã nguồn commit `ae6b2218`) | 1.2 | ✅ đã trích nguyên văn (ghi chú 1.2-bis) từ kho mã nguồn |
+| N3 | The GNU C Library (glibc), mã nguồn `sysdeps/unix/sysv/linux/fstat64.c`, `sysdeps/unix/sysv/linux/arm/tls.h`, `sysdeps/mips/nptl/tls.h`, `sysdeps/i386/nptl/tls.h` (commit `04e750e7`) | 1.2 | ✅ |
+| N4 | S. Nogueira, K. Sechidis, G. Brown, "On the Stability of Feature Selection Algorithms", Journal of Machine Learning Research, vol. 18, no. 174, pp. 1–54, (2018) | 1.7 | ✅ jmlr.org: "18(174):1−54, 2018" |
+| N5 | R. Geirhos, J.-H. Jacobsen, C. Michaelis, R. Zemel, W. Brendel, M. Bethge, F. A. Wichmann, "Shortcut learning in deep neural networks", Nature Machine Intelligence, (2020), DOI: 10.1038/s42256-020-00257-z | 1.8 | ✅ tác giả, DOI từ arXiv:2004.07780; tập / trang chưa đọc được (nature.com chuyển hướng đăng nhập) nên không ghi |
+| N6 | A. Dachraoui và cộng sự, phân loại sớm chuỗi thời gian như bài toán quyết định tuần tự không cận thị (ECML PKDD 2015) | 1.9 | ⬜ link.springer.com chặn truy cập tự động; nhóm mở trình duyệt kiểm, hoặc bỏ câu trích |
+| N7 | M. Rhode, P. Burnap, K. Jones, "Early-stage malware prediction using recurrent neural networks", Computers & Security, vol. 77, pp. 578–594, (2018), DOI: 10.1016/j.cose.2018.05.010 | 1.9 | ✅ arXiv:1708.03513 (journal-ref); 10 chỉ số máy, GRU (mục 4); Bảng 7: RNN 80% ở giây 1, 93% ở giây 5; tóm tắt: "typically up to 5 minutes" |
+| N8 | M. Rhode, P. Burnap, A. Wedgbury, "Real-time malware process detection and automated process killing", arXiv:1902.02598, 2019 (tiền in, chưa qua bình duyệt) | 1.9 | ✅ tóm tắt: báo nhầm 14% "remains too high"; mục 6.3.2–6.3.3: cửa sổ 2 lần đo, tối thiểu 2 cảnh báo |
+| N9 | R. Sun, X. Yuan, P. He, Q. Zhu, A. Chen, A. Gregio, D. Oliveira, X. Li, "Learning Fast and Slow: PROPEDEUTICA for Real-time Malware Detection", arXiv:1712.01145, 2017 (tiền in) | 1.9 | ✅ tóm tắt: ML nhanh, trường hợp lưng chừng chuyển sang DL |
+| N10 | U. Mori và cộng sự, "Reliable early classification of time series based on discriminating the classes over time", Data Mining and Knowledge Discovery, 2017 | 1.9 | ⬜ như N6 |
 
 ## Việc còn lại trước khi đưa vào docx
 
