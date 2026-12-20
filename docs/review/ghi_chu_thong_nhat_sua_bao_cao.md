@@ -738,3 +738,15 @@ Mạch: (1) bài toán chọn ngưỡng — p = xác suất lớp mã độc (m�
 hình; (6) chọn α khi chấm nhiều lần: r_min; 3 bước (không đếm chính x, giữ mẫu số 1 + n; k = ⌊τ · n⌋; α ngay dưới r_min
 thứ k + 1); (7) đánh đổi α; điều kiện không lệch miền; số cụ thể ở 2.2.3.
 Còn: vị trí trong [19]; chốt tên "tập hiệu chỉnh", "tỉ lệ vượt" → cập nhật bảng thuật ngữ, GLOSSARY.md.
+
+### Quy ước văn phong (20/12, nhóm yêu cầu)
+Không dùng đại từ "ta"; văn phong học thuật, khách quan: chủ ngữ là phương pháp / đồ án / đại lượng, câu bị động khi
+cần; không giọng hội thoại; hạn chế in đậm (chỉ tiêu đề đoạn); công thức đánh số (1.x). Áp dụng khi soát lại 1.1–1.9 đã
+duyệt trước khi đưa vào docx.
+
+### Mục 1.10 bản học thuật (20/12, chờ duyệt)
+Cùng nội dung bản viết lại trước (bài toán chọn ngưỡng; 3 hạn chế; tập hiệu chỉnh ⊂ tập kiểm định + 3 điều kiện; tỉ lệ
+vượt r = (1 + b)/(1 + n) đánh số công thức; thang đo chung P(r ≤ α) ≤ α [19]; chọn α 3 bước với r_min, k = ⌊τ · n⌋, α
+là giá trị lớn nhất nhỏ hơn r_min thứ k + 1; đánh đổi α; điều kiện không lệch miền; số cụ thể ở 2.2.3), viết lại theo
+quy ước văn phong: "Ký hiệu p là…", "Tập hiệu chỉnh gồm…", "Tỉ lệ vượt của mẫu mới được định nghĩa…", "Ngưỡng α được
+xác định trên tập hiệu chỉnh theo ba bước…".
