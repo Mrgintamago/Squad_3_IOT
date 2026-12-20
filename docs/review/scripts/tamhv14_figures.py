@@ -231,8 +231,123 @@ def hinh_2_3():
     _save(fig, "hinh_2_3")
 
 
+OFF = os.path.join(ROOT, "outputs", "results", "offline")
+CLS = ["Benign", "DarkNexus", "Gafgyt", "Generic", "Mirai"]
+
+
+def _comma_axis(axis, nd=2):
+    axis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, nd) if v % 1 else f"{int(v)}"))
+
+
+def _chart(w=8.5, h=4.0):
+    plt.rcParams["font.family"] = "Inter"
+    fig, ax = plt.subplots(figsize=(w, h), dpi=220)
+    for sd in ("top", "right"):
+        ax.spines[sd].set_visible(False)
+    return fig, ax
+
+
+def hinh_3_1():
+    """Ma trận nhầm lẫn chuẩn hóa theo hàng, LightGBM, bài toán family, tập kiểm thử (benchmark)."""
+    import pandas as pd
+    import numpy as np
+    c = pd.read_csv(os.path.join(OFF, "benchmark", "confusion_lgbm_family.csv")).set_index("true").loc[CLS, CLS]
+    m = c.to_numpy(float)
+    r = m / m.sum(1, keepdims=True)
+    plt.rcParams["font.family"] = "Inter"
+    fig, ax = plt.subplots(figsize=(7.2, 5.8), dpi=220)
+    im = ax.imshow(r, cmap="Blues", vmin=0, vmax=1)
+    for i in range(5):
+        for j in range(5):
+            n = f"{int(m[i, j]):,}".replace(",", ".")
+            ax.text(j, i, f"{_vn(100 * r[i, j], 1)}%\n({n})",
+                    ha="center", va="center", fontsize=9.5, color="white" if r[i, j] > 0.6 else "#1a1a1a")
+    ax.set_xticks(range(5), CLS, rotation=30, ha="right")
+    ax.set_yticks(range(5), CLS)
+    ax.set_xlabel("Nhãn dự đoán")
+    ax.set_ylabel("Nhãn thật")
+    cb = fig.colorbar(im, ax=ax)
+    cb.set_label("Tỉ lệ trong nhãn thật")
+    _comma_axis(cb.ax.yaxis, 1)
+    fig.tight_layout()
+    _save(fig, "hinh_3_1")
+
+
+def hinh_3_2():
+    """Top-20 đặc trưng theo mean|SHAP| cân bằng theo lớp, LightGBM family (explain/global_top.csv)."""
+    import pandas as pd
+    g = pd.read_csv(os.path.join(OFF, "explain", "global_top.csv")).sort_values("rank_shap_balanced").head(20)
+    col = {"strace": "#2a78d6", "sar": "#e08a3c", "pcap": "#4aa564"}
+    fig, ax = _chart(8.5, 6.2)
+    y = list(range(len(g)))[::-1]
+    ax.barh(y, g.shap_balanced, color=[col[f.split("_")[0]] for f in g.feature])
+    ax.set_yticks(y, g.feature, fontsize=9)
+    ax.set_xlabel("mean|SHAP| cân bằng theo lớp")
+    _comma_axis(ax.xaxis, 2)
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(color=v, label=k) for k, v in col.items()], frameon=False, loc="lower right",
+              title="Nguồn")
+    fig.tight_layout()
+    _save(fig, "hinh_3_2")
+
+
+def hinh_3_3():
+    """Đường K trên tập kiểm định theo cách xếp hạng (select/k_curve.csv)."""
+    import pandas as pd
+    k = pd.read_csv(os.path.join(OFF, "select", "k_curve.csv"))
+    name = {"mi": "Thông tin tương hỗ (MI)", "gain": "Gain LightGBM", "shap": "mean|SHAP|",
+            "dong_thuan_da_tia": "Đồng thuận (đã tỉa tương quan)"}
+    sty = {"mi": ("#8a8a8a", "--"), "gain": ("#e08a3c", "-"), "shap": ("#4aa564", "-"),
+           "dong_thuan_da_tia": ("#2a78d6", "-")}
+    fig, ax = _chart(8.5, 4.2)
+    for r, lab in name.items():
+        d = k[k.ranking == r].sort_values("K")
+        c, ls = sty[r]
+        ax.plot(d.K, d.val_macro_f1, marker="o", ms=4, color=c, ls=ls, lw=2.4 if r == "dong_thuan_da_tia" else 1.5,
+                label=lab)
+    best = k[(k.ranking == "dong_thuan_da_tia") & (k.K == 100)].val_macro_f1.iloc[0]
+    ax.annotate(f"K* = 100\n{_vn(best, 3)}", (100, best), xytext=(130, best + 0.03), fontsize=9.5,
+                arrowprops=dict(arrowstyle="-", color="#2a78d6"))
+    ax.set_xscale("log")
+    ax.set_xticks([5, 10, 20, 30, 50, 100, 200, 1558], ["5", "10", "20", "30", "50", "100", "200", "1.558\n(toàn bộ)"])
+    ax.minorticks_off()
+    _comma_axis(ax.yaxis, 2)
+    ax.set_xlabel("Số đặc trưng K (thang log)")
+    ax.set_ylabel("Macro-F1, tập kiểm định")
+    ax.grid(axis="y", color="#e5e5e5")
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    fig.tight_layout()
+    _save(fig, "hinh_3_3")
+
+
+def hinh_3_4():
+    """Macro-F1 bài toán family theo số dòng strace đầu (early/horizon_family.csv, tập kiểm thử)."""
+    import pandas as pd
+    h = pd.read_csv(os.path.join(OFF, "early", "horizon_family.csv"))
+    p = h[(h.source == "strace") & (h.model == "prefix")].drop_duplicates("horizon").sort_values("horizon")
+    full = h[(h.source == "strace") & (h.model == "full")].macro_f1.iloc[0]
+    fig, ax = _chart(8.5, 3.8)
+    ax.plot(p.horizon, p.macro_f1, marker="o", color="#2a78d6", lw=2)
+    for x, v in zip(p.horizon, p.macro_f1):
+        if x in (2, 10, 50, 200, 1000):
+            dy = -15 if x in (200, 1000) else 8
+            ax.annotate(_vn(v, 2), (x, v), xytext=(0, dy), textcoords="offset points", ha="center", fontsize=9)
+    ax.axhline(full, color="#666666", ls="--", lw=1.2)
+    ax.text(1.05, full + 0.02, f"toàn bộ dữ liệu strace của Hash: {_vn(full, 3)}", color="#555555", fontsize=9)
+    ax.set_xscale("log")
+    ax.set_xticks(list(p.horizon), [f"{int(v):,}".replace(",", ".") for v in p.horizon])
+    ax.minorticks_off()
+    ax.set_ylim(0, 0.9)
+    _comma_axis(ax.yaxis, 1)
+    ax.set_xlabel("Số dòng strace đầu tiên mô hình được dùng (thang log)")
+    ax.set_ylabel("Macro-F1, tập kiểm thử")
+    ax.grid(axis="y", color="#e5e5e5")
+    fig.tight_layout()
+    _save(fig, "hinh_3_4")
+
+
 FIGS = {"so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4, "so_do_2_5": so_do_2_5, "so_do_2_7": so_do_2_7,
-        "hinh_2_3": hinh_2_3}
+        "hinh_2_3": hinh_2_3, "hinh_3_1": hinh_3_1, "hinh_3_2": hinh_3_2, "hinh_3_3": hinh_3_3, "hinh_3_4": hinh_3_4}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or FIGS):
