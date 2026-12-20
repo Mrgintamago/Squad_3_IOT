@@ -20,7 +20,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | 🟡 |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
-| 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / π / α | A1, A3, A12, A13 | ⬜ |
+| 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | 🟡 |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ⬜ |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | ⬜ |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
@@ -1250,3 +1250,42 @@ cả 65 cột theo chỉ số lệch và 9 cột định danh trong I. Hai cách
 **8. Nguồn mới:** [Q1] QEMU documentation, "QEMU User space emulator" (`docs/user/main.rst`, commit `e3245deb`,
 https://gitlab.com/qemu-project/qemu/-/blob/e3245deb0de0f44ac2b779cda2ff21fb0f1b0e49/docs/user/main.rst), các mục
 "System call translation" và "QEMU_STRACE".
+
+## Bước 9. Phát hiện trực tuyến: bỏ 100 lời gọi đầu, p / r / α (20/12, đề xuất chờ duyệt)
+Script `docs/review/scripts/tamhv14_online.py` (commit `f9470e7`), đầu ra `docs/review/tamhv14_online/`; chạy từ gốc repo
+`python docs/review/scripts/tamhv14_online.py` (~30 s khi đã có bảng đặc trưng). Tái lập từ bundle
+`outputs/models/shortcut/bo100_nosar/bundle_mirai.pkl` bằng đúng mã máy biên (`stream_features`, `stream_policy`), không học lại.
+
+**Đã kiểm (tamhv14_summary.json):** α bundle = 0,0013404825737265414 = số liền dưới 2/1.492; tính lại theo 3 bước
+(τ = 1%, k = ⌊0,01 × 1.491⌋ = 14, r_min thứ 15 = 2/1.492) → trùng α bundle; 35.117 lần chấm của 2.670 Hash kiểm định;
+báo nhầm 10/1.491, phát hiện 1.076/1.179 (khớp `shortcut/alarm_val.csv`); "r ≤ α" ⇔ "p > t" ở 35.117/35.117 lần chấm;
+103/103 Mirai bị sót không có lần chấm strace nào.
+
+**Nội dung đề xuất cho báo cáo (mục 2.2):**
+1. **Chọn cấu hình — thử nghiệm biến thể** (`tamhv14_variants.csv`, lát cắt từ `shortcut/alarm_val.csv`; đồng hồ strace
+   giả định U):
+
+| Biến thể (thử nghiệm) | Luật | Báo nhầm (/1.491) | Phát hiện ≤ 1 s | ≤ 10 s | Tổng |
+|---|---|---|---|---|---|
+| main (có sar, không bỏ lời gọi đầu) | any | 14 | 100% | 100% | 100% |
+| main | chỉ sar | 13 | 99,8% | 100% | 100% |
+| main | chỉ strace | 14 | 68,9% | 76,1% | 100% |
+| bo100 | chỉ strace | 10 | 11,2% | 64,8% | 70,4% |
+| main_nosar | any | 8 | 71,8% | 85,1% | 100% |
+| **bo100_nosar (chốt)** | any | **10** | **27,0%** | **81,6%** | **91,3%** |
+
+   Đọc: các biến thể còn lối tắt (sar, lời gọi khởi động) bắt gần như mọi Mirai ngay giây đầu — không phản ánh hành vi;
+   bỏ hai lối tắt làm phát hiện ≤ 1 s giảm 100% → 27,0%, tổng còn 91,3%: đây là cái giá của việc không dựa vào lối tắt.
+2. **Bỏ 100 lời gọi đầu:** `SKIP_ROWS = 100 + 20 − 1 = 119` dòng (`stream_policy.py`); dòng đầu tiên được dùng là cửa sổ
+   lời gọi #101–#120.
+3. **Mô hình theo mốc:** 16 mô hình (`tamhv14_models.csv`): pcap-1…pcap-50 (117 đặc trưng), strace-1…strace-1000 (399).
+4. **Tập hiệu chỉnh:** 1.491 Hash lành tính tập kiểm định (pcap); 1.167 Hash có > 119 dòng strace (strace).
+5. **Chọn α (bảng `tamhv14_alpha_steps.csv`):** r_min của 1.491 Hash lành tính sắp tăng: hạng 1–5 = 1/1.492 (b = 0 ở mô
+   hình pcap), hạng 6–10 = 1/1.168 (b = 0 ở mô hình strace), hạng 11–15 = 2/1.492, hạng 16 = 2/1.168; k = 14 → α ngay
+   dưới hạng 15 = 2/1.492 ≈ 0,00134 → đúng 10 Hash lành tính bị báo (10 Hash có b = 0 ở ít nhất một mô hình).
+6. **Hệ quả minh họa:** với α này, r ≤ α ⇔ b = 0 ⇔ p > t (t = xác suất Mirai lớn nhất của tập hiệu chỉnh, bỏ chính
+   Hash nếu thuộc tập) → bảng nhóm theo mô hình (`tamhv14_example_groups.csv`, pcap-20 và strace-2: 3 Hash hiệu chỉnh
+   cao nhất + 5 Hash ví dụ) + mã giả Thuật toán 2.1 (chọn α), 2.2 (quyết định).
+7. **Độ nhạy τ (thử nghiệm, `tamhv14_alpha_by_target.csv`):** 1% → α 0,00134, b ≤ 0 / 0 (pcap / strace), 10/1.491,
+   1.076/1.179; 2% → 0,00335, b ≤ 3 / 2, 28/1.491, 1.096/1.179; 5% → 0,00685, b ≤ 9 / 6, 72/1.491, 1.108/1.179.
+8. **Hạn chế:** 103 Mirai bị sót đều không có lần chấm strace (bản ghi ≤ 119 dòng; 99/103 ARM) → chỉ còn pcap.
