@@ -574,3 +574,21 @@ báo cáo (Mở đầu 5). Slide: trang 28 "mục 1.6" → 1.7 (rà lại toàn 
 Đã kiểm trên schema: `chown` (MIPS, MIPSEL), `chown32` (ARM, x86), `set_tls` (ARM), `set_thread_area` (MIPS, MIPSEL,
 x86), `cacheflush` (ARM, MIPS, MIPSEL), `mmap2`/`fcntl64`/`_llseek`/`rt_sigaction` (cả 4), `clock_gettime64` (MIPS,
 MIPSEL, x86), `openat` (ARM). Không khẳng định "lành tính liên kết động, mã độc liên kết tĩnh" (chưa kiểm trên tệp mẫu).
+
+### Bản nháp bổ sung 1.1 và mục 1.3 (ba nguồn dữ liệu) — 20/12, chờ duyệt
+
+**1.1 (chỉ thêm):** Gafgyt thêm trích [1]; đoạn mới sau danh sách 4 họ: "Ngoài bốn họ trên, bộ dữ liệu còn có các nhãn
+Tsunami, Agent và Rudedevil, mỗi nhãn chỉ 1–3 mẫu (mục 1.4). Tsunami (Kaiten) là bot DDoS điều khiển qua IRC [nguồn mới:
+AhnLab ASEC]. Agent và Generic là nhãn tổng quát của công cụ gán nhãn, không ứng với một họ cụ thể." Rudedevil: chỉ ghi
+số mẫu (bản đầy đủ mô tả không có nguồn).
+
+**1.3 (giữ 4 đoạn cũ, thêm):**
+- strace: bộ dữ liệu ghi bằng `strace -f -tt -T -y -yy` [32] (`analysis.py` dòng 229); `-f` ghi cả tiến trình con;
+  các tùy chọn khác ghi thời điểm, thời lượng, tên tệp nhưng bộ dữ liệu chỉ giữ tên lời gọi (mục 1.4).
+- sar: tập bộ đếm phụ thuộc phần cứng (CPU, đường ngắt, card mạng) → số cột khác giữa kiến trúc (mục 1.4); một số
+  trường sadf là chuỗi định danh (tên card mạng, số hiệu ngắt).
+- pcap: bắt trên card mạng ảo phía máy chủ, ngoài máy ảo.
+- cửa sổ: dòng k kết thúc tại lời gọi k; 19 dòng đầu tổng 1…19; hai dòng liên tiếp khác đúng 1 lời gọi vào, 1 ra.
+- đoạn mới "Ba nguồn không đồng bộ thời gian": strace theo lời gọi, sar theo giây, pcap theo 10 gói; chỉ sar giữ dấu
+  thời gian; không ghép theo thời điểm, tổng hợp riêng từng nguồn (mục 2.1.4).
+- Cần quyết: giữ cụm "như Mirai" (chưa lấy số trang trong [1]); thêm nguồn AhnLab cho Tsunami.
