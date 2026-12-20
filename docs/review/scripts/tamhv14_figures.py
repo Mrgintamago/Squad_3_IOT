@@ -112,7 +112,7 @@ def so_do_2_4():
     nog = float(stab[stab[rk].astype(str).str.contains("dong_thuan|đồng thuận|consensus")][col].iloc[0])
     f = lambda v: f"{v:.3f}".replace(".", ",")  # noqa: E731
     steps = [
-        ("1. Lọc ban đầu (tập huấn luyện)", "2.016 → 1.558 đặc trưng: bỏ cột toàn thiếu và cột hằng không có giá trị thiếu", GRAY),
+        ("1. Lọc ban đầu (tập huấn luyện)", "2.016 → 1.558 đặc trưng: bỏ đặc trưng toàn thiếu và đặc trưng hằng không có giá trị thiếu", GRAY),
         ("2. Xếp hạng đồng thuận (tập huấn luyện, 5 lượt)", "MI, gain, mean|SHAP| × 5 lượt = 15 bảng xếp hạng; bỏ đặc trưng |ρ Spearman| > 0,95", GRAY),
         ("3. Đường K (tập kiểm định)", "K nhỏ nhất kém K tốt nhất không quá 0,01 → K* = 100 (macro-F1 kiểm định 0,803)", BLUE),
         ("4. Độ ổn định", f"Nogueira, Jaccard giữa tập K* của 5 lượt (đồng thuận: Nogueira {f"{nog:.2f}".replace(".", ",")})", GRAY),

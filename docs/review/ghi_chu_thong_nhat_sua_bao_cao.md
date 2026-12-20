@@ -1648,3 +1648,17 @@ trưng (`outputs/results/realtime/stream_parity.json`). Hình vẽ lại: Sơ đ
 tamhv14_figures/`); Hình 2.3 đếm báo động theo cột `alarm` vì r_min trong CSV đã làm tròn 16 chữ số (so trực tiếp với α
 cho 15 thay vì 10). Script build: hình dùng lại được chèn dạng bản sao (đánh dấu chèn), bản gốc đánh dấu xóa; hình vẽ lại
 dùng tệp ảnh và mã liên kết riêng.
+
+**Đợt 2, rà câu chữ Chương 2 (20/12, theo góp ý "câu từ chưa được"):** Bảng 2.2 bước 4 đổi thành "Ghép bốn kiến trúc
+theo hợp cột" (khớp tiêu đề đoạn 2.1.5 và slide); tiêu đề 2.1.5 đổi thành "Tổng hợp theo mẫu và ghép bốn kiến trúc theo
+hợp cột". Sửa theo bảng thuật ngữ: "dòng" chỉ dùng cho dòng tệp thô (bước lựa chọn đặc trưng: 4.000 / 1.500 / 5.000
+**Hash**); "cột" (thô) và "đặc trưng" (sau tổng hợp) tách đúng (lọc ban đầu bỏ *đặc trưng*, cả trong Sơ đồ 2.4); "lần
+chạy" chỉ cho sandbox (2.2.1 đổi "cả lần chạy" → "toàn bộ dữ liệu của mỗi Hash"); "bản ghi" chỉ giữ trong tên lối tắt
+"độ dài bản ghi" (có định nghĩa); "hợp cột (∪) / giao cột (∩)" trong Bảng 2.8; "chấm điểm" → "chấm"; "bắt" → "phát
+hiện"; macro-F1 bằng 1 ghi 1,0000; "0,07%" → "0,07 điểm phần trăm". Làm rõ câu tối nghĩa: bước 1–4 không rò rỉ (riêng
+hợp tên cột không dùng giá trị); giá trị vô cực / NaN xử lý ở bước tổng hợp (đúng chỗ `_aggs`), không ở bước làm sạch
+strace; ví dụ bước 3 ghi theo cột `Call_socket`; "tiêu chí loại không phải là hiếm"; "luật một dòng"; "đồng hồ giả định
+của E11" (giả định dòng strace trải đều trên thời lượng sar, pcap cộng dồn Number × IAT); "cột lệch thiết bị" được định
+nghĩa một lần; "Thử nghiệm của nhóm" dưới Bảng 2.11 thành dòng "Nguồn:". Chạy lại `tamhv14_style_audit.py` trên
+`chuong2_ban_chot.md`: còn 19 phát hiện, đều là bắt nhầm (gạch ô trống trong bảng, tên trang man `syscalls(2)`, đường
+dẫn `offline`, mã Hash).
