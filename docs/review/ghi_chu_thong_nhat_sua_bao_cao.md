@@ -9,6 +9,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 
 | Bước | Nội dung | Liên quan | Trạng thái |
 |---|---|---|---|
+| 0 | Rà Chương 1: mục kiến trúc + lời gọi hệ thống, viết lại 1.3 bộ dữ liệu, lối tắt, … | phản biện "không có gì là mặc nhiên" | 🟡 |
 | 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1–1.4 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
 | 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | ⬜ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
@@ -23,6 +24,32 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
 
 ---
+
+## Bước 0. Rà Chương 1 — chỗ cần bổ sung (20/12, chờ duyệt)
+
+Ưu tiên cao:
+1. **Mục mới "Kiến trúc vi xử lý và lời gọi hệ thống"** (sau 1.1): ARM 32 bit, MIPS (big-endian), MIPSEL
+   (little-endian), x86-32; nhận kiến trúc từ header ELF; mỗi kiến trúc một bảng lời gọi hệ thống → tên/số hiệu khác
+   (biến thể 64 bit trên máy 32 bit: `_llseek`, `fcntl64`, `stat64`, `mmap2`, `*_time64`; riêng kiến trúc: `set_tls`
+   ARM, `cacheflush` ARM/MIPS); thư viện C chọn biến thể ([G1]–[G3], [M1]); liên kết tĩnh/động → TLS sau `execve`
+   (nền cho "dấu vân tay khởi động"); bộ đếm sar khác theo phần cứng giả lập (ARM 443, MIPS/MIPSEL 373, x86 374 cột số).
+2. **Viết lại 1.3 Bộ dữ liệu** (việc của tác giả ở 1.3, việc của nhóm ở Chương 2): nguồn mẫu (IoTPOT 2023–2024;
+   lành tính GPT-4.1-mini, toolchain OpenWrt — bài báo tr. 5, 8); quy trình thu (QEMU + OpenWrt, `strace -f -tt -T -y
+   -yy`, sar 1 s, tshark tap0, ~120 s, `kill -9` strace, khởi động lại lấy log — `analysis.py` dòng 229, 252); lọc lần
+   chạy hỏng (tr. 8); nhãn MalwareBazaar, 2.647 Unknown = không strace; quy mô 20.274 Hash (ARM 5.599, MIPS 4.709,
+   MIPSEL 5.491, x86 4.475); 12 tệp parquet (chuyển Bảng 2.1 lên); `description.xlsx`; đặc điểm: thời điểm thu tách
+   biệt, image ARM OpenWrt 18.06, strace ARM rất ngắn (trung vị Mirai 34 so với 4.615 ở MIPS).
+3. **Khái niệm lối tắt (shortcut learning)** vào 1.7 kèm nguồn: Arp [2]; Geirhos và cộng sự, Nature Machine
+   Intelligence 2020 (cần kiểm trích dẫn).
+
+Ưu tiên trung bình:
+4. 1.2: `strace -f`; ba nguồn không đồng bộ thời gian; strace không có cột thời gian.
+5. Định nghĩa ngoại tuyến / trực tuyến (chốt 1.1) đặt ở Chương 1.
+6. Thay đổi phân bố (domain shift): 1 câu ở 1.7/1.8 (chuẩn bị cho báo nhầm sandbox 25% so với 0,67%).
+7. 1.4: trọng số lớp; LightGBM/XGBoost xử lý giá trị thiếu.
+8. 1.6: định nghĩa Nogueira/Jaccard nếu slide 30 giữ.
+9. 1.1: 1 câu về Tsunami, Agent, Rudedevil.
+
 
 ## Bước 1. Quy ước thuật ngữ, ký hiệu, cách viết số
 
