@@ -773,7 +773,7 @@ Lệch slide ↔ code: slide lặp "gộp tên" (Bước 2 mục 3 và Bước 3
 2. **Làm sạch cột strace:** bỏ 23 cột cắt (`truncated_calls` 61); chuẩn hóa tên (`semantic_name` 47), cộng số đếm theo
    dòng (`_sem_groups`/`_sem_expr` 102–111); sar, pcap: inf/NaN → thiếu (`_aggs` guard 91–96). Vd MIPS 127 → 124 → 117.
 3. **Tổng hợp theo Hash:** mean, std (chia N), max (`_full_*` 126–160). Vd socket 0,1758 / 0,4620 / 2.
-4. **Ghép một bảng:** 3 nguồn theo Hash (cờ `has_*`), 4 kiến trúc theo hợp cột; strace thiếu → 0 (dòng 208), sar → NaN
+4. **Ghép bốn kiến trúc theo hợp cột** (20/12: đổi từ "Ghép một bảng", khớp tiêu đề đoạn mục 2.1.5 và slide trang 7): 3 nguồn theo Hash (cờ `has_*`), 4 kiến trúc theo hợp cột; strace thiếu → 0 (dòng 208), sar → NaN
    (`_merge_modalities` 161, `build_full` 183). Vd 48 đặc trưng = 0, 381 = NaN.
 5. **Căn chỉnh và chọn mẫu:** đủ 3 nguồn + nhãn ≠ Unknown 20.274 → 17.023 (`data.aligned` 51); family/malfam bỏ họ < 10
    (`frequent_families` 59, `MIN_CLASS_HASHES`) — là định nghĩa bài toán, không phải làm sạch; vẫn ở binary.
