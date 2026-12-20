@@ -1631,7 +1631,7 @@ Công cụ: `docs/review/scripts/tamhv14_docx_build.py` (đọc báo cáo gốc,
 |---|---|---|---|
 | 1 | Chương 1 (1.1–1.10), thay toàn bộ | `chuong1_ban_chot.md` | ✅ duyệt 20/12 |
 | 2 | Chương 2 (2.1 ✅, 2.2 ✅ duyệt từng mục), đã đưa vào docx; 5 hình vẽ lại bằng `tamhv14_figures.py` | `chuong2_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
-| 3 | Chương 3 | bước 8, 10 | ⬜ |
+| 3 | Chương 3 (3.1 ✅, 3.2 ✅ duyệt từng mục), đã đưa vào docx; Hình 3.1–3.5 vẽ lại | `chuong3_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
 | 4 | Mở đầu, Kết luận, danh mục ký hiệu / bảng, phụ lục A–L, tài liệu tham khảo (đánh số lại) | bước 1, 11, S8 | ⬜ |
 | 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ⬜ |
 
@@ -1684,3 +1684,10 @@ trang 7–13, 16–18). Quy tắc: chỉ gạch đầu dòng, bảng, ảnh; b�
 Còn lại: biểu đồ trang 23 là biểu đồ Canva (trục "1000", mốc vẽ cách đều), cần thay bằng Hình 3.4 vẽ lại khi có
 (quy ước 1.4); Bảng 2.16, 2.17, 2.18 chưa đưa lên slide vì không có bảng Canva đúng cỡ để điền; số chân trang của cả bộ
 slide vẫn lệch thứ tự (không thuộc phần này).
+
+**Đợt 3 (20/12): Chương 3.** Duyệt 3.1, 3.2 theo từng mục, tham khảo bản full (3.3, 3.4, 3.6, 3.9). Số khác bản full đã
+theo tệp gốc: dao động 8 seed 0,710–0,828 (0,772 ± 0,044; `select_sens/grouped_seed_variance.csv`, bản full ghi 0,746–
+0,827); SHAP 16/20 đặc trưng có > 80% độ quan trọng thuộc một lớp. Bỏ câu "luật ba nguồn báo nhầm 39/40 (07/12)" (không
+tìm được nguồn), giữ 38/40 (02/11, README của đợt). Đợt 07/12 chưa có dữ liệu → không đưa vào Bảng 3.5, 3.6. Script build
+thêm chế độ `--clean` (bản đã áp mọi thay đổi, dựng trực tiếp; bản chấp nhận bằng LibreOffice để lại khoảng trắng ở đầu
+chương) và cho phép "\|" trong chú thích hình.

@@ -40,8 +40,8 @@ EL = re.compile(r"<w:p[ >].*?</w:p>|<w:tbl>.*?</w:tbl>", re.S)
 class Rev:
     """Sinh thuộc tính w:id / w:author / w:date cho mỗi đánh dấu sửa đổi."""
 
-    def __init__(self, author: str, start_id: int):
-        self.author, self.next = author, start_id
+    def __init__(self, author: str, start_id: int, clean: bool = False):
+        self.author, self.next, self.clean = author, start_id, clean
         self.date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     def attrs(self) -> str:
@@ -170,7 +170,8 @@ def md_to_xml(md: str, rev: Rev, ctx: "Ctx" = None) -> list:
             after_table = False
             continue
         if first.startswith("@@vẽ_lại "):
-            parts = [x.strip() for x in " ".join(ln.strip() for ln in lines)[len("@@vẽ_lại "):].split("|")]
+            parts = [x.strip().replace("\\|", "|")
+                     for x in re.split(r"(?<!\\)\|", " ".join(ln.strip() for ln in lines)[len("@@vẽ_lại "):])]
             name, cap, src = parts[0], parts[1], (parts[2] if len(parts) > 2 else "Nguồn: nhóm thực hiện.")
             out.append(ctx.redraw(name, cap))
             style = "HinhCaption" if cap.startswith("Hình") else "SoDoCaption"
@@ -301,17 +302,26 @@ def replace_section(body_els: list, heading: str, md: str, rev: Rev, keep_headin
     start = i0 + 1 if keep_heading else i0
     ctx = Ctx(body_els[start:i1], tmp, rev)
     new = md_to_xml(md, rev, ctx)
+    if rev.clean:                                   # bản sạch: bỏ phần cũ, bỏ dấu chèn
+        new = [_strip_ins(el) for el in new]
+        return body_els[:start] + new + body_els[i1:]
     old = [mark_deleted(el, rev) for el in ctx.old]
     return body_els[:start] + old + new + body_els[i1:]
 
 
-def build(src: str, dst: str, plan: list, author: str):
+def _strip_ins(el: str) -> str:
+    el = re.sub(r"<w:ins [^>]*/>", "", el)
+    el = re.sub(r"<w:ins [^>]*>|</w:ins>", "", el)
+    return el.replace("<w:rPr></w:rPr>", "")
+
+
+def build(src: str, dst: str, plan: list, author: str, clean: bool = False):
     tmp = tempfile.mkdtemp()
     with zipfile.ZipFile(src) as z:
         z.extractall(tmp)
     path = os.path.join(tmp, "word", "document.xml")
     x = open(path, encoding="utf-8").read()
-    rev = Rev(author, max(int(i) for i in re.findall(r'w:id="(\d+)"', x)) + 1000)
+    rev = Rev(author, max(int(i) for i in re.findall(r'w:id="(\d+)"', x)) + 1000, clean)
     b0 = x.index("<w:body>") + len("<w:body>")
     b1 = x.rindex("<w:sectPr")
     body = x[b0:b1]
@@ -356,6 +366,9 @@ PLAN = [
     # Chương 2: thay toàn bộ, nội dung từ bản đã duyệt theo từng mục (2.1, 2.2)
     {"heading": "CHƯƠNG 2: MÔ HÌNH ĐỀ XUẤT", "md": "docs/review/chuong2_ban_chot.md",
      "md_between": ("Mô hình đề xuất gồm hai phần", None)},
+    # Chương 3: thay toàn bộ, nội dung từ bản đã duyệt theo từng mục (3.1, 3.2)
+    {"heading": "CHƯƠNG 3: KẾT QUẢ THỰC NGHIỆM", "md": "docs/review/chuong3_ban_chot.md",
+     "md_between": ("Chương này trình bày kết quả của phần ngoại tuyến", None)},
 ]
 
 if __name__ == "__main__":
@@ -363,5 +376,6 @@ if __name__ == "__main__":
     ap.add_argument("src")
     ap.add_argument("dst")
     ap.add_argument("--author", default="tamhv14 (rà soát)")
+    ap.add_argument("--clean", action="store_true", help="ghi bản sạch (đã áp mọi thay đổi), không đánh dấu sửa đổi")
     a = ap.parse_args()
-    build(a.src, a.dst, PLAN, a.author)
+    build(a.src, a.dst, PLAN, a.author, a.clean)

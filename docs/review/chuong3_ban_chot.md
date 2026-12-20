@@ -137,7 +137,7 @@ trưng có hơn 80% độ quan trọng thuộc về một lớp, ví dụ `strac
 Generic; `strace_sem_writev_std` thuộc về Mirai. SHAP giải thích mô hình đã học, không chứng minh quan hệ nhân quả giữa
 đặc trưng và hành vi độc hại (mục 1.6).
 
-@@vẽ_lại hinh_3_2 | Hình 3.2: 20 đặc trưng có mean|SHAP| cân bằng theo lớp cao nhất (LightGBM, bài toán family, tập kiểm thử) | Nguồn: outputs/results/offline/explain/global_top.csv (vẽ bằng docs/review/scripts/tamhv14_figures.py).
+@@vẽ_lại hinh_3_2 | Hình 3.2: 20 đặc trưng có mean\|SHAP\| cân bằng theo lớp cao nhất (LightGBM, bài toán family, tập kiểm thử) | Nguồn: outputs/results/offline/explain/global_top.csv (vẽ bằng docs/review/scripts/tamhv14_figures.py).
 
 ### 3.1.6 Kiểm tra trên kiến trúc chưa thấy
 
