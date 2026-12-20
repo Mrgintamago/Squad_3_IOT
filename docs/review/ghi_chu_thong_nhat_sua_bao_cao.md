@@ -1251,6 +1251,49 @@ cả 65 cột theo chỉ số lệch và 9 cột định danh trong I. Hai cách
 https://gitlab.com/qemu-project/qemu/-/blob/e3245deb0de0f44ac2b779cda2ff21fb0f1b0e49/docs/user/main.rst), các mục
 "System call translation" và "QEMU_STRACE".
 
+### Bước 7 bổ sung: lệch ý nghĩa có phải lý do bỏ sar không (phép thử, 20/12, chờ duyệt)
+Câu hỏi: báo cáo bỏ sar ở phần trực tuyến vì "dấu vết môi trường" (Bảng 2.4, mục 2.2.1; DECISIONS D5, D19). Bước ghép
+sar theo tên (`features.py:205`, `pd.concat`) không có kiểm tra nghĩa. Dấu vết kiến trúc / đợt thu có phải do các cột
+ghép sai nghĩa gây ra không?
+
+**Script:** `docs/review/scripts/tamhv14_sar_probe.py` (khoảng 1 phút), đầu ra `docs/review/tamhv14_sar_probe/`. Dùng
+đúng đầu dò của `exp_audit` (`_fit_eval`: LightGBM cấu hình benchmark, học trên huấn luyện, chấm trên kiểm thử của
+split chính, bootstrap 300 lần), chỉ đổi tập cột sar. Tập cột lấy từ phân loại bước 7: `giao` (312 tên sau làm sạch,
+do `filesystems[0].Iused` và `%Iused` trùng tên), `D1` (giao, bỏ cột theo chỉ số lệch và cột định danh: 245 cột),
+`D1_D2` (D1, bỏ thêm cột có khoảng giá trị không giao nhau giữa kiến trúc: 214 cột), `lech` (chỉ cột theo chỉ số lệch
+và cột định danh: 67 cột).
+
+| Đầu dò (macro-F1 kiểm thử) | Toàn bộ sar | Giao | D1 | D1 + D2 | Chỉ cột lệch |
+|---|---|---|---|---|---|
+| Đoán kiến trúc | 1,000 | 1,000 | 1,000 | 0,957 [0,950–0,963] | 0,904 |
+| Lành tính / Mirai, cả lần chạy | 0,998 | 0,999 | 0,998 | 0,994 | 0,978 |
+| Lành tính / Mirai, **chỉ 1 giây sar đầu** | 0,996 | 0,996 | 0,995 | **0,991** [0,987–0,994] | 0,898 |
+| Tháng thu, mã độc ARM | 0,532 | 0,532 | 0,535 | 0,563 | 0,552 |
+
+Tham chiếu từ `audit/7_arch_probe.csv` và `6_month_probe.csv`: đoán kiến trúc bằng strace 0,686, pcap 0,716; đoán tháng
+mã độc ARM bằng lớp đa số 0,428, strace 0,507, pcap 0,502, độ dài 0,523.
+
+**Đọc kết quả:**
+1. **Lệch ý nghĩa không phải nguyên nhân của dấu vết.** Bỏ hết 65 cột lệch và các cột định danh (tập D1), sar vẫn đoán
+   kiến trúc 1,000 và tách lành tính / Mirai từ giây đầu 0,995. Bỏ thêm các cột lệch miền (D1 + D2) chỉ giảm còn 0,957
+   và 0,991. Dấu vết nằm cả trong những cột ghép đúng nghĩa, đúng miền.
+2. **Lý do bỏ sar của báo cáo vẫn đứng, và có bằng chứng rõ hơn:** chỉ với **1 giây** sar đầu tiên, khi chương trình gần
+   như chưa chạy, sar đã tách lành tính / Mirai với macro-F1 0,991 ngay cả trên các cột thỏa D1, D2. Lành tính và mã
+   độc được thu ở hai đợt khác nhau (01/2026 và 2025), nên dấu hiệu này phản ánh trạng thái máy ảo của từng đợt, không
+   phải hành vi. Đây là căn cứ của D5 ("2 giây SAR đầu đã đạt TPR 100%") và D19.
+3. **Câu "sar đoán được đợt thu thập của mã độc" trong Bảng 2.4 không được số liệu đỡ:** trong cùng kiến trúc ARM, sar
+   đoán tháng thu của mã độc chỉ 0,53, ngang strace, pcap, độ dài (khoảng 0,50–0,52). Con số 0,876 ở phạm vi bốn kiến
+   trúc chỉ phản ánh kiến trúc (tháng trùng kiến trúc; đoán bằng kiến trúc được 0,894). Đề xuất sửa Bảng 2.4: thay "đoán
+   được đợt thu thập của mã độc" bằng "chỉ với 1 giây sar đầu tiên đã tách lành tính / Mirai với macro-F1 0,99, khi
+   chương trình gần như chưa chạy".
+4. **Lệch ý nghĩa là vấn đề riêng, độc lập:** nó làm sai định nghĩa đặc trưng (bước 7, điều kiện Đ1) chứ không giải thích
+   lối tắt. Hai việc nên viết tách nhau trong báo cáo: (a) lối tắt môi trường → lý do bỏ sar ở phần trực tuyến;
+   (b) ghép sai nghĩa → hạn chế của bảng đặc trưng ngoại tuyến, hướng sửa (c) ở mục 6 trên.
+
+**Trả lời câu hỏi "có rationale hay làm mù":** quyết định bỏ sar ở phần trực tuyến có căn cứ thực nghiệm từ trước
+(D5 20/10, D19 01/11, kèm phép thử sandbox 39/40 → 5/40 báo nhầm). Bước ghép sar theo tên ở bảng đặc trưng thì không có
+căn cứ, không được kiểm, cho đến bước 7 này.
+
 ## Bước 9. Phát hiện trực tuyến: bỏ 100 lời gọi đầu, p / r / α (20/12, đề xuất chờ duyệt)
 Script `docs/review/scripts/tamhv14_online.py` (commit `f9470e7`), đầu ra `docs/review/tamhv14_online/`; chạy từ gốc repo
 `python docs/review/scripts/tamhv14_online.py` (~30 s khi đã có bảng đặc trưng). Tái lập từ bundle
