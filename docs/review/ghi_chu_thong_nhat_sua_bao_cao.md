@@ -701,3 +701,11 @@ liệu, chấm cao bằng hoặc hơn. Định nghĩa phải ghi 3 điều kiệ
 2.2.3); tập tham chiếu cố định, không dùng khi huấn luyện, chấm sẵn 1 lần. Câu định nghĩa 1.9 sửa: "...cho chính mô
 hình đó chấm từng mẫu một lần... b là số mẫu tham chiếu được cùng mô hình chấm xác suất ≥ p. r là tỉ lệ mẫu lành tính
 trong tập tham chiếu (tính cả mẫu đang xét) mà mô hình chấm cao bằng hoặc hơn mẫu đang xét."
+**"Tập tham chiếu" là gì (20/12):** tập mẫu lành tính làm mốc so sánh; trong conformal prediction gọi là calibration set
+→ đề xuất đổi tên **"tập hiệu chỉnh"** (khớp tiêu đề 1.9). Trong đồ án: 1.491 Hash Benign của tập kiểm định (strace:
+1.167 Hash có > 119 dòng); mỗi mô hình một bộ xác suất riêng trên cùng các Hash. Ba điều kiện + lý do: chỉ lành tính
+(ngưỡng khống chế báo nhầm; Mirai kiểm định chỉ đo phát hiện); không dùng khi huấn luyện (mô hình chấm mẫu đã thấy thấp
+hơn thực tế → r nhỏ đi → báo nhầm tăng; tập kiểm thử giữ kín); cùng phân bố với lúc vận hành (điều kiện của P(r ≤ α) ≤ α;
+sandbox lệch miền → báo nhầm 25%). Câu 1.9: "Với mỗi mô hình, lấy một tập hiệu chỉnh (calibration set) gồm n mẫu lành
+tính đã biết nhãn, không dùng khi huấn luyện, có cùng phân bố với dữ liệu lúc vận hành; cho chính mô hình đó chấm từng
+mẫu một lần và giữ lại n xác suất." 2.2.3 ghi tập cụ thể. Chờ chốt (cùng tên "tỉ lệ vượt").
