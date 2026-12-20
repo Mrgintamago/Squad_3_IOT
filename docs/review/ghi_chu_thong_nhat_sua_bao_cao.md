@@ -608,7 +608,7 @@ ARM trung vị 16 (Benign) / 34 (Mirai) dòng so với 822 / 4.580 ở MIPS (đo
 Bỏ "image ARM OpenWrt 18.06" (chưa có nguồn công bố). Số trang [5] theo ghi chú 22/10 — cần đối chiếu PDF. Đánh số bảng
 Chương 2 phải dời.
 
-### Bản nháp 1.5 và 1.7 (20/12, chờ duyệt)
+### Bản nháp 1.5 và 1.7 (20/12) — ✅ đã duyệt (1.7 có thêm đoạn độ ổn định)
 
 **1.5 (thêm 2 đoạn):** Trọng số lớp w_c = N / (C · N_c), nhân vào hàm mất mát, tổng trọng số mỗi lớp = N/C, không
 thêm bớt mẫu. Giá trị thiếu: XGBoost, LightGBM học hướng đi mặc định tại mỗi nút chia [4]; logistic, cây đơn, RF
@@ -656,7 +656,7 @@ là kết quả cuối ngoại tuyến hay chỉ một.
 strace-1000, cấu hình `bo100_nosar`; bộ F giữ tên Bảng 3.3 "F: strace chung bốn kiến trúc". Dòng nguồn dưới bảng/hình
 ghi tên mô hình + "thử nghiệm" hoặc "kết quả cuối" + script + tệp.
 
-### Bản nháp bổ sung mục 1.8 Chỉ số đánh giá (mục 1.7 cũ) — 20/12, chờ duyệt
+### Bản nháp bổ sung mục 1.8 Chỉ số đánh giá (mục 1.7 cũ) — 20/12, ✅ đã duyệt (cùng 1.5, 1.7; thêm nguồn Geirhos sau khi kiểm)
 Giữ định nghĩa chỉ số, ma trận nhầm lẫn, bootstrap, ba nguyên tắc. Thêm:
 - **Ngoại tuyến / trực tuyến** (định nghĩa chốt 1.1; mô hình trực tuyến vẫn huấn luyện ngoại tuyến). Đơn vị: ngoại tuyến
   = Hash; trực tuyến = Hash (bộ dữ liệu) hoặc lần chạy (sandbox). Tỉ lệ báo nhầm / phát hiện viết theo "Hash (lần chạy)".
