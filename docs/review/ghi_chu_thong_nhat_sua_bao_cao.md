@@ -631,3 +631,22 @@ sau, theo báo cáo. Các mục B (lệch slide) ở `doi_chieu_so_lieu` chuyể
   Spearman; (3) đường K → K*; (4) độ ổn định; (5) chi phí thu thập + chọn mô hình gọn trên kiểm định; (6) kiểm thử 1 lần:
   gọn K* 0,8399 vs đầy đủ 0,7951 (`select/test.csv`). Báo cáo 2.1.7 có 4 bước (tách tỉa thành bước riêng, thiếu 4–6);
   3.1.4 ghi 0,824 = `exp_chooseset` (LightGBM mặc định, bộ A), không phải số kiểm thử của bước chọn đặc trưng.
+
+### Phân biệt thử nghiệm và mô hình kết quả cuối (20/12, chờ chốt)
+Nhóm: `exp_*` là thử nghiệm; báo cáo phải tách rõ thử nghiệm và mô hình dùng cho kết quả cuối; phần thiếu đối chiếu bản full.
+
+**A. Mô hình kết quả cuối:**
+- A1 LightGBM đầy đủ, family: 300 cây, sâu 8, bảng 2.016 đặc trưng (1.558 cột còn thông tin); kiểm thử 0,795
+  (`exp_benchmark.py`, `benchmark/summary.csv`); SHAP giải thích mô hình này.
+- A2 Mô hình gọn: K* = 100, 50 cây, sâu 4; kiểm thử 0,840 [0,740–0,901] (`exp_select.py`, `select/test.csv`; bản full
+  Bảng 3.4).
+- A3 `bo100_nosar`: 16 LightGBM (150 cây, lr 0,2), α ≈ 0,00134 (`exp_shortcut.py` → bundle, `live.py`).
+
+**B. Thử nghiệm:** so sánh 6 mô hình (chọn LightGBM, Bảng 3.1); kiểm tra dữ liệu / lối tắt (Bảng 2.3, 2.4, Hình 2.1,
+2.2: `exp_audit`, `exp_early`); chất lượng theo độ dài (Hình 3.4: `exp_early`); so sánh bộ đặc trưng + giữ lại một
+kiến trúc (Bảng 3.3, số 0,824: `exp_chooseset`, `exp_loaosets`); biến thể trực tuyến (lý do chốt bo100_nosar:
+`exp_shortcut`, `exp_stream`); phát lại sandbox (`exp_sandbox_live`).
+
+Cách viết: mỗi bảng/hình ghi "Mô hình A1/A2/A3" hoặc "Thử nghiệm: …" + script + tệp ở dòng nguồn. 3.1.4: 0,824 → 0,840.
+Cần chốt: (1) bộ F (bản full gọi "bộ nền hiện hành") → đề xuất xếp thử nghiệm + hướng phát triển; (2) giữ cả A1 và A2
+là kết quả cuối ngoại tuyến hay chỉ một.
