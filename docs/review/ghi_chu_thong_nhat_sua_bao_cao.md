@@ -1173,8 +1173,8 @@ Cột ∈ U \ C_a được điền 0 (strace: lời gọi không xảy ra) hoặ
 - **sar: chỉ thỏa một phần.** Tên cột do `sadf` sinh theo hai kiểu, và hai kiểu cho kết quả khác nhau:
   - *Cột vô hướng* (193 cột, đều ∈ I), vd `memory.memfree`, `kernel.file-nr`, `queue.runq-sz`: một đại lượng của cả
     máy, do cùng nhân Linux tính, nên **thỏa Đ1**. Nhưng **24 cột không thỏa Đ2**: khoảng giá trị không giao nhau giữa
-    kiến trúc vì cấu hình máy ảo khác nhau. Ví dụ bộ nhớ: memfree + memused ≈ 141 MB (ARM), 135 MB (MIPS), 523 MB
-    (MIPSEL), 521 MB (x86), tức máy ảo ARM, MIPS có khoảng 128 MB RAM, MIPSEL, x86 khoảng 512 MB; số socket IPv4 của
+    kiến trúc vì cấu hình máy ảo khác nhau. Ví dụ bộ nhớ: trung vị memfree + trung vị memused ≈ 141 MiB (ARM), 132 MiB (MIPS),
+    511 MiB (MIPSEL), 509 MiB (x86), tức máy ảo ARM, MIPS có khoảng 128 MiB RAM, MIPSEL, x86 khoảng 512 MiB; số socket IPv4 của
     ARM bằng 0 ở trung vị, các kiến trúc khác 2–3.
   - *Cột theo chỉ số* (vd `network.net-dev[1].rxpck`): chỉ số k là thứ tự thiết bị do `sadf` liệt kê, thiết bị nào thì
     do cột định danh cùng nhóm cho biết. Đọc cột định danh ở từng kiến trúc (`tamhv14_sar_identity.csv`):
