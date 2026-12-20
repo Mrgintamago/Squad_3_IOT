@@ -892,7 +892,7 @@ Nhóm yêu cầu: phân tích miền giá trị toàn bộ 3 nguồn × 4 kiến
 | `Call_s` | x86 | {0, 1} | 1 | b70380af:Mirai | 1375 | 25 ứng viên |
 | `Call_tim` | x86 | {0, 1} | 2 | 04623ccf:Mirai; 4b4f335d:Mirai | 4526; 3400 | time, times |
 
-### Bước 4 bổ sung (20/12): phân bố giá trị (theo lời dặn của thầy) — chờ duyệt
+### Bước 4 bổ sung (20/12): phân bố giá trị (theo lời dặn của thầy) — ✅ đã duyệt
 Bước `domain` thêm (commit `2b6c7c0`): `distribution.csv` (mỗi cột × kiến trúc × nhóm nhãn Benign / Mirai / mã độc
 khác / Unknown: số dòng, tỉ lệ khác 0, trung bình, phân vị 1/50/99, max, số Hash khác 0) và `sparse_columns.csv`
 (mọi cột số khác 0 ở 1–70 Hash, mỗi Hash một dòng: nhãn, số dòng khác 0, độ dài bản ghi, vị trí từ cuối).
