@@ -22,7 +22,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 (đối chiếu nhánh Thuyên `feature/analysis` và báo cáo full) | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ✅ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
-| 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | 🟡 |
+| 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo — `tamhv14_phu_luc.md` | phản biện Quang, Thuyên | ✅ |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | 🟡 |
 
 ---
@@ -1419,6 +1419,17 @@ Mỗi phụ lục: nội dung | mã nguồn | tệp kết quả | lệnh tái l�
   **J** trực tuyến mô hình theo mốc, chọn α (`tamhv14_online`); **K** kết quả trực tuyến (`tamhv14_online_results`);
   **L** định dạng NDJSON (`cli/edge_ndjson.py`).
 - Đề xuất tệp mục lục tái lập `docs/review/tamhv14_phu_luc.md`.
+
+**Đã chốt bước 11 (20/12):** duyệt danh mục A–L; viết `docs/review/tamhv14_phu_luc.md` (mỗi phụ lục: nội dung, mã
+nguồn, tệp kết quả, lệnh tái lập từ gốc repo). Kiểm lại khi viết, khác đề xuất:
+- PL B: đường dẫn đúng là `emu/sandbox/lab.sh`, `emu/sandbox/net/`, `emu/sandbox/cli/`; `live.py` không đọc tệp gzip,
+  chấm lại luồng đã lưu bằng `zcat … | python src/realtime/live.py --task mirai --model-dir …`.
+- PL E: thêm chỗ thứ hai strace → 0 ở bảng tiền tố (`features.py` dòng 304–305, dùng cho phát hiện sớm / trực tuyến).
+- PL D: theo bước 8 đã duyệt, thêm `validity3/design_2x2.csv` và `final_features/comparison.csv`; lưới K có thêm
+  "toàn bộ đặc trưng".
+- PL I: bước 7 đã chốt, bỏ ghi chú "chờ bước 7".
+Còn mở: điền commit bản nộp vào đầu tệp; đợt 07/12 (PL K) khi Quang đẩy dữ liệu; số bảng / hình trong bảng ánh xạ PL A
+điền sau khi đánh số lại báo cáo.
 
 ## Bước 12. Rà văn phong, thuật ngữ, cách viết số (20/12, chờ duyệt) — lượt 1: công cụ + rà bản hiện tại
 Góp ý: "dò lại dấu vết AI, cách dùng từ, cần common word và common concept"; "đồng bộ báo cáo và slide".
