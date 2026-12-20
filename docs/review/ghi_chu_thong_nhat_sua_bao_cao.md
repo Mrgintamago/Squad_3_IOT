@@ -132,7 +132,7 @@ tùy chọn mà khi để mặc định thì giống bản gốc (`openat`, `unl
 `epoll_pwait`), (c) tên riêng của một kiến trúc (`set_tls` của ARM). Chọn biến thể nào là do thư viện C và kiến trúc
 quyết định, không phải do chương trình, nên coi là cùng một hành vi khi đếm.
 
-**Còn phải chốt:** (i) `set_tls → set_thread_area` chỉ có căn cứ từ mô tả của tác giả; (ii) `fstatat → fstat`: ✅ đã chốt (xem dưới; bỏ ý "không
+**Còn phải chốt:** (i) `set_tls → set_thread_area`: ✅ đã chốt (xem dưới); (ii) `fstatat → fstat`: ✅ đã chốt (xem dưới; bỏ ý "không
 có căn cứ" ở bản trước).
 
 **Đo ảnh hưởng `fstatat → fstat` (20/12):** `Call_fstatat64` chỉ có ở ARM; trong 4.904 Hash ARM chỉ **2 Hash** (đều
@@ -148,6 +148,7 @@ nguyên, ghi 1 câu hạn chế kèm con số này.
 2. `description.xlsx`: `Call_fstatat64` = `Call_fstat` = "get file status"; `Call_stat` mô tả khác.
 3. Nhất quán với họ `-at`: `openat → open`, `unlinkat → unlink`.
 - Giới hạn: không có đối số nên không kiểm từng lần gọi; chưa biết libc của 2 mẫu Generic; ảnh hưởng 2/4.904 mẫu ARM.
+- Trích nguồn khi viết vào báo cáo: [G1], [G2], [D1] (xem danh mục nguồn bên dưới).
 - Câu dự thảo cho báo cáo: "`fstatat64` được quy về `fstat` vì trên ARM 32 bit, glibc thực hiện `fstat()` bằng
   `fstatat64(fd, "", …, AT_EMPTY_PATH)` [glibc, fstat64.c], và tài liệu bộ dữ liệu mô tả hai lời gọi như nhau. Do dữ
   liệu không ghi đối số, không kiểm được từng lần gọi; lời gọi này chỉ xuất hiện ở 2/4.904 mẫu ARM."
@@ -165,7 +166,7 @@ nguyên, ghi 1 câu hạn chế kèm con số này.
   `set_thread_area` trên MIPS, x86 [glibc, `TLS_INIT_TP` trong `tls.h` của từng kiến trúc]. Trong dữ liệu, hai lời gọi
   này cùng đứng ở vị trí thứ hai của 100% mẫu lành tính trên kiến trúc tương ứng."
 - Ghi chú: chuẩn hóa cặp này giúp thấy "dấu vân tay khởi động" là cùng một dấu hiệu trên 4 kiến trúc.
-- ✅ **Đã chốt (20/12):** dùng nguyên câu dự thảo, kèm trích nguồn [G1]–[G3], [D1] (xem danh mục nguồn bên dưới).
+- ✅ **Đã chốt (20/12):** dùng nguyên câu dự thảo, kèm trích nguồn [G3], [D1] và `audit/10_startup_tls.csv` (xem danh mục nguồn bên dưới).
 
 ### Danh mục nguồn cần thêm vào tài liệu tham khảo (dùng cho mục 1.2)
 
