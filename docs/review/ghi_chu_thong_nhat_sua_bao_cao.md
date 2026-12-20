@@ -668,3 +668,12 @@ Giữ định nghĩa chỉ số, ma trận nhầm lẫn, bootstrap, ba nguyên t
 - **Lệch miền** (domain shift): phân bố lúc vận hành khác lúc huấn luyện/hiệu chỉnh → chỉ số kiểm định có thể không còn
   đúng [17].
 Còn chờ duyệt: 1.5, 1.7 (khớp code).
+
+### Bản cuối mục 1.9 (1.8 cũ) theo thuật ngữ đã chốt — 20/12, chờ duyệt
+Bản 3 viết lại với: "độ hiếm r"; tham chiếu mục 1.8 cho báo nhầm / bỏ sót và lệch miền (không định nghĩa lại); giá trị
+nhỏ nhất 1/(1 + n); trỏ mục 2.2.3 cho cách áp dụng và α cụ thể. Bốn đoạn: bài toán chọn ngưỡng; 3 hạn chế của ngưỡng
+xác suất; quy đổi thành độ hiếm r = (1 + b)/(1 + n) (tập tham chiếu n mẫu lành tính không dùng khi huấn luyện; r không
+phải xác suất là mã độc; [19], [9]); thang đo chung: P(r ≤ α) ≤ α nếu cùng phân bố [19] → một α cho nhiều mô hình,
+chọn trên tập kiểm định theo "ít nhất một lần kiểm tra", đánh đổi α, điều kiện không lệch miền.
+Cần khi đưa vào: chương/mệnh đề trong [19] cho tính chất P(r ≤ α) ≤ α (nhóm tra sách).
+Mục 1.6 SHAP: giữ nguyên.
