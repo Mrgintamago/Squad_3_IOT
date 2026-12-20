@@ -71,4 +71,13 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 - Còn thiếu: căn cứ cho 12 cặp bí danh (code không ghi nguồn). Cần trích nguồn từng cặp (vd man page Linux);
   `fstatat → fstat` phải ghi là cặp đáng nghi.
 
-**Đã chốt:** (chưa)
+**Đã chốt 1.2 (20/12):**
+- Thuật ngữ: **"chuẩn hóa tên cột lời gọi hệ thống (strace) giữa các kiến trúc"** (chỉ cột strace; tên cột sar, pcap
+  không đổi). Bỏ "gộp", "gom".
+- Thân bài: tổng quan 2 quy tắc (cắt tiền tố/hậu tố theo mẫu; tra bảng bí danh) + 1 câu "trong cùng một kiến trúc,
+  các biến thể của cùng một lời gọi được cộng số đếm theo từng dòng" + ví dụ (`mmap2 → mmap` giữa kiến trúc;
+  ARM `fstat ← fstat + fstat64 + fstatat64`) + số 181 → 133 (giao 92) + trích dẫn code.
+- Phụ lục: bảng trước → sau + quy tắc áp dụng cho từng tên, sinh bằng script.
+- Còn mở: cột "căn cứ" ngắn cho 12 cặp bí danh trong bảng phụ lục (chưa có nguồn; chưa điền khi chưa đọc nguồn).
+
+1.1, 1.3–1.6: chưa chốt.
