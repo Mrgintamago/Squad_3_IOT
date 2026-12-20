@@ -21,7 +21,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 — **giao Thuyên sửa** | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ⏭ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
-| 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | 🟡 |
+| 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | ⬜ |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
 
@@ -1346,7 +1346,7 @@ theo mốc cho từng nguồn và một bộ mô hình strace sau khi bỏ 100 l
 các bộ mô hình này, mỗi cấu hình dùng α riêng chọn trên tập kiểm định. Cấu hình bo100_nosar gồm 10 mô hình strace (bỏ
 100 lời gọi đầu) và 6 mô hình pcap."
 
-## Bước 10. Kết quả trực tuyến: Bảng 3.4–3.6, số chưa có nguồn (20/12, đề xuất chờ duyệt)
+## Bước 10. Kết quả trực tuyến: Bảng 3.4–3.6, số chưa có nguồn (20/12) — ✅ đã duyệt mục 1–3; bỏ "~3 ms"; đợt 07/12 chờ Quang
 Script `docs/review/scripts/tamhv14_online_results.py`, đầu ra `docs/review/tamhv14_online_results/` (chạy từ gốc repo,
 ~1 phút). Nguồn: nhật ký chấm `outputs/results/sandbox/20261103/live/live_20261103_111349.jsonl`, luồng NDJSON gốc
 `.../live/*/*.edge.ndjson.gz` (80 lượt), `runs.csv`, `hash_list.csv`, `outputs/results/realtime/sandbox_live_*_runs.csv`.
@@ -1393,3 +1393,7 @@ thư mục thí nghiệm `emu/sandbox/experiments/set400_20261207/` (`pick.py`, 
 chấm (`detail.md`, tệp runs dạng `outputs/results/realtime/sandbox_live_20261207_runs.csv`). Khi có, thêm `20261207` vào
 `REPLAY` của `tamhv14_online_results.py` và chạy lại. Đến hạn nộp mà chưa có → bỏ dòng 07/12.
 Bước 10 các mục 1–3 vẫn chờ duyệt (mục 3: giữ "~3 ms" kèm trích README hay bỏ).
+**Đã chốt bước 10 (20/12):** mục 1 (Bảng 3.4 ba kiểu, thêm đợt 29/10) và mục 2 (độ trễ thu thập đo lại trên 80 lượt
+03/11) — duyệt; mục 3 — **bỏ** con số "truyền tới máy biên ~3 ms" khỏi Bảng 3.6 và văn bản (không có script tái lập);
+dòng "Truyền dữ liệu tới máy biên" giữ phần kiểm được: 80/80 lượt verified, 0 hụt số thứ tự, 0 sự kiện bị bỏ. Đợt 07/12
+chờ Quang.
