@@ -130,7 +130,108 @@ def so_do_2_4():
     _save(fig, "so_do_2_4")
 
 
-FIGS = {"so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4}
+LIVE = os.path.join(ROOT, "outputs", "results", "sandbox", "20261103", "live", "live_20261103_111349.jsonl")
+RUN_2_5 = "mipsel-2-20261103052117-001b26c1"
+
+
+def _vn(x, nd):
+    return f"{x:.{nd}f}".replace(".", ",")
+
+
+def so_do_2_5():
+    """Các lần chấm của lần chạy RUN_2_5, lấy t (giây) và r (trường `pi` của nhật ký) từ nhật ký máy biên."""
+    rows = [json.loads(ln) for ln in open(LIVE, encoding="utf-8") if RUN_2_5 in ln]
+    rows = [r for r in rows if r["run_id"] == RUN_2_5 and not r.get("end")]
+    alpha = json.load(open(os.path.join(ROOT, "docs", "review", "tamhv14_online", "tamhv14_summary.json"),
+                           encoding="utf-8"))
+    alpha = next(v for k, v in _walk(alpha) if k in ("alpha_bundle", "alpha"))
+    first = min((r for r in rows if r["pi"] <= alpha), key=lambda r: r["t_arr"])
+    fig, ax = _canvas(17.5, 6.4)
+    for row_y, src, label in ((5.95, "strace", "Nguồn strace: 10 mô hình, mốc tính theo số dòng (sau khi bỏ 100 lời gọi đầu)"),
+                              (2.75, "pcap", "Nguồn pcap: 6 mô hình, mốc tính theo số cửa sổ 10 gói")):
+        ax.text(0.3, row_y, label, fontsize=16, fontweight="bold", family=SERIF, va="center")
+        cells = sorted((r for r in rows if r["source"] == src), key=lambda r: r["h"])
+        for i, r in enumerate(cells):
+            x, y, w, h = 0.3 + i * 1.7, row_y - 2.25, 1.55, 1.75
+            hit = r is first
+            ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.06",
+                                        fc=RED if hit else BLUE, ec=ALARM if hit else EDGE, lw=3 if hit else 1.6))
+            ax.text(x + w / 2, y + 1.38, f"mốc {r['h']}", ha="center", fontsize=14, fontweight="bold", family=SERIF)
+            ax.text(x + w / 2, y + 0.85, f"t = {_vn(r['t_arr'], 1)} s", ha="center", fontsize=12.5, family=SERIF)
+            ax.text(x + w / 2, y + 0.32, f"r = {_vn(r['pi'], 4)}", ha="center", fontsize=12.5, family=SERIF,
+                    color=ALARM if r["pi"] <= alpha else EDGE)
+    ax.text(0.3, 0.2, f"Ô viền đỏ: lần chấm đầu tiên có r ≤ α ≈ {_vn(alpha, 5)} → báo động ở giây "
+            f"{_vn(first['t_arr'], 2)} (mô hình {first['source']}-{first['h']}). Chữ đỏ: r ≤ α.",
+            fontsize=13.5, color=ALARM, family=SERIF, va="bottom")
+    _save(fig, "so_do_2_5")
+
+
+def _walk(d, prefix=""):
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                yield k, v
+            else:
+                yield from _walk(v)
+
+
+def so_do_2_7():
+    fig, ax = _canvas(17.5, 4.6)
+    steps = [("Nhận sự kiện", "1 dòng NDJSON,\ntách theo run_id", GRAY),
+             ("Cập nhật", "strace: bỏ 119 dòng đầu;\nmean, std, max\ntrên dữ liệu đã nhận", GRAY),
+             ("Đủ mốc?", "N dòng strace hoặc\nN cửa sổ pcap", GRAY),
+             ("Chấm", "mô hình của đúng\nmốc đó → xác suất\nMirai p", GRAY),
+             ("Tỉ lệ vượt", "r = (1 + b) / (1 + n)\nso với tập\nhiệu chỉnh", GRAY),
+             ("r ≤ α ?", "có: BÁO ĐỘNG\nkhông: chờ mốc sau", RED)]
+    w, gap = 2.55, 0.37
+    for i, (t, b, c) in enumerate(steps):
+        x = 0.3 + i * (w + gap)
+        _box(ax, x, 1.0, w, 2.9, t, b, fill=c, tsize=15, bsize=12.5)
+        if i < len(steps) - 1:
+            _arrow(ax, x + w, 2.45, x + w + gap, 2.45)
+    ax.text(17.5 / 2, 0.45, "Chưa đủ mốc thì chỉ cập nhật rồi đọc sự kiện tiếp theo. Mỗi lần chấm mất trung vị "
+            "1,32 ms (p95 6,09 ms; 1.162 lần chấm, chạy thật 03/11).", ha="center", fontsize=13, style="italic",
+            color="#555555", family=SERIF)
+    _save(fig, "so_do_2_7")
+
+
+def hinh_2_3():
+    import numpy as np
+    import pandas as pd
+    d = os.path.join(ROOT, "docs", "review", "tamhv14_online")
+    runs = pd.read_csv(os.path.join(d, "tamhv14_val_runs.csv"))
+    alpha = next(v for k, v in _walk(json.load(open(os.path.join(d, "tamhv14_summary.json"), encoding="utf-8")))
+                 if k in ("alpha_bundle", "alpha"))
+    plt.rcParams["font.family"] = "Inter"
+    fig, ax = plt.subplots(figsize=(9, 4.1), dpi=200)
+    bins = np.logspace(np.log10(5e-4), 0, 40)
+    ben, mir = runs[runs.MalwareFamily == "Benign"], runs[runs.MalwareFamily == "Mirai"]
+    ax.hist(ben.r_min, bins=bins, color="#7fb0ea", alpha=0.95, label=f"Benign ({len(ben):,} Hash)".replace(",", "."))
+    ax.hist(mir.r_min, bins=bins, color="#f2a074", alpha=0.85, label=f"Mirai ({len(mir):,} Hash)".replace(",", "."))
+    ax.axvline(alpha, color=ALARM, lw=2)
+    # đếm theo cột alarm (tính trên giá trị chính xác); r_min trong CSV đã làm tròn 16 chữ số nên 5 Hash có
+    # r_min = 2/1.492 (đúng bằng hạng 15) sẽ bị so nhầm là nhỏ hơn α nếu so trực tiếp
+    nb, nm = int(ben.alarm.sum()), int(mir.alarm.sum())
+    pct = lambda a, b: f"{100 * a / b:.2f}".replace(".", ",")  # noqa: E731
+    ax.text(alpha * 1.15, ax.get_ylim()[1] * 0.92, f"α ≈ {_vn(alpha, 5)}", color=ALARM, fontsize=12, fontweight="bold")
+    vi = lambda x: f"{x:,}".replace(",", ".")  # noqa: E731
+    ax.text(alpha * 1.15, ax.get_ylim()[1] * 0.62,
+            f"bên trái vạch (báo động):\nBenign {vi(nb)}/{vi(len(ben))} = {pct(nb, len(ben))}%\n"
+            f"Mirai {vi(nm)}/{vi(len(mir))} = {pct(nm, len(mir))}%", fontsize=10.5)
+    ax.set_xscale("log")
+    ax.set_xlabel("r_min của Hash: tỉ lệ vượt nhỏ nhất qua mọi lần chấm (thang log)")
+    ax.set_ylabel("Số Hash")
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 3) if v < 1 else "1"))
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis="y", color="#e5e5e5")
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    _save(fig, "hinh_2_3")
+
+
+FIGS = {"so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4, "so_do_2_5": so_do_2_5, "so_do_2_7": so_do_2_7,
+        "hinh_2_3": hinh_2_3}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or FIGS):

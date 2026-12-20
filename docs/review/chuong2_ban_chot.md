@@ -403,3 +403,253 @@ Ngoại lệ với nguyên tắc đánh giá (mục 1.8): K\* từng được s�
 trước đã được xem, nên bước chọn K\* không hoàn toàn độc lập với tập kiểm thử. SHAP có hai vai trò trong đồ án: là một
 trong ba tiêu chí xếp hạng ở bước 2, và là công cụ giải thích mô hình cuối để kiểm tra mô hình dựa vào đặc trưng nào
 (mục 3.1.4).
+
+## 2.2 Mô hình phát hiện trực tuyến
+
+Mục tiêu của phần trực tuyến là phát hiện Mirai trong lúc mẫu đang chạy, càng sớm càng tốt, với điều kiện tỉ lệ Hash
+lành tính bị báo nhầm trên tập kiểm định không vượt quá τ = 1%. Kết quả cuối của phần này là cấu hình `bo100_nosar`:
+16 mô hình LightGBM theo mốc quan sát, tập hiệu chỉnh và ngưỡng α, lưu trong một tệp
+(`outputs/models/shortcut/bo100_nosar/bundle_mirai.pkl`).
+
+### 2.2.1 Bài học từ thực nghiệm ngoại tuyến và lựa chọn cấu hình
+
+Thiết kế trực tuyến được rút ra từ bốn kết quả ngoại tuyến:
+
+- **Mô hình học trên cả lần chạy không dùng được cho những lời gọi đầu.** Áp mô hình học trên cả lần chạy lên 10 lời
+  gọi đầu tiên làm 100% mẫu lành tính bị báo nhầm, do đầu vào lúc chấm khác phân bố với đầu vào lúc học (mục 1.9). Vì
+  vậy đồ án dùng mô hình riêng cho từng mốc quan sát.
+- **Không cần đợi hết lần chạy.** Macro-F1 bài toán family tăng nhanh theo số lời gọi quan sát được: 0,47 ở 2 lời gọi,
+  0,69 ở 50 lời gọi, 0,77 ở 1.000 lời gọi, ngang với dùng cả lần chạy (0,763; Hình 3.4).
+- **Dấu vân tay khởi động.** Chỉ riêng lời gọi thứ hai đã tách được 99,3% Mirai mà không báo nhầm (mục 2.1.7). Để mô
+  hình không dựa vào dấu hiệu này, strace chỉ được chấm sau khi bỏ 100 lời gọi đầu tiên (ký hiệu bo100).
+- **Dấu vết môi trường trong sar.** Chỉ với 1 giây sar đầu tiên, sar đã tách lành tính và Mirai với macro-F1 0,991
+  (mục 2.1.7); khi phát lại dữ liệu, mô hình sar báo động 99,8% Mirai ngay trong giây đầu tiên. Đồ án không dùng sar
+  (ký hiệu nosar).
+
+Thử nghiệm E11 (`src/offline/exp_shortcut.py`) huấn luyện các mô hình theo mốc cho từng nguồn và một bộ mô hình strace
+sau khi bỏ 100 lời gọi đầu; các cấu hình được so sánh bằng cách ghép các bộ mô hình này, mỗi cấu hình dùng α riêng chọn
+trên tập kiểm định theo cùng quy tắc τ = 1% (Bảng 2.14). Cấu hình `bo100_nosar` gồm 10 mô hình strace (bỏ 100 lời gọi
+đầu) và 6 mô hình pcap.
+
+*Bảng 2.14: Thử nghiệm các cấu hình trực tuyến trên tập kiểm định*
+
+| Cấu hình (thử nghiệm) | Luật báo động | Báo nhầm (/1.491 Hash lành tính) | Phát hiện ≤ 1 s | ≤ 10 s | Tổng (/1.179 Hash Mirai) |
+|---|---|---|---|---|---|
+| main (có sar, giữ lời gọi đầu) | any | 14 | 100% | 100% | 100% |
+| main | chỉ sar | 13 | 99,8% | 100% | 100% |
+| main | chỉ strace | 14 | 68,9% | 76,1% | 100% |
+| bo100 | chỉ strace | 10 | 11,2% | 64,8% | 70,4% |
+| main_nosar | any | 8 | 71,8% | 85,1% | 100% |
+| **bo100_nosar (kết quả cuối)** | any | **10** | **27,0%** | **81,6%** | **91,3%** |
+
+Nguồn: thử nghiệm E11, `outputs/results/offline/shortcut/alarm_val.csv`; lát cắt ở `docs/review/tamhv14_online/tamhv14_variants.csv`.
+Thời gian phát hiện trên tập kiểm định quy đổi từ số dòng theo đồng hồ giả định của E11.
+
+Các cấu hình còn giữ lối tắt (có sar, giữ lời gọi khởi động) bắt gần như mọi Mirai ngay trong giây đầu tiên, khi
+chương trình gần như chưa thực hiện hành vi nào; kết quả này phản ánh lối tắt, không phản ánh khả năng phát hiện hành
+vi. Bỏ cả hai lối tắt làm tỉ lệ phát hiện trong 1 giây giảm từ 100% xuống 27,0% và tổng tỉ lệ phát hiện còn 91,3%; đây
+là cái giá của việc không dựa vào lối tắt. Cấu hình được chốt là `bo100_nosar`: bài toán mirai, dùng strace sau 100
+lời gọi đầu và pcap, không dùng sar.
+
+### 2.2.2 Mô hình theo mốc quan sát
+
+Mốc quan sát là lượng dữ liệu đã nhận được của một nguồn: N dòng cửa sổ strace, hoặc N cửa sổ 10 gói pcap. Ở mỗi mốc có
+một mô hình riêng, được huấn luyện trên đúng N dòng đầu của mỗi mẫu trong tập huấn luyện, với đặc trưng mean, std, max
+tính trên N dòng đó (mục 1.9). Khi chấm ở mốc N, đầu vào có cùng dạng với đầu vào lúc học. Tổng cộng có 16 mô hình,
+đặt tên theo nguồn và mốc: pcap-1 … pcap-50 và strace-1 … strace-1000 (Bảng 2.15).
+
+*Bảng 2.15: Các mô hình theo mốc quan sát của cấu hình bo100_nosar*
+
+| Nguồn | Các mốc | Số mô hình | Số đặc trưng mỗi mô hình | Mô hình |
+|---|---|---|---|---|
+| strace | 1, 2, 5, 10, 20, 50, 100, 200, 500, 1.000 dòng (tính sau khi bỏ 100 lời gọi đầu) | 10 | 399 (133 × 3) | LightGBM, 150 cây, tốc độ học 0,2 |
+| pcap | 1, 2, 5, 10, 20, 50 cửa sổ 10 gói | 6 | 117 (39 × 3) | LightGBM, 150 cây, tốc độ học 0,2 |
+
+Tham số LightGBM đặt theo hướng dẫn [24]. Nguồn: `src/config.py`, `src/offline/exp_stream.py`;
+`docs/review/tamhv14_online/tamhv14_models.csv`.
+
+"Bỏ 100 lời gọi đầu" được thực hiện trên dòng cửa sổ: vì dòng thứ k của strace là cửa sổ 20 lời gọi kết thúc tại lời
+gọi thứ k (mục 1.3), dòng đầu tiên nằm hẳn sau 100 lời gọi đầu là dòng 120, nên 100 + 20 − 1 = 119 dòng đầu bị bỏ
+(`SKIP_ROWS` trong `src/realtime/stream_policy.py`); cửa sổ đầu tiên được dùng gồm các lời gọi thứ 101 đến 120. Lưới mốc
+dày ở đầu và thưa dần về sau để có nhiều lần chấm trong những giây đầu; lưới được đặt trong tệp cấu hình trước khi chạy
+thực nghiệm. Mỗi mô hình dùng toàn bộ đặc trưng của nguồn tương ứng; bộ K\* = 100 không được dùng vì được chọn trên dữ
+liệu cả lần chạy và có chứa đặc trưng sar.
+
+@@vẽ_lại so_do_2_5 | Sơ đồ 2.5: Các lần chấm của một lần chạy Mirai thật trên MIPSEL (thời điểm t và tỉ lệ vượt r ghi trong ô)
+
+### 2.2.3 Quyết định báo động bằng tỉ lệ vượt r và ngưỡng α
+
+Phương pháp ở mục 1.10 được áp dụng như sau.
+
+**Tập hiệu chỉnh.** Với mỗi mô hình, tập hiệu chỉnh gồm các Hash lành tính của tập kiểm định, được chính mô hình đó
+chấm: n = 1.491 Hash với các mô hình pcap; n = 1.167 Hash với các mô hình strace, vì chỉ những Hash lành tính có hơn
+119 dòng strace mới có lần chấm strace sau khi bỏ 100 lời gọi đầu. Giá trị nhỏ nhất của tỉ lệ vượt là 1/1.492 ≈ 0,00067
+với pcap và 1/1.168 ≈ 0,00086 với strace.
+
+**Chấm một mẫu.** Mỗi lần chấm cho ra xác suất Mirai p; b là số Hash của tập hiệu chỉnh được cùng mô hình chấm xác suất
+lớn hơn hoặc bằng p; tỉ lệ vượt r = (1 + b)/(1 + n) theo công thức (1.1). Luật báo động `any`: báo động ngay khi một
+lần chấm bất kỳ, của strace hay pcap, có r ≤ α.
+
+**Chọn α.** Theo ba bước ở mục 1.10, với τ = 1% và n = 1.491: tính r_min của mỗi Hash lành tính qua mọi lần chấm của
+Hash đó (khi tính r cho một Hash của tập hiệu chỉnh, bản thân Hash đó không được đếm, mẫu số giữ là 1 + n); số Hash
+lành tính tối đa được phép bị báo động là k = ⌊0,01 × 1.491⌋ = 14; α là số lớn nhất nhỏ hơn r_min thứ k + 1 = 15. Bảng
+2.16 cho các giá trị r_min nhỏ nhất.
+
+*Bảng 2.16: Các giá trị r_min nhỏ nhất của Hash lành tính trong tập kiểm định*
+
+| Hạng | r_min | Ý nghĩa |
+|---|---|---|
+| 1–5 | 1/1.492 ≈ 0,00067 | b = 0 ở một mô hình pcap |
+| 6–10 | 1/1.168 ≈ 0,00086 | b = 0 ở một mô hình strace |
+| 11–15 | 2/1.492 ≈ 0,00134 | b = 1 ở một mô hình pcap |
+| 16–17 | 2/1.168 ≈ 0,00171 | b = 1 ở một mô hình strace |
+
+Nguồn: `docs/review/tamhv14_online/tamhv14_alpha_steps.csv`, tính lại từ mô hình đã lưu bằng đúng mã của máy biên.
+
+Giá trị thứ 15 là 2/1.492, nên α là số liền dưới 2/1.492, xấp xỉ 0,00134 (giá trị đã lưu 0,0013404825737265414). Với α
+này, đúng 10 Hash lành tính (hạng 1–10) bị báo động: tỉ lệ báo nhầm trên tập kiểm định 10/1.491 = 0,67%; cũng với α
+này, 1.076/1.179 Hash Mirai (91,3%) bị phát hiện (Hình 2.3). Vì α nhỏ hơn 2/1.492 và nhỏ hơn 2/1.168, điều kiện r ≤ α
+tương đương b = 0, tức xác suất p của mẫu lớn hơn xác suất lớn nhất mà cùng mô hình cho mọi Hash của tập hiệu chỉnh
+(ký hiệu t_h). Kiểm tra trên 35.117 lần chấm của 2.670 Hash Benign và Mirai trong tập kiểm định cho thấy hai cách viết
+cho cùng kết quả ở mọi lần chấm. Bảng 2.17 minh họa với hai mô hình.
+
+*Bảng 2.17: Minh họa quyết định với mô hình pcap-20 và strace-2 (tập kiểm định)*
+
+| Mô hình (n, t_h) | Hash | Nhãn | p | b | r | r ≤ α |
+|---|---|---|---|---|---|---|
+| pcap-20 (1.491; 0,9936) | 01233770 | Mirai | 1,0000 | 0 | 0,00067 | báo động |
+| | 0a12a110 | Mirai | 0,8057 | 11 | 0,0080 | không |
+| | 03451da0 | Mirai | 0,1919 | 97 | 0,0657 | không |
+| | 2afcc732 | Benign (trong tập hiệu chỉnh) | 0,9655 | 2 | 0,0020 | không |
+| | 00cabfa8 | Benign | < 0,0001 | 822 | 0,5516 | không |
+| strace-2 (1.167; 0,9991) | 01233770 | Mirai | 1,0000 | 0 | 0,00086 | báo động |
+| | 0a12a110 | Mirai | 0,9997 | 0 | 0,00086 | báo động |
+| | 00cabfa8 | Benign | < 0,0001 | 532 | 0,4563 | không |
+| | 03451da0, 2afcc732 | | — | — | — | không có lần chấm strace (bản ghi ≤ 119 dòng) |
+
+Nguồn: `docs/review/tamhv14_online/tamhv14_example_groups.csv`. t_h là xác suất Mirai lớn nhất của tập hiệu chỉnh;
+với Hash 2afcc732 (thuộc tập hiệu chỉnh), b được đếm khi không tính chính Hash đó.
+
+@@vẽ_lại hinh_2_3 | Hình 2.3: Phân bố r_min của Hash lành tính và Hash Mirai trong tập kiểm định và ngưỡng α
+
+So với ngưỡng cố định trên xác suất, cách làm này có hai đặc điểm: (i) sau khi đổi p thành r, 16 mô hình dùng chung một
+ngưỡng α; (ii) α được chọn trên r_min của cả lần chạy, nên tỉ lệ báo nhầm trên tập kiểm định đã tính tới việc một Hash
+được chấm nhiều lần. Mức τ là một lựa chọn: thử nghiệm với τ = 2% cho α ≈ 0,00335, báo nhầm 28/1.491 và phát hiện
+1.096/1.179; với τ = 5%, α ≈ 0,00685, báo nhầm 72/1.491 và phát hiện 1.108/1.179 (`tamhv14_alpha_by_target.csv`).
+103 Hash Mirai bị sót ở τ = 1% đều không có lần chấm strace nào (bản ghi strace không quá 119 dòng; 99/103 thuộc ARM),
+nên chỉ còn các mô hình pcap.
+
+Bảng 2.18 minh họa một lần chạy thật trên sandbox (Sơ đồ 2.5): Mirai bị phát hiện ở giây 4,36 khi pcap đạt mốc 2 cửa
+sổ.
+
+*Bảng 2.18: Các lần chấm của một lần chạy Mirai thật trên MIPSEL*
+
+| Thời điểm (s) | Nguồn và mốc | r | Kết quả |
+|---|---|---|---|
+| 1,67 | pcap, 1 cửa sổ | 0,98190 | không báo động |
+| 4,36 | pcap, 2 cửa sổ | 0,00067 | **báo động** (r ≤ α ≈ 0,00134) |
+| 7,57 | strace, 1 đến 20 dòng sau khi bỏ 100 lời gọi đầu | 0,00086 | đã báo động trước đó |
+| 8,42 – 29,69 | strace 50 đến 1.000 dòng; pcap 5, 10 cửa sổ | 0,00067 – 0,00086 | tiếp tục chấm, ghi nhật ký |
+| 68,38 – 86,65 | pcap 20, 50 cửa sổ | 0,00067 | kết thúc các mốc |
+
+Lần chạy `mipsel-2-20261103052117-001b26c1`. Nguồn: nhật ký máy biên
+`outputs/results/sandbox/20261103/live/live_20261103_111349.jsonl` (trường `pi` trong nhật ký là tỉ lệ vượt r).
+
+### 2.2.4 Môi trường thực nghiệm
+
+Để chạy mẫu thật và đo thời gian phát hiện, nhóm tái lập sandbox thu thập của bộ dữ liệu [32] (Sơ đồ 2.6). Toàn bộ
+sandbox chạy trong một máy ảo Ubuntu 24.04 trên VMware (8 vCPU, 12 GB RAM), không kết nối Internet trong lúc chạy mẫu.
+Bên trong Ubuntu, mỗi thiết bị IoT là một máy ảo QEMU chạy đúng ảnh OpenWrt và mã điều khiển của bộ dữ liệu cho kiến
+trúc đó; strace và sar chạy bên trong máy ảo, tshark bắt gói trên card mạng ảo tap0, như cách bộ dữ liệu thu thập.
+Nguyên tắc thiết kế là giữ nguyên mọi yếu tố có thể làm thay đổi số đo: dùng nguyên ảnh hệ điều hành và mỗi mẫu chạy
+trên một bản sạch; giữ cấu hình QEMU (thêm card mạng hay CPU làm thay đổi tập cột sar); dùng QEMU 6.2 và tshark 3.6 như
+sandbox của tác giả; chạy mỗi mẫu 120 giây, suy ra từ số bản ghi sar mỗi Hash trong bộ dữ liệu (mục 1.4), vì mã nguồn
+công bố đặt 30 giây. Số máy ảo chạy đồng thời là 2 với ARM, 3 với MIPS và MIPSEL, 1 với x86; mỗi máy chạy một mẫu một
+lúc. Mã cài đặt và hướng dẫn dựng môi trường ở Phụ lục B.
+
+Mỗi máy ảo nằm trong một không gian mạng riêng (network namespace). Tường lửa (iptables) chỉ cho máy ảo liên lạc với
+chương trình điều khiển để nhận mẫu; trước mỗi lần chạy, sandbox tự thử kết nối ra ngoài và hủy lần chạy nếu có một lần
+thử thành công. Vì mã độc không được ra Internet, phần Internet được giả lập: DNS giả trả lời mọi tên miền, và bộ phản
+hồi giả lập (responder) trả lời một phần các kết nối như máy thật ngoài Internet (SYN-ACK, RST hoặc ICMP unreachable)
+theo tỉ lệ đo được trong bộ dữ liệu. Tệp mã độc được tra theo Hash trên các kho mẫu công khai: tìm được tệp cho
+4.211/7.949 Hash có nhãn (bỏ Unknown), trong đó các họ ngoài Mirai chỉ có 176/347 Hash. Mỗi đợt chạy dùng 10 chương
+trình lành tính cho mỗi kiến trúc do nhóm biên dịch, vì cách sinh mẫu lành tính của bộ dữ liệu chưa được công bố đủ để
+tái lập. Dữ liệu sandbox chỉ dùng để đánh giá, không dùng để huấn luyện hay chọn ngưỡng; mẫu mã độc chạy trong
+sandbox không lấy từ tập kiểm thử của bộ dữ liệu, và dữ liệu của các đợt chạy khác nhau không được gộp.
+
+**Hiệu chỉnh sandbox theo bộ dữ liệu.** Mô hình học trên bộ dữ liệu, nên sandbox phải tạo ra dữ liệu mà mô hình nhìn
+thấy gần như dữ liệu gốc. Thước đo là |Δlogit|: cho mô hình chấm cùng một Hash hai lần, trên dữ liệu sandbox và trên dữ
+liệu gốc, rồi lấy trung bình trị tuyệt đối chênh lệch đầu ra thô (logit) của lớp Mirai; mỗi vòng hiệu chỉnh chỉ đổi một
+yếu tố, trên 20–44 Hash mỗi kiến trúc. Để có mức so sánh, chạy lại cùng một Hash trên cùng cấu hình cho độ lệch 1,4–3,7
+ở sar, 0,8–1,9 ở pcap và không quá 0,2 ở strace. Bảng 2.19 tóm tắt các thay đổi được giữ lại.
+
+*Bảng 2.19: Các thay đổi hiệu chỉnh sandbox được giữ lại*
+
+| Yếu tố | Thiết lập được giữ | \|Δlogit\| sar trước → sau (pcap nếu có) | Số Hash |
+|---|---|---|---|
+| Truy vấn DNS IPv6 (AAAA) | Trả lời NODATA thay vì từ chối, trên mọi kiến trúc | MIPS 7,35 → 3,31; MIPSEL 6,88 → 4,48; x86 13,03 → 10,14; ARM 2,06 → 2,47 | 37; 31; 20; 31 |
+| Dịch vụ đồng bộ giờ trên x86 | Tắt trước khi đo | 11,00 → 9,05 (pcap 4,90 → 2,86) | 44 |
+| Lưu lượng của thiết bị lân cận | Sao chép gói quét giữa các máy MIPS, MIPSEL theo xác suất đo từ bộ dữ liệu; tắt với ARM, x86 | Bật với ARM và x86 làm độ lệch tăng | — |
+| Trạng thái máy ảo Ubuntu | Tắt hẳn rồi bật lại trước mỗi đợt thu | Khi Ubuntu chạy tiếp từ trạng thái tạm dừng, độ lệch sar tăng gần gấp đôi với cùng cấu hình (x86: 9,05 → 18,42) | 44 |
+
+Nguồn: thử nghiệm hiệu chỉnh của nhóm (`emu/sandbox/experiments/dns_aaaa_20261029/compare.md`,
+`ntp_x86_20261030/compare.md`, `ntp_x86_20261030/README.md` mục 4 và 6, `broadcast_20261029/compare.md`).
+
+Sau hiệu chỉnh, độ lệch sar giảm rõ ở MIPS và MIPSEL, giảm ít hơn ở x86 và vẫn lớn hơn mức chạy lại; ở ARM, thay đổi
+DNS không làm giảm độ lệch. Độ lệch strace nằm trong mức chạy lại ở mọi kiến trúc. Phần pcap còn khác chủ yếu do
+Internet chỉ được giả lập và không có máy chủ điều khiển (C&C) thật.
+
+**Thu thập trong lúc mẫu đang chạy.** Nhật ký strace và sar được bộ thu thập đọc trực tiếp từ vùng nhớ của tiến trình
+QEMU (`/proc/<pid>/mem`) ngay khi dòng mới xuất hiện, thay vì chờ ghi xuống ảnh đĩa, nên không cần cài thêm chương
+trình vào máy ảo; các bản ghi sar dựng lại theo cách này khớp với lệnh sadf chạy trong máy ảo. Đổi lại, việc đọc vùng
+nhớ tốn 40–75% một nhân CPU cho mỗi máy ảo. Dữ liệu được chuyển thành sự kiện NDJSON và gửi qua đường hầm SSH (cổng
+9900) tới chương trình `live.py` trên máy Windows, đóng vai trò máy biên chấm điểm. Máy biên không đặt trong máy ảo Ubuntu
+vì CPU của máy ảo dành cho các thiết bị giả lập và bộ thu thập.
+
+@@giữ_hình Sơ đồ 2.6
+
+### 2.2.5 Luồng dữ liệu NDJSON và xử lý tại máy biên
+
+NDJSON [25] là định dạng mà mỗi dòng là một đối tượng JSON độc lập. Máy biên có thể xử lý từng dòng ngay khi nhận, không
+cần chờ hết tệp, và một dòng lỗi không làm hỏng các dòng khác. Mọi sự kiện đều mang mã lần chạy (`run_id`), số thứ tự và
+thời điểm nhận theo đồng hồ của máy Ubuntu (Bảng 2.20); định dạng đầy đủ ở Phụ lục L.
+
+*Bảng 2.20: Các loại sự kiện trong luồng NDJSON*
+
+| Sự kiện | Nội dung |
+|---|---|
+| run_start | Bắt đầu lần chạy: run_id, kiến trúc, Hash; thời điểm gửi lệnh chạy mẫu là mốc 0 của thời gian phát hiện |
+| strace | Một dòng nhật ký strace nguyên văn |
+| sar | Một bản ghi sar đã giải mã, tên cột như bộ dữ liệu (được gửi nhưng không dùng trong bo100_nosar) |
+| pcap_window | 39 đặc trưng của một cửa sổ 10 gói, tính bằng cùng mã với bộ dữ liệu |
+| heartbeat | Tín hiệu định kỳ cho biết kết nối còn hoạt động |
+| run_end | Kết thúc lần chạy |
+
+Nguồn: `emu/sandbox/cli/edge_ndjson.py`.
+
+Máy biên xử lý mỗi lần chạy theo sáu bước (Sơ đồ 2.7): (1) nhận sự kiện và tách theo `run_id`; (2) với strace, dựng lại
+cửa sổ 20 lời gọi và bỏ 119 dòng đầu (100 lời gọi đầu), với pcap nhận trực tiếp vector đặc trưng; (3) khi đủ một mốc,
+tính mean, std, max trên phần dữ liệu đã nhận; (4) chấm bằng mô hình của mốc đó để có xác suất Mirai p; (5) tính tỉ lệ
+vượt r so với tập hiệu chỉnh của mô hình đó; (6) nếu r ≤ α thì báo động; mọi lần chấm đều được ghi nhật ký JSONL để
+phát lại và kiểm tra. Nếu lần chạy kết thúc khi một nguồn chưa đạt mốc kế tiếp, máy biên chấm thêm một lần cho nguồn đó
+bằng mô hình của mốc kế tiếp, trên toàn bộ dữ liệu đã nhận; đây cũng là cách bảng đặc trưng theo mốc được tạo lúc huấn
+luyện (mẫu ngắn hơn mốc thì dùng toàn bộ dữ liệu của mẫu).
+
+@@vẽ_lại so_do_2_7 | Sơ đồ 2.7: Luồng xử lý một lần chạy tại máy biên
+
+### 2.2.6 Đảm bảo đầu vào trực tuyến giống đầu vào ngoại tuyến
+
+Dữ liệu lúc chạy thật cần có cùng dạng với dữ liệu lúc huấn luyện. Bảng 2.21 liệt kê các điểm cần khớp và cách kiểm tra.
+
+*Bảng 2.21: Các biện pháp giữ đầu vào trực tuyến giống ngoại tuyến*
+
+| Thành phần | Ngoại tuyến | Trực tuyến | Cách đảm bảo |
+|---|---|---|---|
+| strace | Cửa sổ 20 lời gọi có sẵn trong parquet | Dòng nhật ký strace thô | Bộ chuyển đổi dựng lại cửa sổ; dựng lại cửa sổ của 1.200 Hash từ dữ liệu gốc: 1.288.681/1.288.681 dòng khớp |
+| pcap | 39 đặc trưng mỗi 10 gói (pcap2csv) | Gói tin bắt bằng tshark | Dùng chung một đoạn mã tính đặc trưng |
+| Đặc trưng theo mốc | Tính trên N dòng đầu của mẫu | Tính trên N dòng đầu đã nhận | Cùng một mã tính đặc trưng; kiểm tra khớp từng giá trị với bảng ngoại tuyến trên 2.724 Hash kiểm định (strace, sar khớp tuyệt đối; pcap lệch tối đa 6·10⁻⁸ do kiểu float32) |
+| Tên và thứ tự đặc trưng | Bản đặc tả đặc trưng | Đọc cùng bản đặc tả | Kiểm tra khi nạp mô hình |
+| Tập hiệu chỉnh, α | Tính trên tập kiểm định | Dùng lại nguyên giá trị đã lưu | Phát lại nhật ký chạy thật qua cùng mã chấm: 80/80 lần chạy cho cùng kết quả |
+
+Nguồn: kiểm tra khớp đặc trưng `outputs/results/realtime/stream_parity.json`; phát lại nhật ký chạy thật
+`docs/review/tamhv14_online_results/`.
