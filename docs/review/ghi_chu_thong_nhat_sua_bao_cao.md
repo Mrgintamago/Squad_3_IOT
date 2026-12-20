@@ -686,3 +686,10 @@ của boosting, softmax chỉ cho logistic).
 - Sửa câu mở 1.9: "Xét bài toán hai lớp mã độc / lành tính. Gọi p là xác suất lớp mã độc mô hình cho ra với một mẫu
   (mục 1.5); xác suất lớp lành tính là 1 − p. Mặc định dự đoán mã độc khi p > 0,5. Để báo động có thể dùng ngưỡng khác…"
 - "Lớp mã độc = lớp Mirai của bài toán mirai" để ở 2.2.3.
+
+**20/12:** ✅ duyệt đoạn "Đầu ra của mô hình" (1.5) và câu định nghĩa p (1.9).
+**Thảo luận tên "độ hiếm" (mơ hồ):** r thực chất là tỉ lệ mẫu lành tính (trong tập tham chiếu, tính cả mẫu đang xét) có
+xác suất mã độc ≥ p. Vd pcap-20, p = 0,8057, b = 11 → r = 12/1.492 ≈ 0,8% mẫu lành tính bị chấm cao bằng hoặc hơn.
++1: đếm cả mẫu đang xét → r > 0 và tính chất P(r ≤ α) ≤ α đúng. Đề xuất đổi tên → **"tỉ lệ vượt"** (exceedance / tail
+proportion; code: `Tail`), kèm câu "trong conformal prediction, r là giá trị p thực nghiệm [19]". Phương án khác: "giá
+trị p thực nghiệm" (dính chữ p), giữ "độ hiếm" + định nghĩa. Nếu đổi: sửa bảng thuật ngữ và GLOSSARY.md. Chờ chốt.
