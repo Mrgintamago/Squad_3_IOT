@@ -129,6 +129,18 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   54; code giữ tên biến `pi` (ghi 1 dòng trong báo cáo).
 - Chờ nhóm chốt ký hiệu (N/n hay r) rồi mới sửa 1.8.
 
+**Thảo luận 1.5, lượt 2 (20/12):**
+- Ký hiệu thay π: đề xuất **r** (rarity); loại q (phân vị/q-value), p̂ (dính p), s (lẫn với score). Bộ ký hiệu:
+  p, n, b, r = (1 + b)/(1 + n), r_min, α; báo động khi r ≤ α. Chờ chốt.
+- Nguyên tắc (nhóm đề xuất, Claude đồng ý): mọi ví dụ trong slide/báo cáo là **lát cắt từ thí nghiệm**, ghi nguồn
+  (tệp + run_id / Hash) và lệnh tái lập trong phụ lục; script in ra đúng con số. Ví dụ đã là số thật: Mirai
+  `0a12a110` pcap-20 (p = 0,8057, b = 11); lượt `mipsel-2-20261103052117-001b26c1` (Bảng 2.9); mẫu `ab6c9f36`.
+  Ví dụ bịa phải thay: "n = 4, điểm 0,1/0,3/0,7/0,95, p = 0,8" (mục 1.8, slide 54).
+- Trình bày: mục 1.8 = hình "thước lành tính" vẽ từ số thật (1.491 điểm lành tính của pcap-20, đặt p = 0,8057,
+  tô b = 11, r = 12/1.492) + bảng ví dụ thật; mục 2.2.3 = mã giả Thuật toán 2.1 (chọn α: r_min theo lần chạy, bỏ
+  chính lần chạy khi so, k = ⌊1% × 1.491⌋ = 14, α liền dưới giá trị thứ k+1) và Thuật toán 2.2 (quyết định khi chạy),
+  trỏ tới `stream_policy.alpha_for_rate`, `Tail.pi_loo`. Chờ chốt.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
