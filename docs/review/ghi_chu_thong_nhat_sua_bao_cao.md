@@ -10,8 +10,8 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 | Bước | Nội dung | Liên quan | Trạng thái |
 |---|---|---|---|
 | 0 | Rà Chương 1: mục kiến trúc + lời gọi hệ thống, viết lại 1.3 bộ dữ liệu, lối tắt, … — ✅ chốt Chương 1 (1.1–1.10) 20/12 | phản biện "không có gì là mặc nhiên" | ✅ |
-| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1–1.4 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
-| 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | ⬜ |
+| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — ✅ chốt 1.1–1.6 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | ✅ |
+| 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | 🟡 |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ⬜ |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ⬜ |
@@ -385,7 +385,7 @@ lần chấm.
 Ghi chú: P(r ≤ α) ≤ α là tính chất chuẩn của giá trị p conformal (cần trích đúng chương/định lý trong [19] khi viết);
 câu về thay đổi phân bố giải thích trước khoảng cách 0,67% (kiểm định) và 25% (sandbox).
 
-**Trạng thái cuối 1.5, 1.6 (20/12, chờ xác nhận để đóng bước 1):**
+**✅ Đã chốt 1.5, 1.6 (20/12) — bước 1 hoàn tất:**
 - 1.5 ký hiệu: p (xác suất lớp mã độc; phần trực tuyến = lớp Mirai), n (1.491 pcap / 1.167 strace), b, r = tỉ lệ vượt
   (thay π / điểm hiếm / độ hiếm), r_min, α, τ (= 1%, mới), t_h (chỉ minh họa 2.2.3). Slide: π → r.
 - 1.6: mẫu = tệp ELF; Hash = SHA-256, đơn vị chia và đánh giá ngoại tuyến, dùng khi nói bộ dữ liệu (1 Hash = 1 lần
