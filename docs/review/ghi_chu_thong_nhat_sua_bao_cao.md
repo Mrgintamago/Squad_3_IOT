@@ -1332,3 +1332,13 @@ báo nhầm 10/1.491, phát hiện 1.076/1.179 (khớp `shortcut/alarm_val.csv`)
 7. **Độ nhạy τ (thử nghiệm, `tamhv14_alpha_by_target.csv`):** 1% → α 0,00134, b ≤ 0 / 0 (pcap / strace), 10/1.491,
    1.076/1.179; 2% → 0,00335, b ≤ 3 / 2, 28/1.491, 1.096/1.179; 5% → 0,00685, b ≤ 9 / 6, 72/1.491, 1.108/1.179.
 8. **Hạn chế:** 103 Mirai bị sót đều không có lần chấm strace (bản ghi ≤ 119 dòng; 99/103 ARM) → chỉ còn pcap.
+**Làm rõ bước 9 (20/12): bảng biến thể đã huấn luyện những mô hình nào?** `exp_shortcut.py` (E11) dòng 102–113: học trên
+tập huấn luyện, LightGBM 150 cây, lr 0,2; tập hiệu chỉnh = Hash lành tính kiểm định. Huấn luyện thật: `main` 24 mô hình
+(strace 10 + sar 8 + pcap 6); `bo100` 10 mô hình strace (bỏ 119 dòng); `activity`, `activity_nodisk` 8 + 8 mô hình sar —
+tổng 50. Nhóm nosar KHÔNG học thêm (`_parts` dòng 140–147): `main_nosar` = strace main + pcap main; `bo100_nosar` =
+strace bo100 (10) + pcap main (6) = 16, bộ duy nhất lưu bundle (`SAVE_FSETS`). Mỗi luật có α riêng chọn theo quy tắc 1%.
+Chỉ dòng bo100_nosar được script bước 9 tái lập độc lập; các dòng khác là lát cắt `shortcut/alarm_val.csv`, tái lập bằng
+`python -m offline.exp_shortcut` (~5 phút, học lại 50 mô hình). Câu báo cáo sửa: "Thử nghiệm E11 huấn luyện các mô hình
+theo mốc cho từng nguồn và một bộ mô hình strace sau khi bỏ 100 lời gọi đầu; các cấu hình được so sánh bằng cách ghép
+các bộ mô hình này, mỗi cấu hình dùng α riêng chọn trên tập kiểm định. Cấu hình bo100_nosar gồm 10 mô hình strace (bỏ
+100 lời gọi đầu) và 6 mô hình pcap."
