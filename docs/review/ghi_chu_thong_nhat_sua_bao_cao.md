@@ -17,7 +17,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ✅ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ✅ |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
-| 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng" | ✅ (chốt cùng bước 2) |
+| 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | 🟡 |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / π / α | A1, A3, A12, A13 | ⬜ |
@@ -783,7 +783,7 @@ Chi tiết từng bước thuộc bước 3–7 của lộ trình; bước 2 ch�
 
 ### Bước 2 / bước 5 lộ trình — lý do loại họ dưới 10 mẫu (20/12) — ✅ đã duyệt
 Nhóm yêu cầu: có điều kiện loại, rationale, số liệu, ước lượng ảnh hưởng, đo thực tế, tài liệu; gộp hướng phát triển.
-**Đo thực tế (script nháp scratchpad, sẽ chuyển vào script phụ lục):**
+**Đo thực tế** (nay tái lập bằng `docs/review/scripts/tamhv14_rare_families.py`, xem Bước 6):
 
 | Hash | Họ | KT | Phần | family LightGBM (không học họ này) | binary LightGBM (huấn luyện bỏ 6 mẫu) | bo100_nosar |
 |---|---|---|---|---|---|---|
@@ -1044,3 +1044,99 @@ chuẩn hóa, ngoài việc khớp tên giữa các kiến trúc.
 **8. Còn mở:** (a) số trang [5] cho câu "chỉ giữ số lần gọi" (đối chiếu PDF); (b) số thứ tự [M1], [G1]–[G3], [C1] khi
 đưa vào danh mục tài liệu tham khảo; (c) Bảng 2.y trong báo cáo chọn mấy dòng của mục 4 (đề xuất 3 dòng: MIPS fcntl,
 x86 mmap, MIPS pipe).
+
+## Bước 6. Họ dưới 10 mẫu — bổ sung theo góp ý B4.1–B4.3 (20/12, chờ duyệt)
+Phần lý do đã chốt cùng bước 2 (mục "Bước 2 / bước 5 lộ trình — lý do loại họ dưới 10 mẫu"). Bước này bổ sung: script
+tái lập trong repo, luật IF … THEN (B4.1), thí nghiệm "tách ra thành nhóm hiếm" (B4.2), trả lời "con gà và quả trứng"
+và "nếu họ đó quá nguy hiểm thì sao".
+
+**1. Script và đầu ra.** `docs/review/scripts/tamhv14_rare_families.py` (chạy từ gốc repo, khoảng 5 phút; cần bảng đặc
+trưng trong `outputs/cache`, dựng bằng `features.build_all()`, khoảng 7 phút). Không đổi dữ liệu, split hay mô hình của
+pipeline; chỉ học thêm LightGBM cùng cấu hình benchmark (300 cây, sâu 8, trọng số lớp cân bằng) và đọc bundle
+`bo100_nosar` đã lưu. Đầu ra `docs/review/tamhv14_rare_families/`: `tamhv14_label_counts.csv`, `tamhv14_rare_hash.csv`,
+`tamhv14_online_checks.csv`, `tamhv14_rare_class.csv`, `tamhv14_rare_class_changed.csv`, `tamhv14_summary.json`.
+Kiểm tra tái lập: mô hình family 5 lớp cho macro-F1 kiểm thử **0,7951**, trùng `benchmark/summary.csv`; Hash
+`2e3a8f45` có r_min = 0,012 sau 6 lần chấm, trùng bảng đo cũ ở bước 2.
+
+**2. Luật loại (B4.1), đúng như `data.frequent_families` và `data.task_frame`:**
+
+> IF số Hash của một họ trong bảng căn chỉnh (đủ 3 nguồn, nhãn khác Unknown) < `MIN_CLASS_HASHES` (= 10, `config.py`)
+> THEN họ đó không là một lớp của bài toán family và malfam: các Hash của họ không vào tập huấn luyện, kiểm định,
+> kiểm thử của hai bài toán này;
+> ELSE họ đó là một lớp.
+> Ở bài toán binary và ở bộ phát hiện trực tuyến, các Hash này vẫn mang nhãn mã độc, không bị loại.
+
+Bài toán family vì vậy có **5 lớp**: Benign, Mirai, DarkNexus, Gafgyt, Generic (trả lời góp ý "mô hình 5 lớp không
+thấy ở đâu": báo cáo phải ghi rõ con số và tên 5 lớp ở mục định nghĩa bài toán).
+
+| Nhãn | Ban đầu | Sau căn chỉnh | Huấn luyện | Kiểm định | Kiểm thử | Là lớp family |
+|---|---|---|---|---|---|---|
+| Benign | 9.678 | 9.323 | 5.967 | 1.491 | 1.865 | có |
+| Mirai | 7.602 | 7.368 | 4.715 | 1.179 | 1.474 | có |
+| DarkNexus | 225 | 219 | 140 | 35 | 44 | có |
+| Gafgyt | 69 | 60 | 38 | 10 | 12 | có |
+| Generic | 47 | 47 | 29 | 8 | 10 | có |
+| Tsunami | 3 | 3 | 2 | 1 | 0 | không |
+| Agent | 2 | 2 | 2 | 0 | 0 | không |
+| Rudedevil | 1 | 1 | 1 | 0 | 0 | không |
+| Unknown | 2.647 | 0 | — | — | — | không |
+
+Khoảng trống giữa họ hiếm lớn nhất (3) và họ nhỏ nhất còn là lớp (Generic 47): mọi ngưỡng từ 4 đến 47 cho cùng kết quả,
+nên kết quả không phụ thuộc việc chọn đúng số 10.
+
+**3. Các mô hình làm gì với 6 Hash bị loại** (`tamhv14_rare_hash.csv`, `tamhv14_online_checks.csv`):
+
+| Hash | Họ | KT | Phần | Dòng strace / pcap | Family 5 lớp: đoán, P(Benign) | Binary (học không có 6 Hash): P(mã độc) | Trực tuyến `bo100_nosar` |
+|---|---|---|---|---|---|---|---|
+| 2e3a8f45 | Agent | ARM | train | 20 / 26 | Mirai, 6·10⁻⁸ | 1,000000 | không báo: chỉ 6 lần chấm pcap (strace 20 dòng ≤ 119), r_min 0,012 > α |
+| ac32d173 | Agent | MIPSEL | train | 6.297 / 335 | Mirai, 4·10⁻⁸ | 0,999999 | báo từ pcap-1 và strace-1 |
+| d7aa8821 | Rudedevil | MIPSEL | train | 279 / 207 | Mirai, 2·10⁻⁶ | 0,999999 | báo từ pcap-1 |
+| a95e6c1f | Tsunami | ARM | train | 3.855 / 387 | Mirai, 5·10⁻⁹ | 1,000000 | báo từ pcap-1 |
+| b04de82e | Tsunami | ARM | val | 41.225 / 32 | Mirai, 5·10⁻⁸ | 1,000000 | báo từ pcap-2 |
+| b70614e7 | Tsunami | ARM | train | 3.638 / 367 | Mirai, 3·10⁻⁹ | 1,000000 | báo từ pcap-1 |
+
+α = 0,00134 (luật `any`). Không mẫu nào bị coi là lành tính. Bộ phát hiện trực tuyến bắt 5/6; mẫu bị sót
+`2e3a8f45` sót vì cùng nguyên nhân với 103 Hash Mirai bị sót (strace ngắn hơn 119 dòng nên không có lần chấm strace),
+không vì thuộc họ hiếm.
+
+**4. Thử "tách ra thành nhóm hiếm" (B4.2):** gộp Tsunami, Agent, Rudedevil thành một lớp "Hiếm" (6 Hash), bài toán 6 lớp.
+- (a) Học trên tập huấn luyện (5 Hash Hiếm), chấm tập kiểm thử (0 Hash Hiếm): không Hash kiểm thử nào bị đoán là
+  Hiếm. Macro-F1 của 5 lớp lớn 0,7951 → 0,8423, nhưng chỉ do **6 Hash** kiểm thử đổi dự đoán, chủ yếu ở Generic
+  (10 mẫu kiểm thử, F1 0,40 → 0,625; `tamhv14_rare_class_changed.csv`). Khoảng tin cậy 95% của chênh lệch (bootstrap
+  ghép cặp 1.000 lần trên tập kiểm thử) là **[−0,006; 0,106]**, chứa 0: không phân biệt được với dao động do số mẫu nhỏ
+  của Generic và Gafgyt. Không dùng con số 0,8423 làm kết quả.
+- (b) Bỏ-một-ra trên 6 Hash Hiếm (học với 5 Hash Hiếm còn lại, đoán Hash bị bỏ ra): **0/6** được đoán là Hiếm; cả 6
+  bị đoán là Mirai, xác suất lớp Hiếm lớn nhất 1,8·10⁻⁴. Với 5 mẫu của 3 họ khác nhau, lớp "Hiếm" không học được: các
+  họ này không có chung một hành vi để mô hình nhận ra.
+- Kết luận: tách nhóm hiếm không thêm khả năng nhận diện họ hiếm; giữ cách làm hiện tại (loại khỏi bài toán phân họ,
+  giữ ở bài toán phát hiện).
+
+**5. "Con gà và quả trứng" và "nếu họ đó quá nguy hiểm thì sao":**
+- Loại chỉ áp cho bài toán *phân họ*. Bài toán *phát hiện* (binary, trực tuyến) không cần biết họ: mô hình chỉ cần tách
+  mã độc khỏi lành tính, và ngưỡng báo động được hiệu chỉnh trên dữ liệu lành tính (mục 1.10), không trên từng họ. Vì
+  vậy một họ mới hoặc hiếm vẫn bị phát hiện mà không cần có trong tập huấn luyện: đo được 6/6 (binary) và 5/6 (trực
+  tuyến). Vòng lặp "cần mẫu để học họ, cần học họ để phát hiện" không xảy ra với phát hiện.
+- Với phân họ, vòng lặp có thật: chưa đủ mẫu thì không học được họ. Cách đi ra: mẫu bị phát hiện là mã độc nhưng không
+  khớp họ nào được đưa đi phân tích và lưu lại; khi một họ đủ số mẫu tối thiểu thì thêm làm lớp mới và học lại.
+- Nếu một họ hiếm nguy hiểm: rủi ro đo được không phải bỏ sót (mẫu vẫn bị báo động) mà là **gán sai họ** (cả 6 thành
+  Mirai). Phản ứng dựa trên họ (vd chặn theo kiểu tấn công của Mirai) có thể sai. Hệ thống hiện chưa có cách nói "không
+  thuộc họ nào đã biết"; đây là hạn chế, ghi ở hướng phát triển.
+
+**6. Hướng phát triển (B4.3):** (1) thu thêm mẫu của các họ hiếm; (2) hai tầng: phát hiện trước, phân họ sau, chỉ trả
+họ khi đủ tin cậy; (3) nhãn "họ chưa xác định": dùng tỉ lệ vượt r (mục 1.10) tính trên từng họ đã biết, nếu mẫu hiếm
+gặp với mọi họ thì từ chối gán họ [9]; (4) đánh giá trên họ không có trong huấn luyện (bỏ cả một họ ra khi học), cách
+làm của [9], [17]; nguồn mới cần kiểm: CADE (Yang và cộng sự, USENIX Security 2021).
+
+**7. Đoạn đề xuất cho báo cáo (mục định nghĩa bài toán, Chương 2):**
+
+> Bài toán family gồm 5 lớp: Benign, Mirai, DarkNexus, Gafgyt và Generic. Một họ chỉ được dùng làm lớp khi có ít nhất 10
+> Hash trong bảng đã căn chỉnh; ba họ Tsunami (3 Hash), Agent (2) và Rudedevil (1) không đạt điều kiện này nên không
+> tham gia bài toán family và malfam, nhưng vẫn mang nhãn mã độc trong bài toán binary và trong đánh giá phát hiện trực
+> tuyến. Vì họ nhỏ nhất còn lại (Generic) có 47 Hash, mọi ngưỡng từ 4 đến 47 cho cùng tập lớp. Với 6 Hash này, không
+> thể đánh giá một lớp riêng: tập kiểm thử không có Hash nào, tập kiểm định có 1. Thí nghiệm gộp ba họ thành một lớp
+> "hiếm" cho thấy mô hình không nhận ra lớp này (0/6 Hash được đoán đúng khi bỏ-một-ra). Ở chiều ngược lại, cả 6 Hash
+> đều bị mô hình binary xếp là mã độc và 5/6 bị bộ phát hiện trực tuyến báo động; Hash còn lại bị sót vì bản ghi strace
+> quá ngắn, giống các Hash Mirai bị sót (mục 3.2). Như vậy việc loại các họ này chỉ ảnh hưởng đến khả năng gọi đúng tên
+> họ, không ảnh hưởng đến khả năng phát hiện; khả năng nhận ra họ chưa biết được để ở hướng phát triển.
+
+**8. Còn mở:** số mục 1.10, 3.2 và [9], [17] theo đánh số cuối; kiểm nguồn CADE.

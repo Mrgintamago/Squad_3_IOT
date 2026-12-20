@@ -1,0 +1,33 @@
+{
+ "min_class_hashes": 10,
+ "lop_family": [
+  "Benign",
+  "DarkNexus",
+  "Gafgyt",
+  "Generic",
+  "Mirai"
+ ],
+ "ho_hiem": {
+  "Agent": 2,
+  "Rudedevil": 1,
+  "Tsunami": 3
+ },
+ "ho_it_nhat_con_la_lop": {
+  "nhan": "Generic",
+  "so_hash_sau_can_chinh": 47
+ },
+ "family5_test_macro_f1": 0.7951078730373884,
+ "family6_test_macro_f1_5_lop": 0.8423087921430144,
+ "family6_test_so_hash_doan_hiem": 0,
+ "family6_so_hash_test_doi_du_doan": 6,
+ "family6_tru_family5_macro_f1_ci95_bootstrap": [
+  -0.005782713401607833,
+  0.10603003157313602
+ ],
+ "family5_doan_la_benign": 0,
+ "binary_p_ma_doc_min": 0.999998939960468,
+ "online_alpha_any": 0.0013404825737265414,
+ "online_bao_dong": 5,
+ "hiem_loo_dung": 0,
+ "seconds": 317.9
+}
