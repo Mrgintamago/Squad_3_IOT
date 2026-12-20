@@ -593,7 +593,7 @@ số mẫu (bản đầy đủ mô tả không có nguồn).
   thời gian; không ghép theo thời điểm, tổng hợp riêng từng nguồn (mục 2.1.4).
 - Cần quyết: giữ cụm "như Mirai" (chưa lấy số trang trong [1]); thêm nguồn AhnLab cho Tsunami.
 
-### Bản nháp mục 1.4 Bộ dữ liệu (20/12, chờ duyệt)
+### Bản nháp mục 1.4 Bộ dữ liệu (20/12) — ✅ đã duyệt
 
 Ý chính theo đoạn: (1) đơn vị công bố [5, 23]; mã độc IoTPOT [16] 2023–2024; giữ 4 kiến trúc qua header ELF [5 tr. 5];
 lành tính GPT-4.1-mini, toolchain OpenWrt, > 3.000/kiến trúc, có mạng + ghi đĩa [5 tr. 8]. (2) Quy trình thu [32]:
