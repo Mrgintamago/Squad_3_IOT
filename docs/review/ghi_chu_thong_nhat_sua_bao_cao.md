@@ -557,3 +557,20 @@ Tham chiếu phải đổi trong báo cáo ngắn (theo dòng của bản chuy�
 "như mục 1.5" → 1.6; 1.8 cũ "mục 1.7" → 1.8; 2.1.7 "mục 1.4" → 1.5, "mục 1.6" → 1.7; 2.2.3 "mục 1.8" → 1.9; 3.1.1
 "mục 1.7" → 1.8; 3.1.3 "mục 1.7" → 1.8; 3.1.4 "mục 1.5" → 1.6; ghi chú Bảng 3.5 "mục 1.7" → 1.8; Mục lục; Kết cấu
 báo cáo (Mở đầu 5). Slide: trang 28 "mục 1.6" → 1.7 (rà lại toàn bộ slide khi sửa).
+
+### Bản nháp mục 1.2 mới (20/12, chờ duyệt)
+
+> **1.2 Kiến trúc vi xử lý và lời gọi hệ thống.** Kiến trúc: ARM; MIPS và MIPSEL (cùng tập lệnh, khác thứ tự byte:
+> big-endian / little-endian); x86 bản 32 bit. Header ELF ghi kiến trúc đích; tệp của kiến trúc này không chạy trên
+> kiến trúc khác → mã độc IoT biên dịch nhiều bản (DarkNexus 12 kiến trúc [22]). Liên kết tĩnh / động; sau `execve`
+> có chuỗi lời gọi chuẩn bị (thiết lập TLS) do cách biên dịch và thư viện C quyết định. Tên lời gọi khác theo kiến
+> trúc vì mỗi kiến trúc có bảng lời gọi riêng [M1 syscalls(2)]: (1) biến thể 64 bit trên máy 32 bit — `fcntl64`,
+> `stat64`, `_llseek`, `mmap2`, `clock_gettime64`; (2) bản mới có thêm tham số — `openat`/`open`, `pipe2`/`pipe`,
+> `rt_sigaction`; (3) tên riêng kiến trúc — `set_tls` (ARM) ↔ `set_thread_area` (MIPS, MIPSEL, x86) [G3],
+> `chown32` (ARM, x86) ↔ `chown` (MIPS, MIPSEL). Biến thể do thư viện C và kiến trúc quyết định (vd glibc ARM:
+> `fstat()` → `fstatat64` [G1]); hai biến thể có thể cùng có trên một kiến trúc (cả 4 kiến trúc có `mmap` và `mmap2`)
+> → cần đưa về tên chung (mục 2.1.3).
+
+Đã kiểm trên schema: `chown` (MIPS, MIPSEL), `chown32` (ARM, x86), `set_tls` (ARM), `set_thread_area` (MIPS, MIPSEL,
+x86), `cacheflush` (ARM, MIPS, MIPSEL), `mmap2`/`fcntl64`/`_llseek`/`rt_sigaction` (cả 4), `clock_gettime64` (MIPS,
+MIPSEL, x86), `openat` (ARM). Không khẳng định "lành tính liên kết động, mã độc liên kết tĩnh" (chưa kiểm trên tệp mẫu).
