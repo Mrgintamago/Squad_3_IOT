@@ -9,7 +9,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 
 | Bước | Nội dung | Liên quan | Trạng thái |
 |---|---|---|---|
-| 0 | Rà Chương 1: mục kiến trúc + lời gọi hệ thống, viết lại 1.3 bộ dữ liệu, lối tắt, … | phản biện "không có gì là mặc nhiên" | 🟡 |
+| 0 | Rà Chương 1: mục kiến trúc + lời gọi hệ thống, viết lại 1.3 bộ dữ liệu, lối tắt, … — ✅ chốt Chương 1 (1.1–1.10) 20/12 | phản biện "không có gì là mặc nhiên" | ✅ |
 | 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1–1.4 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
 | 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | ⬜ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
@@ -529,7 +529,7 @@ K* — giữ.
 
 **D. Trực tuyến:** phát hiện ngoại tuyến / trực tuyến (không "online", "phát hiện sống") — đổi; mốc quan sát (không
 "tầm") — giữ; mô hình theo mốc pcap-1…pcap-50, strace-1…strace-1000 — giữ; bỏ 100 lời gọi đầu (= 119 dòng) — giữ, ghi
-119; lần chấm — giữ; xác suất Mirai p (không "điểm") — đổi; độ hiếm r (không "điểm hiếm", π) — đổi; ngưỡng α — giữ;
+119; lần chấm — giữ; xác suất Mirai p (không "điểm") — đổi; tỉ lệ vượt r (không "độ hiếm", "điểm hiếm", π) — đổi; tập hiệu chỉnh (không "tập tham chiếu") — mới; ngưỡng α — giữ;
 **báo động** (không trộn "cảnh báo") — đổi, slide sửa theo; báo nhầm / bỏ sót, tỉ lệ luôn nói rõ đơn vị (Hash hay lần
 chạy) — giữ; thời gian phát hiện (không "TTD") — giữ; độ trễ xử lý — giữ; phát lại / chạy thật — giữ; sandbox, máy
 ảo QEMU, máy biên (không "gateway") — giữ.
@@ -744,9 +744,17 @@ Không dùng đại từ "ta"; văn phong học thuật, khách quan: chủ ng�
 cần; không giọng hội thoại; hạn chế in đậm (chỉ tiêu đề đoạn); công thức đánh số (1.x). Áp dụng khi soát lại 1.1–1.9 đã
 duyệt trước khi đưa vào docx.
 
-### Mục 1.10 bản học thuật (20/12, chờ duyệt)
+### Mục 1.10 bản học thuật (20/12) — ✅ đã duyệt
 Cùng nội dung bản viết lại trước (bài toán chọn ngưỡng; 3 hạn chế; tập hiệu chỉnh ⊂ tập kiểm định + 3 điều kiện; tỉ lệ
 vượt r = (1 + b)/(1 + n) đánh số công thức; thang đo chung P(r ≤ α) ≤ α [19]; chọn α 3 bước với r_min, k = ⌊τ · n⌋, α
 là giá trị lớn nhất nhỏ hơn r_min thứ k + 1; đánh đổi α; điều kiện không lệch miền; số cụ thể ở 2.2.3), viết lại theo
 quy ước văn phong: "Ký hiệu p là…", "Tập hiệu chỉnh gồm…", "Tỉ lệ vượt của mẫu mới được định nghĩa…", "Ngưỡng α được
 xác định trên tập hiệu chỉnh theo ba bước…".
+
+## ✅ Chốt Chương 1 (20/12)
+Khung 1.1–1.10 (1.2 kiến trúc và lời gọi hệ thống; 1.4 bộ dữ liệu viết lại; 1.9 phát hiện trực tuyến và mô hình theo
+mốc; 1.10 ngưỡng báo động bản học thuật). Thuật ngữ bổ sung đã chốt: **tập hiệu chỉnh** (calibration set; thay "tập
+tham chiếu"), **tỉ lệ vượt r** (thay "độ hiếm"). Bảng thuật ngữ và GLOSSARY.md đã cập nhật.
+Việc còn lại trước khi đưa vào docx: soát văn phong 1.1–1.9 theo quy ước; kiểm 6 nguồn mới (AhnLab, Geirhos, Nogueira,
+Rhode 2018/2019, Sun, Dachraoui, Mori); vị trí trong [19]; số trang [5] đối chiếu PDF; đánh số lại tham chiếu "mục 1.x",
+bảng, công thức.

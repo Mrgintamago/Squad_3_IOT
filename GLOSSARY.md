@@ -107,12 +107,16 @@ Một mô hình học trên dữ liệu của đúng một mốc quan sát. Gọ
 Xác suất lớp Mirai do mô hình cho ra ở một lần chấm.
 _Tránh_: điểm, điểm lành tính
 
-**Độ hiếm** (r):
-r = (1 + b) / (1 + n), b là số Hash lành tính của tập kiểm định có xác suất Mirai ≥ p. r nhỏ nghĩa là hiếm gặp ở dữ liệu lành tính. r không phải xác suất là mã độc.
-_Tránh_: điểm π, điểm hiếm, π
+**Tập hiệu chỉnh** (calibration set):
+Các mẫu lành tính của tập kiểm định, được chính mô hình đang xét chấm sẵn một lần; dùng để tính tỉ lệ vượt.
+_Tránh_: tập tham chiếu
+
+**Tỉ lệ vượt** (r):
+r = (1 + b) / (1 + n), b là số mẫu trong tập hiệu chỉnh được cùng mô hình chấm xác suất ≥ p. Là tỉ lệ mẫu lành tính (kể cả mẫu đang xét) bị chấm cao bằng hoặc hơn. Không phải xác suất là mã độc. Trong conformal prediction gọi là giá trị p thực nghiệm.
+_Tránh_: độ hiếm, điểm π, điểm hiếm, π
 
 **α**:
-Ngưỡng của độ hiếm r. Báo động khi r ≤ α. Mỗi luật hợp nhất có một α, chọn trên validation.
+Ngưỡng của tỉ lệ vượt r. Báo động khi r ≤ α. Mỗi luật hợp nhất có một α, chọn trên validation.
 
 **Luật hợp nhất**:
 Cách gộp kết quả của 3 nguồn thành một báo động:
