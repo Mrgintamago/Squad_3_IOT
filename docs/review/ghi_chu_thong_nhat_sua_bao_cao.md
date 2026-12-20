@@ -173,6 +173,33 @@ chạy nhãn Benign. Thống nhất:
 - Báo động: p_h > t_h (tương đương r ≤ α với α hiện tại).
 - Không dùng chữ "điểm" cho p, S_h, t_h. Hình nháp: đổi "Điểm x" → "Xác suất Mirai x".
 
+**Bảng nháp 1.5 (20/12): dòng = lần chạy tập kiểm định, cột = 16 mô hình, ô = xác suất Mirai p_h**
+
+Tính lại p_h cho toàn bộ 2.670 lần chạy kiểm định (1.491 Benign, 1.179 Mirai) bằng `stream_features` + bundle
+`bo100_nosar` (script nháp `scratchpad/tbl/val_probs.py`, chưa đưa vào repo). Kết quả: báo nhầm **10/1.491**, phát hiện
+**1.076/1.179** — khớp `shortcut/alarm_val.csv`; mọi p_h của lần chạy lành tính trùng khớp phần tử trong S_h.
+Tương đương "r ≤ α ⇔ p_h > t_h" đúng ở **35.117/35.117** lần chấm (với lần chạy lành tính kiểm định: t_h tính khi bỏ
+chính lần chạy đó).
+
+| Lần chạy | KT | Nhãn | pcap-1 | pcap-2 | pcap-5 | pcap-10 | pcap-20 | pcap-50 | strace-1 | strace-2 | strace-5 | strace-10 | strace-20 | strace-50 | strace-100 | strace-200 | strace-500 | strace-1000 | Kết quả |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **t_h** | | | 0,999941 | 0,9971 | 0,9909 | 0,9980 | 0,9936 | 0,9988 | 0,999617 | 0,999142 | 0,999113 | 0,999700 | 0,999506 | 0,999939 | 0,999731 | 0,9989 | 0,0142 | 0,0041 | |
+| 0a12a110 | ARM | Mirai | 0,5943 | 0,5711 | 0,1613 | 0,4728 | 0,8057 | **0,999646*** | 0,9935 | **0,999720** | **0,999989** | **0,999983** | **0,999994** | **0,999994** | **1,000000** | **1,000000** | **1,000000** | **1,000000** | báo động |
+| 01233770 | MIPS | Mirai | **0,999989** | **0,999993** | **0,999985** | **0,999999** | **0,999997** | **1,000000** | **0,999958** | **0,999975** | **1,000000** | **1,000000** | **1,000000** | **0,999998** | **0,999999** | **1,000000** | **1,000000** | **1,000000** | báo động |
+| 03451da0 | ARM | Mirai | 0,4930 | 0,6893 | 0,4509 | 0,1867 | 0,1919 | 0,5845* | — | — | — | — | — | — | — | — | — | — | không báo |
+| 00cabfa8 | x86 | Benign | 0,0040 | 0,0002 | 0,0000 | 0,0000 | 0,0000 | 0,0000* | 0,0001 | 0,0000 | 0,0000 | 0,0000 | 0,0000 | 0,0000 | 0,0000 | 0,0000 | 0,0000 | 0,0000 | không báo |
+| 2afcc732 | ARM | Benign | 0,3466 | 0,5002 | 0,2499 | **0,9980** | 0,9655 | **0,9988*** | — | — | — | — | — | — | — | — | — | — | báo động |
+
+- In đậm = lần chấm gây báo động. `*` = chấm lúc kết thúc lần chạy trên toàn bộ dữ liệu đã có (ít hơn mốc).
+  `—` = không chấm (strace ≤ 119 dòng nên không còn dữ liệu sau khi bỏ 100 lời gọi đầu).
+- `2afcc732` (lành tính, báo nhầm): chính nó là lần chạy có xác suất Mirai cao nhất ở pcap-10 (0,9980 = t_h) và pcap-50;
+  khi bỏ nó ra, ngưỡng pcap-10 còn 0,9886 → p > ngưỡng → báo nhầm. Cơ chế này giải thích 10 lần báo nhầm trên tập kiểm định.
+- Phát hiện thêm: cả **103 lần chạy Mirai bị bỏ sót đều không có lần chấm strace nào** (strace ≤ 119 dòng); 99/103 là ARM.
+- Lưu ý định nghĩa S_h của strace: luôn n_h = 1.167 phần tử ở mọi mốc; lần chạy ngắn hơn mốc được chấm trên toàn bộ
+  dòng có (như bảng tiền tố lúc huấn luyện).
+- Vấn đề trình bày: xác suất gần 1 phải ghi 6 chữ số mới so được với t_h; bảng 19 cột cần trang ngang hoặc tách 2 bảng
+  (pcap 6 cột, strace 10 cột).
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
