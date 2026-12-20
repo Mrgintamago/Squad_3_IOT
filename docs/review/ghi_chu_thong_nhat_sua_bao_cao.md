@@ -21,7 +21,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
-| 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ⬜ |
+| 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | 🟡 |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | ⬜ |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
 
@@ -1345,3 +1345,28 @@ Chỉ dòng bo100_nosar được script bước 9 tái lập độc lập; các 
 theo mốc cho từng nguồn và một bộ mô hình strace sau khi bỏ 100 lời gọi đầu; các cấu hình được so sánh bằng cách ghép
 các bộ mô hình này, mỗi cấu hình dùng α riêng chọn trên tập kiểm định. Cấu hình bo100_nosar gồm 10 mô hình strace (bỏ
 100 lời gọi đầu) và 6 mô hình pcap."
+
+## Bước 10. Kết quả trực tuyến: Bảng 3.4–3.6, số chưa có nguồn (20/12, đề xuất chờ duyệt)
+Script `docs/review/scripts/tamhv14_online_results.py`, đầu ra `docs/review/tamhv14_online_results/` (chạy từ gốc repo,
+~1 phút). Nguồn: nhật ký chấm `outputs/results/sandbox/20261103/live/live_20261103_111349.jsonl`, luồng NDJSON gốc
+`.../live/*/*.edge.ndjson.gz` (80 lượt), `runs.csv`, `hash_list.csv`, `outputs/results/realtime/sandbox_live_*_runs.csv`.
+
+**Đã tái lập (khớp báo cáo):** chạy thật 03/11: báo nhầm 10/40 (ARM 8/10, x86 2/10, MIPS / MIPSEL 0), Mirai 36/37
+(ARM 9/10), ≤ 10 s 25/37, trung vị 4,84 s (p90 35,8 s), lành tính bị báo trung vị 17,74 s; 3/3 mẫu họ khác (DarkNexus);
+5 báo động sau 120 s đều là lần chấm lúc kết thúc, đều ARM (Mirai 3, lành tính 2); độ trễ xử lý 1 lần chấm trung vị
+1,32 ms, p95 6,09 ms (n = 1.162); bộ mô hình 7.880.275 byte. Phát lại sandbox: 29/10 lành tính 5/40, Mirai 37/37;
+02/11 9/40, 281/288; 03/11 10/40, 36/37.
+
+**Đề xuất sửa:**
+1. **Bảng 3.4 (A4):** đúng "ba kiểu": (1) phát lại tập kiểm định; (2) phát lại sandbox (gộp các đợt 29/10, 02/11
+   [+ 07/12 nếu có nguồn]); (3) chạy thật 03/11. Thêm đợt 29/10 (đã có nguồn, đang được nhắc trong văn bản "ba phiên 5, 9,
+   10" nhưng thiếu trong bảng).
+2. **Bảng 3.6, độ trễ thu thập (C2):** thay số đo thử 23/10 (3,9 s / 5,5 s, chỉ có trong journal) bằng số đo trên 80
+   lượt chạy thật 03/11 (giờ Ubuntu, tính từ lúc gửi lệnh chạy mẫu đến khi sự kiện đầu tiên rời bộ thu thập):
+   strace trung vị 1,23 s (p90 2,04 s); pcap 3,48 s (p90 16,3 s); sar 2,70 s (p90 38,3 s). Theo kiến trúc: pcap đầu ARM
+   11,9 s so với MIPS 1,5 s, MIPSEL 2,0 s, x86 6,4 s; sar đầu ARM 32,4 s — giải thích ARM phát hiện chậm và sót nhiều
+   hơn. Truyền dữ liệu: 80/80 lượt verified, 0 hụt số thứ tự, 0 sự kiện bị bỏ (tính lại từ NDJSON).
+3. **Truyền tới máy biên ~3 ms:** chỉ có trong `outputs/results/sandbox/20261103/README.md` (đo sau khi trừ lệch
+   đồng hồ ~−1,4 s), chưa có script → giữ kèm trích README và ghi "đo của nhóm", hoặc bỏ.
+4. **Đợt 07/12 (C1):** không có thư mục thí nghiệm / tệp kết quả trong repo (chỉ `docs/worklog/quang.md`) → Quang đẩy
+   dữ liệu + kết quả lên repo, hoặc bỏ dòng 07/12 khỏi Bảng 3.4, 3.5 và đoạn văn.
