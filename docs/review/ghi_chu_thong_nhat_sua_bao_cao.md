@@ -853,7 +853,7 @@ Hướng phát triển: mô hình chịu được thiếu một nguồn (vd stra
 
 ### Bước 4 bổ sung (20/12): bước phân tích miền giá trị + lát cắt 23 cột — ✅ đã duyệt
 Nhóm yêu cầu: phân tích miền giá trị toàn bộ 3 nguồn × 4 kiến trúc, output lên git, trích nguồn; cắt lát 23 cột vào báo cáo, rationale rõ.
-- Script `src/offline/exp_domain.py` (bước tùy chọn `domain` của `run_offline.py`), commit `afd642f`; đầu ra `outputs/results/offline/domain/`: columns.csv (2.325 cột), cross_arch.csv, truncated_23.csv, summary.json. Chạy: `python run_offline.py --steps domain` (~5,5 phút).
+- Script `docs/review/scripts/tamhv14_domain.py` (tạo ở commit `afd642f` dưới tên `src/offline/exp_domain.py`, bước `domain` của `run_offline.py`; 20/12 chuyển ra docs/review, thêm tiền tố, bỏ khỏi pipeline chung); đầu ra `docs/review/tamhv14_domain/`: tamhv14_columns.csv (2.325 cột), tamhv14_cross_arch.csv, tamhv14_truncated_23.csv, tamhv14_summary.json. Chạy từ gốc repo: `python docs/review/scripts/tamhv14_domain.py` (~5,5 phút). Chạy lại 20/12 (duckdb 1.5.6 theo `src/requirements.txt`; bản 2.x không chạy được): mọi số đếm, min, max, trung bình khớp bản đã commit; chỉ phân vị xấp xỉ (`approx_quantile`, p01/p50/p99) lệch nhẹ giữa các lần chạy (21/2.325 ô p99 của columns, 45/8.449 ô p50/p99 của distribution), cùng giá trị chuỗi mẫu và thứ tự Hash trong ô. Tệp giữ bản đã commit. Khi trích phân vị vào báo cáo ghi là giá trị xấp xỉ.
 - Kết quả phụ: mọi cột `Call_*` strace ở 4 kiến trúc là số nguyên 0–20, không thiếu (dùng cho bước 7); pcap `Rate` có giá trị vô cực ở cả 4 kiến trúc (563/449/540/483 dòng); mô tả khớp description.xlsx: sar, pcap 100%, strace 99,8%.
 
 **Tóm tắt theo kiến trúc**
@@ -895,10 +895,10 @@ Nhóm yêu cầu: phân tích miền giá trị toàn bộ 3 nguồn × 4 kiến
 | `Call_tim` | x86 | {0, 1} | 2 | 04623ccf:Mirai; 4b4f335d:Mirai | 4526; 3400 | time, times |
 
 ### Bước 4 bổ sung (20/12): phân bố giá trị (theo lời dặn của thầy) — ✅ đã duyệt
-Bước `domain` thêm (commit `2b6c7c0`): `distribution.csv` (mỗi cột × kiến trúc × nhóm nhãn Benign / Mirai / mã độc
-khác / Unknown: số dòng, tỉ lệ khác 0, trung bình, phân vị 1/50/99, max, số Hash khác 0) và `sparse_columns.csv`
+Script `tamhv14_domain.py` thêm (commit `2b6c7c0`): `tamhv14_distribution.csv` (mỗi cột × kiến trúc × nhóm nhãn Benign / Mirai / mã độc
+khác / Unknown: số dòng, tỉ lệ khác 0, trung bình, phân vị 1/50/99, max, số Hash khác 0) và `tamhv14_sparse_columns.csv`
 (mọi cột số khác 0 ở 1–70 Hash, mỗi Hash một dòng: nhãn, số dòng khác 0, độ dài bản ghi, vị trí từ cuối).
-Chạy riêng: `python -m offline.exp_domain --only dist` (~5 phút).
+Chạy riêng: `python docs/review/scripts/tamhv14_domain.py --only dist` (~5 phút).
 
 Kết quả "giá trị rải rác" (328 cặp cột–kiến trúc khác 0 ở ≤ 70 Hash):
 
@@ -923,7 +923,7 @@ giây. Script đọc lại đúng các hàm của `features.py` đang dùng
 110), không đổi đặc trưng. Có kiểm tra: các bước quy tắc script ghi ra phải cho đúng kết quả của `semantic_name`.
 Đầu ra `docs/review/tamhv14_rename/`:
 - `tamhv14_names.csv`: 181 tên gốc, mỗi tên 1 dòng: có ở kiến trúc nào, xử lý (bỏ / giữ nguyên / đổi tên), các bước quy tắc,
-  tên chung, nhóm biến thể, mã căn cứ, mô tả trong `description.xlsx`, số Hash khác 0 ở từng kiến trúc (từ bước domain).
+  tên chung, nhóm biến thể, mã căn cứ, mô tả trong `description.xlsx`, số Hash khác 0 ở từng kiến trúc (từ `tamhv14_domain.py`).
 - `tamhv14_rename_diff.txt`: dạng diff theo góp ý "dùng diff để tập trung xem 181 → 133": mỗi tên chung bị thay đổi có dòng
   `-` (tên gốc, kiến trúc, quy tắc, căn cứ) và dòng `+` (tên chung); cuối tệp là 23 cột bị bỏ.
 - `tamhv14_per_arch.csv`, `tamhv14_merged_within_arch.csv`, `tamhv14_sources.csv` (câu trích nguyên văn), `tamhv14_summary.json`.

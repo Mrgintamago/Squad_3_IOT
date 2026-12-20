@@ -14,7 +14,7 @@ Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một
 Đầu ra docs/review/tamhv14_rename/:
     tamhv14_names.csv           một dòng cho mỗi tên cột Call_* gốc (hợp 4 kiến trúc = 181): có ở kiến trúc nào, xử lý (bỏ /
                         giữ nguyên / đổi tên), các bước quy tắc đã áp dụng, tên chung, nhóm biến thể, mã nguồn căn cứ,
-                        mô tả trong description.xlsx, số Hash khác 0 ở từng kiến trúc (lấy từ bước domain nếu có)
+                        mô tả trong description.xlsx, số Hash khác 0 ở từng kiến trúc (lấy từ tamhv14_domain.py nếu có)
     tamhv14_per_arch.csv        số cột theo kiến trúc: Call_* gốc -> bỏ 23 cột cắt cụt -> sau chuẩn hóa; số tên chung gom >= 2 cột
     tamhv14_merged_within_arch.csv  các tên chung gom >= 2 cột trong CÙNG một kiến trúc: từng cột thành phần, số Hash khác 0 theo
                         nhóm nhãn, số Hash dùng >= 2 biến thể (nơi việc cộng số đếm thực sự gộp hai biến thể)
@@ -42,7 +42,7 @@ from offline import features as F
 
 OUT_DIR = os.path.join(ROOT, "docs", "review", "tamhv14_rename")
 PFX = "tamhv14_"   # quy ước: mọi tệp code / đầu ra của phần rà soát này có tiền tố tamhv14
-DOMAIN_COLUMNS = os.path.join(cfg.OFFLINE_RESULTS_DIR, "domain", "columns.csv")
+DOMAIN_COLUMNS = os.path.join(ROOT, "docs", "review", "tamhv14_domain", "tamhv14_columns.csv")
 PREFIX = cfg.STRACE_CALL_PREFIX
 GROUP_SQL = ("CASE WHEN MalwareFamily = 'Benign' THEN 'Benign' WHEN MalwareFamily = 'Mirai' THEN 'Mirai' "
              "WHEN MalwareFamily IN ('Unknown', 'unknown') THEN 'Unknown' ELSE 'Mã độc khác' END")

@@ -11,25 +11,33 @@ Mỗi cột (theo từng tệp):
     Cột chuỗi: số giá trị khác nhau và tối đa 5 giá trị mẫu.
     Mô tả, danh sách kiến trúc, nguồn tham khảo lấy từ description.xlsx của tác giả bộ dữ liệu (nếu có).
 
-Đầu ra outputs/results/offline/domain/:
-    columns.csv       một dòng cho mỗi (nguồn, kiến trúc, cột)
-    cross_arch.csv    cột số có ở ít nhất 2 kiến trúc: min / trung vị / max của từng kiến trúc đặt cạnh nhau
-    truncated_23.csv  lát cắt 23 cột strace bị cắt cụt tên: miền giá trị, số dòng khác 0, các Hash có giá trị khác 0
+Đầu ra docs/review/tamhv14_domain/:
+    tamhv14_columns.csv       một dòng cho mỗi (nguồn, kiến trúc, cột)
+    tamhv14_cross_arch.csv    cột số có ở ít nhất 2 kiến trúc: min / trung vị / max của từng kiến trúc đặt cạnh nhau
+    tamhv14_truncated_23.csv  lát cắt 23 cột strace bị cắt cụt tên: miền giá trị, số dòng khác 0, các Hash có giá trị khác 0
                       (nhãn, độ dài bản ghi, vị trí dòng khác 0 tính từ cuối bản ghi), tên lời gọi đầy đủ có thể
-    distribution.csv  phân bố giá trị theo nhóm nhãn (Benign, Mirai, mã độc khác, Unknown) cho mỗi (nguồn, kiến trúc,
+    tamhv14_distribution.csv  phân bố giá trị theo nhóm nhãn (Benign, Mirai, mã độc khác, Unknown) cho mỗi (nguồn, kiến trúc,
                       cột số): số dòng, tỉ lệ dòng khác 0, trung bình, phân vị 1 / 50 / 99, max, số Hash khác 0
-    sparse_columns.csv  cột số chỉ khác 0 ở 1–70 Hash (giá trị rải rác): mỗi Hash có giá trị khác 0 một dòng, kèm nhãn,
+    tamhv14_sparse_columns.csv  cột số chỉ khác 0 ở 1–70 Hash (giá trị rải rác): mỗi Hash có giá trị khác 0 một dòng, kèm nhãn,
                       số dòng khác 0, độ dài bản ghi, vị trí dòng khác 0 gần cuối nhất (0 = dòng cuối)
-    summary.json      số cột theo nguồn x kiến trúc, tóm tắt 23 cột
+    tamhv14_summary.json      số cột theo nguồn x kiến trúc, tóm tắt 23 cột
 
-Chạy (từ src/):  python -m offline.exp_domain      hoặc      python run_offline.py --steps domain
-                 python -m offline.exp_domain --only dist   (chỉ chạy lại distribution / sparse, dùng columns.csv sẵn có)
+Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một bước của pipeline chung (run_offline.py).
+Mọi tệp đầu ra có tiền tố tamhv14_.
+
+Chạy (từ gốc repo):  python docs/review/scripts/tamhv14_domain.py
+                     python docs/review/scripts/tamhv14_domain.py --only dist   (chỉ chạy lại distribution / sparse,
+                     dùng tamhv14_columns.csv sẵn có)
 """
 
 import json
 import os
 import re
+import sys
 import time
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import duckdb
 import pandas as pd
@@ -39,7 +47,8 @@ import config as cfg
 from offline import features as F
 
 EXP = "domain"
-OUT_DIR = os.path.join(cfg.OFFLINE_RESULTS_DIR, EXP)
+OUT_DIR = os.path.join(ROOT, "docs", "review", "tamhv14_domain")
+PFX = "tamhv14_"   # quy ước: mọi tệp code / đầu ra của phần rà soát này có tiền tố tamhv14
 SOURCES = ("strace", "sar", "pcap")
 META = ("Hash", "MalwareFamily", "Arch")
 NUM_PREFIX = ("int", "uint", "float", "double", "decimal")
@@ -218,7 +227,7 @@ def run_dist(con=None, col_df: pd.DataFrame = None) -> dict:
     t0 = time.time()
     con = con or duckdb.connect()
     if col_df is None:
-        col_df = pd.read_csv(os.path.join(OUT_DIR, "columns.csv"))
+        col_df = pd.read_csv(os.path.join(OUT_DIR, PFX + "columns.csv"))
     rows = []
     for src in SOURCES:
         for arch in cfg.ARCHITECTURES:
@@ -228,9 +237,9 @@ def run_dist(con=None, col_df: pd.DataFrame = None) -> dict:
             rows += [{"source": src, "arch": arch, **r} for r in _distribution(con, path, num, types)]
             print(f"[domain] phân bố {src} {arch} ({time.time() - t0:.0f}s)")
     dist = pd.DataFrame(rows)
-    dist.to_csv(os.path.join(OUT_DIR, "distribution.csv"), index=False)
+    dist.to_csv(os.path.join(OUT_DIR, PFX + "distribution.csv"), index=False)
     sp = _sparse(con, col_df)
-    sp.to_csv(os.path.join(OUT_DIR, "sparse_columns.csv"), index=False)
+    sp.to_csv(os.path.join(OUT_DIR, PFX + "sparse_columns.csv"), index=False)
     cols = sp.drop_duplicates(["source", "arch", "column"])
     by_lab = sp.groupby("label").size().to_dict()
     res = {"sparse_max_hash": SPARSE_MAX_HASH,
@@ -261,7 +270,7 @@ def run() -> dict:
                              "desc_arch": d[1], "desc_reference": d[2]})
             print(f"[domain] {src} {arch}: {len(num)} cột số, {len(txt)} cột chuỗi ({time.time() - t0:.0f}s)")
     col_df = pd.DataFrame(rows)
-    col_df.to_csv(os.path.join(OUT_DIR, "columns.csv"), index=False)
+    col_df.to_csv(os.path.join(OUT_DIR, PFX + "columns.csv"), index=False)
 
     num_df = col_df[col_df["dtype"].str.startswith(NUM_PREFIX)]
     wide = num_df.pivot_table(index=["source", "column"], columns="arch", values=["min", "p50", "max"],
@@ -269,10 +278,10 @@ def run() -> dict:
     wide.columns = [f"{s}_{a}" for s, a in wide.columns]
     wide["n_arch"] = num_df.groupby(["source", "column"])["arch"].nunique()
     wide = wide[wide["n_arch"] >= 2].reset_index()
-    wide.to_csv(os.path.join(OUT_DIR, "cross_arch.csv"), index=False)
+    wide.to_csv(os.path.join(OUT_DIR, PFX + "cross_arch.csv"), index=False)
 
     tr = _truncated_slice(con, col_df)
-    tr.to_csv(os.path.join(OUT_DIR, "truncated_23.csv"), index=False)
+    tr.to_csv(os.path.join(OUT_DIR, PFX + "truncated_23.csv"), index=False)
 
     count = (col_df.assign(kind=col_df["dtype"].str.startswith(NUM_PREFIX).map({True: "số", False: "chuỗi"}))
              .groupby(["source", "arch", "kind"]).size().unstack(fill_value=0))
@@ -288,7 +297,7 @@ def run() -> dict:
     }
     summary["distribution"] = run_dist(con, col_df)
     summary["seconds"] = round(time.time() - t0, 1)
-    with open(os.path.join(OUT_DIR, "summary.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT_DIR, PFX + "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=1)
     print(f"[domain] xong: {len(col_df)} cột, {time.time() - t0:.0f}s -> {OUT_DIR}")
     return summary
@@ -298,7 +307,7 @@ if __name__ == "__main__":
     import sys
     if "--only" in sys.argv and "dist" in sys.argv:
         res = run_dist()
-        path = os.path.join(OUT_DIR, "summary.json")
+        path = os.path.join(OUT_DIR, PFX + "summary.json")
         summ = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
         summ["distribution"] = res
         with open(path, "w", encoding="utf-8") as f:
