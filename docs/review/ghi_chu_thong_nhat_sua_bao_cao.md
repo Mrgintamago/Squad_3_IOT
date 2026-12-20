@@ -328,6 +328,36 @@ dụ bịa n = 4, thay số thật.
 Chuyển sang 2.2.3: bảng ký hiệu chi tiết, điều kiện x ≠ y, ví dụ số, câu tương đương p > t_h, mã giả, bảng minh họa.
 Bản 1 (ở trên) giữ để tham khảo, thay bằng bản 2 nếu được duyệt.
 
+**Dự thảo 1.8, bản 3 (20/12) — nhóm nhắc: đây là Chương 1, người đọc chưa biết Chương 2.** Chỉ dùng khái niệm đã có
+ở 1.1–1.7 (Hash, mô hình phân loại, tập huấn luyện/kiểm định/kiểm thử, tỉ lệ báo nhầm); không nhắc 16 mô hình, mốc,
+lần chấm.
+
+> ### 1.8 Ngưỡng báo động hiệu chỉnh trên dữ liệu lành tính
+> **Bài toán chọn ngưỡng.** Mô hình phân loại cho mỗi mẫu một xác suất p thuộc lớp mã độc; để quyết định báo động hay
+> không cần một ngưỡng. Ngưỡng quyết định hai loại sai đối nghịch: báo nhầm và bỏ sót. Trong giám sát an ninh, báo nhầm
+> phải giữ dưới một mức cho trước vì mỗi cảnh báo sai tốn công người kiểm tra.
+>
+> **Hạn chế của ngưỡng đặt trên xác suất** (vd p ≥ 0,5): (1) xác suất của mô hình học máy không nhất thiết khớp tần
+> suất thực tế nên từ ngưỡng không suy ra được tỉ lệ báo nhầm; (2) các mô hình khác nhau có thang xác suất khác nhau;
+> (3) khi một mẫu được kiểm tra nhiều lần, mỗi lần thêm một cơ hội báo nhầm.
+>
+> **Quy đổi xác suất thành tỉ lệ.** Lấy tập tham chiếu n mẫu lành tính đã biết nhãn, không dùng khi huấn luyện, cho mô
+> hình chấm. Mẫu mới có xác suất p: b = số mẫu tham chiếu có xác suất ≥ p; r = (1 + b)/(1 + n). r xấp xỉ tỉ lệ mẫu
+> lành tính bị chấm cao bằng hoặc hơn mẫu đang xét (vị trí của p trên phân bố xác suất của dữ liệu lành tính). +1 tính cả
+> chính mẫu mới nên r > 0. Giá trị p thực nghiệm trong conformal prediction [19]; đã dùng trong phân loại mã độc [9]. r
+> không phải xác suất mẫu là mã độc.
+>
+> **Tính chất làm r thành thang đo chung.** Nếu mẫu mới là lành tính và cùng phân bố với tập tham chiếu thì
+> P(r ≤ α) ≤ α với mọi α [19]: ngưỡng trên r chính là tỉ lệ báo nhầm của một lần kiểm tra, bất kể mô hình. Nhiều mô hình
+> dùng chung một α; báo động khi r ≤ α. Kiểm tra nhiều lần: α chọn trên tập kiểm định sao cho tỉ lệ mẫu lành tính bị
+> báo ở ít nhất một lần không vượt mức cho phép. Đánh đổi α. Tính chất chỉ đúng khi dữ liệu lành tính lúc vận hành cùng
+> phân bố với tập tham chiếu; môi trường thay đổi thì báo nhầm thực tế có thể cao hơn α.
+>
+> Cách áp dụng và giá trị α cụ thể: mục 2.2.3.
+
+Ghi chú: P(r ≤ α) ≤ α là tính chất chuẩn của giá trị p conformal (cần trích đúng chương/định lý trong [19] khi viết);
+câu về thay đổi phân bố giải thích trước khoảng cách 0,67% (kiểm định) và 25% (sandbox).
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
