@@ -833,3 +833,18 @@ thiếu sar ở Gafgyt gấp ~4 lần lớp khác → giữ (sar NaN) dễ sinh 
 (strace + pcap đoán đúng 7/9 Gafgyt, 5/6 DarkNexus ≈ kiểm thử 7/12, 43/44); điểm yếu Gafgyt do ít mẫu (12 mẫu kiểm thử,
 CI macro-F1 0,684–0,870), không do bước này. Chưa đo: recall Gafgyt nếu giữ 9 mẫu (cần chạy lại, lẫn tác động lối tắt).
 Hướng phát triển: mô hình chịu được thiếu một nguồn (vd strace + pcap riêng cho mẫu không có sar).
+
+## Bước 4. 23 cột bị cắt cụt (20/12, đề xuất chờ duyệt)
+1. Định nghĩa: 23 cột `Call_<tên>` có tên bị cắt; `description.xlsx`: "Incomplete output due to program termination".
+2. Cơ chế: sandbox `kill -9` strace khi hết giờ (`analysis.py` dòng 252, commit `0ce8796`) → dòng cuối strace.log cắt giữa
+   tên → bộ chuyển đổi tạo cột mới.
+3. Thống kê (parquet gốc): miền {0, 1}, không NaN; mỗi cột khác 0 ở 1–2 dòng; 28 dòng / 77,8 triệu dòng (ARM, MIPS, x86;
+   MIPSEL không có); 28 Hash (24 Mirai, 2 DarkNexus, 2 Benign); 28/28 ở dòng cuối của Hash.
+4. Tên đầy đủ: 8/23 suy ra duy nhất (cloc → clock_gettime, gettime → gettimeofday, na → nanosleep, readlin → readlink,
+   rt_sigact → rt_sigaction, socke → socket, setso → setsockopt, ioct → ioctl); 15/23 mơ hồ (Call_g > 14 ứng viên,
+   Call_s > 25). Phụ lục: bảng 23 dòng (cột, kiến trúc, tên có thể, số dòng ≠ 0, nhãn Hash, vị trí, độ dài bản ghi).
+5. Chỉ bỏ cột, không bỏ dòng / mẫu (trả lời "xác nhận dòng bỏ là benign": không có dòng nào bị bỏ).
+6. Ảnh hưởng: ước lượng ≤ 1/157 ≈ 0,0064 vào mean; thí nghiệm thêm 69 đặc trưng vào LightGBM family: kiểm định 0,7589
+   [0,6702–0,8434] → 0,7589; kiểm thử 0,7951 [0,6781–0,8696] → 0,7951 — giống hệt (mô hình không dùng).
+7. Không ghép về tên đầy đủ: 15/23 không xác định; 8 còn lại chỉ thêm 1 lần đếm ở 1–2 mẫu, không đổi kết quả.
+8. Nguồn: description.xlsx, mã sandbox tác giả; số liệu nhóm đo. (Script ở scratchpad → script phụ lục.)
