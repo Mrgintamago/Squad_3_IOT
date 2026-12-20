@@ -138,3 +138,17 @@ có căn cứ, gần stat hơn; giữ nguyên và ghi là hạn chế, hay đổ
 **Đo ảnh hưởng `fstatat → fstat` (20/12):** `Call_fstatat64` chỉ có ở ARM; trong 4.904 Hash ARM chỉ **2 Hash** (đều
 Generic) có giá trị > 0; mọi Benign, Mirai đều = 0. Đổi sang `stat` chỉ làm đổi số đếm của 2/17.023 mẫu. Đề xuất: giữ
 nguyên, ghi 1 câu hạn chế kèm con số này.
+
+**Lý do chọn `fstatat → fstat` (20/12, theo yêu cầu: phải có lý do, không ghi "không có căn cứ"):**
+1. glibc, `sysdeps/unix/sysv/linux/fstat64.c` (bminor/glibc, nhánh master, đọc 20/12): với "All kABIs with non-LFS
+   support and with old 32-bit time_t support e.g. arm, csky, i386, …", `fstat()` được cài bằng
+   `__fstatat64_time64 (fd, "", buf, AT_EMPTY_PATH)`; hàm này gọi `statx` hoặc syscall `fstatat64`
+   (`fstatat64.c`). ⇒ `fstatat64` trên ARM thường là `fstat()` của chương trình. Khớp việc `Call_fstatat64` chỉ có
+   ở ARM (MIPS, MIPSEL, x86 không có cột này).
+2. `description.xlsx`: `Call_fstatat64` = `Call_fstat` = "get file status"; `Call_stat` mô tả khác.
+3. Nhất quán với họ `-at`: `openat → open`, `unlinkat → unlink`.
+- Giới hạn: không có đối số nên không kiểm từng lần gọi; chưa biết libc của 2 mẫu Generic; ảnh hưởng 2/4.904 mẫu ARM.
+- Câu dự thảo cho báo cáo: "`fstatat64` được quy về `fstat` vì trên ARM 32 bit, glibc thực hiện `fstat()` bằng
+  `fstatat64(fd, "", …, AT_EMPTY_PATH)` [glibc, fstat64.c], và tài liệu bộ dữ liệu mô tả hai lời gọi như nhau. Do dữ
+  liệu không ghi đối số, không kiểm được từng lần gọi; lời gọi này chỉ xuất hiện ở 2/4.904 mẫu ARM."
+- Chưa chốt.
