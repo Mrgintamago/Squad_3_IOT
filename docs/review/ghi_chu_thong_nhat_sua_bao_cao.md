@@ -592,3 +592,18 @@ số mẫu (bản đầy đủ mô tả không có nguồn).
 - đoạn mới "Ba nguồn không đồng bộ thời gian": strace theo lời gọi, sar theo giây, pcap theo 10 gói; chỉ sar giữ dấu
   thời gian; không ghép theo thời điểm, tổng hợp riêng từng nguồn (mục 2.1.4).
 - Cần quyết: giữ cụm "như Mirai" (chưa lấy số trang trong [1]); thêm nguồn AhnLab cho Tsunami.
+
+### Bản nháp mục 1.4 Bộ dữ liệu (20/12, chờ duyệt)
+
+Ý chính theo đoạn: (1) đơn vị công bố [5, 23]; mã độc IoTPOT [16] 2023–2024; giữ 4 kiến trúc qua header ELF [5 tr. 5];
+lành tính GPT-4.1-mini, toolchain OpenWrt, > 3.000/kiến trúc, có mạng + ghi đĩa [5 tr. 8]. (2) Quy trình thu [32]:
+QEMU + OpenWrt firmware sạch; sar mỗi giây + strace trong máy ảo, tshark phía máy chủ; hết giờ `kill -9` strace (dòng
+cuối có thể bị cắt); khởi động lại để chép log. Thời lượng: bài báo không ghi; đo được sar trung vị 119–120 bản ghi/Hash
+(ARM, x86), 95–98 (MIPS, MIPSEL; p5 = 82). Lọc lần chạy hỏng [5 tr. 8]. (3) Chuyển bảng: cửa sổ 20 lời gọi chỉ giữ tên;
+pcap2csv 10 gói [5 tr. 9; 15]; mã chuyển đổi không công bố. (4) Nhãn MalwareBazaar, Benign, Unknown [5 tr. 9].
+(5) 12 tệp parquet — Bảng 1.1 (Bảng 2.1 cũ chuyển lên, thêm số dòng: strace 22,0/30,0/27,6/25,9 triệu; sar
+646/431/517/529 nghìn; pcap 738/870/1.104/456 nghìn); `description.xlsx`. (6) Bảng 1.2 kiến trúc × nhãn, 20.274 Hash
+(`audit/1_counts_full.csv`). (7) Đặc điểm: mã độc chạy 2025, lành tính 01/2026; 2.647 Unknown đều không strace; strace
+ARM trung vị 16 (Benign) / 34 (Mirai) dòng so với 822 / 4.580 ở MIPS (đo trên dữ liệu thô, chỉ Benign và Mirai).
+Bỏ "image ARM OpenWrt 18.06" (chưa có nguồn công bố). Số trang [5] theo ghi chú 22/10 — cần đối chiếu PDF. Đánh số bảng
+Chương 2 phải dời.
