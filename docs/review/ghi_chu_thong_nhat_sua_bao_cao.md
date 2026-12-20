@@ -212,6 +212,12 @@ chính lần chạy đó).
 4. Công thức r, α đưa vào cuối như cách viết tương đương: b = 11 → r = 12/1.492 ≈ 0,0080; α ngay dưới 2/1.492 → chỉ
    b = 0 (p > t_h) mới ≤ α.
 
+**Làm rõ (20/12):** S_h, t_h chỉ lấy từ **1.491 Hash Benign của tập kiểm định** (`exp_stream.py` dòng 195–197,
+`neg = y == BENIGN`). 1.179 Hash Mirai kiểm định chỉ để đo phát hiện; họ khác không tham gia; không dùng tập huấn luyện
+(mô hình đã thấy → lạc quan) và tập kiểm thử (giữ kín). Strace: 1.167/1.491 Hash có > 119 dòng. Trong bộ dữ liệu 1 Hash
+= 1 lần chạy → báo cáo viết "Hash lành tính của tập kiểm định" thay "lần chạy lành tính" (liên quan 1.6); "lần chạy"
+dùng cho sandbox (1 Hash có thể chạy nhiều lần).
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
