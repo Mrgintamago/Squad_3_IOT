@@ -100,6 +100,17 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   `_1`) → báo cáo đầy đủ ghi 499 / 312. Thống nhất 500 / 313.
 - Miền giá trị từng cột chung giữa 4 kiến trúc: chuyển sang bước 7 (mới chắc strace: số nguyên 0–20).
 
+**Đề xuất 1.4 (20/12, chờ chốt) — cách viết số:**
+- Kiểm hình trong báo cáo ngắn: Hình 3.4 có cả "0.8" (chấm thập phân), "0,47" (phẩy thập phân), "1.000" (chấm hàng
+  nghìn) trong 1 hình, nhãn "test"; Hình 3.1 "100.0%" cạnh "(1.865)", "tập test"; Hình 3.3 "0.85", chú thích tên
+  biến `dong_thuan_da_tia`, nhãn "validation"; Hình 3.2 "0.25", "lgbm, SHAP trên test"; Hình 2.3 trục "1000" (không
+  dấu hàng nghìn), "α = 0,0013" khác văn bản 0,00134. Hình 3.5 ổn.
+- Đề xuất: (1) văn bản/bảng: phẩy thập phân, chấm hàng nghìn, ghi quy ước ở Danh mục ký hiệu; (2) giá trị gần 1 ghi
+  4 chữ số (0,9997 / 1,0000); (3) vẽ lại hình theo quy ước, nhãn tiếng Việt (kiểm định, kiểm thử, LightGBM), bỏ tên biến
+  code trong chú thích (script: `src/offline/fig_thesis.py`, `emu/sandbox/experiments/figures_20261104/make_figures.py`);
+  (4) α viết thống nhất "α ≈ 0,00134 (ngay dưới 2/1.492)" ở văn bản, hình, slide; (5) slide áp cùng quy ước (slide 19,
+  45 đang "1,000"). Tên đặc trưng trong Hình 3.2 giữ nguyên.
+
 1.4–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
