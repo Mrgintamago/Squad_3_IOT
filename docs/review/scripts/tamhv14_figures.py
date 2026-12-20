@@ -346,8 +346,36 @@ def hinh_3_4():
     _save(fig, "hinh_3_4")
 
 
+def hinh_3_5():
+    """Tỉ lệ cộng dồn lần chạy có báo động theo thời gian, chạy thật 03/11 (tamhv14_live_runs.csv)."""
+    import numpy as np
+    import pandas as pd
+    l = pd.read_csv(os.path.join(ROOT, "docs", "review", "tamhv14_online_results", "tamhv14_live_runs.csv"))
+    fig, ax = _chart(8.5, 3.8)
+    t = np.linspace(0, 135, 541)
+    for lab, mask, c in (("Mirai (37 lần chạy)", l.family == "Mirai", "#e0453a"),
+                         ("Lành tính (40 lần chạy)", l.kind == "benign", "#2a78d6")):
+        g = l[mask]
+        ta = g.loc[g.alarm, "t_first_alarm_s"].to_numpy()
+        ax.step(t, [(ta <= x).sum() / len(g) for x in t], where="post", color=c, lw=2, label=lab)
+    ax.axvline(10, color="#888888", ls=":", lw=1)
+    ax.axvline(120, color="#888888", ls="--", lw=1)
+    ax.text(10.8, 0.95, "10 s", color="#666666", fontsize=9)
+    ax.text(121, 0.5, "hết\n120 s", color="#666666", fontsize=9)
+    ax.set_xlim(0, 135)
+    ax.set_ylim(0, 1.02)
+    _comma_axis(ax.yaxis, 1)
+    ax.set_xlabel("Thời gian từ lúc gửi lệnh chạy mẫu (giây)")
+    ax.set_ylabel("Tỉ lệ lần chạy đã có báo động")
+    ax.grid(axis="y", color="#e5e5e5")
+    ax.legend(frameon=False, loc="center", bbox_to_anchor=(0.55, 0.45))
+    fig.tight_layout()
+    _save(fig, "hinh_3_5")
+
+
 FIGS = {"so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4, "so_do_2_5": so_do_2_5, "so_do_2_7": so_do_2_7,
-        "hinh_2_3": hinh_2_3, "hinh_3_1": hinh_3_1, "hinh_3_2": hinh_3_2, "hinh_3_3": hinh_3_3, "hinh_3_4": hinh_3_4}
+        "hinh_2_3": hinh_2_3, "hinh_3_1": hinh_3_1, "hinh_3_2": hinh_3_2, "hinh_3_3": hinh_3_3, "hinh_3_4": hinh_3_4,
+        "hinh_3_5": hinh_3_5}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or FIGS):

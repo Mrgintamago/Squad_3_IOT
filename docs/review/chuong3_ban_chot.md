@@ -175,3 +175,115 @@ N, mục 1.9). Với 1 dòng, mô hình không phân biệt được các lớp 
 dùng mô hình theo mốc ở phần trực tuyến (mục 2.2.1).
 
 @@vẽ_lại hinh_3_4 | Hình 3.4: Macro-F1 bài toán family theo số dòng strace đầu tiên (tập kiểm thử) | Nguồn: outputs/results/offline/early/horizon_family.csv (vẽ bằng docs/review/scripts/tamhv14_figures.py).
+
+## 3.2 Kết quả trực tuyến
+
+Mục này trình bày kết quả của cấu hình `bo100_nosar`, mô hình kết quả cuối của phần trực tuyến (mục 2.2), với luật báo
+động `any` và α ≈ 0,00134.
+
+### 3.2.1 Các kiểu thực nghiệm
+
+Phần trực tuyến được đánh giá bằng ba kiểu thực nghiệm, từ quy mô lớn đến sát thực tế (Bảng 3.5). Phát lại nghĩa là đọc
+dữ liệu đã thu theo đúng thứ tự đã ghi và đưa qua cùng mã chấm của máy biên, như thể dữ liệu đang tới. Cấu hình
+`bo100_nosar` chưa được chấm trên tập kiểm thử của bộ dữ liệu.
+
+*Bảng 3.5: Ba kiểu thực nghiệm trực tuyến*
+
+| Kiểu thực nghiệm | Dữ liệu | Số Hash hoặc lần chạy | Mục đích |
+|---|---|---|---|
+| Phát lại tập kiểm định | Các dòng parquet của tập kiểm định, theo thứ tự dòng | 1.491 Hash lành tính, 1.179 Hash Mirai | Chọn α; đo tỉ lệ báo nhầm và tỉ lệ phát hiện |
+| Phát lại dữ liệu sandbox | Dữ liệu thu khi chạy mẫu trong sandbox của nhóm, hai đợt 29/10 và 02/11 | 29/10: 40 lành tính, 37 Mirai; 02/11: 40 lành tính, 288 Mirai | Kiểm tra khi môi trường thu thập khác bộ dữ liệu |
+| Chạy thật (03/11) | Mẫu chạy trong sandbox, dữ liệu truyền qua NDJSON tới máy biên trong lúc mẫu đang chạy | 40 lành tính, 37 Mirai, 3 DarkNexus | Đo thời gian phát hiện và độ trễ thật |
+
+Nguồn: thực nghiệm của nhóm. Ba đợt sandbox dùng cùng 40 chương trình lành tính (10 cho mỗi kiến trúc); đợt 29/10 và
+03/11 dùng cùng 40 mẫu mã độc.
+
+### 3.2.2 Kết quả phát hiện
+
+*Bảng 3.6: Kết quả phát hiện Mirai của cấu hình bo100_nosar*
+
+| Thực nghiệm | Tỉ lệ báo nhầm | Tỉ lệ phát hiện | Phát hiện trong 10 s | Thời gian phát hiện trung vị |
+|---|---|---|---|---|
+| Phát lại tập kiểm định | 10/1.491 Hash (0,67%) | 1.076/1.179 Hash (91,3%) | — | — |
+| Phát lại sandbox 29/10 | 5/40 lần chạy (12,5%) | 37/37 (100%) | — | — |
+| Phát lại sandbox 02/11 | 9/40 (22,5%) | 281/288 (97,6%) | — | — |
+| Chạy thật 03/11 | 10/40 (25%), trong đó ARM 8/10 | 36/37 (97,3%) | 25/37 (67,6%) | 4,84 s |
+
+Các chỉ số định nghĩa ở mục 1.8. Thời gian phát hiện chỉ đo được khi chạy thật, vì dữ liệu strace của bộ dữ liệu không ghi
+thời điểm. Nguồn: `docs/review/tamhv14_online/tamhv14_summary.json` (tập kiểm định),
+`docs/review/tamhv14_online_results/tamhv14_replay.csv` (phát lại), `tamhv14_live_summary.json` (chạy thật).
+
+Trên tập kiểm định, tỉ lệ báo nhầm là 0,67%, dưới mức τ = 1% đặt ra khi chọn α, và 91,3% Hash Mirai bị phát hiện. Khi
+phát lại dữ liệu sandbox, tỉ lệ phát hiện là 97,6–100%, nhưng tỉ lệ báo nhầm tăng lên 12,5–22,5%.
+
+**Chạy thật.** Hệ thống phát hiện 36/37 lần chạy Mirai (khoảng tin cậy Wilson 95%: 0,862–0,995) và cả 3 lần chạy
+DarkNexus. Hình 3.5 là tỉ lệ cộng dồn của các lần chạy có báo động theo thời gian kể từ lúc gửi lệnh chạy mẫu. Với Mirai,
+thời gian phát hiện trung vị là 4,84 giây và 25/37 lần chạy được phát hiện trong 10 giây đầu. Với lành tính, 10/40 lần
+chạy bị báo nhầm (khoảng tin cậy 95%: 0,142–0,402), báo động đến sau trung vị 17,7 giây. Năm báo động đến sau 120 giây
+đều là lần chấm thêm khi lần chạy kết thúc (mục 2.2.5), đều trên ARM. Khi phát lại chính dữ liệu NDJSON của 80 lần chạy
+này qua cùng mã chấm, kết quả có báo động hay không của cả 80 lần chạy trùng với lúc chấm trực tiếp.
+
+@@vẽ_lại hinh_3_5 | Hình 3.5: Tỉ lệ cộng dồn lần chạy có báo động theo thời gian khi chạy thật (03/11) | Nguồn: docs/review/tamhv14_online_results/tamhv14_live_runs.csv (vẽ bằng docs/review/scripts/tamhv14_figures.py); thời điểm 0 là lúc gửi lệnh chạy mẫu.
+
+*Bảng 3.7: Kết quả chạy thật theo kiến trúc (03/11)*
+
+| Kiến trúc | Lớp | Số lần chạy | Có báo động | Thời gian tới báo động đầu tiên (trung vị) | Báo động trong 10 s |
+|---|---|---|---|---|---|
+| ARM | Benign | 10 | 8 | 23,6 s | 2/10 |
+| MIPS | Benign | 10 | 0 | — | 0/10 |
+| MIPSEL | Benign | 10 | 0 | — | 0/10 |
+| x86 | Benign | 10 | 2 | 11,7 s | 1/10 |
+| ARM | Mirai | 10 | 9 | 16,1 s | 1/10 |
+| MIPS | Mirai | 9 | 9 | 3,3 s | 8/9 |
+| MIPSEL | Mirai | 9 | 9 | 2,7 s | 8/9 |
+| x86 | Mirai | 9 | 9 | 5,7 s | 8/9 |
+
+Thời gian theo đồng hồ của máy Ubuntu, tính từ lúc gửi lệnh chạy mẫu, đã gồm độ trễ thu thập và truyền. Nguồn:
+`docs/review/tamhv14_online_results/tamhv14_live_runs.csv`.
+
+MIPS, MIPSEL và x86 phát hiện 8/9 lần chạy Mirai trong 10 giây; ARM chậm hơn rõ (trung vị 16,1 giây). Hai nguyên nhân
+đo được: nhiều mẫu ARM có quá ít dòng strace nên không có lần chấm strace (ở đợt 02/11 chỉ 27/72 mẫu Mirai ARM
+có lần chấm strace, so với 58–65/72 ở các kiến trúc khác; `outputs/results/sandbox/20261102/README.md`), và cửa sổ pcap đầu tiên của
+ARM đến muộn (trung vị 11,9 giây so với 1,5–6,4 giây ở các kiến trúc khác; Bảng 3.8), phù hợp với việc sandbox không
+sao chép lưu lượng của thiết bị lân cận cho ARM (mục 2.2.4).
+
+**Báo nhầm khi chạy trong sandbox.** Tỉ lệ báo nhầm khi chạy thật (25%) cao hơn nhiều so với trên tập kiểm định (0,67%),
+trong đó 8/10 chương trình lành tính ARM bị báo. Tập hiệu chỉnh và α được xác định trên dữ liệu của bộ dữ liệu, chưa
+dùng dữ liệu lành tính thu trong sandbox; các chương trình lành tính chạy trong sandbox cũng do nhóm biên dịch, khác
+chương trình lành tính của bộ dữ liệu. Đây là một trường hợp lệch miền (mục 1.8): bảo đảm báo nhầm không quá τ của mục
+1.10 chỉ đúng khi dữ liệu lành tính lúc vận hành có cùng phân bố với tập hiệu chỉnh. Con số này còn dao động giữa các
+đợt: cùng 40 chương trình lành tính, ba đợt 29/10, 02/11, 03/11 cho 5, 9 và 10 lần báo nhầm; riêng ARM là 4/10, 4/10 và
+8/10. Nếu dùng thêm sar, luật dùng cả ba nguồn báo nhầm 38/40 ở đợt 02/11 (`outputs/results/sandbox/20261102/README.md`),
+phù hợp với lý do không dùng sar ở mục 2.2.1. Nhóm chưa tách được phần báo nhầm do chương trình lành tính khác bộ dữ liệu
+và phần do dao động giữa các đợt.
+
+### 3.2.3 Thông số thời gian thực
+
+*Bảng 3.8: Thông số thời gian thực khi chạy thật (03/11, 80 lần chạy)*
+
+| Thông số | Định nghĩa | Kết quả |
+|---|---|---|
+| Thời gian phát hiện (Mirai) | Thời điểm báo động đầu tiên − thời điểm gửi lệnh chạy mẫu | Trung vị 4,84 s (p90 35,8 s); 25/37 lần chạy dưới 10 s |
+| Độ trễ thu thập | Từ lúc gửi lệnh chạy mẫu đến khi sự kiện đầu tiên của mỗi nguồn rời bộ thu thập | strace: trung vị 1,23 s (p90 2,04 s); pcap: 3,48 s (p90 16,3 s); sar: 2,70 s (p90 38,3 s). Cửa sổ pcap đầu tiên: ARM 11,9 s, MIPS 1,5 s, MIPSEL 2,0 s, x86 6,4 s; bản ghi sar đầu tiên của ARM 32,4 s |
+| Truyền dữ liệu tới máy biên | Dữ liệu có tới đủ hay không | 80/80 lần chạy đối chiếu đủ với nhật ký gốc; không hụt số thứ tự; không sự kiện nào bị bỏ |
+| Độ trễ xử lý một lần chấm | Từ lúc máy biên có đủ dữ liệu của một mốc đến lúc có quyết định: gồm chờ đến lượt, tính đặc trưng, chạy mô hình, tính r | Trung vị 1,32 ms; p95 6,09 ms (1.162 lần chấm) |
+| Kích thước bộ mô hình | Tệp chứa 16 mô hình, danh sách đặc trưng và tập hiệu chỉnh | 7,9 MB (7.880.275 byte) |
+
+Nguồn: `docs/review/tamhv14_online_results/tamhv14_live_summary.json`, `tamhv14_collect_summary.json` (tính lại từ 80 luồng
+NDJSON gốc). Máy biên chạy trên máy tính xách tay Windows.
+
+Độ trễ xử lý một lần chấm tính bằng mili giây, còn thời gian phát hiện tính bằng giây. Phần tính toán tại máy biên vì vậy
+chỉ chiếm một phần rất nhỏ của thời gian phát hiện; phần còn lại là thời gian để mẫu sinh ra đủ dữ liệu cho một mốc và
+để dữ liệu đi qua bộ thu thập.
+
+### 3.2.4 Hạn chế
+
+- Các con số trực tuyến được đo trên tập kiểm định của bộ dữ liệu và trên 40 chương trình lành tính chạy lặp lại trong
+  sandbox; cấu hình `bo100_nosar` chưa được chấm trên tập kiểm thử.
+- Mẫu mã độc chạy trong sandbox không lấy từ tập kiểm thử của bộ dữ liệu nhưng lấy từ tập huấn luyện và tập kiểm định, nên
+  chưa đo được khả năng phát hiện mẫu hoàn toàn mới.
+- Phần trực tuyến mới làm cho bài toán Mirai / lành tính; phân loại họ trực tuyến mới dừng ở mức thử nghiệm.
+- 103/1.179 Hash Mirai của tập kiểm định bị sót đều không có lần chấm strace (99 thuộc ARM); trên ARM, cả tỉ lệ báo
+  nhầm khi chạy thật lẫn thời gian phát hiện đều kém hơn ba kiến trúc còn lại.
+- Tập hiệu chỉnh chưa có dữ liệu lành tính của môi trường vận hành; hiệu chỉnh lại α trên dữ liệu lành tính thu tại nơi
+  triển khai là hướng phát triển trực tiếp nhất.
