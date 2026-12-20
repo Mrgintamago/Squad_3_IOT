@@ -111,6 +111,16 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   (4) α viết thống nhất "α ≈ 0,00134 (ngay dưới 2/1.492)" ở văn bản, hình, slide; (5) slide áp cùng quy ước (slide 19,
   45 đang "1,000"). Tên đặc trưng trong Hình 3.2 giữ nguyên.
 
+**Đề xuất 1.5 (20/12, chờ chốt) — ký hiệu p, π, α:**
+- Vấn đề: báo cáo dùng p cho xác suất mô hình nhưng lại gọi π là "giá trị p thực nghiệm" → "p" hai nghĩa.
+- Bảng ký hiệu (mục 1.8 + Danh mục ký hiệu): p = xác suất lớp Mirai của mô hình LightGBM ở một lần chấm, [0, 1];
+  n = số lần chạy lành tính tập kiểm định được cùng mô hình chấm (pcap 1.491, strace 1.167); b = số lần trong n có
+  điểm ≥ p; π = (1 + b)/(1 + n), điểm hiếm, [1/(1+n), 1]; π_min = π nhỏ nhất qua mọi lần chấm của 1 lần chạy;
+  α = ngưỡng, báo động khi π ≤ α, α ≈ 0,00134 (ngay dưới 2/1.492).
+- 3 câu kèm: π không phải xác suất là mã độc; trong conformal prediction π gọi là giá trị p thực nghiệm, báo cáo gọi
+  "điểm hiếm" để tránh nhầm với p; với α đã chọn, π ≤ α ⇔ b = 0.
+- Giữ ký hiệu π, α (khớp slide). Hỏi lại nhóm ý "Đổi ký hiệu ngưỡng → pi" của phản biện.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
