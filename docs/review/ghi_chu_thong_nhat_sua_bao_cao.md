@@ -12,8 +12,8 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 | 0 | Rà Chương 1: mục kiến trúc + lời gọi hệ thống, viết lại 1.3 bộ dữ liệu, lối tắt, … — ✅ chốt Chương 1 (1.1–1.10) 20/12 | phản biện "không có gì là mặc nhiên" | ✅ |
 | 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — ✅ chốt 1.1–1.6 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | ✅ |
 | 2 | Khung 6 bước tiền xử lý (theo thứ tự code) | B2, A7, A8, A9 | ✅ |
-| 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | 🟡 |
-| 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ⬜ |
+| 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ✅ |
+| 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | 🟡 |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ⬜ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng" | ✅ (chốt cùng bước 2) |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
@@ -807,7 +807,7 @@ Nhóm yêu cầu: có điều kiện loại, rationale, số liệu, ước lư�
 7. Hướng phát triển: thu thêm mẫu; hai tầng phát hiện → phân họ; "họ chưa xác định" bằng ngưỡng trên tỉ lệ vượt (như
    1.10, theo [9]); đánh giá trên họ không có trong huấn luyện.
 
-## Bước 3. Căn chỉnh ba nguồn (20/12, đề xuất chờ duyệt)
+## Bước 3. Căn chỉnh ba nguồn (20/12) — ✅ đã duyệt (kèm phần lớp hiếm)
 1. Quy tắc (`data.aligned`, data.py dòng 51): đủ strace, sar, pcap + nhãn ≠ Unknown: 20.274 → 17.023 (loại 3.251).
 2. Phân rã: 2.647 Unknown (100% không strace: 2.562 chỉ thiếu strace, 84 thiếu sar + strace, 1 thiếu pcap + strace) +
    604 có nhãn thiếu sar (đều có strace, pcap; Benign 355, Mirai 234, Gafgyt 9, DarkNexus 6; ARM 112, MIPS 263, MIPSEL
