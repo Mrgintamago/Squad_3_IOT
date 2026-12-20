@@ -4,6 +4,8 @@ Mục đích: đi qua từng bước nhỏ, thống nhất trước rồi mới 
 Căn cứ: ý kiến phản biện (mục D), `doi_chieu_so_lieu_2026-12-20.md` (mã A…, B…, C…), slide Canva.
 
 Trạng thái: ⬜ chưa bàn · 🟡 chờ duyệt · ✅ đã chốt · ⏭ hoãn
+Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần rà soát này có tiền tố `tamhv14_` (vd
+`docs/review/scripts/tamhv14_rename_table.py`, `docs/review/tamhv14_rename/tamhv14_names.csv`).
 
 ## Lộ trình
 
@@ -914,19 +916,19 @@ bảng 23 cột.
 Gom các phần đã chốt ở 1.2, 1.2-bis và "Câu hỏi: chuẩn hóa tên có làm mất ý nghĩa" thành một bước, thêm script sinh
 bảng phụ lục và trả lời từng góp ý phản biện liên quan.
 
-**1. Script và đầu ra.** `docs/review/scripts/rename_table.py`, thuộc phần rà soát báo cáo, không phải bước của
-pipeline chung (`run_offline.py` giữ nguyên); chạy từ gốc repo `python docs/review/scripts/rename_table.py`, khoảng 2
+**1. Script và đầu ra.** `docs/review/scripts/tamhv14_rename_table.py`, thuộc phần rà soát báo cáo, không phải bước của
+pipeline chung (`run_offline.py` giữ nguyên); chạy từ gốc repo `python docs/review/scripts/tamhv14_rename_table.py`, khoảng 2
 giây. Script đọc lại đúng các hàm của `features.py` đang dùng
 (`truncated_calls` dòng 61, `_ALIASES` dòng 39, `semantic_name` dòng 47, `_sem_groups` dòng 102, `_sem_expr` dòng
 110), không đổi đặc trưng. Có kiểm tra: các bước quy tắc script ghi ra phải cho đúng kết quả của `semantic_name`.
-Đầu ra `docs/review/rename/`:
-- `names.csv`: 181 tên gốc, mỗi tên 1 dòng: có ở kiến trúc nào, xử lý (bỏ / giữ nguyên / đổi tên), các bước quy tắc,
+Đầu ra `docs/review/tamhv14_rename/`:
+- `tamhv14_names.csv`: 181 tên gốc, mỗi tên 1 dòng: có ở kiến trúc nào, xử lý (bỏ / giữ nguyên / đổi tên), các bước quy tắc,
   tên chung, nhóm biến thể, mã căn cứ, mô tả trong `description.xlsx`, số Hash khác 0 ở từng kiến trúc (từ bước domain).
-- `rename_diff.txt`: dạng diff theo góp ý "dùng diff để tập trung xem 181 → 133": mỗi tên chung bị thay đổi có dòng
+- `tamhv14_rename_diff.txt`: dạng diff theo góp ý "dùng diff để tập trung xem 181 → 133": mỗi tên chung bị thay đổi có dòng
   `-` (tên gốc, kiến trúc, quy tắc, căn cứ) và dòng `+` (tên chung); cuối tệp là 23 cột bị bỏ.
-- `per_arch.csv`, `merged_within_arch.csv`, `sources.csv` (câu trích nguyên văn), `summary.json`.
+- `tamhv14_per_arch.csv`, `tamhv14_merged_within_arch.csv`, `tamhv14_sources.csv` (câu trích nguyên văn), `tamhv14_summary.json`.
 
-**2. Bảng thân bài** (`per_arch.csv`):
+**2. Bảng thân bài** (`tamhv14_per_arch.csv`):
 
 | Kiến trúc | `Call_*` gốc | Bỏ 23 cột cắt cụt | Sau chuẩn hóa | Số cột đổi tên | Tên chung gom ≥ 2 cột |
 |---|---|---|---|---|---|
@@ -940,7 +942,7 @@ giây. Script đọc lại đúng các hàm của `features.py` đang dùng
 Số mới: **giao tăng 87 → 92** nhờ chuẩn hóa, tức có 5 lời gọi trước đây mang tên khác nhau giữa các kiến trúc, nay được
 nhận ra là có ở cả bốn kiến trúc. Đây là số đo trực tiếp cho mục đích của bước này.
 
-**3. 37 tên đổi, chia 6 nhóm, 0 tên thiếu căn cứ** (`names.csv`, `sources.csv`):
+**3. 37 tên đổi, chia 6 nhóm, 0 tên thiếu căn cứ** (`tamhv14_names.csv`, `tamhv14_sources.csv`):
 
 | Nhóm biến thể | Số tên | Tên gốc | Căn cứ |
 |---|---|---|---|
@@ -958,7 +960,7 @@ sigsuspend(2) (cùng commit `ae6b2218`); glibc `clock_gettime.c` dòng 33–34, 
 `__NR_clock_gettime`, tức hai tên là một lời gọi. Quy tắc cắt `_time64` vì vậy có căn cứ trong mã glibc, không chỉ dựa
 vào thư glibc mà tác giả bộ dữ liệu trích.
 
-**4. Cộng số đếm trong cùng kiến trúc: biến thể nào được dùng phụ thuộc nhãn** (`merged_within_arch.csv`, số Hash có
+**4. Cộng số đếm trong cùng kiến trúc: biến thể nào được dùng phụ thuộc nhãn** (`tamhv14_merged_within_arch.csv`, số Hash có
 giá trị khác 0):
 
 | Kiến trúc | Tên chung | Biến thể cũ: Benign / Mirai | Biến thể mới: Benign / Mirai | Hash dùng cả hai |
@@ -1014,10 +1016,10 @@ chuẩn hóa, ngoài việc khớp tên giữa các kiến trúc.
   dữ liệu không chuẩn hóa tên (dữ liệu phát hành giữ tên gốc) nhưng mô tả mỗi cặp bằng cùng một câu trong
   `description.xlsx` và trích syscalls(2). Nhóm đề xuất xử lý và lấy căn cứ cho từng tên từ man-pages và mã glibc
   (mục 3), kèm số liệu cho thấy điều gì bị mất (mục 4, 5).
-- *"Dùng diff để tập trung xem 181 → 133":* `rename_diff.txt`.
+- *"Dùng diff để tập trung xem 181 → 133":* `tamhv14_rename_diff.txt`.
 - *"Kiến trúc có khác nhau không? So sánh ý nghĩa: thủ công":* có, bảng mục 2 theo từng kiến trúc. Việc so sánh ý
   nghĩa là đối chiếu thủ công từng tên với man-pages và glibc; script không tự suy ra ý nghĩa mà chỉ áp hai quy tắc và
-  ghi lại căn cứ đã đối chiếu (`BASIS` trong `rename_table.py`). Nếu dữ liệu mới có tên đổi mà chưa đối chiếu, script ghi
+  ghi lại căn cứ đã đối chiếu (`BASIS` trong `tamhv14_rename_table.py`). Nếu dữ liệu mới có tên đổi mà chưa đối chiếu, script ghi
   "CHƯA CÓ CĂN CỨ" (hiện 0).
 
 **7. Đoạn đề xuất cho báo cáo (mục 2.1.3, văn phong học thuật):**

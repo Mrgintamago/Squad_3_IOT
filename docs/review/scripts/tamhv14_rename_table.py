@@ -11,18 +11,18 @@ Trong cùng một kiến trúc, các cột có cùng tên chung được cộng 
 
 Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một bước của pipeline chung (run_offline.py).
 
-Đầu ra docs/review/rename/:
-    names.csv           một dòng cho mỗi tên cột Call_* gốc (hợp 4 kiến trúc = 181): có ở kiến trúc nào, xử lý (bỏ /
+Đầu ra docs/review/tamhv14_rename/:
+    tamhv14_names.csv           một dòng cho mỗi tên cột Call_* gốc (hợp 4 kiến trúc = 181): có ở kiến trúc nào, xử lý (bỏ /
                         giữ nguyên / đổi tên), các bước quy tắc đã áp dụng, tên chung, nhóm biến thể, mã nguồn căn cứ,
                         mô tả trong description.xlsx, số Hash khác 0 ở từng kiến trúc (lấy từ bước domain nếu có)
-    per_arch.csv        số cột theo kiến trúc: Call_* gốc -> bỏ 23 cột cắt cụt -> sau chuẩn hóa; số tên chung gom >= 2 cột
-    merged_within_arch.csv  các tên chung gom >= 2 cột trong CÙNG một kiến trúc: từng cột thành phần, số Hash khác 0 theo
+    tamhv14_per_arch.csv        số cột theo kiến trúc: Call_* gốc -> bỏ 23 cột cắt cụt -> sau chuẩn hóa; số tên chung gom >= 2 cột
+    tamhv14_merged_within_arch.csv  các tên chung gom >= 2 cột trong CÙNG một kiến trúc: từng cột thành phần, số Hash khác 0 theo
                         nhóm nhãn, số Hash dùng >= 2 biến thể (nơi việc cộng số đếm thực sự gộp hai biến thể)
-    sources.csv         nguồn căn cứ: mã, tài liệu, vị trí, câu trích nguyên văn
-    rename_diff.txt     dạng diff: mỗi tên chung bị thay đổi, các dòng "-" là tên gốc, dòng "+" là tên chung
-    summary.json        181 -> 158 -> 133, giao 4 kiến trúc, số tên đổi theo nhóm, số tên chưa có căn cứ
+    tamhv14_sources.csv         nguồn căn cứ: mã, tài liệu, vị trí, câu trích nguyên văn
+    tamhv14_rename_diff.txt     dạng diff: mỗi tên chung bị thay đổi, các dòng "-" là tên gốc, dòng "+" là tên chung
+    tamhv14_summary.json        181 -> 158 -> 133, giao 4 kiến trúc, số tên đổi theo nhóm, số tên chưa có căn cứ
 
-Chạy (từ gốc repo):  python docs/review/scripts/rename_table.py
+Chạy (từ gốc repo):  python docs/review/scripts/tamhv14_rename_table.py
 """
 
 import json
@@ -40,7 +40,8 @@ import pyarrow.parquet as pq
 import config as cfg
 from offline import features as F
 
-OUT_DIR = os.path.join(ROOT, "docs", "review", "rename")
+OUT_DIR = os.path.join(ROOT, "docs", "review", "tamhv14_rename")
+PFX = "tamhv14_"   # quy ước: mọi tệp code / đầu ra của phần rà soát này có tiền tố tamhv14
 DOMAIN_COLUMNS = os.path.join(cfg.OFFLINE_RESULTS_DIR, "domain", "columns.csv")
 PREFIX = cfg.STRACE_CALL_PREFIX
 GROUP_SQL = ("CASE WHEN MalwareFamily = 'Benign' THEN 'Benign' WHEN MalwareFamily = 'Mirai' THEN 'Mirai' "
@@ -303,7 +304,7 @@ def _merged(cols: dict, truncated: set) -> pd.DataFrame:
 def _diff_text(names: pd.DataFrame, per_arch: pd.DataFrame) -> str:
     ch = names[names["xu_ly"] == "đổi tên"]
     lines = ["# Chuẩn hóa tên cột lời gọi hệ thống (strace) giữa 4 kiến trúc - bảng trước/sau dạng diff",
-             "# Sinh bởi docs/review/scripts/rename_table.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];",
+             "# Sinh bởi docs/review/scripts/tamhv14_rename_table.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];",
              "# dòng '+' = tên chung sau chuẩn hóa. Tên giữ nguyên không liệt kê (xem names.csv).", "#"]
     for r in per_arch.itertuples():
         lines.append(f"# {r.kien_truc:9s} Call_* gốc {r.call_goc:>4}  bỏ cắt cụt {r.bo_cat_cut:>4}  "
@@ -337,12 +338,12 @@ def run() -> dict:
     names = _names_table(cols, truncated)
     per_arch = _per_arch(cols, truncated)
     merged = _merged(cols, truncated)
-    names.to_csv(os.path.join(OUT_DIR, "names.csv"), index=False)
-    per_arch.to_csv(os.path.join(OUT_DIR, "per_arch.csv"), index=False)
-    merged.to_csv(os.path.join(OUT_DIR, "merged_within_arch.csv"), index=False)
+    names.to_csv(os.path.join(OUT_DIR, PFX + "names.csv"), index=False)
+    per_arch.to_csv(os.path.join(OUT_DIR, PFX + "per_arch.csv"), index=False)
+    merged.to_csv(os.path.join(OUT_DIR, PFX + "merged_within_arch.csv"), index=False)
     pd.DataFrame(SOURCES, columns=["ma", "tai_lieu", "duong_dan", "trich"]).to_csv(
-        os.path.join(OUT_DIR, "sources.csv"), index=False)
-    with open(os.path.join(OUT_DIR, "rename_diff.txt"), "w", encoding="utf-8") as f:
+        os.path.join(OUT_DIR, PFX + "sources.csv"), index=False)
+    with open(os.path.join(OUT_DIR, PFX + "rename_diff.txt"), "w", encoding="utf-8") as f:
         f.write(_diff_text(names, per_arch))
 
     ch = names[names["xu_ly"] == "đổi tên"]
@@ -359,7 +360,7 @@ def run() -> dict:
         if len(merged) else 0,
         "seconds": round(time.time() - t, 1),
     }
-    with open(os.path.join(OUT_DIR, "summary.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT_DIR, PFX + "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summ, f, ensure_ascii=False, indent=1)
     print(per_arch.to_string(index=False))
     print(f"[rename] đổi tên {summ['n_doi_ten']}, chưa có căn cứ {summ['n_chua_co_can_cu']}, "
