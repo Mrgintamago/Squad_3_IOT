@@ -141,8 +141,8 @@ Hash, phân tầng theo nhãn; tách validation 20% phần còn lại → 64/16/
 `outputs/results/offline/split_offline.json`. Họ có ít hơn 10 Hash không là lớp của bài toán family / malfam
 (`MIN_CLASS_HASHES = 10`, dòng 216).
 
-**Mô hình** (`src/offline/zoo.py` dòng 36–60). Mọi mô hình dùng `class_weight="balanced"` (trừ majority, XGBoost),
-`random_state = 42`.
+**Mô hình** (`src/offline/zoo.py` dòng 36–60, 76). Mọi mô hình trừ majority đều cân bằng lớp: `class_weight="balanced"`;
+riêng XGBoost dùng trọng số mẫu tương đương `compute_sample_weight("balanced")` khi học (dòng 76). `random_state = 42`.
 
 | Mô hình | Siêu tham số mặc định | Giá trị thiếu |
 |---|---|---|

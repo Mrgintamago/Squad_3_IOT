@@ -1,0 +1,1100 @@
+# Chữ của slide Canva DAHeHBblBzg ("Bản sao của A02 - ĐỒ ÁN TỐT NGHIỆP.pptx"), 36 trang, đọc 20/12/2026 qua Canva API.
+# Mỗi trang mở đầu bằng '# Trang N' (N = thứ tự trang trong Canva, khác số in ở chân trang).
+
+# Trang 1
+
+HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG  |  CƠ SỞ TẠI TP. HỒ CHÍ MINH
+BỘ KHOA HỌC VÀ CÔNG NGHỆ  |  BÁO CÁO ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC  |  CHUYÊN NGÀNH AN TOÀN THÔNG TIN
+ĐỀ TÀINghiên cứu phát hiện mã độc IoT bằng học máy kết hợp AI giải thích được
+GIẢNG VIÊN HƯỚNG DẪNThS. Đàm Minh LịnhTP. Hồ Chí Minh, năm 2026
+NHÓM THỰC HIỆN: NHÓM A02  ·  LỚP D22CQAT01-NNguyễn Xuân Quang (N22DCAT043)Hồ Văn Tâm (N22DCAT046)Nguyễn Thị Lam Thuyên (N22DCAT055)
+
+# Trang 2
+
+MỞ ĐẦU
+Bài toán và mục tiêu
+Bài toán
+Thiết bị IoT như camera IP, bộ định tuyến, đầu ghi hình,... thường được triển khai số lượng lớn nhưng lại thường có cấu hình yếu, ít được cập nhật và hay giữ mật khẩu mặc định.
+Các họ mã độc như Mirai đã lợi dụng điểm yếu này để chiếm hàng trăm nghìn thiết bị và dùng chúng tấn công DDoS
+Mục tiêu
+1   Quy trình không rò rỉ
+Tiền xử lý và đánh giá trên CIC‑YNU‑IoTMal 2026So sánh các mô hình học máy cho bài toán phân loại họ mã độc
+2   AI giải thích được
+Dùng SHAP giải thích kết quả và phân tích ảnh hưởng của đặc trưngChọn đặc trưng có hệ thống và kiểm tra các lối tắt trong dữ liệu
+3   Phát hiện thời gian thực
+Sandbox 4 kiến trúc, luồng truyền dữ liệu, máy biên chấm điểmMục tiêu tỉ lệ báo nhầm ≤ 1% trên tập kiểm định
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+2
+Thiết bị IoT cấu hình yếu là mục tiêu dễ của botnet
+
+# Trang 3
+
+Thời gian
+Công việc chính
+Người thực hiện
+Sản phẩm
+20/10 – 27/10
+Tiền xử lý chống rò rỉ dữ liệu, tổng hợp đặc trưng, huấn luyện và so sánh sáu mô hình
+Hồ Văn Tâm
+Pipeline ngoại tuyến
+21/10 – 04/11
+Sandbox bốn kiến trúc, luồng NDJSON, phát lại và chạy thật ngày 03/11
+Nguyễn Xuân Quang
+Sandbox và luồng trực tuyến
+28/10 – 22/11
+Kiểm tra shortcut; lựa chọn đặc trưng và kiểm tra SHAP
+Hồ Văn Tâm, Nguyễn Thị Lam Thuyên
+Bộ đặc trưng đã chọn, kết quả SHAP
+23/11 – 15/12
+Chấm lại bộ đặc trưng trên sandbox, dashboard, báo cáo
+Cả nhóm
+Báo cáo BCDK_A03, slide
+Mốc thời gian lấy theo lịch sử commit trên repo của nhómKết quả trên sandbox được dùng để chọn lại bộ đặc trưng (vòng phản hồi giữa sandbox và mô hình)Phân công chi tiết: Bảng phân công nhiệm vụ trong báo cáo BCDK_A03
+KẾ HOẠCH VÀ TIẾN ĐỘ
+Kế hoạch và tiến độ thực hiện
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+3
+Bốn giai đoạn từ 20/10 đến 15/12/2026; mô hình ngoại tuyến và sandbox làm song song
+
+# Trang 4
+
+2.1  Mô hình offline (học trên bộ dữ liệu CIC)
+Dữ liệu CIC12 tệp parquet4 kiến trúc × 3 nguồn
+Làm sạchbỏ hash thiếu nguồngộp tên syscall
+Bảng đặc trưng1 dòng = 1 hashmean, std, max
+Huấn luyện4 bài toán6 mô hình
+SHAP và chọn đặc trưng
+Lab giả lậpmáy IoT QEMUchạy mẫu thật
+Bộ thu thậpđọc log trong RAMgửi NDJSON
+Máy biênđặc trưng cộng dồn
+16 mô hình theo mốcđiểm → π
+Quyết địnhπ ≤ α thì báo động
+2.2  Mô hình online (chạy trong phòng lab)
+mô hình học sẵn
+bài học: bỏ sar,bỏ 100 syscall đầu(bo100_nosar)
+Sơ đồ 2.1: Tổng quan mô hình đề xuất
+GIẢI PHÁP VÀ CÔNG NGHỆ
+Tổng quan mô hình đề xuất
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+4
+Học ngoại tuyến, chấm điểm trực tuyến bằng mô hình và ngưỡng α
+
+# Trang 5
+
+GIẢI PHÁP VÀ CÔNG NGHỆ
+Ba nguồn dữ liệu hành vi
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+5
+strace, sar, pcap được biểu diễn bằng cửa sổ trượt
+strace   Lời gọi hệ thống
+130–135 cột
+Ví dụ open, mmap, socket, sendtoMỗi dòng là một cửa sổ 20 lời gọiGhi trực tiếp yêu cầu của chương trình
+sar   Tài nguyên hệ thống
+394–463 cột
+CPU, bộ nhớ, ngắt, mạng, đĩaMỗi dòng ứng với 1 giâyMô tả cả máy, không riêng chương trình
+pcap   Lưu lượng mạng
+39 đặc trưng
+Bắt bằng tshark, tính bằng pcap2csvMỗi dòng là một cửa sổ 10 góiKích thước, tốc độ gói, cờ TCP, giao thức
+Cửa sổ trượt: biến chuỗi sự kiện thành bảng số
+open
+read
+mmap
+socket
+read
+write
+sendto
+recv
+close
+open
+Cửa sổ t  →  dòng t
+trượt 1 lời gọi  →  dòng t+1
+Mỗi vị trí cửa sổ cho ra một dòng: đếm số lần mỗi loại lời gọi xuất hiện trong 20 lời gọi gần nhất.
+Minh họa rút gọn còn 6 lời gọi. pcap dùng cửa sổ 10 gói, sar lấy mỗi dòng 1 giây.
+
+# Trang 6
+
+Thành phần
+Công nghệ
+Lưu trữ, truy vấn
+Apache Parquet, DuckDB
+Học máy
+scikit-learn, XGBoost, LightGBM
+Giải thích mô hình
+SHAP (TreeSHAP)
+Môi trường chạy mẫu
+VMware, Ubuntu, QEMU (4 kiến trúc), OpenWrt
+Thu thập hành vi
+strace, sar (sysstat), tshark
+Truyền dữ liệu
+NDJSON qua đường hầm SSH
+Nguồn: nhóm thực hiện; chi tiết ở mục 2.1 và 2.2 báo cáo BCDK_A03.
+GIẢI PHÁP VÀ CÔNG NGHỆ
+Mô hình và công nghệ sử dụng
+Mô hình sử dụng
+Ngoại tuyến: so sánh sáu mô hình, XGBoost và LightGBM cho macro-F1 cao nhấtTrực tuyến: 16 mô hình LightGBM theo mốc quan sát (10 mốc strace, 6 mốc pcap)Giải thích: TreeSHAP trên mô hình cây
+Mã nguồn: github.com/mrgintamago/squad_3_iot
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+6
+Toàn bộ pipeline viết bằng Python; dữ liệu và mô hình đều chạy cục bộ
+
+# Trang 7
+
+BÀI TOÁN 1 – TIỀN XỬ LÝ DỮ LIỆU  |  Người thực hiện: Hồ Văn Tâm
+Bài toán 1 – Tiền xử lý dữ liệu
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+7
+Biến dữ liệu thô nhiều dòng thành 1 dòng đặc trưng cho mỗi mẫu
+Lý do
+Mỗi mẫu có hàng nghìn dòng thô và số dòng khác nhau giữa các mẫu; tên lời gọi khác nhau giữa 4 kiến trúc; có cột bị lỗi và các lối tắt làm mô hình học sai
+Giải pháp
+Làm sạch dữ liệu, gộp tên lời gọi theo ý nghĩa, tổng hợp mean / std / max theo Hash, lấy hợp cột của 4 kiến trúc, kiểm tra lối tắt
+Cách thực hiện
+DuckDB đọc trực tiếp 12 file parquet (22–30 triệu dòng strace mỗi kiến trúc) và tính theo từng Hash, không nạp hết vào RAM.
+Kết quả
+Bảng 17.023 mẫu × 2.016 đặc trưng, mỗi mẫu đúng 1 dòng
+Bước 1Dữ liệu thô
+→
+Bước 2Làm sạch
+→
+Bước 3Gộp tên lời gọi
+→
+Bước 4Tính mean, std, max
+→
+Bước 5Lấy hợp cột
+→
+Bước 6Đầu vào mô hình
+Ví dụ xuyên suốt: mẫu Mirai ab6c9f36… (kiến trúc MIPS) được theo dõi qua từng bước ở các slide sau.
+
+# Trang 8
+
+BÀI TOÁN 1 – TIỀN XỬ LÝ DỮ LIỆU  |  Người thực hiện: Hồ Văn Tâm
+Bước 1 – Dữ liệu thô của một mẫu
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+8
+Mẫu Mirai ab6c9f36… (MIPS) có 2.161 dòng strace, 91 dòng sar, 51 dòng pcap
+Chuỗi lời gọi hệ thống thật của mẫu (22 lời gọi đầu, suy ngược từ dữ liệu):
+#1execve
+#2rt_sigprocmask
+#3rt_sigaction
+#4rt_sigaction
+#5socket
+#6connect
+#7getsockname
+#8close
+#9brk
+#10brk
+#11socket
+#12setsockopt
+#13fcntl
+#14fcntl
+#15bind
+#16listen
+#17time
+#18getpid
+#19getppid
+#20times
+#21prctl
+#22write
+Ô xám (#1, #2) đã trượt ra khỏi cửa sổ của dòng 22. File strace không lưu chuỗi này mà lưu số đếm như bảng dưới.
+Dòng
+Cửa sổ chứa
+execve
+rt_sigprocmask
+socket
+prctl
+write
+Tổng (127 cột)
+19
+#1 → #19
+1
+1
+2
+0
+0
+19
+20
+#1 → #20
+1
+1
+2
+0
+0
+20
+21
+#2 → #21
+0
+1
+2
+1
+0
+20
+22
+#3 → #22
+0
+0
+2
+1
+1
+20
+1 dòng = số lần mỗi loại lời gọi trong 20 lời gọi gần nhất (theo description.xlsx của bộ dữ liệu); dòng sau trượt thêm 1 lời gọi.Ô đỏ: dòng 21 có prctl vào, execve (#1) ra; dòng 22 có write vào, rt_sigprocmask (#2) ra. Dòng 1–19: cửa sổ chưa đủ 20.Vấn đề: file MIPS có 127 cột Call_<tên> (bảng chỉ hiện 5) và mỗi mẫu có số dòng khác nhau, nên phải gom về 1 dòng cho mỗi mẫu.
+
+# Trang 9
+
+Bước
+Ví dụ thật
+Trước → sau
+1. Giữ mẫu có đủ 3 nguồn và nhãn khác Unknown
+2.562 mẫu không có strace
+20.274 → 17.023 mẫu
+2. Bỏ cột tên bị cắt cụt (Incomplete output)
+Call_wri: chỉ 1 trong 29.993.871 dòng MIPS khác 0
+Bỏ 23 cột
+3. Gộp tên lời gọi theo ý nghĩa
+mmap2 → mmap, rt_sigaction → sigaction
+181 → 133 loại
+4. Bỏ họ dưới 10 mẫu (bài toán family)
+Tsunami 3, Agent 2, Rudedevil 1
+Còn 5 lớp
+BÀI TOÁN 1 – TIỀN XỬ LÝ DỮ LIỆU  |  Người thực hiện: Hồ Văn Tâm
+Bước 2 – Làm sạch dữ liệu
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+9
+Bốn bước làm sạch, mỗi bước kèm một ví dụ thật
+Giá trị thiếu: lời gọi không xuất hiện → 0; cột sar không đo được → để trống (NaN), xử lý ở Bước 6Không dùng cột timestamp: mẫu lành tính thu 01/2026, mẫu mã độc thu 2025, nên dùng ngày giờ thì mô hình chỉ học năm thu thập
+
+# Trang 10
+
+Lối tắt
+Bằng chứng
+Cách xử lý
+Thời điểm thu thập
+Lành tính thu đợt riêng
+Không dùng cột thời gian
+Dấu vân tay khởi động
+Lời gọi thứ 2 tách 99,3% Mirai
+Bỏ 100 lời gọi đầu
+Dấu vết môi trường sar
+Đoán đúng kiến trúc 100%
+Không dùng sar
+Độ dài bản ghi
+3 số độ dài đạt 0,981
+Lành tính/mã độc chỉ tham khảo
+Lối tắt: dấu hiệu tách được nhãn nhưng không phản ánh hành vi mã độc.
+BÀI TOÁN 1 – TIỀN XỬ LÝ DỮ LIỆU  |  Người thực hiện: Hồ Văn Tâm
+Kiểm tra lối tắt (shortcut) trong dữ liệu
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+10
+Bốn lối tắt tách được nhãn mà không phản ánh hành vi chương trình
+Ví dụ dấu vân tay khởi động: lời gọi thứ 2 là set_thread_area / set_tls ở 100% mẫu lành tính nhưng chỉ 0,7% mẫu Mirai, nên chỉ cần 2 lời gọi đầu đã tách được nhãn. Đây là dấu vết lúc chương trình khởi động, không phải hành vi mã độc.
+
+# Trang 11
+
+BÀI TOÁN 2 – HUẤN LUYỆN MÔ HÌNH  |  Người thực hiện: Hồ Văn Tâm
+Bài toán 2 – Huấn luyện và so sánh mô hình
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+11
+Sáu mô hình trên cùng bảng 2.016 đặc trưng và cùng một phép chia dữ liệu
+Lý do
+Cần biết mô hình nào phân loại họ mã độc tốt nhất; dữ liệu mất cân bằng mạnh (Benign 5.967 mẫu huấn luyện, Generic chỉ 29)
+Giải pháp
+Sáu mô hình từ đơn giản đến tăng cường gradient; trọng số lớp để lớp hiếm không bị lấn át; đánh giá bằng macro-F1 kèm khoảng tin cậy bootstrap
+Cách thực hiện
+Chia 64/16/20 theo Hash (seed 42); huấn luyện trên tập huấn luyện, chọn trên tập kiểm định, báo cáo trên tập kiểm thử.
+Kết quả
+Bài toán family: XGBoost 0,827 và LightGBM 0,795 macro-F1; khoảng tin cậy 95% của hai mô hình chồng nhau
+Chia 64/16/20theo Hash
+→
+Tính trọng số lớp(tập huấn luyện)
+→
+Huấn luyện6 mô hình
+→
+Chọn trêntập kiểm định
+→
+Báo cáo macro-F1trên tập kiểm thử
+
+# Trang 12
+
+Bài toán
+Các lớp
+Dữ liệu dùng
+Vai trò
+family
+5 lớp: Benign, Mirai, DarkNexus, Gafgyt, Generic
+Toàn bộ, trừ họ < 10 mẫu
+Bài toán chính ngoại tuyến
+malfam
+4 họ mã độc
+Chỉ mẫu mã độc
+Phân biệt các họ mã độc
+mirai
+Benign, Mirai
+Lành tính và Mirai
+Báo động trực tuyến
+binary
+Lành tính, mã độc
+Toàn bộ
+Chỉ tham khảo
+binary và mirai đạt gần 1,000 với mọi mô hình nên chỉ dùng để tham khảoMirai chiếm 95,7% mẫu mã độc nên được chọn cho bài toán báo động trực tuyếnfamily và malfam dùng để so sánh các mô hình
+BÀI TOÁN 2 – HUẤN LUYỆN MÔ HÌNH  |  Người thực hiện: Hồ Văn Tâm
+Phát hiện ngoại tuyến - Bốn bài toán phân loại
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+12
+family là bài toán chính, mirai dùng cho phát hiện trực tuyến
+
+# Trang 13
+
+Mô hình
+Tham số chính
+Đa số
+Luôn đoán lớp đông nhất
+Hồi quy logistic
+Chuẩn hóa đặc trưng về trung bình 0, độ lệch chuẩn 1
+Cây quyết định
+Độ sâu tối đa 6
+Random Forest
+300 cây
+XGBoost
+300 cây, độ sâu 8, tốc độ học 0,1
+LightGBM
+300 cây, độ sâu 8, tốc độ học 0,1
+Nguồn: cấu hình thực nghiệm của nhóm.
+BÀI TOÁN 2 – HUẤN LUYỆN MÔ HÌNH  |  Người thực hiện: Hồ Văn Tâm
+Phát hiện ngoại tuyến - Huấn luyện sáu mô hình
+Cách huấn luyện
+Cùng bảng 2.016 đặc trưng và cùng phép chia 64/16/20Mỗi mẫu có trọng số tỉ lệ nghịch với số mẫu của lớp để lớp hiếm không bị lấn átXGBoost và LightGBM tự xử lý giá trị thiếu, các mô hình khác điền trung vị tính trên tập huấn luyện
+Chỉ số chính để so sánh sáu mô hình là macro-F1
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+13
+Tham số đặt cố định trước; mọi mô hình trừ Đa số (Majority) đều cân bằng lớp
+
+# Trang 14
+
+Sơ đồ 2.4: Các bước lựa chọn đặc trưng có hệ thống
+Nguồn: nhóm thực hiện.
+SHAP vừa là tiêu chí xếp hạng ở bước 2, vừa là công cụ giải thích mô hình cuối cùng
+1
+Lọc cơ bảnBỏ cột toàn thiếu và cột hằng không có giá trị thiếu: 2.016 → 1.558 cột
+2
+Xếp hạng đồng thuận5-fold với 3 tiêu chí MI, gain LightGBM, mean|SHAP| cho 15 bảng xếp hạng
+3
+Bỏ trùng thông tinLoại đặc trưng có |ρ Spearman| > 0,95 với đặc trưng đã giữ
+4
+Chọn số lượng KChọn K nhỏ nhất có macro-F1 cách mức tốt nhất không quá 0,01, được K = 100
+2.016 cộtToàn bộ đặc trưng (strace + sar + pcap)
+1.558 cộtBỏ cột hằng và cột toàn giá trị thiếu
+Xếp hạng đồng thuận3 tiêu chí × 5 phần dữ liệu, bỏ cột gần trùng (|ρ| > 0,95)
+K* = 100 cộtThử K = 5, 10, 20…; chọn K nhỏ nhất kém tốt nhất ≤ 0,01
+Kiểm tra trên kiến trúc chưa thấyGiữ ARM làm tập kiểm thử
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Phát hiện ngoại tuyến - Lựa chọn đặc trưng bằng SHAP
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+27
+Bốn bước, chỉ dùng tập huấn luyện và tập kiểm định
+
+# Trang 15
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Bước 1 – Lọc cơ bản: 2.016 → 1.558 cột
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+28
+Bỏ cột không mang thông tin, chỉ dùng tập huấn luyện
+Quy tắc lọc trên tập huấn luyện
+1
+Chỉ dùng tập huấn luyện (10.889 mẫu của bài toán family)Tập kiểm định và kiểm thử không tham gia
+2
+Bỏ cột toàn giá trị thiếu (NaN)Thực tế có 0 cột thuộc loại này
+3
+Bỏ cột hằng không có giá trị thiếuChỉ có 1 giá trị, ví dụ sar_cpu_load_0_nice và sar_cpu_load_0_steal luôn bằng 0
+4
+Giữ cột hằng nhưng có giá trị thiếu (477 cột sar)Cho biết “chỉ số này không đo được ở kiến trúc đó”; cây quyết định vẫn tách được theo có đo / không đo
+Số cột theo nguồn dữ liệu
+Nguồn
+Trước
+Bỏ
+Còn
+sar
+1.500
+440
+1.060
+strace
+399
+9
+390
+pcap
+117
+9
+108
+Tổng
+2.016
+458
+1.558
+Kiểm chứngChỉ dùng 561 chỉ báo “thiếu theo kiến trúc” để đoán họ thì macro-F1 chỉ 0,004: giữ các cột này không làm mô hình đoán họ theo kiến trúc.
+1.558 cột sau Bước 1 là đầu vào của Bước 2 (xếp hạng đồng thuận)
+Nguồn: src/offline/exp_select.py (_informative); docs/feature_analysis_review_2026-11-22.md, mục 10.2a; mục 2.1.7 báo cáo.
+
+# Trang 16
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Bước 2 – Xếp hạng đồng thuận: 15 bảng xếp hạng cho mỗi đặc trưng
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+29
+Đầu vào: 1.558 cột sau Bước 1  ·  5 lượt chia × 3 tiêu chí, chỉ dùng tập huấn luyện
+Chia tập huấn luyện thành 5 phần (5-fold)
+Lượt 1
+Để lại
+Học
+Học
+Học
+Học
+Lượt 2
+Học
+Để lại
+Học
+Học
+Học
+Lượt 3
+Học
+Học
+Để lại
+Học
+Học
+Lượt 4
+Học
+Học
+Học
+Để lại
+Học
+Lượt 5
+Học
+Học
+Học
+Học
+Để lại
+Mỗi lượt: 4 phần để học, 1 phần để lại để tính SHAP
+Mỗi lượt xếp hạng đặc trưng theo 3 tiêu chí
+1
+Thông tin tương hỗ (MI)Ước lượng trên 4.000 dòng lấy ngẫu nhiên từ phần học
+2
+Gain của LightGBMTừ mô hình LightGBM học trên phần học
+3
+mean|SHAP| cân bằng theo lớpMô hình đó giải thích 1.500 dòng của phần để lại
+5 lượt chia
+×
+3 tiêu chí
+=
+15 bảng xếp hạng
+→
+Thứ hạng đồng thuận = trung bình 15 thứ hạng
+Tập kiểm định và tập kiểm thử không tham gia bước này. 600 đặc trưng đứng đầu theo thứ hạng đồng thuận được chuyển sang bước 3.
+Nguồn: mục 2.1.7 báo cáo; nhóm thực hiện.
+
+# Trang 17
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Bước 3 – Bỏ đặc trưng trùng thông tin bằng tương quan Spearman
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+30
+Hai đặc trưng mang cùng thông tin thì chỉ giữ một
+Duyệt tham lam theo thứ hạng đồng thuận
+1
+Lấy 600 đặc trưng đứng đầutheo thứ hạng đồng thuận ở bước 2
+2
+Duyệt lần lượt từ trên xuốngđặc trưng có thứ hạng cao được xét trước
+3
+Tính |ρ| Spearman với các đặc trưng đã giữρ tính trên 5.000 dòng lấy ngẫu nhiên từ tập huấn luyện
+4
+|ρ| > 0,95 với một đặc trưng đã giữ → bỏNgược lại → giữ lại đặc trưng
+Đầu ra: danh sách đã tỉa (cột giữ lại trong top 600, nối tiếp các cột còn lại theo thứ hạng cũ), chuyển sang bước 4
+Vì sao dùng Spearman
+ρ là hệ số Pearson tính trên thứ hạng, không trên giá trị gốc|ρ| = 1 khi một đặc trưng tăng (hoặc giảm) đơn điệu hoàn toàn theo đặc trưng kiaρ = 0 khi không có quan hệ đơn điệuChỉ dùng thứ hạng nên bắt được cả quan hệ đơn điệu phi tuyến
+Duyệt từ trên xuống nên trong mỗi cặp trùng, đặc trưng có thứ hạng đồng thuận cao hơn được giữ.
+Nguồn: mục 1.6 và 2.1.7 báo cáo.
+
+# Trang 18
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Bước 4 – K = 100: ít hơn gần 16 lần số cột, macro-F1 ngang hoặc nhỉnh hơn
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+31
+Chọn K nhỏ nhất có macro-F1 kiểm định cách mức tốt nhất không quá 0,01
+Hình 3.3: Macro-F1 trên tập kiểm định theo số đặc trưng K và cách xếp hạng (trục hoành logarit)
+Cách thửK = 5, 10, 20, 30, 50, 100, 200 và toàn bộ 1.558 cột (sau Bước 1)Mỗi K: LightGBM 150 cây, tốc độ học 0,2 trên K đặc trưng đầu bảngĐo macro-F1 bài toán family trên tập kiểm định
+0,803
+Kiểm định, K = 100, LightGBM nhanh (150 cây, tốc độ học 0,2); cao nhất trên đường đồng thuận
+0,824 vs 0,795
+Kiểm thử, hai cấu hình khác nhau:0,824 = K = 100, LightGBM nhanh (150 cây, tốc độ học 0,2)0,795 = mô hình đầy đủ (300 cây, sâu 8, 1.558 cột sau Bước 1)
+Ít hơn gần 16 lần cột, macro-F1 ngang hoặc nhỉnh hơn
+Nguồn: thực nghiệm của nhóm; mục 2.1.7 và 3.1.4 báo cáo.
+Đường K dao động: gain đạt 0,836 ở K = 20 rồi giảm. K = 100 là điểm chấp nhận được theo quy tắc, không phải cực đại duy nhất.
+
+# Trang 19
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Độ ổn định: đồng thuận ổn định hơn gain và SHAP riêng lẻ
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+32
+Jaccard 0,51: hai fold chung khoảng 67/100 cột
+Độ ổn định của tập top-100 qua 5 fold
+Cách xếp hạng
+Nogueira
+Jaccard
+MI
+0,93
+0,87
+Gain LightGBM
+0,44
+0,31
+mean|SHAP|
+0,55
+0,41
+Đồng thuận (đã chọn)
+0,65
+0,51
+Đồng thuận ổn định hơn gain (0,44 / 0,31) và SHAP (0,55 / 0,41) khi dùng riêngMI ổn định nhất (0,93) nhưng cho macro-F1 thấp nhất ở hầu hết các K trên đường K (Hình 3.3)
+Hai chỉ số đo độ ổn định
+Chỉ số NogueiraĐo mức giống nhau của các tập được chọn ở các fold, đã hiệu chỉnh theo mức trùng ngẫu nhiên; 1 là giống hệt
+Chỉ số Jaccard|A ∩ B| / |A ∪ B| giữa tập top-100 của hai fold, lấy trung bình mọi cặp fold
+≈ 67 / 100 cộtlà phần chung giữa hai fold khi Jaccard = 0,51; khoảng một phần ba tập chọn thay đổi theo fold
+Giới hạn: nếu bỏ sar môi trường trước khi chọn, K đổi sang 200 và Jaccard của tập chọn chỉ còn 0,40.
+Nguồn: thực nghiệm của nhóm (src/offline/exp_select.py); docs/feature_analysis_review_2026-11-22.md.
+
+# Trang 20
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Mô hình gọn 100 cột: nhỏ hơn 5 lần, nhanh hơn 4 lần, macro-F1 ngang
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+33
+Bộ 100 đặc trưng cuối dùng cả ba nguồn; mô hình gọn 50 cây, sâu 4
+Thành phần 100 đặc trưng
+Theo nguồn
+40
+strace
+38
+sar
+22
+pcap
+Theo thống kê
+54
+mean
+32
+std
+14
+max
+Cần thu thập khi triển khai
+29
+loại syscall
+29
+chỉ số sar
+15
+trường pcap
+Mô hình gọn so với mô hình đầy đủ
+
+Gọn (50 cây, sâu 4)
+Đầy đủ (300 cây, sâu 8)
+Chênh lệch
+Số cột
+100
+1.558
+÷15,6
+Kích thước
+394 KB
+2.142 KB
+÷5,4
+Độ trễ p50
+1,05 ms
+4,42 ms
+÷4,2
+macro-F1 kiểm thử
+0,840
+0,795
++0,045
+Khoảng tin cậy 95% chồng nhau: 0,740–0,901 (gọn) và 0,678–0,870 (đầy đủ). Mô hình gọn ngang hoặc nhỉnh hơn, chưa đủ để nói tốt hơn.
+Lưu ý đo lường: đo bằng Python trên máy trạm, chưa phải thiết bị IoT. Kích thước giảm chủ yếu do cấu hình cây; độ trễ giảm chủ yếu do số cột.
+Nguồn: thực nghiệm của nhóm (tập kiểm thử test.csv); docs/feature_analysis_review_2026-11-22.md.
+
+# Trang 21
+
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Giải thích mô hình bằng SHAP: đóng góp từng đặc trưng, cân bằng theo lớp
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+34
+Mỗi dự đoán = giá trị nền + đóng góp của từng đặc trưng
+Cách tính độ quan trọng toàn cục
+1  LightGBMBài toán family (5 lớp)
+→
+2  TreeSHAPĐóng góp của mỗi đặc trưng, từng mẫu, từng lớp
+→
+3  Theo từng lớpTrung bình độ lớn đóng góp trên các mẫu của lớp
+→
+4  Trung bình đều 5 lớpCân bằng theo lớp
+Vì sao cân bằng theo lớpTập huấn luyện: Benign 5.967 mẫu (54,8%), Gafgyt 38, Generic 29Trung bình thường bị Benign và Mirai chi phốiCân bằng: lớp hiếm có trọng số bằng lớp đông
+Hai vai trò của SHAP trong đồ án1   Một trong 3 tiêu chí xếp hạng ở bước 22   Giải thích mô hình cuối: top-20 đặc trưng (slide sau)
+SHAP giải thích mô hình đã học, không chứng minh quan hệ nhân quả giữa đặc trưng và hành vi độc hại.
+Nguồn: mục 1.5 và 2.1.7 báo cáo.
+Đọc ví dụGiá trị nền = dự đoán trung bình trên dữ liệuBốn đặc trưng đầu đều đẩy dự đoán Mirai lên; cộng với nền và phần còn lại ra dự đoán cuốiTreeSHAP tính chính xác trên cây, không phải thử mọi tổ hợp đặc trưng
+Ca thật: mẫu Mirai ARM (hash aabf2622…), đầu ra lớp Mirai  (log-odds)
+Giá trị nền
+mmap_max = 0
++1,96
+writev_std = 0
++1,23
+sar_cpu_load_0_usr_max = 53
++0,78
+mmap_std = 0
++0,78
+Các đặc trưng còn lại
+Dự đoán cuối: Mirai
+
+# Trang 22
+
+Hình 3.2: Top-20 đặc trưng theo mean|SHAP| cân bằng theo lớp (LightGBM, family)
+Nguồn: thực nghiệm của nhóm.
+BÀI TOÁN 3 – CHỌN ĐẶC TRƯNG VÀ GIẢI THÍCH  |  Người thực hiện: Nguyễn Thị Lam Thuyên
+Kết quả ngoại tuyến - Giải thích bằng SHAP
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+15
+Đặc trưng có hơn 80% độ quan trọng thuộc về một lớp
+DarkNexusmmap_max, sigprocmask_max, readlink_mean
+Benignset_tid_address_mean
+Gafgytetcp_retrseg_mean, tcpsck_mean, mprotect_std
+Genericsendto_mean
+Miraiwritev_std
+Top 20 đặc trưng: 11 strace, 6 sar, 3 pcap, lời gọi hệ thống chiếm ưu thế
+
+# Trang 23
+
+Hình 3.4: Macro-F1 bài toán family theo số lời gọi strace quan sát được (tập kiểm thử)
+Cả lần chạy đạt 0,763. Nguồn: thực nghiệm của nhóm.
+Bốn bài học dẫn tới cấu hình nàyMô hình học trên cả lần chạy không dùng được ở 10 lời gọi đầu nên cần mô hình riêng theo mốcKhông cần chờ hết lần chạy, macro-F1 đạt 0,47 ở 2 lời gọi, 0,69 ở 50 và 0,77 ở 1.000Lời gọi thứ 2 đã tách được 99,3% Mirai nên bỏ 100 lời gọi đầu (bo100)sar để lộ kiến trúc và đợt thu nên không dùng sar (nosar)
+Macro-F1 bài toán family theo số lời gọi strace đầu tiên (các mốc vẽ cách đều)
+BÀI TOÁN 4 – MÔ HÌNH TRỰC TUYẾN  |  Người thực hiện: Hồ Văn Tâm
+Mô hình trực tuyến - Bài học từ thực nghiệm ngoại tuyến
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+16
+Cấu hình bo100_nosar dùng strace sau 100 lời gọi đầu và pcap
+
+# Trang 24
+
+Sơ đồ 2.5: Các mốc chấm điểm của một lần chạy thật (thời điểm t và điểm hiếm π trong ô)
+Nguồn
+Các mốc quan sát
+Số mô hình
+Đặc trưng
+strace
+1, 2, 5, 10, 20, 50, 100, 200, 500, 1.000 lời gọi
+10
+399
+pcap
+1, 2, 5, 10, 20, 50 cửa sổ 10 gói
+6
+117
+LightGBM 150 cây, tốc độ học 0,2, strace chấm sau khi bỏ 100 lời gọi đầu. Nguồn: cấu hình và nhật ký chạy thật 03/11 của nhóm.
+Nguồn strace: 10 mô hình, mốc tính theo syscall (sau 100 syscall đầu)
+mốc 1t = 7,6 sπ = 0,0009
+mốc 2t = 7,6 sπ = 0,0009
+mốc 5t = 7,6 sπ = 0,0009
+mốc 10t = 7,6 sπ = 0,0009
+mốc 20t = 7,6 sπ = 0,0009
+mốc 50t = 8,4 sπ = 0,0009
+mốc 100t = 8,4 sπ = 0,0009
+mốc 200t = 8,4 sπ = 0,0009
+mốc 500t = 10,7 sπ = 0,0009
+mốc 1000t = 11,5 sπ = 0,0009
+Nguồn pcap: 6 mô hình, mốc tính theo bản ghi pcap (10 gói)
+mốc 1t = 1,7 sπ = 0,9819
+mốc 2t = 4,4 sπ = 0,0007
+mốc 5t = 16,2 sπ = 0,0007
+mốc 10t = 29,7 sπ = 0,0007
+mốc 20t = 68,4 sπ = 0,0007
+mốc 50t = 86,7 sπ = 0,0007
+Ô viền đỏ: lần chấm đầu tiên có π ≤ α = 0,0013 → báo động ở giây 4,4 (mốc pcap 2).
+BÀI TOÁN 4 – MÔ HÌNH TRỰC TUYẾN  |  Người thực hiện: Hồ Văn Tâm
+Mô hình trực tuyến - Chấm theo mốc quan sát
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+17
+Mỗi mô hình học trên đúng N phần tử đầu, đầu vào khi chấm giống khi học
+
+# Trang 25
+
+BÀI TOÁN 4 – MÔ HÌNH TRỰC TUYẾN  |  Người thực hiện: Hồ Văn Tâm
+Ngưỡng α: khi nào phát cảnh báo
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+18
+Cảnh báo ngay khi một mô hình cho π ≤ α; α lấy ngay dưới 2 / 1.492 ≈ 0,00134
+Chọn α trên 1.491 lần chạy lành tính (tập kiểm định)
+Bước
+Làm gì
+Kết quả
+1
+Mỗi lần chạy lành tính: lấy π nhỏ nhất qua mọi mô hình (tính bỏ-một-ra)
+1.491 giá trị
+2
+Sắp tăng dần; cho phép tối đa 1% báo nhầm: k = ⌊0,01 × 1.491⌋ = 14
+giá trị thứ 15 = 2 / 1.492
+3
+α = ngay dưới giá trị thứ 15
+α ≈ 0,00134
+4
+Đo lại trên tập kiểm định: báo nhầm 10/1.491, bắt được 1.076/1.179 lần chạy Mirai
+báo nhầm 0,67%; bắt được 91,3%
+Áp α vào hai mẫu của tập kiểm định
+Mẫu
+Mô hình
+π
+π ≤ α?
+Mirai 0a12a110
+pcap-20
+0,0080
+Không
+Mirai 0a12a110
+strace-1
+0,0043
+Không
+Mirai 0a12a110
+strace-2
+0,00086
+Có → cảnh báo
+Mirai 0a12a110
+pcap-50
+0,00067
+Có
+Lành tính 41899346
+π nhỏ nhất (pcap-2)
+0,545
+Không → không cảnh báo
+Hệ quả: π ≤ α (tức π < 2/1.492) chỉ xảy ra khi b = 0, nghĩa là mô hình chấm mẫu cao hơn MỌI mẫu lành tính đã thấy (pcap π = 1/1.492, strace π = 1/1.168).Chạy thật 03/11 (sandbox): phát hiện 36/37 lần chạy mã độc, thời gian phát hiện trung vị 4,84 s; nhưng báo nhầm 10/40 lần chạy lành tính (8 trên ARM), cao hơn nhiều so với 0,67% trên tập kiểm định vì môi trường sandbox khác môi trường thu dữ liệu.
+
+# Trang 26
+
+BÀI TOÁN 5 – MÔI TRƯỜNG VÀ PIPELINE PHÁT HIỆN TRỰC TUYẾN  |  Người thực hiện: Nguyễn Xuân Quang
+Bài toán 5 – Môi trường và pipeline trực tuyến
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+19
+Chạy mẫu thật trong sandbox và đưa dữ liệu tới máy biên ngay lúc mẫu đang chạy
+Lý do
+Bộ dữ liệu chỉ có nhật ký thu xong sau 120 giây; muốn phát hiện lúc mẫu đang chạy thì phải tự chạy mẫu thật và đưa dữ liệu tới máy biên từng dòng
+Giải pháp
+Tái lập sandbox của bộ dữ liệu (QEMU 4 kiến trúc, cô lập mạng, Internet giả lập); bộ thu thập đọc strace, sar thẳng từ bộ nhớ máy ảo và gửi NDJSON qua SSH tới máy biên
+Cách thực hiện
+Cho mô hình chấm cùng một mẫu trên sandbox và trên dữ liệu gốc rồi so điểm; mỗi vòng chỉ đổi một yếu tố. Giữ 4 thay đổi: DNS IPv6, tắt đồng bộ giờ x86, chia gói quét giữa các máy MIPS, khởi động lại Ubuntu mỗi đợt
+Kết quả
+Độ lệch sar giảm khoảng một nửa trở lên (MIPS, MIPSEL, x86); 80/80 lần chạy nhận đủ dữ liệu, truyền trung vị ~3 ms; Mirai bị phát hiện sau trung vị 4,84 s
+Gửi mẫu vàomáy ảo QEMU
+→
+strace, sar, tsharkghi trong sandbox
+→
+Đọc bộ nhớmáy ảo
+→
+Gửi từng dòngNDJSON qua SSH
+→
+Máy biên chấm điểmvà báo động
+
+# Trang 27
+
+Laptop của nhóm (Windows)
+Máy ảo Ubuntu (VMware) – không ra Internet
+QEMU ARM ×2
+QEMU MIPS ×3
+QEMU MIPSEL ×3
+QEMU x86 ×1
+Mạng riêngtap0, br0tsharkDNS giảresponder
+Bộ thu thậpstrace, sar từ RAMtshark 10 gói từ tap
+Đóng gói NDJSONmỗi dòng = 1 sự kiệngửi qua SSH 9900
+Mỗi máy QEMU: OpenWrt có CIC, strace + sar
+Mẫu cần chạymã độc theo hash CIC và chương trình lành tính
+Máy biên1 tiến trình16 mô hình + ngưỡng αbáo động ngay
+Sơ đồ 2.6: Môi trường thực nghiệm phát hiện trực tuyến
+Nguồn: nhóm thực hiện.
+Máy Windows chạy Ubuntu trên VMware không có Internet, bên trong QEMU giả lập ARM, MIPS, MIPSEL, x86 với firmware OpenWrtMỗi mẫu chạy 120 giây trên firmware sạch, mạng cô lập, DNS giả và responder giả lập InternetHiệu chỉnh bằng |Δlogit| để dữ liệu sandbox gần với dữ liệu gốcĐọc strace, sar từ bộ nhớ QEMU, gửi NDJSON qua SSH (cổng 9900) tới máy biên
+BÀI TOÁN 5 – MÔI TRƯỜNG VÀ PIPELINE PHÁT HIỆN TRỰC TUYẾN  |  Người thực hiện: Nguyễn Xuân Quang
+Pipeline trực tuyến - Môi trường thực nghiệm
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+20
+Mỗi mẫu chạy 120 giây cô lập, dữ liệu truyền thẳng tới máy biên
+
+# Trang 28
+
+Nhận sự kiện1 dòng NDJSON có run_id
+Cập nhậtmean, std, max cộng dồn của lần chạy đó
+Chạm mốc?đủ N syscall hoặc N bản ghi pcap
+Gọi mô hìnhmô hình của đúng mốc đó → điểm
+Đổi ra πso với điểm lành tính kiểm định cùng mốc
+π ≤ α ?có: BÁO ĐỘNGkhông: chờ mốc sau
+Sơ đồ 2.7: Luồng xử lý một lần chạy tại máy biên
+Không chạm mốc thì chỉ cập nhật rồi đọc sự kiện tiếp theo. Mỗi lần chấm mất khoảng 1 ms.
+Sáu bước xử lý trên máy biên
+1
+Nhận sự kiện và tách theo run_id
+2
+Dựng cửa sổ strace, bỏ 100 lời gọi đầu
+3
+Đủ mốc thì tính mean, std, max
+4
+Chấm bằng mô hình của mốc để có xác suất p
+5
+Đổi p thành π so với lần chạy lành tính
+6
+Nếu π ≤ α thì cảnh báo và ghi nhật ký JSONL
+Các sự kiện NDJSON gồm run_start, strace, sar, pcap_window, heartbeat, run_end
+BÀI TOÁN 5 – MÔI TRƯỜNG VÀ PIPELINE PHÁT HIỆN TRỰC TUYẾN  |  Người thực hiện: Nguyễn Xuân Quang
+Pipeline trực tuyến - Luồng NDJSON tại máy biên
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+21
+Mỗi lần chấm mất trung vị 1,32 ms, phần lớn thời gian là chờ dữ liệu
+
+# Trang 29
+
+Tiền xử lý, huấn luyện(BT1, BT2)
+Đặc trưng, SHAP(BT3)
+Sandbox, pipeline(BT5)
+Mục tiêu ban đầu
+Mô-đun đã cài đặt
+Người thực hiện
+Tiền xử lý, chống rò rỉ
+Làm sạch, tổng hợp đặc trưng, chia tập
+Hồ Văn Tâm
+Huấn luyện, so sánh
+Sáu mô hình, macro-F1, bootstrap CI
+Hồ Văn Tâm
+Chọn đặc trưng, giải thích
+Lựa chọn đặc trưng, SHAP, kiểm tra shortcut
+Nguyễn Thị Lam Thuyên
+Phát hiện trực tuyến
+Mô hình theo mốc, ngưỡng α; sandbox, luồng NDJSON, máy biên
+Tâm (mô hình), Quang (sandbox, pipeline)
+Mã nguồn: github.com/mrgintamago/squad_3_iot
+KẾT QUẢ
+Các phần đã thực hiện và mô-đun cài đặt
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+22
+Mọi mục tiêu ban đầu đều có mô-đun tương ứng trên repo; hai phần bổ sung phục vụ kiểm chứng
+Trực tuyến(BT4)
+Mô hình trực tuyến(BT4)
+
+# Trang 30
+
+Chỉ số
+Lý do sử dụng
+Thiết lập và cách đo
+Kết quả
+macro-F1, precision, recall theo lớp
+Mỗi lớp có trọng số như nhau; lớp ít mẫu không bị Benign, Mirai lấn át
+Tập kiểm thử 3.405 mẫu; chia 64/16/20 theo Hash, phân tầng theo nhãn, seed 42
+Slide 24, 25
+Khoảng tin cậy 95%
+Biết chênh lệch giữa hai mô hình có thể chỉ do ngẫu nhiên hay không
+Bootstrap: lấy mẫu lại có hoàn lại trên tập kiểm thử, 1.000 lần
+Slide 24
+Tỉ lệ báo nhầm, tỉ lệ phát hiện (theo lần chạy)
+Cảnh báo trực tuyến tính trên cả lần chạy của một mẫu
+Phát lại kiểm định (1.491 lành, 1.179 Mirai); sandbox 02/11, 07/12; chạy thật 03/11
+Slide 18, 27
+Thời gian phát hiện, độ trễ xử lý
+Phát hiện phải kịp lúc và chạy được trên máy biên
+Từ lúc gửi lệnh chạy mẫu đến cảnh báo đầu; độ trễ trên 1.162 lần chấm
+Slide 27
+Mọi lựa chọn (đặc trưng, ngưỡng α) làm trên tập kiểm định; tập kiểm thử chỉ dùng để báo cáo kết quả cuốiTỉ lệ báo nhầm = số lần chạy lành tính có ít nhất một cảnh báo / tổng số lần chạy lành tính
+KẾT QUẢ
+Bộ chỉ số đánh giá và thiết lập thí nghiệm
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+23
+Ngoại tuyến đánh giá theo mẫu; trực tuyến đánh giá theo lần chạy
+
+# Trang 31
+
+KẾT QUẢ THỰC NGHIỆM
+Kết quả ngoại tuyến - So sánh sáu mô hình
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+24
+XGBoost cao nhất ở family và malfam; mirai, binary gần 1,000 với mọi mô hình học
+Macro-F1 trên tập kiểm thử (3.405 mẫu), dùng đủ 2.016 đặc trưng, cùng phép chia 64/16/20
+Bài toán
+Đa số
+LogReg
+Cây QĐ
+RF
+XGBoost
+LightGBM
+family (5 lớp)
+0,142
+0,663
+0,637
+0,725
+0,827
+0,795
+malfam (4 họ)
+0,245
+0,609
+0,636
+0,665
+0,836
+0,746
+mirai
+0,358
+1,000
+1,000
+1,000
+1,000
+1,000
+binary
+0,354
+1,000
+1,000
+1,000
+1,000
+1,000
+Đa số là mức sàn: luôn đoán Benign, accuracy 54,8% nhưng macro-F1 family chỉ 0,142, nên accuracy không dùng để so sánh.Khoảng tin cậy 95% (family): XGBoost 0,735 – 0,896, LightGBM 0,684 – 0,870. Hai khoảng chồng nhau, chưa đủ bằng chứng mô hình nào hơn hẳn.Dùng tiếp: LightGBM cho chọn đặc trưng, SHAP và 16 mô hình trực tuyến.
+
+# Trang 32
+
+Hình 3.1: Ma trận nhầm lẫn chuẩn hóa theo hàng (LightGBM, family)
+Nguồn: thực nghiệm của nhóm.
+Lớp
+Prec.
+Recall
+F1
+Mẫu
+Benign
+1,000
+1,000
+1,000
+1.865
+Mirai
+0,991
+0,993
+0,992
+1.474
+DarkNexus
+0,846
+1,000
+0,917
+44
+Gafgyt
+1,000
+0,500
+0,667
+12
+Generic
+0,600
+0,300
+0,400
+10
+Benign (1.865 mẫu) đạt F1 1,000, Mirai (1.474 mẫu) đạt 0,992Gafgyt và Generic ít mẫu huấn luyện nhất: chỉ 38 và 29 mẫuDarkNexus nhận đủ 44/44 mẫu (recall 1,000)
+KẾT QUẢ THỰC NGHIỆM
+Kết quả ngoại tuyến - Kết quả theo từng lớp
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+25
+Benign và Mirai gần như tuyệt đối, DarkNexus nhận đủ 44/44 mẫu
+
+# Trang 33
+
+Macro-F1 bài toán family theo bộ đặc trưng (phép chia chính và giữ lại một kiến trúc)
+Bộ đặc trưng
+Số ĐT
+Chia chính
+Giữ ARM
+Giữ MIPS
+Giữ MIPSEL
+Giữ x86
+Đầy đủ (ba nguồn)
+2.016
+0,795
+0,298
+0,757
+0,748
+0,574
+A: K* = 100
+100
+0,824
+0,276
+0,748
+0,754
+0,573
+C: K* bỏ sar
+62
+0,783
+0,536
+0,747
+0,742
+0,679
+F: strace chung 4 KT
+276
+0,769
+0,491
+0,755
+0,770
+0,728
+Bộ K* = 100 đạt 0,824 so với 0,795 của bộ đầy đủ 2.016 đặc trưngPhép thử giữ lại một kiến trúc kiểm tra mô hình trên kiến trúc chưa thấy khi huấn luyệnBỏ sar (bộ C, F) tăng điểm ở ARM và x86, phù hợp với cách làm ở phần trực tuyến
+Bộ F gồm 92 lời gọi × 3 thống kê, không chọn cột. Nguồn: thực nghiệm của nhóm.
+KẾT QUẢ THỰC NGHIỆM
+Kết quả ngoại tuyến - Lựa chọn đặc trưng
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+26
+Bỏ cột sar giúp mô hình ổn định hơn trên kiến trúc chưa thấy
+
+# Trang 34
+
+Hình 3.5: Tỉ lệ cộng dồn lần chạy có cảnh báo theo thời gian (03/11)
+Thực nghiệm
+Báo nhầm
+Phát hiện
+Phát lại kiểm định
+0,67%10/1.491
+91,3%1.076/1.179
+Sandbox 02/11
+22,5%9/40
+97,6%281/288
+Sandbox 07/12
+17,5%7/40
+96,9%370/382
+Chạy thật 03/11
+25%10/40
+97,3%36/37
+25/37lần chạy Mirai phát hiện trong 10 giây đầu
+1,32 msđộ trễ chấm trung vị tại máy biên (p95 6,1 ms)
+7,9 MBdung lượng bộ 16 mô hình
+Tỉ lệ phát hiện đạt từ 91,3% đến 97,6% trên cả bốn kiểu thực nghiệmLuật báo động any với α = 0,00134. Nguồn: thực nghiệm của nhóm.
+KẾT QUẢ THỰC NGHIỆM
+Kết quả trực tuyến - Phát hiện trên mẫu chạy thật
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+27
+Khi chạy mẫu thật, phần lớn Mirai bị phát hiện ngay trong 10 giây đầu
+
+# Trang 35
+
+DEMO
+Demo: phát hiện trực tuyến trên sandbox
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+28
+Video quay sẵn: mẫu Mirai ARM bị bắt khi đang chạy trong máy IoT ảo
+[ Chèn video demo vào đây ]Kéo thả tệp video vào khung này trong Canva
+Kịch bản demo
+1
+Mở sandbox và bộ phát hiện với 16 mô hình theo mốc
+2
+Chạy mẫu Mirai ARM: console máy IoT, hành vi (đổi tên, quét cổng 23) hiện trực tiếp
+3
+Chạy mẫu Mirai: mỗi mốc đủ dòng thì chấm p và tính π
+4
+Có mô hình cho π ≤ α: hiện cảnh báo kèm thời điểm, nguồn và mốc
+5
+Cuối lượt: ps, netstat trong máy IoT, hồ sơ hành vi; đối chiếu Slide 27
+Người trình bày demo: Nguyễn Xuân Quang. Nội dung các bước là kịch bản dự kiến, chỉnh theo video thực tế.
+
+# Trang 36
+
+17.023 mẫuTiền xử lý không rò rỉ
+0,827Macro-F1 phân loại họ
+100 đặc trưngChọn bằng SHAP
+36/37 MiraiPhát hiện trực tuyến
+Kết quả đạt được
+Quy trình không rò rỉ dữ liệu, 2.016 đặc trưng, chia 64/16/20Phát hiện 4 lối tắt trong bộ dữ liệuXGBoost đạt 0,827, LightGBM đạt 0,795SHAP giữ 100 đặc trưng, macro-F1 0,824 (bộ đầy đủ 0,795)Báo nhầm 0,67% trên tập kiểm định nhưng 10/40 (25%) khi chạy thật; phát hiện trung vị 4,84 giây
+Hướng phát triển
+Thu dữ liệu lành tính tại môi trường triển khai để hiệu chỉnh lại αBổ sung chương trình lành tính thực tếMở rộng sang phân loại họ trực tuyến và các họ mã độc mớiĐưa mô hình xuống router, gateway IoT kèm cơ chế cô lập thiết bị
+Xin cảm ơn quý thầy cô đã lắng nghe
+KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+Tổng kết đồ án
+PTIT TP.HCM  |  Nhóm A02  |  Phát hiện mã độc IoT bằng học máy kết hợp XAI
+29
+Kết quả đạt được, hạn chế và hướng phát triển
+

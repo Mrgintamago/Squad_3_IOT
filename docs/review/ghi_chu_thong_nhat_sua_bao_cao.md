@@ -1475,6 +1475,78 @@ tên Việt thông dụng (rừng ngẫu nhiên, bộ định tuyến); "firmwar
 - "Dấu vết AI" không đo được hết bằng mẫu chữ: cần một lượt đọc người (câu dài nhiều mệnh đề, liệt kê ba ý đều nhau,
   câu mở/đóng đoạn kiểu tổng kết). Đề xuất làm lượt đọc này trên bản đã đưa nội dung chốt.
 
+### Bước 12 — lượt 2: slide Canva (20/12, chờ duyệt)
+Slide: Canva `DAHeHBblBzg` ("Bản sao của A02 - ĐỒ ÁN TỐT NGHIỆP.pptx"), 36 trang. Chữ từng trang đọc qua Canva API, lưu
+ở `docs/review/tamhv14_style_slide/tamhv14_slide_canva_20261220.txt` (mỗi trang mở bằng `# Trang N`, N = thứ tự
+trang trong Canva). Chạy cùng công cụ lượt 1:
+`python docs/review/scripts/tamhv14_style_audit.py docs/review/tamhv14_style_slide/tamhv14_slide_canva_20261220.txt
+--tag slide --out docs/review/tamhv14_style_slide`.
+
+**1. Thuật ngữ và cách viết số: 80 phát hiện** (`tamhv14_style_slide/tamhv14_style_findings.csv`).
+
+| Quy tắc | Số | Trang | Sửa thành |
+|---|---|---|---|
+| π / điểm hiếm | 36 | 4 (2), 24 (19), 25 (9), 28 (4), 35 (2) | tỉ lệ vượt r |
+| 1,000 | 19 | 12, 31 (11), 32 (7) | 4 chữ số theo `benchmark/summary.csv`: LightGBM, RF 0,9997; logistic, cây, XGBoost 1,0000; Benign 1,0000 |
+| cảnh báo | 10 | 25 (4), 28, 30 (3), 34, 35 | báo động |
+| syscall | 6 | 4 (2), 20, 24 (2), 28 | lời gọi hệ thống / loại lời gọi |
+| online / offline | 4 | 4 (2), 15, 19 | trực tuyến / ngoại tuyến (2 chỗ ở 15, 19 là đường dẫn `src/offline/`, giữ) |
+| gộp tên lời gọi | 2 | 7, 9 | chuẩn hóa tên cột lời gọi hệ thống |
+| gateway | 1 | 36 | thiết bị biên |
+| test | 1 | 20 | tên tệp `test.csv`, giữ |
+| số thiếu dấu nghìn | 1 | 25 | mã Hash `41899346`, giữ |
+
+Ngoài danh sách tự động: "tập kiểm định" chỗ nói về tập dùng tính r (trang 25, 28) → "tập hiệu chỉnh (Hash lành tính của
+tập kiểm định)"; "phát hiện thời gian thực" (trang 2) → "phát hiện trực tuyến"; "điểm" cho đầu ra mô hình (trang 4, 28)
+→ "xác suất Mirai p"; "lần chạy" giữ (đúng nghĩa đã chốt: lượt chạy sandbox / lần chạy của một Hash).
+
+**2. Số liệu: đối chiếu với tệp kết quả.**
+
+Khớp (giữ nguyên): 20.274 → 17.023; 2.016 đặc trưng; 181 → 133; 23 cột, `Call_wri` 1/29.993.871 dòng MIPS
+(`tamhv14_truncated_23.csv`); mẫu ab6c9f36 có 2.161 / 91 / 51 dòng strace / sar / pcap (đếm lại trên parquet); họ
+hiếm 3 / 2 / 1; lối tắt: lời gọi thứ 2 là TLS ở 100% Benign, 0,67% Mirai, sar đoán kiến trúc 100%, độ dài 0,981
+(`audit/summary.json`); bảng 6 mô hình và CI (`benchmark/summary.csv`); theo lớp (`benchmark/per_class.csv`); đường
+strace 0,47 / 0,69 / 0,77, cả lần chạy 0,763 (`early/summary.json`); top-20 SHAP 11 / 6 / 3 (`explain/global_top.csv`);
+2.016 → 1.558, 10.889 mẫu huấn luyện; độ ổn định; mô hình gọn 394 / 2.142 KB, 1,05 / 4,42 ms, 0,840 / 0,795
+(`select/test.csv`); bảng giữ lại kiến trúc (`final_features/comparison.csv`, dòng "đầy đủ" từ
+`loaosets/loao_sets.csv`); ví dụ α ở trang 25 (`tamhv14_online/tamhv14_val_cells.csv`, `tamhv14_val_runs.csv`); 10/1.491,
+1.076/1.179; chạy thật 03/11 10/40, 36/37, 25/37, 4,84 s, 1,32 ms, p95 6,09 ms, 7,9 MB; phát lại 02/11 9/40,
+281/288 (`tamhv14_online_results/`); XGBoost có cân bằng lớp (`zoo.py` dòng 76, trọng số mẫu), nên câu "mọi mô hình trừ
+Đa số đều cân bằng lớp" (trang 13) đúng.
+
+Lệch / chưa có nguồn:
+
+| # | Trang | Trên slide | Đúng theo code / tệp | Nguồn |
+|---|---|---|---|---|
+| S1 | 5 | strace "130–135 cột" | 127–132 cột `Call_*` (ARM 131, MIPS 127, MIPSEL 129, x86 132) | `tamhv14_rename/tamhv14_per_arch.csv` |
+| S2 | 5 | sar "394–463 cột" | 374–444 cột số (ARM 444, MIPS 374, MIPSEL 374, x86 375) | `tamhv14_domain/tamhv14_summary.json` |
+| S3 | 7, 9 | 6 bước: thô → làm sạch → gộp tên → mean/std/max → hợp cột → đầu vào; "giữ mẫu đủ 3 nguồn" là bước làm sạch 1 | khung 6 bước đã chốt ở bước 2 (theo thứ tự code): căn chỉnh 3 nguồn nằm SAU khi tổng hợp và ghép bảng (`data.aligned`) | bước 2, bước 3 |
+| S4 | 9 | "2.562 mẫu không có strace" | 2.562 là số Hash chỉ thiếu strace; tổng thiếu strace 2.647 (đều Unknown) và 604 Hash có nhãn chỉ thiếu sar → 3.251 bị loại | `audit/summary.json` (`dropped_by_missing`) |
+| S5 | 14 | "Bốn bước, chỉ dùng tập huấn luyện và tập kiểm định"; tiêu đề "Lựa chọn đặc trưng bằng SHAP" | 6 bước, ngoại lệ K\* 200 → 100 sau khi xem kiểm thử; xếp hạng đồng thuận MI + gain + SHAP, không chỉ SHAP | bước 8 |
+| S6 | 18 | "0,824 = K = 100, LightGBM nhanh (150 cây, tốc độ học 0,2)" | 0,824 = 100 đặc trưng, LightGBM 300 cây sâu 8; mô hình cuối là gọn 50 cây sâu 4: 0,840; dùng bảng 2 × 2 | `validity3/design_2x2.csv`, bước 8 |
+| S7 | 33, 36 | "Bộ K\* = 100 đạt 0,824"; "SHAP giữ 100 đặc trưng, macro-F1 0,824" | mô hình gọn K\* = 100: 0,840 (0,824 là thí nghiệm so bộ); bộ F là thí nghiệm, không phải mô hình cuối | bước 8; quy ước "thử nghiệm ≠ mô hình cuối" |
+| S8 | 36 | ô tổng kết "0,827 Macro-F1 phân loại họ" | 0,827 là XGBoost trong so sánh; mô hình dùng tiếp là LightGBM (0,795) và mô hình gọn (0,840) — cần nhóm chọn số đưa lên ô tổng kết | `benchmark/summary.csv` |
+| S9 | 26 | "truyền trung vị ~3 ms" | bỏ (bước 10: không có script tái lập); giữ 80/80 verified, 0 hụt số thứ tự, 0 bỏ | bước 10 |
+| S10 | 26, 27 | "độ lệch sar giảm khoảng một nửa trở lên"; "hiệu chỉnh bằng \|Δlogit\|" | chưa có trong các tệp đã đối chiếu; có dấu vết ở `emu/sandbox/experiments/dataset_audit_20261029/` — Quang chỉ đúng tệp và con số | Quang |
+| S11 | 28 | "Mỗi lần chấm mất khoảng 1 ms"; "Đổi ra π so với điểm lành tính kiểm định" | trung vị 1,32 ms (p95 6,09 ms, n = 1.162); "tính r so với tập hiệu chỉnh" | `tamhv14_live_summary.json` |
+| S12 | 28 | "Dựng cửa sổ strace, bỏ 100 lời gọi đầu" | đúng về ý; ghi kèm "= bỏ 119 dòng cửa sổ đầu (100 + 20 − 1)" | `stream_policy.py` dòng 42 |
+| S13 | 30 | "Mọi lựa chọn … làm trên tập kiểm định; tập kiểm thử chỉ dùng để báo cáo" | thêm ngoại lệ K\* | bước 8 |
+| S14 | 30, 34 | "sandbox 07/12": 7/40, 370/382 | chưa có dữ liệu trong repo (chờ Quang); thiếu đợt 29/10 (5/40, 37/37) đã chốt thêm ở bước 10 | bước 10 |
+| S15 | 24 | dòng thời gian "một lần chạy thật" không ghi lượt nào | khớp lượt `mipsel-2-20261103052117-001b26c1` (pcap-2 báo động 4,361 s); ghi rõ lượt và lấy t, r từ `live_20261103_111349.jsonl` | `tamhv14_live_runs.csv` |
+| S16 | 3, 6 | "Báo cáo BCDK_A03" | nhóm A02; tên tệp trong repo `reports/BCDK_A02_v2.docx` | repo |
+| S17 | 33 | dòng "Đầy đủ" giữ ARM 0,298 | đúng theo `loaosets/loao_sets.csv` (0,2978); báo cáo đầy đủ dùng 0,312 (`crossarch/loao.csv`, cấu hình khác) — chọn một nguồn, ghi nguồn dưới bảng | hai tệp |
+
+**3. Cấu trúc slide.**
+- Số trang in ở chân trang không khớp thứ tự: Canva trang 14–21 (phần Thuyên) in 27–34, trang 22–36 in 15–29; số 27,
+  28, 29 xuất hiện hai lần. Trang 30 trỏ "Slide 24, 25, 18, 27" theo số in, sẽ sai khi đánh lại. Sửa: đánh số tự động
+  của Canva, viết lại các chỗ trỏ trang.
+- Sơ đồ 2.1, 2.4–2.7 và Hình 3.1–3.5 phải cùng số với báo cáo sau khi đánh số lại.
+- Hình trang 23 "các mốc vẽ cách đều" (đã ghi ở 1.4: vẽ lại theo trục log, dấu phẩy thập phân).
+
+**4. Đề xuất.** Slide làm lại toàn bộ (quyết định trước đó: code là nguồn sự thật). Khi làm lại: áp bảng thuật ngữ bước 1,
+sửa S1–S17, rồi chạy lại công cụ trên bản mới — kỳ vọng 0 phát hiện ở nhóm thuật ngữ và số (trừ tên tệp, mã Hash).
+Cần nhóm quyết: S8 (số trên ô tổng kết), S10 (Quang), S14 (đợt 07/12).
+
 ### Bước 8 (tiếp, 20/12) — ✅ đã duyệt: đề xuất sửa phần lựa chọn đặc trưng
 Làm tiếp theo yêu cầu, có đối chiếu nhánh của Thuyên và báo cáo full.
 
