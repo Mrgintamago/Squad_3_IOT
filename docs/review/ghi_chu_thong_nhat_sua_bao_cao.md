@@ -1518,8 +1518,8 @@ Lệch / chưa có nguồn:
 
 | # | Trang | Trên slide | Đúng theo code / tệp | Nguồn |
 |---|---|---|---|---|
-| S1 | 5 | strace "130–135 cột" | 127–132 cột `Call_*` (ARM 131, MIPS 127, MIPSEL 129, x86 132) | `tamhv14_rename/tamhv14_per_arch.csv` |
-| S2 | 5 | sar "394–463 cột" | 374–444 cột số (ARM 444, MIPS 374, MIPSEL 374, x86 375) | `tamhv14_domain/tamhv14_summary.json` |
+| S1 | 5 | strace "130–135 cột" | **khớp** (sửa nhận định 20/12): là tổng số cột của tệp = 127–132 cột `Call_*` + 3 cột chung (Hash, MalwareFamily, Arch); slide nên ghi "127–132 loại lời gọi" cho rõ | `tamhv14_domain/tamhv14_summary.json` |
+| S2 | 5 | sar "394–463 cột" | **khớp** (sửa nhận định 20/12): tổng số cột của tệp = 374–444 cột số + 16–33 cột chuỗi + 3 cột chung; slide nên ghi "374–444 bộ đếm (cột số)" | `tamhv14_domain/tamhv14_summary.json` |
 | S3 | 7, 9 | 6 bước: thô → làm sạch → gộp tên → mean/std/max → hợp cột → đầu vào; "giữ mẫu đủ 3 nguồn" là bước làm sạch 1 | khung 6 bước đã chốt ở bước 2 (theo thứ tự code): căn chỉnh 3 nguồn nằm SAU khi tổng hợp và ghép bảng (`data.aligned`) | bước 2, bước 3 |
 | S4 | 9 | "2.562 mẫu không có strace" | 2.562 là số Hash chỉ thiếu strace; tổng thiếu strace 2.647 (đều Unknown) và 604 Hash có nhãn chỉ thiếu sar → 3.251 bị loại | `audit/summary.json` (`dropped_by_missing`) |
 | S5 | 14 | "Bốn bước, chỉ dùng tập huấn luyện và tập kiểm định"; tiêu đề "Lựa chọn đặc trưng bằng SHAP" | 6 bước, ngoại lệ K\* 200 → 100 sau khi xem kiểm thử; xếp hạng đồng thuận MI + gain + SHAP, không chỉ SHAP | bước 8 |
@@ -1621,3 +1621,20 @@ giữ lại ARM (0,276, Bảng 3.3).
 ổn định (`select/stability.csv`), danh sách 100 đặc trưng (`select/selected_features.json`), bảng 2 × 2
 (`validity3/design_2x2.csv`); lệnh chạy `python src/run_offline.py --steps select`. Phần xử lý NaN mà phản biện của
 Thuyên hỏi đã có ở bước 11 (PL E, theo dòng code).
+
+## Sửa báo cáo docx (20/12) — đang làm, theo từng chương
+Công cụ: `docs/review/scripts/tamhv14_docx_build.py` (đọc báo cáo gốc, ghi bản mới dạng **đánh dấu sửa đổi**, tác giả
+"tamhv14 (rà soát)"; nội dung lấy từ các tệp .md đã chốt; Word tự cập nhật mục lục khi mở tệp). Kiểm bằng
+`validate.py` của bộ công cụ docx (đạt) và xuất PDF xem từng trang.
+
+| Đợt | Phần | Nguồn nội dung | Trạng thái |
+|---|---|---|---|
+| 1 | Chương 1 (1.1–1.10), thay toàn bộ | `chuong1_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
+| 2 | Chương 2 | bước 2–7, 9 | ⬜ |
+| 3 | Chương 3 | bước 8, 10 | ⬜ |
+| 4 | Mở đầu, Kết luận, danh mục ký hiệu / bảng, phụ lục A–L, tài liệu tham khảo (đánh số lại) | bước 1, 11, S8 | ⬜ |
+| 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ⬜ |
+
+Còn mở trong đợt 1: nguồn mới [N1]–[N10] để nguyên dạng [Nx] trong docx cho tới khi kiểm được trang gốc (mạng của phiên
+chặn arXiv, JMLR, Springer, Nature, AhnLab), rồi đánh số lại toàn bộ danh mục theo thứ tự tên tác giả ở đợt 4; số trang
+[5, tr. 5, 8, 9] chờ bản PDF của nhóm; vị trí trong [19] cho tính chất P(r ≤ α) ≤ α.
