@@ -268,6 +268,41 @@ của α hiện tại (chỉ b = 0 qua). Kiểm 35.117/35.117 lần chấm khớ
 đếm "≥"; Hash Benign kiểm định thì t_h = max của các Hash khác, mẫu số giữ 1 + n. Báo cáo: trình bày r, α là phương
 pháp + 1 câu tương đương "p > t_h"; bảng nhóm theo mô hình dùng t_h.
 
+**Dự thảo mục 1.8 (20/12, chờ duyệt) — lý thuyết; r, α là định nghĩa; bảng t_h ở 2.2.3 chỉ minh họa:**
+
+> ### 1.8 Ngưỡng báo động hiệu chỉnh trên dữ liệu lành tính
+> Ở phần trực tuyến, mỗi Hash được chấm nhiều lần, mỗi lần bằng một trong 16 mô hình theo mốc quan sát (mục 2.2.2).
+> Một lần chấm là một lần mô hình h nhận đặc trưng của Hash y và cho ra xác suất Mirai p_h(y). Báo động khi p vượt một
+> ngưỡng cố định như 0,5 có hai vấn đề: cùng một giá trị p ở hai mô hình khác nhau có thể ứng với tỉ lệ báo nhầm khác
+> nhau trên dữ liệu lành tính; và mỗi lần chấm thêm là thêm một cơ hội báo nhầm, nên tỉ lệ báo nhầm tính trên cả Hash
+> cao hơn tỉ lệ của từng lần chấm.
+>
+> Để đưa 16 mô hình về cùng một thang, đồ án so p với các Hash lành tính đã biết, chấm bằng cùng mô hình. Gọi B_h là
+> tập Hash lành tính của tập kiểm định có dữ liệu cho mô hình h, n_h = |B_h|. Độ hiếm của lần chấm:
+> r = (1 + b) / (1 + n_h), với b = #{ x ∈ B_h, x ≠ y : p_h(x) ≥ p_h(y) }.
+> b là số Hash lành tính mà mô hình h chấm xác suất Mirai cao bằng hoặc cao hơn Hash đang xét; x ≠ y: khi Hash đang xét
+> thuộc B_h thì không đếm chính nó. [Bảng ký hiệu p_h(y), B_h, n_h, b, r, r_min(y), α.]
+>
+> r càng nhỏ thì p càng hiếm gặp ở dữ liệu lành tính; nhỏ nhất là 1/(1 + n_h) khi b = 0. r không phải xác suất Hash là
+> mã độc. Trong conformal prediction, r được gọi là giá trị p thực nghiệm [19]; báo cáo gọi là độ hiếm để tránh nhầm
+> với xác suất p. Cách làm này đã được dùng trong phân loại mã độc [9].
+>
+> Ví dụ (thí nghiệm của nhóm, Phụ lục …): mô hình pcap-20, n = 1.491; Hash Mirai 0a12a110 có p = 0,8057; 11 Hash lành
+> tính có xác suất Mirai ≥ 0,8057, nên b = 11, r = 12/1.492 ≈ 0,0080.
+>
+> Quy tắc báo động: báo động ngay ở lần chấm đầu tiên có r ≤ α. Vì chỉ cần một lần chấm vượt ngưỡng, α được chọn trên
+> r_min của từng Hash lành tính tập kiểm định: α lớn nhất sao cho số Hash lành tính có r_min ≤ α không vượt quá τ = 1%
+> số Hash lành tính (Thuật toán 2.1, mục 2.2.3). Tăng α thì báo động sớm hơn, phát hiện nhiều hơn nhưng báo nhầm cũng
+> tăng; giảm α thì ngược lại.
+>
+> Hệ quả với α của đồ án (mục 2.2.3): α ≈ 0,00134 nằm ngay dưới 2/1.492, nên r ≤ α chỉ khi b = 0, tương đương báo động
+> khi p_h(y) > t_h, t_h là xác suất Mirai cao nhất mô hình h gán cho một Hash lành tính tập kiểm định. Bảng 2.x (mục
+> 2.2.3) dùng dạng t_h để minh họa; công thức r, α mới là định nghĩa.
+
+Thay đổi so với bản cũ: π → r; "điểm" → "xác suất Mirai"; "lần chạy lành tính" → "Hash lành tính của tập kiểm định";
+b có ký hiệu và x ≠ y; chọn α theo r_min; thêm bảng ký hiệu, câu "r không phải xác suất", câu hệ quả p_h > t_h; bỏ ví
+dụ bịa n = 4, thay số thật.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
