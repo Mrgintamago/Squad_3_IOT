@@ -182,3 +182,17 @@ trang man7.org tương ứng và ghi ngày truy cập).
 | [M1] | Linux man-pages, commit `ae6b2218` (https://github.com/mkerrisk/man-pages/tree/ae6b221882ce71ba82fcdbe02419a225111502f0/man2): open(2), unlink(2), pipe(2), inotify_init(2), umount(2), epoll_wait(2), mmap2(2), llseek(2), stat(2), fcntl(2), sigaction(2), syscalls(2); bản trên web: https://man7.org/linux/man-pages/man2/<tên>.2.html | 10 cặp bí danh còn lại + quy tắc cắt `rt_`, `64` |
 | [D1] | `description.xlsx` của CIC-YNU-IoTMal 2026, sheet `strace` (mô tả từng cột `Call_*`) và sheet `Reference` ([4] syscalls(2), [5], [6] thư glibc về `_time64`) | mọi cặp; quy tắc cắt `_time64` |
 | [C1] | Mã của nhóm: `src/offline/features.py` dòng 39–58 (`_ALIASES`, `semantic_name`), 61 (`truncated_calls`), 102–111 (`_sem_groups`, `_sem_expr`), ghim theo commit của bản nộp | mô tả cách làm |
+
+### Bài báo của tác giả bộ dữ liệu (Dadkhah và cộng sự, Information Systems 140 (2026) 102722) — 20/12
+
+- Chưa đọc được toàn văn trong phiên này: bài trả phí (ScienceDirect), doi.org và ScienceDirect bị chặn; PDF nhóm có
+  không ở trên git (bản quyền). Cần nhóm tải PDF lên để đọc hết và trích theo trang.
+- Ghi chú của nhóm khi đọc toàn văn 22/10 (`docs/research_notes/Phát hiện mã độc IoT bằng C/theory_background.md` Q1,
+  `cic_sandbox_doi_chieu.md` mục 8): mục 3.4.2 (tr. 9) chỉ mô tả cửa sổ trượt 20 lời gọi, đếm số lần, bỏ thời điểm,
+  tham số, mã trả về, thời gian. Không ghi nhận gì về chuẩn hóa tên giữa kiến trúc hay cột bị cắt tên. Lần đọc đó
+  không nhằm tìm điểm này → **chưa khẳng định**.
+- **Bằng chứng mới cho bước 4 (23 cột cắt cụt):** mã sandbox của tác giả `UNBCIC/CIC-YNU-IoTMal-Sandbox` commit
+  `0ce8796`, `sandbox-worker/service/analysis.py` dòng 229 `strace -f -tt -T -y -yy -s 2048 -o /strace.log ./exec`,
+  dòng 252 `kill -9 $(cat strace_pid)`: strace bị dừng cưỡng bức khi hết thời gian → dòng log cuối có thể bị cắt.
+  Khớp đo đạc: 28/28 giá trị khác 0 của 23 cột nằm ở **dòng cuối** của mẫu. Ghi chú "Incomplete output due to program
+  termination" trong `description.xlsx` có cơ chế cụ thể.
