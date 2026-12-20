@@ -261,6 +261,13 @@ Hash Benign kiểm định có xác suất Mirai cao nhất (hạng 1 = t), ph�
 - Ví dụ pcap-20, `0a12a110`, p = 0,8057: các giá trị ≥ p: 0,8147; 0,8250; 0,8341; 0,8428; 0,8657; 0,8957; 0,9217;
   0,9260; 0,9655; 0,9872; 0,9936 → b = 11; r = 12/1.492 ≈ 0,0080. b = 0 ⇔ p_h(y) > t_h ⇔ báo động.
 
+**t_h có mâu thuẫn với r = (1 + b)/(1 + 1.491) không? (20/12):** không. r là phương pháp tổng quát; "p > t_h" là hệ quả
+của α hiện tại (chỉ b = 0 qua). Kiểm 35.117/35.117 lần chấm khớp. Đổi mục tiêu thì tách ra (tính lại trên kiểm định):
+1% → α 0,001340, b ≤ 0 / 0 (pcap/strace), báo nhầm 10/1.491, phát hiện 1.076/1.179; 2% → α 0,003351, b ≤ 3 / 2,
+28/1.491, 1.096/1.179; 5% → α 0,006849, b ≤ 9 / 6, 72/1.491, 1.108/1.179. Nhất quán: viết **p > t_h** (không ≥) vì b
+đếm "≥"; Hash Benign kiểm định thì t_h = max của các Hash khác, mẫu số giữ 1 + n. Báo cáo: trình bày r, α là phương
+pháp + 1 câu tương đương "p > t_h"; bảng nhóm theo mô hình dùng t_h.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
