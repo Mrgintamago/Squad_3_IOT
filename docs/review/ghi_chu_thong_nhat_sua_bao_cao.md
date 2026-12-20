@@ -18,7 +18,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ✅ |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
-| 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | 🟡 |
+| 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ⬜ |
@@ -1141,7 +1141,7 @@ làm của [9], [17]; nguồn mới cần kiểm: CADE (Yang và cộng sự, US
 
 **8. Còn mở:** số mục 1.10, 3.2 và [9], [17] theo đánh số cuối; kiểm nguồn CADE.
 
-## Bước 7. Hợp cột 4 kiến trúc: cùng tên có cùng nghĩa, cùng miền giá trị không (20/12, chờ duyệt)
+## Bước 7. Hợp cột 4 kiến trúc: cùng tên có cùng nghĩa, cùng miền giá trị không (20/12) — ✅ đã duyệt, chọn cách A
 Góp ý: "căn cứ map cùng tên cột cho 4 kiến trúc"; "xem mỗi tập dữ liệu là một tập hợp, nhất quán về tên cột, về miền
 giá trị trên từng cột … đồng bộ lệch hoặc phải chứng minh"; "tên cột phải có thuộc tính tương hợp, miền giá trị phải
 chung"; "cài 1 Linux ở tầng trên để tương đồng"; "chiều dài bộ nhớ cơ sở"; "đưa về 1 phần cứng, nghiên cứu khả thi".
@@ -1246,12 +1246,15 @@ cả 65 cột theo chỉ số lệch và 9 cột định danh trong I. Hai cách
 - (B) Sửa code theo (c) rồi chạy lại toàn bộ kết quả ngoại tuyến (benchmark, chọn đặc trưng, SHAP, LOAO). Đúng hơn về
   phương pháp nhưng đổi mọi con số đã chốt ở báo cáo và slide.
 - Claude đề xuất (A) cho bản nộp lại, (B) là việc sau bảo vệ.
+- ✅ **Đã chốt (20/12): cách A.** Giữ code; báo cáo ghi Đ1, Đ2, bảng mục 3, số cột lệch, ảnh hưởng tới mô hình gọn K*;
+  tách hai chuyện: lối tắt môi trường (lý do bỏ sar ở trực tuyến, sửa câu Bảng 2.4 theo phép thử bổ sung) và ghép sai
+  nghĩa (hạn chế của bảng đặc trưng ngoại tuyến); hướng (c), (b), (a) vào hướng phát triển.
 
 **8. Nguồn mới:** [Q1] QEMU documentation, "QEMU User space emulator" (`docs/user/main.rst`, commit `e3245deb`,
 https://gitlab.com/qemu-project/qemu/-/blob/e3245deb0de0f44ac2b779cda2ff21fb0f1b0e49/docs/user/main.rst), các mục
 "System call translation" và "QEMU_STRACE".
 
-### Bước 7 bổ sung: lệch ý nghĩa có phải lý do bỏ sar không (phép thử, 20/12, chờ duyệt)
+### Bước 7 bổ sung: lệch ý nghĩa có phải lý do bỏ sar không (phép thử, 20/12) — ✅ đã duyệt
 Câu hỏi: báo cáo bỏ sar ở phần trực tuyến vì "dấu vết môi trường" (Bảng 2.4, mục 2.2.1; DECISIONS D5, D19). Bước ghép
 sar theo tên (`features.py:205`, `pd.concat`) không có kiểm tra nghĩa. Dấu vết kiến trúc / đợt thu có phải do các cột
 ghép sai nghĩa gây ra không?
