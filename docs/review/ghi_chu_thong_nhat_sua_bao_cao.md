@@ -969,8 +969,9 @@ giá trị khác 0):
 | ARM | fcntl | `fcntl` 0 / 1.070 | `fcntl64` 1.980 / 1.269 | 1.068 |
 | x86 | getdents | `getdents` 0 / 12 | `getdents64` 355 / 949 | 0 |
 
-Đọc bảng: chương trình lành tính (biên dịch bằng bộ công cụ OpenWrt mới) luôn dùng biến thể mới; một phần mã độc dùng
-biến thể cũ. Vậy **tên biến thể là dấu vết của thư viện C và bộ công cụ biên dịch, không phải hành vi**, cùng loại với
+Đọc bảng: với `fcntl`, `mmap`, `lseek`, `fstat`, `getdents`, **không Hash lành tính nào** dùng tên cũ ở mọi kiến trúc
+có cả hai cột, trong khi hàng trăm đến hơn một nghìn Hash Mirai dùng tên cũ. Không phải cặp nào cũng vậy: với `pipe`
+và `sigreturn`, Hash lành tính dùng cả tên cũ (MIPS `pipe` 509, `sigreturn` 1.257). Vậy **tên biến thể là dấu vết của thư viện C và bộ công cụ biên dịch, không phải hành vi**, cùng loại với
 "dấu vân tay khởi động" đã nêu ở mục lối tắt. Chuẩn hóa cộng hai biến thể nên xóa dấu vết này. Đây là lý do chính để
 chuẩn hóa, ngoài việc khớp tên giữa các kiến trúc.
 
