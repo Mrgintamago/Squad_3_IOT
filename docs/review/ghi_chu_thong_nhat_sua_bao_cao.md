@@ -16,7 +16,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 2 | Khung 6 bước tiền xử lý (theo thứ tự code) | B2, A7, A8, A9 | ✅ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ✅ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ✅ |
-| 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | 🟡 |
+| 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng" | ✅ (chốt cùng bước 2) |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
@@ -912,7 +912,7 @@ Rationale: tiêu chí loại không phải "hiếm" (304 cặp cột rải rác 
 ở dòng cuối (100% so với 11,2% của cột rải rác khác) = dấu vết ngắt ghi `kill -9`. Lát cắt này đưa vào báo cáo cạnh
 bảng 23 cột.
 
-## Bước 5. Chuẩn hóa tên cột lời gọi hệ thống 181 → 133 (20/12, chờ duyệt)
+## Bước 5. Chuẩn hóa tên cột lời gọi hệ thống 181 → 133 (20/12) — ✅ đã duyệt
 Gom các phần đã chốt ở 1.2, 1.2-bis và "Câu hỏi: chuẩn hóa tên có làm mất ý nghĩa" thành một bước, thêm script sinh
 bảng phụ lục và trả lời từng góp ý phản biện liên quan.
 
