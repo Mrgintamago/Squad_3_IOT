@@ -9,7 +9,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 
 | Bước | Nội dung | Liên quan | Trạng thái |
 |---|---|---|---|
-| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1, 1.2 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
+| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1, 1.2, 1.3 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
 | 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | ⬜ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ⬜ |
@@ -89,7 +89,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   - Thêm 1 câu: mô hình của phần trực tuyến vẫn **được huấn luyện ngoại tuyến**; "trực tuyến" chỉ nói cách chấm điểm,
     không phải học trực tuyến (online learning).
 
-**Đề xuất 1.3 (20/12, đã trình bày, chờ chốt):**
+**✅ Đã chốt 1.3 (20/12):**
 - Ký hiệu: C_a^s = tập tên cột số của nguồn s trên kiến trúc a, sau làm sạch (strace: sau bỏ 23 cột cắt + chuẩn hóa
   tên). Hợp U^s = ∪_a C_a^s (bảng đầu vào); giao I^s = ∩_a C_a^s (cột có ở cả 4 kiến trúc).
 - Bảng: strace 109 / 117 / 121 / 115, ∪ 133, ∩ 92; sar (cột số, tên gốc) 443 / 373 / 373 / 374, ∪ 500, ∩ 313;
@@ -100,7 +100,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   `_1`) → báo cáo đầy đủ ghi 499 / 312. Thống nhất 500 / 313.
 - Miền giá trị từng cột chung giữa 4 kiến trúc: chuyển sang bước 7 (mới chắc strace: số nguyên 0–20).
 
-1.3–1.6: chưa chốt.
+1.4–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
 
