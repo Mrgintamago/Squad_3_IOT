@@ -3,7 +3,7 @@
 Mục đích: đi qua từng bước nhỏ, thống nhất trước rồi mới sửa `DATN_Squad3_IoT_ban_day_du.docx` (báo cáo ngắn).
 Căn cứ: ý kiến phản biện (mục D), `doi_chieu_so_lieu_2026-12-20.md` (mã A…, B…, C…), slide Canva.
 
-Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
+Trạng thái: ⬜ chưa bàn · 🟡 chờ duyệt · ✅ đã chốt · ⏭ hoãn
 
 ## Lộ trình
 
@@ -914,11 +914,12 @@ bảng 23 cột.
 Gom các phần đã chốt ở 1.2, 1.2-bis và "Câu hỏi: chuẩn hóa tên có làm mất ý nghĩa" thành một bước, thêm script sinh
 bảng phụ lục và trả lời từng góp ý phản biện liên quan.
 
-**1. Script và đầu ra (commit `f9655b9`).** `src/offline/exp_rename.py`, bước tùy chọn `rename` của `run_offline.py`
-(chạy `python run_offline.py --steps rename`, khoảng 2 giây). Script đọc lại đúng các hàm của `features.py` đang dùng
+**1. Script và đầu ra.** `docs/review/scripts/rename_table.py`, thuộc phần rà soát báo cáo, không phải bước của
+pipeline chung (`run_offline.py` giữ nguyên); chạy từ gốc repo `python docs/review/scripts/rename_table.py`, khoảng 2
+giây. Script đọc lại đúng các hàm của `features.py` đang dùng
 (`truncated_calls` dòng 61, `_ALIASES` dòng 39, `semantic_name` dòng 47, `_sem_groups` dòng 102, `_sem_expr` dòng
 110), không đổi đặc trưng. Có kiểm tra: các bước quy tắc script ghi ra phải cho đúng kết quả của `semantic_name`.
-Đầu ra `outputs/results/offline/rename/`:
+Đầu ra `docs/review/rename/`:
 - `names.csv`: 181 tên gốc, mỗi tên 1 dòng: có ở kiến trúc nào, xử lý (bỏ / giữ nguyên / đổi tên), các bước quy tắc,
   tên chung, nhóm biến thể, mã căn cứ, mô tả trong `description.xlsx`, số Hash khác 0 ở từng kiến trúc (từ bước domain).
 - `rename_diff.txt`: dạng diff theo góp ý "dùng diff để tập trung xem 181 → 133": mỗi tên chung bị thay đổi có dòng
@@ -1016,7 +1017,7 @@ chuẩn hóa, ngoài việc khớp tên giữa các kiến trúc.
 - *"Dùng diff để tập trung xem 181 → 133":* `rename_diff.txt`.
 - *"Kiến trúc có khác nhau không? So sánh ý nghĩa: thủ công":* có, bảng mục 2 theo từng kiến trúc. Việc so sánh ý
   nghĩa là đối chiếu thủ công từng tên với man-pages và glibc; script không tự suy ra ý nghĩa mà chỉ áp hai quy tắc và
-  ghi lại căn cứ đã đối chiếu (`BASIS` trong `exp_rename.py`). Nếu dữ liệu mới có tên đổi mà chưa đối chiếu, script ghi
+  ghi lại căn cứ đã đối chiếu (`BASIS` trong `rename_table.py`). Nếu dữ liệu mới có tên đổi mà chưa đối chiếu, script ghi
   "CHƯA CÓ CĂN CỨ" (hiện 0).
 
 **7. Đoạn đề xuất cho báo cáo (mục 2.1.3, văn phong học thuật):**

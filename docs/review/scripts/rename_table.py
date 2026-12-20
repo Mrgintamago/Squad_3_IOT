@@ -9,7 +9,9 @@ Hai quy tắc của semantic_name (features.py):
     2. Tra bảng bí danh _ALIASES (vd mmap2 -> mmap, openat -> open, set_tls -> set_thread_area).
 Trong cùng một kiến trúc, các cột có cùng tên chung được cộng số đếm theo từng dòng (_sem_expr).
 
-Đầu ra outputs/results/offline/rename/:
+Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một bước của pipeline chung (run_offline.py).
+
+Đầu ra docs/review/rename/:
     names.csv           một dòng cho mỗi tên cột Call_* gốc (hợp 4 kiến trúc = 181): có ở kiến trúc nào, xử lý (bỏ /
                         giữ nguyên / đổi tên), các bước quy tắc đã áp dụng, tên chung, nhóm biến thể, mã nguồn căn cứ,
                         mô tả trong description.xlsx, số Hash khác 0 ở từng kiến trúc (lấy từ bước domain nếu có)
@@ -20,12 +22,16 @@ Trong cùng một kiến trúc, các cột có cùng tên chung được cộng 
     rename_diff.txt     dạng diff: mỗi tên chung bị thay đổi, các dòng "-" là tên gốc, dòng "+" là tên chung
     summary.json        181 -> 158 -> 133, giao 4 kiến trúc, số tên đổi theo nhóm, số tên chưa có căn cứ
 
-Chạy (từ src/):  python -m offline.exp_rename      hoặc      python run_offline.py --steps rename
+Chạy (từ gốc repo):  python docs/review/scripts/rename_table.py
 """
 
 import json
 import os
+import sys
 import time
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import duckdb
 import pandas as pd
@@ -34,8 +40,7 @@ import pyarrow.parquet as pq
 import config as cfg
 from offline import features as F
 
-EXP = "rename"
-OUT_DIR = os.path.join(cfg.OFFLINE_RESULTS_DIR, EXP)
+OUT_DIR = os.path.join(ROOT, "docs", "review", "rename")
 DOMAIN_COLUMNS = os.path.join(cfg.OFFLINE_RESULTS_DIR, "domain", "columns.csv")
 PREFIX = cfg.STRACE_CALL_PREFIX
 GROUP_SQL = ("CASE WHEN MalwareFamily = 'Benign' THEN 'Benign' WHEN MalwareFamily = 'Mirai' THEN 'Mirai' "
@@ -298,7 +303,7 @@ def _merged(cols: dict, truncated: set) -> pd.DataFrame:
 def _diff_text(names: pd.DataFrame, per_arch: pd.DataFrame) -> str:
     ch = names[names["xu_ly"] == "đổi tên"]
     lines = ["# Chuẩn hóa tên cột lời gọi hệ thống (strace) giữa 4 kiến trúc - bảng trước/sau dạng diff",
-             "# Sinh bởi src/offline/exp_rename.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];",
+             "# Sinh bởi docs/review/scripts/rename_table.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];",
              "# dòng '+' = tên chung sau chuẩn hóa. Tên giữ nguyên không liệt kê (xem names.csv).", "#"]
     for r in per_arch.itertuples():
         lines.append(f"# {r.kien_truc:9s} Call_* gốc {r.call_goc:>4}  bỏ cắt cụt {r.bo_cat_cut:>4}  "

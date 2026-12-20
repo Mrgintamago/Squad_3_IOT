@@ -1,5 +1,5 @@
 # Chuẩn hóa tên cột lời gọi hệ thống (strace) giữa 4 kiến trúc - bảng trước/sau dạng diff
-# Sinh bởi src/offline/exp_rename.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];
+# Sinh bởi docs/review/scripts/rename_table.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];
 # dòng '+' = tên chung sau chuẩn hóa. Tên giữ nguyên không liệt kê (xem names.csv).
 #
 # ARM       Call_* gốc  131  bỏ cắt cụt  119  sau chuẩn hóa  109
