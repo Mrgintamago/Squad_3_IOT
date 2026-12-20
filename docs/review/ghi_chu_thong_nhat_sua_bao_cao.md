@@ -693,3 +693,11 @@ xác suất mã độc ≥ p. Vd pcap-20, p = 0,8057, b = 11 → r = 12/1.492 �
 +1: đếm cả mẫu đang xét → r > 0 và tính chất P(r ≤ α) ≤ α đúng. Đề xuất đổi tên → **"tỉ lệ vượt"** (exceedance / tail
 proportion; code: `Tail`), kèm câu "trong conformal prediction, r là giá trị p thực nghiệm [19]". Phương án khác: "giá
 trị p thực nghiệm" (dính chữ p), giữ "độ hiếm" + định nghĩa. Nếu đổi: sửa bảng thuật ngữ và GLOSSARY.md. Chờ chốt.
+**Làm rõ "bị cái gì chấm, lượt nào, mô hình nào" (20/12):** ví dụ đầy đủ: tập tham chiếu = 1.491 Hash lành tính tập kiểm
+định (mỗi Hash 1 lần chạy của bộ dữ liệu); mô hình pcap-20 chấm mỗi Hash 1 lần trên 20 cửa sổ pcap đầu (ít hơn thì dùng
+hết), chấm sẵn và cố định → 1.491 xác suất Mirai; Hash `0a12a110` được cùng mô hình pcap-20 chấm trên 20 cửa sổ pcap đầu
+→ p = 0,8057; 11 giá trị ≥ p → r ≈ 0,008: khoảng 0,8% Hash lành tính tập kiểm định bị chính pcap-20, xem cùng lượng dữ
+liệu, chấm cao bằng hoặc hơn. Định nghĩa phải ghi 3 điều kiện "cùng": cùng mô hình; cùng lượng dữ liệu (mốc — đặt ở
+2.2.3); tập tham chiếu cố định, không dùng khi huấn luyện, chấm sẵn 1 lần. Câu định nghĩa 1.9 sửa: "...cho chính mô
+hình đó chấm từng mẫu một lần... b là số mẫu tham chiếu được cùng mô hình chấm xác suất ≥ p. r là tỉ lệ mẫu lành tính
+trong tập tham chiếu (tính cả mẫu đang xét) mà mô hình chấm cao bằng hoặc hơn mẫu đang xét."
