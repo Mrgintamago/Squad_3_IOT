@@ -134,3 +134,7 @@ quyết định, không phải do chương trình, nên coi là cùng một hàn
 
 **Còn phải chốt:** (i) `set_tls → set_thread_area` chỉ có căn cứ từ mô tả của tác giả; (ii) `fstatat → fstat` không
 có căn cứ, gần stat hơn; giữ nguyên và ghi là hạn chế, hay đổi (phải chạy lại kết quả)?
+
+**Đo ảnh hưởng `fstatat → fstat` (20/12):** `Call_fstatat64` chỉ có ở ARM; trong 4.904 Hash ARM chỉ **2 Hash** (đều
+Generic) có giá trị > 0; mọi Benign, Mirai đều = 0. Đổi sang `stat` chỉ làm đổi số đếm của 2/17.023 mẫu. Đề xuất: giữ
+nguyên, ghi 1 câu hạn chế kèm con số này.
