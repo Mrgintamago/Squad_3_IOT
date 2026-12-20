@@ -607,3 +607,14 @@ pcap2csv 10 gói [5 tr. 9; 15]; mã chuyển đổi không công bố. (4) Nhãn
 ARM trung vị 16 (Benign) / 34 (Mirai) dòng so với 822 / 4.580 ở MIPS (đo trên dữ liệu thô, chỉ Benign và Mirai).
 Bỏ "image ARM OpenWrt 18.06" (chưa có nguồn công bố). Số trang [5] theo ghi chú 22/10 — cần đối chiếu PDF. Đánh số bảng
 Chương 2 phải dời.
+
+### Bản nháp 1.5 và 1.7 (20/12, chờ duyệt)
+
+**1.5 (thêm 2 đoạn):** Trọng số lớp w_c = N / (C · N_c), nhân vào hàm mất mát, tổng trọng số mỗi lớp = N/C, không
+thêm bớt mẫu. Giá trị thiếu: XGBoost, LightGBM học hướng đi mặc định tại mỗi nút chia [4]; logistic, cây đơn, RF
+(scikit-learn) cần điền trước, giá trị điền tính trên tập huấn luyện rồi dùng lại (tránh rò rỉ, mục 1.8). Khớp
+`src/offline/zoo.py` (class_weight="balanced", SimpleImputer median). Nguồn LightGBM riêng: chưa thêm.
+
+**1.7:** phụ thuộc slide 30. Giữ slide → thêm đoạn độ ổn định: Jaccard |A ∩ B| / |A ∪ B|; Nogueira (hiệu chỉnh theo
+trùng ngẫu nhiên) [nguồn mới: Nogueira và cộng sự, JMLR 2018 — cần kiểm trích dẫn] + thêm kết quả ổn định vào 3.1.4
+(`select/stability.csv`: MI 0,93/0,87; gain 0,44/0,31; SHAP 0,55/0,41; đồng thuận 0,65/0,51). Bỏ slide → 1.7 giữ nguyên.
