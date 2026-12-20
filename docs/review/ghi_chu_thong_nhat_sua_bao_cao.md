@@ -11,11 +11,11 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 |---|---|---|---|
 | 0 | Rà Chương 1: mục kiến trúc + lời gọi hệ thống, viết lại 1.3 bộ dữ liệu, lối tắt, … — ✅ chốt Chương 1 (1.1–1.10) 20/12 | phản biện "không có gì là mặc nhiên" | ✅ |
 | 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — ✅ chốt 1.1–1.6 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | ✅ |
-| 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | 🟡 |
-| 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
+| 2 | Khung 6 bước tiền xử lý (theo thứ tự code) | B2, A7, A8, A9 | ✅ |
+| 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | 🟡 |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ⬜ |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ⬜ |
-| 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng" | ⬜ |
+| 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng" | ✅ (chốt cùng bước 2) |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / π / α | A1, A3, A12, A13 | ⬜ |
@@ -763,7 +763,7 @@ Việc còn lại trước khi đưa vào docx: soát văn phong 1.1–1.9 theo 
 Rhode 2018/2019, Sun, Dachraoui, Mori); vị trí trong [19]; số trang [5] đối chiếu PDF; đánh số lại tham chiếu "mục 1.x",
 bảng, công thức.
 
-## Bước 2. Khung 6 bước tiền xử lý (20/12, đề xuất chờ chốt)
+## Bước 2. Khung 6 bước tiền xử lý (20/12) — ✅ đã chốt (kèm lý do loại họ hiếm)
 Lệch slide ↔ code: slide lặp "gộp tên" (Bước 2 mục 3 và Bước 3); code tổng hợp theo Hash trước rồi mới căn chỉnh
 (`data.aligned`), slide đặt căn chỉnh đầu (kết quả như nhau vì mọi phép tính theo từng Hash). Theo code:
 1. **Đọc dữ liệu thô:** 12 tệp, DuckDB; kiểm Hash liền khối (`_check_contiguous` dòng 114); chỉ cột số, bỏ cột chuỗi sar,
@@ -779,7 +779,7 @@ Lệch slide ↔ code: slide lặp "gộp tên" (Bước 2 mục 3 và Bước 3
    trên train, logistic chuẩn hóa (`splits.py`, `zoo.py`).
 Chi tiết từng bước thuộc bước 3–7 của lộ trình; bước 2 chỉ chốt khung, thứ tự, tên bước.
 
-### Bước 2 / bước 5 lộ trình — lý do loại họ dưới 10 mẫu (20/12, chờ duyệt)
+### Bước 2 / bước 5 lộ trình — lý do loại họ dưới 10 mẫu (20/12) — ✅ đã duyệt
 Nhóm yêu cầu: có điều kiện loại, rationale, số liệu, ước lượng ảnh hưởng, đo thực tế, tài liệu; gộp hướng phát triển.
 **Đo thực tế (script nháp scratchpad, sẽ chuyển vào script phụ lục):**
 
