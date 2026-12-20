@@ -1,0 +1,17 @@
+model,part,Hash,label,rows_used,p,b,r,alarm
+pcap-20,"tập hiệu chỉnh, hạng 1",b7c3fd46,Benign,20,0.9936274178923937,,,
+pcap-20,"tập hiệu chỉnh, hạng 2",05243ee6,Benign,20,0.9872270796171039,,,
+pcap-20,"tập hiệu chỉnh, hạng 3",2afcc732,Benign,20,0.9655396304732784,,,
+pcap-20,chấm,0a12a110,Mirai,20,0.8056662597131723,11.0,0.00804289544235925,False
+pcap-20,chấm,01233770,Mirai,20,0.9999967049859483,0.0,0.0006702412868632708,True
+pcap-20,chấm,03451da0,Mirai,20,0.19192075607653103,97.0,0.06568364611260054,False
+pcap-20,chấm,00cabfa8,Benign,20,1.2950247743320167e-05,822.0,0.5516085790884718,False
+pcap-20,chấm,2afcc732,Benign,20,0.9655396304732784,2.0,0.0020107238605898124,False
+strace-2,"tập hiệu chỉnh, hạng 1",a0219588,Benign,2,0.9991415163067863,,,
+strace-2,"tập hiệu chỉnh, hạng 2",e492f1da,Benign,2,0.9982957626644874,,,
+strace-2,"tập hiệu chỉnh, hạng 3",f8efb75a,Benign,2,0.9955676462731864,,,
+strace-2,chấm,0a12a110,Mirai,2,0.9997202527580921,0.0,0.0008561643835616438,True
+strace-2,chấm,01233770,Mirai,2,0.9999751631233672,0.0,0.0008561643835616438,True
+strace-2,chấm,03451da0,Mirai,0,,,,
+strace-2,chấm,00cabfa8,Benign,2,1.595612132122412e-06,532.0,0.4563356164383562,False
+strace-2,chấm,2afcc732,Benign,0,,,,

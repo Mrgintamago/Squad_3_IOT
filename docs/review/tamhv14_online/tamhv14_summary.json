@@ -1,0 +1,32 @@
+{
+ "bundle": "outputs/models/shortcut/bo100_nosar/bundle_mirai.pkl",
+ "strace_start_rows": 119,
+ "skip_syscalls": 100,
+ "window": 20,
+ "alpha_bundle": 0.0013404825737265414,
+ "alpha_is_just_below_2_over_1492": true,
+ "alpha_recomputed_tau_1pct": 0.0013404825737265414,
+ "alpha_recomputed_equals_bundle": true,
+ "k_tau_1pct": 14,
+ "r_min_15th_times_1492": 2.0,
+ "n_val_hash": {
+  "Benign": 1491,
+  "Mirai": 1179
+ },
+ "n_scorings": 35117,
+ "false_alarm": "10/1491",
+ "detected": "1076/1179",
+ "reference_alarm_val_csv": {
+  "n_false_alarm": 10,
+  "n_benign": 1491,
+  "caught_total": 0.9126,
+  "n_pos": 1179
+ },
+ "equivalence_r_le_alpha_vs_p_gt_t": {
+  "n_scorings": 35117,
+  "n_disagree": 0
+ },
+ "missed_mirai_without_strace_scoring": 103,
+ "missed_mirai": 103,
+ "seconds": 29.4
+}
