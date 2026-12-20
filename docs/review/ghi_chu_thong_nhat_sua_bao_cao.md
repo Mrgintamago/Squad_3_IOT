@@ -218,6 +218,41 @@ chính lần chạy đó).
 = 1 lần chạy → báo cáo viết "Hash lành tính của tập kiểm định" thay "lần chạy lành tính" (liên quan 1.6); "lần chạy"
 dùng cho sandbox (1 Hash có thể chạy nhiều lần).
 
+**Bảng nháp kiểu "dòng = Hash, nhóm theo mô hình" (20/12, nhóm đề xuất):** mỗi nhóm = 1 mô hình; phần "Thước" là các
+Hash Benign kiểm định có xác suất Mirai cao nhất (hạng 1 = t), phần "Chấm" là các Hash ví dụ.
+
+**Nhóm pcap-20** — S = xác suất Mirai của 1.491 Hash Benign tập kiểm định; t = max S = 0,9936
+
+| Phần | Hash | Nhãn | Số dòng dùng | Xác suất Mirai p | b (số Hash Benign có p ≥ p này) | r = (1+b)/(1+n) | p > t ? |
+|---|---|---|---|---|---|---|---|
+| Thước (hạng 1) | b7c3fd46 | Benign | 20 | 0,9936 | — | — | — |
+| Thước (hạng 2) | 05243ee6 | Benign | 20 | 0,9872 | — | — | — |
+| Thước (hạng 3) | 2afcc732 | Benign | 20 | 0,9655 | — | — | — |
+| Thước | … 1.488 Hash Benign khác | Benign | | < 0,9655 | | | |
+| Chấm | 0a12a110 | Mirai | 20 | 0,8057 | 11 | 12/1.492 = 0,0080 | không |
+| Chấm | 01233770 | Mirai | 20 | 0,999997 | 0 | 1/1.492 = 0,0007 | **có → báo** |
+| Chấm | 03451da0 | Mirai | 20 | 0,1919 | 97 | 98/1.492 = 0,0657 | không |
+| Chấm | 00cabfa8 | Benign | 20 | 0,0000 | 822 (bỏ chính nó) | 823/1.492 = 0,5516 | không |
+| Chấm | 2afcc732 | Benign | 20 | 0,9655 | 2 (bỏ chính nó) | 3/1.492 = 0,0020 | không |
+
+**Nhóm strace-2** — S = xác suất Mirai của 1.167 Hash Benign tập kiểm định; t = max S = 0,999142
+
+| Phần | Hash | Nhãn | Số dòng dùng | Xác suất Mirai p | b (số Hash Benign có p ≥ p này) | r = (1+b)/(1+n) | p > t ? |
+|---|---|---|---|---|---|---|---|
+| Thước (hạng 1) | a0219588 | Benign | 2 | 0,999142 | — | — | — |
+| Thước (hạng 2) | e492f1da | Benign | 2 | 0,9983 | — | — | — |
+| Thước (hạng 3) | 4ac7c004 | Benign | 2 | 0,9956 | — | — | — |
+| Thước | … 1.164 Hash Benign khác | Benign | | < 0,9956 | | | |
+| Chấm | 0a12a110 | Mirai | 2 | 0,999720 | 0 | 1/1.168 = 0,0009 | **có → báo** |
+| Chấm | 01233770 | Mirai | 2 | 0,999975 | 0 | 1/1.168 = 0,0009 | **có → báo** |
+| Chấm | 03451da0 | Mirai | — | không chấm | | | |
+| Chấm | 00cabfa8 | Benign | 2 | 0,0000 | 532 (bỏ chính nó) | 533/1.168 = 0,4563 | không |
+| Chấm | 2afcc732 | Benign | — | không chấm | | | |
+
+- Ghi chú: `b7c3fd46` (hạng 1 pcap-20) chính là 1 trong 10 Hash Benign bị báo nhầm (khi chấm nó, bỏ nó ra thì b = 0).
+  `2afcc732` vừa ở phần Thước (hạng 3) vừa ở phần Chấm → b = 2 sau khi bỏ chính nó.
+- Cần sửa trình bày: p rất nhỏ hiển thị "0,0000" nhưng b = 822 → ghi dạng 3·10⁻⁵ cho p < 0,0001.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
