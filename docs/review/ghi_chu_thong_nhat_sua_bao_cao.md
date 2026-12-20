@@ -575,7 +575,7 @@ báo cáo (Mở đầu 5). Slide: trang 28 "mục 1.6" → 1.7 (rà lại toàn 
 x86), `cacheflush` (ARM, MIPS, MIPSEL), `mmap2`/`fcntl64`/`_llseek`/`rt_sigaction` (cả 4), `clock_gettime64` (MIPS,
 MIPSEL, x86), `openat` (ARM). Không khẳng định "lành tính liên kết động, mã độc liên kết tĩnh" (chưa kiểm trên tệp mẫu).
 
-### Bản nháp bổ sung 1.1 và mục 1.3 (ba nguồn dữ liệu) — 20/12, chờ duyệt
+### Bản nháp bổ sung 1.1 và mục 1.3 (ba nguồn dữ liệu) — 20/12, ✅ đã duyệt (thêm nguồn AhnLab; cụm "như Mirai" cần số trang trong [1], không có thì bỏ)
 
 **1.1 (chỉ thêm):** Gafgyt thêm trích [1]; đoạn mới sau danh sách 4 họ: "Ngoài bốn họ trên, bộ dữ liệu còn có các nhãn
 Tsunami, Agent và Rudedevil, mỗi nhãn chỉ 1–3 mẫu (mục 1.4). Tsunami (Kaiten) là bot DDoS điều khiển qua IRC [nguồn mới:
