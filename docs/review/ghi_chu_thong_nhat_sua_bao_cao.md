@@ -1629,8 +1629,8 @@ Công cụ: `docs/review/scripts/tamhv14_docx_build.py` (đọc báo cáo gốc,
 
 | Đợt | Phần | Nguồn nội dung | Trạng thái |
 |---|---|---|---|
-| 1 | Chương 1 (1.1–1.10), thay toàn bộ | `chuong1_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
-| 2 | Chương 2 | bước 2–7, 9 | ⬜ |
+| 1 | Chương 1 (1.1–1.10), thay toàn bộ | `chuong1_ban_chot.md` | ✅ duyệt 20/12 |
+| 2 | Chương 2 (2.1 ✅, 2.2 ✅ duyệt từng mục), đã đưa vào docx; 5 hình vẽ lại bằng `tamhv14_figures.py` | `chuong2_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
 | 3 | Chương 3 | bước 8, 10 | ⬜ |
 | 4 | Mở đầu, Kết luận, danh mục ký hiệu / bảng, phụ lục A–L, tài liệu tham khảo (đánh số lại) | bước 1, 11, S8 | ⬜ |
 | 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ⬜ |
@@ -1639,3 +1639,12 @@ Còn mở trong đợt 1: nguồn mới để dạng [Nx] trong docx tới đợ
 N4, N5, N7, N8, N9 từ trang gốc (bảng nguồn ở cuối `chuong1_ban_chot.md`); N6, N10 chưa kiểm được (Springer chặn truy cập
 tự động) — nhóm kiểm trong trình duyệt hoặc bỏ hai câu trích, rồi đánh số lại toàn bộ danh mục theo thứ tự tên tác giả ở đợt 4; số trang
 [5, tr. 5, 8, 9] chờ bản PDF của nhóm; vị trí trong [19] cho tính chất P(r ≤ α) ≤ α.
+
+**Đợt 2 (20/12): Chương 2.** Duyệt theo từng mục 2.1, 2.2 (nhóm yêu cầu đi từng mục cấp hai, tham khảo bản full). Từ bản
+full lấy thêm: cấu hình sandbox (Ubuntu 24.04, 8 vCPU, 12 GB; QEMU 6.2, tshark 3.6; 120 s suy từ số bản ghi sar), bảng
+hiệu chỉnh |Δlogit| theo kiến trúc (thay câu "giảm khoảng một nửa trở lên", vốn sai với MIPSEL, x86, ARM; nguồn
+`emu/sandbox/experiments/dns_aaaa_20261029`, `ntp_x86_20261030`, `broadcast_20261029` → S10 đóng), kiểm tra khớp đặc
+trưng (`outputs/results/realtime/stream_parity.json`). Hình vẽ lại: Sơ đồ 2.1, 2.4, 2.5, 2.7, Hình 2.3 (`docs/review/
+tamhv14_figures/`); Hình 2.3 đếm báo động theo cột `alarm` vì r_min trong CSV đã làm tròn 16 chữ số (so trực tiếp với α
+cho 15 thay vì 10). Script build: hình dùng lại được chèn dạng bản sao (đánh dấu chèn), bản gốc đánh dấu xóa; hình vẽ lại
+dùng tệp ảnh và mã liên kết riêng.

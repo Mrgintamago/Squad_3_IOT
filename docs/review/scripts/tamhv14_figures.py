@@ -47,8 +47,9 @@ def _arrow(ax, x0, y0, x1, y1, dashed=False, color=EDGE):
                 arrowprops=dict(arrowstyle="-|>", lw=2, color=color, ls="--" if dashed else "-", mutation_scale=18))
 
 
-def _canvas(w, h):
-    fig = plt.figure(figsize=(w, h), dpi=200)
+def _canvas(w, h, k=0.62):
+    """Tọa độ vẽ theo đơn vị w × h; ảnh in ra cỡ (k·w) × (k·h) inch để chữ đủ lớn khi chèn rộng 6 inch."""
+    fig = plt.figure(figsize=(w * k, h * k), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, w)
     ax.set_ylim(0, h)
@@ -59,7 +60,7 @@ def _canvas(w, h):
 def _save(fig, name):
     os.makedirs(OUT, exist_ok=True)
     p = os.path.join(OUT, f"tamhv14_{name}.png")
-    fig.savefig(p, dpi=200, facecolor="white")
+    fig.savefig(p, dpi=fig.dpi, facecolor="white")
     plt.close(fig)
     print("[figures]", os.path.relpath(p, ROOT))
 
@@ -76,7 +77,7 @@ def so_do_2_1():
            ("Huấn luyện", "4 bài toán\n6 mô hình"),
            ("Chọn đặc trưng,\nSHAP", "")]
     for x, (t, b) in zip(xs, top):
-        _box(ax, x, 4.95, w, h, t, b)
+        _box(ax, x, 4.95, w, h, t, b, bsize=11.5)
     for i in range(4):
         _arrow(ax, xs[i] + w, 6.0, xs[i + 1], 6.0)
     ax.text(0.3, 3.85, "2.2  Phần trực tuyến (chạy mẫu trong sandbox)", fontsize=17, fontweight="bold",
@@ -87,15 +88,15 @@ def so_do_2_1():
            ("16 mô hình\ntheo mốc", "xác suất Mirai p\n→ tỉ lệ vượt r"),
            ("Quyết định", "r ≤ α thì\nbáo động")]
     for x, (t, b) in zip(xs, bot):
-        _box(ax, x, 0.35, w, h, t, b, fill=BLUE)
+        _box(ax, x, 0.35, w, h, t, b, fill=BLUE, bsize=11.5)
     for i in range(4):
         _arrow(ax, xs[i] + w, 1.4, xs[i + 1], 1.4)
     _arrow(ax, xs[3] + w / 2, 4.9, xs[3] + w / 2, 2.5, dashed=True, color="#666666")
-    ax.text(xs[3] + w / 2 + 0.12, 3.75, "mô hình học sẵn,\ntập hiệu chỉnh, α", fontsize=12, style="italic",
-            color="#555555", family=SERIF, va="center")
+    ax.text(xs[3] + w / 2 - 0.15, 3.75, "mô hình học sẵn,\ntập hiệu chỉnh, α", fontsize=11, style="italic",
+            color="#555555", family=SERIF, va="center", ha="right")
     _arrow(ax, xs[4] + w / 2, 4.9, xs[4] + w / 2, 2.5)
     ax.text(xs[4] + w / 2 - 0.12, 3.75, "lối tắt: không dùng sar,\nbỏ 100 lời gọi đầu\n(cấu hình bo100_nosar)",
-            fontsize=12, style="italic", color="#555555", family=SERIF, va="center", ha="right")
+            fontsize=11, style="italic", color="#555555", family=SERIF, va="center", ha="right")
     _save(fig, "so_do_2_1")
 
 
@@ -146,9 +147,9 @@ def so_do_2_5():
                            encoding="utf-8"))
     alpha = next(v for k, v in _walk(alpha) if k in ("alpha_bundle", "alpha"))
     first = min((r for r in rows if r["pi"] <= alpha), key=lambda r: r["t_arr"])
-    fig, ax = _canvas(17.5, 6.4)
-    for row_y, src, label in ((5.95, "strace", "Nguồn strace: 10 mô hình, mốc tính theo số dòng (sau khi bỏ 100 lời gọi đầu)"),
-                              (2.75, "pcap", "Nguồn pcap: 6 mô hình, mốc tính theo số cửa sổ 10 gói")):
+    fig, ax = _canvas(17.5, 7.0)
+    for row_y, src, label in ((6.55, "strace", "Nguồn strace: 10 mô hình, mốc tính theo số dòng (sau khi bỏ 100 lời gọi đầu)"),
+                              (3.35, "pcap", "Nguồn pcap: 6 mô hình, mốc tính theo số cửa sổ 10 gói")):
         ax.text(0.3, row_y, label, fontsize=16, fontweight="bold", family=SERIF, va="center")
         cells = sorted((r for r in rows if r["source"] == src), key=lambda r: r["h"])
         for i, r in enumerate(cells):
@@ -186,11 +187,11 @@ def so_do_2_7():
     w, gap = 2.55, 0.37
     for i, (t, b, c) in enumerate(steps):
         x = 0.3 + i * (w + gap)
-        _box(ax, x, 1.0, w, 2.9, t, b, fill=c, tsize=15, bsize=12.5)
+        _box(ax, x, 1.0, w, 2.9, t, b, fill=c, tsize=14, bsize=10.5)
         if i < len(steps) - 1:
             _arrow(ax, x + w, 2.45, x + w + gap, 2.45)
     ax.text(17.5 / 2, 0.45, "Chưa đủ mốc thì chỉ cập nhật rồi đọc sự kiện tiếp theo. Mỗi lần chấm mất trung vị "
-            "1,32 ms (p95 6,09 ms; 1.162 lần chấm, chạy thật 03/11).", ha="center", fontsize=13, style="italic",
+            "1,32 ms (p95 6,09 ms; 1.162 lần chấm, chạy thật 03/11).", ha="center", fontsize=11.5, style="italic",
             color="#555555", family=SERIF)
     _save(fig, "so_do_2_7")
 

@@ -28,6 +28,7 @@ import html
 import os
 import re
 import shutil
+import struct
 import tempfile
 import zipfile
 
@@ -121,8 +122,20 @@ def _para(text: str, rev: Rev, ppr: str = '<w:ind w:firstLine="567"/>', rpr: str
 def _table(rows: list, rev: Rev) -> str:
     ncol = max(len(r) for r in rows)
     rows = [r + [""] * (ncol - len(r)) for r in rows]
-    weight = [max(6, len(rows[0][c].strip()) + 3, min(60, max(len(r[c]) for r in rows))) for c in range(ncol)]
-    w = [int(TEXT_WIDTH * x / sum(weight)) for x in weight]
+    # độ rộng tối thiểu: từ dài nhất của cột (không ngắt giữa từ); phần còn lại chia theo độ dài nội dung
+    clean = lambda t: re.sub(r"[`*]", "", t)  # noqa: E731
+    char = 112                                    # dxa cho một ký tự cỡ chữ bảng (ước lượng, có dư)
+    lo = [max(len(wd) for r in rows for wd in (clean(r[c]).split() or [""])) * char + 320 for c in range(ncol)]
+    want = [min(60, max(len(clean(r[c])) for r in rows)) * char + 320 for c in range(ncol)]
+    want = [max(a, b) for a, b in zip(lo, want)]
+    if sum(lo) >= TEXT_WIDTH:
+        w = [int(TEXT_WIDTH * x / sum(lo)) for x in lo]
+    else:
+        extra = [b - a for a, b in zip(lo, want)]
+        room = TEXT_WIDTH - sum(lo)
+        tot = sum(extra) or 1
+        w = [int(a + min(e, room * e / tot)) for a, e in zip(lo, extra)]
+        w = [int(x * TEXT_WIDTH / sum(w)) for x in w]
     w[-1] += TEXT_WIDTH - sum(w)
     grid = "".join(f'<w:gridCol w:w="{x}"/>' for x in w)
     out = [f'<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/>'
@@ -142,13 +155,29 @@ def _table(rows: list, rev: Rev) -> str:
     return "".join(out)
 
 
-def md_to_xml(md: str, rev: Rev) -> list:
-    """Trả về danh sách phần tử XML (đoạn / bảng) đánh dấu chèn."""
+def md_to_xml(md: str, rev: Rev, ctx: "Ctx" = None) -> list:
+    """Trả về danh sách phần tử XML (đoạn / bảng) đánh dấu chèn.
+    `@@giữ_hình <đầu chú thích>`: giữ nguyên ảnh, chú thích, dòng nguồn cũ (không đánh dấu).
+    `@@vẽ_lại <tên> | <chú thích mới> | <dòng nguồn mới>`: giữ khung ảnh cũ, thay tệp ảnh bằng
+    docs/review/tamhv14_figures/tamhv14_<tên>.png, chú thích và dòng nguồn mới đánh dấu chèn."""
     out, blocks = [], re.split(r"\n\s*\n", md.strip())
     after_table = False
     for b in blocks:
         lines = b.strip("\n").split("\n")
         first = lines[0].strip()
+        if first.startswith("@@giữ_hình "):
+            out += ctx.keep(first[len("@@giữ_hình "):].strip())
+            after_table = False
+            continue
+        if first.startswith("@@vẽ_lại "):
+            parts = [x.strip() for x in " ".join(ln.strip() for ln in lines)[len("@@vẽ_lại "):].split("|")]
+            name, cap, src = parts[0], parts[1], (parts[2] if len(parts) > 2 else "Nguồn: nhóm thực hiện.")
+            out.append(ctx.redraw(name, cap))
+            style = "HinhCaption" if cap.startswith("Hình") else "SoDoCaption"
+            out.append(_para(cap, rev, f'<w:pStyle w:val="{style}"/>'))
+            out.append(_para(src, rev, '<w:pStyle w:val="NoteSmall"/>'))
+            after_table = False
+            continue
         if first.startswith("|"):
             rows = [[c for c in re.split(r"(?<!\\)\|", ln.strip())[1:-1]] for ln in lines
                     if ln.strip().startswith("|") and not re.match(r"^\|[\s:|-]+\|$", ln.strip())]
@@ -162,6 +191,10 @@ def md_to_xml(md: str, rev: Rev) -> list:
         elif re.match(r"^\*(Bảng|Hình|Sơ đồ) [^*]+\*$", first) and len(lines) == 1:
             style = {"Bảng": "BangCaption", "Hình": "HinhCaption", "Sơ đồ": "SoDoCaption"}[re.match(r"^\*(Bảng|Hình|Sơ đồ)", first).group(1)]
             out.append(_para(first[1:-1], rev, f'<w:pStyle w:val="{style}"/>'))
+        elif first.startswith(">") and not re.search(r"\(\d+\.\d+\)\s*$", first):
+            # khối trích (vd luật NẾU … THÌ): một đoạn, thụt trái 1 cm
+            out.append(_para(" ".join(ln.lstrip("> ").strip() for ln in lines), rev,
+                             '<w:ind w:left="567"/>'))
         elif first.startswith(">"):
             for ln in lines:
                 t = ln.lstrip("> ").strip()
@@ -198,8 +231,60 @@ def _level(el: str) -> int:
     return int(m.group(1)) if m else 0
 
 
+class Ctx:
+    """Phần tử cũ của đoạn bị thay. Ảnh / chú thích được dùng lại thì chèn BẢN SAO (đánh dấu chèn), bản gốc vẫn đánh
+    dấu xóa như mọi phần tử cũ, để bản đã chấp nhận và bản đã từ chối thay đổi đều đúng."""
+
+    def __init__(self, old: list, tmp: str, rev: Rev):
+        self.old, self.tmp, self.rev = old, tmp, rev
+
+    def _caption(self, prefix: str) -> int:
+        idx = [i for i, el in enumerate(self.old) if re.search(r'w:val="(HinhCaption|SoDoCaption)"', el)
+               and _text(el).strip().startswith(prefix)]
+        if len(idx) != 1:
+            raise SystemExit(f"chú thích '{prefix}': tìm thấy {len(idx)} chỗ, cần đúng 1")
+        i = idx[0]
+        if "<w:drawing" not in self.old[i - 1]:
+            raise SystemExit(f"chú thích '{prefix}': đoạn trước không phải ảnh")
+        return i
+
+    def _copy(self, el: str) -> str:
+        el = re.sub(r"<w:bookmark(Start|End)[^>]*/>", "", el)
+        el = re.sub(r'( w14:paraId| w14:textId)="[^"]*"', "", el)
+        el = re.sub(r'(<wp:docPr id=")\d+(")', lambda m: f"{m.group(1)}{self.rev.next + 50000}{m.group(2)}", el)
+        return _mark_pmark(_wrap_runs(el, "ins", self.rev), "ins", self.rev)
+
+    def keep(self, prefix: str) -> list:
+        i = self._caption(prefix)
+        keep = [i - 1, i] + ([i + 1] if 'w:val="NoteSmall"' in self.old[i + 1] else [])
+        return [self._copy(self.old[k]) for k in keep]
+
+    def redraw(self, name: str, caption: str) -> str:
+        num = re.match(r"^((?:Hình|Sơ đồ) \d+\.\d+)", caption).group(1)
+        img = self.old[self._caption(num + ":") - 1]
+        new_png = os.path.join(ROOT, "docs", "review", "tamhv14_figures", f"tamhv14_{name}.png")
+        media = f"media/tamhv14_{name}.png"
+        shutil.copyfile(new_png, os.path.join(self.tmp, "word", media))
+        relp = os.path.join(self.tmp, "word", "_rels", "document.xml.rels")
+        rels = open(relp, encoding="utf-8").read()
+        rid = f"rIdTamhv14{name.replace('_', '')}"
+        if rid not in rels:
+            rels = rels.replace("</Relationships>", f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/'
+                                f'officeDocument/2006/relationships/image" Target="{media}"/></Relationships>')
+            open(relp, "w", encoding="utf-8").write(rels)
+        img = re.sub(r'r:embed="[^"]+"', f'r:embed="{rid}"', img)
+        w, h = struct.unpack(">II", open(new_png, "rb").read()[16:24])
+        cx = 5486400                              # 6,0 inch: hình vẽ lại dùng gần hết bề rộng vùng chữ
+        cy = int(cx * h / w)
+        img = re.sub(r'(<wp:extent cx=")\d+(")', rf"\g<1>{cx}\2", img)
+        img = re.sub(r'(<a:ext cx=")\d+(")', rf"\g<1>{cx}\2", img)
+        img = re.sub(r'(<wp:extent cx="\d+" cy=")\d+(")', rf"\g<1>{cy}\2", img)
+        img = re.sub(r'(<a:ext cx="\d+" cy=")\d+(")', rf"\g<1>{cy}\2", img)
+        return self._copy(img)
+
+
 def replace_section(body_els: list, heading: str, md: str, rev: Rev, keep_heading: bool = True,
-                    stop_heading: str = None) -> list:
+                    stop_heading: str = None, tmp: str = None) -> list:
     """Thay nội dung sau tiêu đề `heading` (khớp đầu chuỗi) tới trước tiêu đề cùng/cao cấp kế tiếp (hoặc `stop_heading`)."""
     idx = [i for i, el in enumerate(body_els) if _level(el) and _text(el).strip().startswith(heading)]
     if len(idx) != 1:
@@ -214,8 +299,10 @@ def replace_section(body_els: list, heading: str, md: str, rev: Rev, keep_headin
             break
         i1 += 1
     start = i0 + 1 if keep_heading else i0
-    old = [mark_deleted(el, rev) for el in body_els[start:i1]]
-    return body_els[:start] + old + md_to_xml(md, rev) + body_els[i1:]
+    ctx = Ctx(body_els[start:i1], tmp, rev)
+    new = md_to_xml(md, rev, ctx)
+    old = [mark_deleted(el, rev) for el in ctx.old]
+    return body_els[:start] + old + new + body_els[i1:]
 
 
 def build(src: str, dst: str, plan: list, author: str):
@@ -236,7 +323,7 @@ def build(src: str, dst: str, plan: list, author: str):
         if op.get("md_between"):
             a, z_ = op["md_between"]
             md = md[md.index(a):md.index(z_)] if z_ else md[md.index(a):]
-        els = replace_section(els, op["heading"], md, rev, op.get("keep_heading", True), op.get("stop"))
+        els = replace_section(els, op["heading"], md, rev, op.get("keep_heading", True), op.get("stop"), tmp)
     x = x[:b0] + "".join(els) + x[b1:]
     open(path, "w", encoding="utf-8").write(x)
     # Word cập nhật mục lục, số trang khi mở tệp
@@ -266,6 +353,9 @@ PLAN = [
     # Chương 1: thay toàn bộ (giữ tiêu đề chương), nội dung từ bản chốt
     {"heading": "CHƯƠNG 1: CƠ SỞ LÝ THUYẾT", "md": "docs/review/chuong1_ban_chot.md",
      "md_between": ("Chương này trình bày các khái niệm", "\n---\n")},
+    # Chương 2: thay toàn bộ, nội dung từ bản đã duyệt theo từng mục (2.1, 2.2)
+    {"heading": "CHƯƠNG 2: MÔ HÌNH ĐỀ XUẤT", "md": "docs/review/chuong2_ban_chot.md",
+     "md_between": ("Mô hình đề xuất gồm hai phần", None)},
 ]
 
 if __name__ == "__main__":

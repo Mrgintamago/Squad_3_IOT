@@ -11,7 +11,7 @@ xử lý, chia dữ liệu, huấn luyện, so sánh mô hình, lựa chọn đ�
 mã độc trong lúc mẫu đang chạy. Mọi mô hình đều được huấn luyện ngoại tuyến; phần trực tuyến chỉ nạp mô hình, tập hiệu
 chỉnh và ngưỡng đã chọn để chấm điểm (mục 1.8).
 
-@@vẽ_lại so_do_2_1 | Sơ đồ 2.1: Tổng quan mô hình đề xuất: phần ngoại tuyến và phần trực tuyến
+@@vẽ_lại so_do_2_1 | Sơ đồ 2.1: Tổng quan mô hình đề xuất: phần ngoại tuyến và phần trực tuyến | Nguồn: nhóm thực hiện (vẽ bằng docs/review/scripts/tamhv14_figures.py).
 
 ## 2.1 Mô hình phát hiện ngoại tuyến
 
@@ -397,7 +397,7 @@ dòng vì giá trị thiếu; các chỗ xử lý giá trị thiếu và vô c�
    cấu hình tốt nhất quá 0,01: 50 cây, độ sâu 4.
 6. *Kiểm thử một lần*: so mô hình gọn với mô hình đầy đủ trên tập kiểm thử (mục 3.1.4).
 
-@@vẽ_lại so_do_2_4 | Sơ đồ 2.4: Sáu bước lựa chọn đặc trưng
+@@vẽ_lại so_do_2_4 | Sơ đồ 2.4: Sáu bước lựa chọn đặc trưng | Nguồn: nhóm thực hiện; số liệu từ outputs/results/offline/select/ (vẽ bằng docs/review/scripts/tamhv14_figures.py).
 
 Ngoại lệ với nguyên tắc đánh giá (mục 1.8): K\* từng được sửa từ 200 xuống 100 sau khi kết quả kiểm thử của lần chạy
 trước đã được xem, nên bước chọn K\* không hoàn toàn độc lập với tập kiểm thử. SHAP có hai vai trò trong đồ án: là một
@@ -475,7 +475,7 @@ dày ở đầu và thưa dần về sau để có nhiều lần chấm trong nh
 thực nghiệm. Mỗi mô hình dùng toàn bộ đặc trưng của nguồn tương ứng; bộ K\* = 100 không được dùng vì được chọn trên dữ
 liệu cả lần chạy và có chứa đặc trưng sar.
 
-@@vẽ_lại so_do_2_5 | Sơ đồ 2.5: Các lần chấm của một lần chạy Mirai thật trên MIPSEL (thời điểm t và tỉ lệ vượt r ghi trong ô)
+@@vẽ_lại so_do_2_5 | Sơ đồ 2.5: Các lần chấm của một lần chạy Mirai thật trên MIPSEL (thời điểm t và tỉ lệ vượt r ghi trong ô) | Nguồn: nhật ký máy biên ngày 03/11, lần chạy mipsel-2-20261103052117-001b26c1 (vẽ bằng docs/review/scripts/tamhv14_figures.py).
 
 ### 2.2.3 Quyết định báo động bằng tỉ lệ vượt r và ngưỡng α
 
@@ -521,16 +521,16 @@ cho cùng kết quả ở mọi lần chấm. Bảng 2.17 minh họa với hai m
 | | 0a12a110 | Mirai | 0,8057 | 11 | 0,0080 | không |
 | | 03451da0 | Mirai | 0,1919 | 97 | 0,0657 | không |
 | | 2afcc732 | Benign (trong tập hiệu chỉnh) | 0,9655 | 2 | 0,0020 | không |
-| | 00cabfa8 | Benign | < 0,0001 | 822 | 0,5516 | không |
+| | 00cabfa8 | Benign | < 0,0001 | 822 | 0,5516 | không |
 | strace-2 (1.167; 0,9991) | 01233770 | Mirai | 1,0000 | 0 | 0,00086 | báo động |
 | | 0a12a110 | Mirai | 0,9997 | 0 | 0,00086 | báo động |
-| | 00cabfa8 | Benign | < 0,0001 | 532 | 0,4563 | không |
+| | 00cabfa8 | Benign | < 0,0001 | 532 | 0,4563 | không |
 | | 03451da0, 2afcc732 | | — | — | — | không có lần chấm strace (bản ghi ≤ 119 dòng) |
 
 Nguồn: `docs/review/tamhv14_online/tamhv14_example_groups.csv`. t_h là xác suất Mirai lớn nhất của tập hiệu chỉnh;
 với Hash 2afcc732 (thuộc tập hiệu chỉnh), b được đếm khi không tính chính Hash đó.
 
-@@vẽ_lại hinh_2_3 | Hình 2.3: Phân bố r_min của Hash lành tính và Hash Mirai trong tập kiểm định và ngưỡng α
+@@vẽ_lại hinh_2_3 | Hình 2.3: Phân bố r_min của Hash lành tính và Hash Mirai trong tập kiểm định và ngưỡng α | Nguồn: docs/review/tamhv14_online/tamhv14_val_runs.csv, tính lại từ mô hình đã lưu (vẽ bằng docs/review/scripts/tamhv14_figures.py).
 
 So với ngưỡng cố định trên xác suất, cách làm này có hai đặc điểm: (i) sau khi đổi p thành r, 16 mô hình dùng chung một
 ngưỡng α; (ii) α được chọn trên r_min của cả lần chạy, nên tỉ lệ báo nhầm trên tập kiểm định đã tính tới việc một Hash
@@ -635,7 +635,7 @@ phát lại và kiểm tra. Nếu lần chạy kết thúc khi một nguồn ch�
 bằng mô hình của mốc kế tiếp, trên toàn bộ dữ liệu đã nhận; đây cũng là cách bảng đặc trưng theo mốc được tạo lúc huấn
 luyện (mẫu ngắn hơn mốc thì dùng toàn bộ dữ liệu của mẫu).
 
-@@vẽ_lại so_do_2_7 | Sơ đồ 2.7: Luồng xử lý một lần chạy tại máy biên
+@@vẽ_lại so_do_2_7 | Sơ đồ 2.7: Luồng xử lý một lần chạy tại máy biên | Nguồn: nhóm thực hiện; độ trễ từ docs/review/tamhv14_online_results/tamhv14_live_summary.json.
 
 ### 2.2.6 Đảm bảo đầu vào trực tuyến giống đầu vào ngoại tuyến
 
