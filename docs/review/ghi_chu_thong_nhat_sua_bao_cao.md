@@ -891,3 +891,21 @@ Nhóm yêu cầu: phân tích miền giá trị toàn bộ 3 nguồn × 4 kiến
 | `Call_rt_sig` | x86 | {0, 1} | 1 | 109bfa41:Mirai | 4735 | 4 ứng viên |
 | `Call_s` | x86 | {0, 1} | 1 | b70380af:Mirai | 1375 | 25 ứng viên |
 | `Call_tim` | x86 | {0, 1} | 2 | 04623ccf:Mirai; 4b4f335d:Mirai | 4526; 3400 | time, times |
+
+### Bước 4 bổ sung (20/12): phân bố giá trị (theo lời dặn của thầy) — chờ duyệt
+Bước `domain` thêm (commit `2b6c7c0`): `distribution.csv` (mỗi cột × kiến trúc × nhóm nhãn Benign / Mirai / mã độc
+khác / Unknown: số dòng, tỉ lệ khác 0, trung bình, phân vị 1/50/99, max, số Hash khác 0) và `sparse_columns.csv`
+(mọi cột số khác 0 ở 1–70 Hash, mỗi Hash một dòng: nhãn, số dòng khác 0, độ dài bản ghi, vị trí từ cuối).
+Chạy riêng: `python -m offline.exp_domain --only dist` (~5 phút).
+
+Kết quả "giá trị rải rác" (328 cặp cột–kiến trúc khác 0 ở ≤ 70 Hash):
+
+| Nhóm | Số cặp (cột, kiến trúc) | Số lượt Hash có giá trị khác 0 | Chỉ 1 dòng khác 0 | Dòng khác 0 là dòng cuối | Nhãn |
+|---|---|---|---|---|---|
+| 23 cột cắt cụt (loại) | 24 (strace) | 28 | 100% | 100% | Mirai 24, Benign 2, DarkNexus 2 |
+| Cột rải rác khác (giữ) | 304 (strace 208, sar 84, pcap 12) | 4.034 | 15,4% | 11,2% | Mirai 2.037, Benign 1.724, Unknown 184, Generic 53, DarkNexus 27, Gafgyt 6, Rudedevil 3 |
+
+Rationale: tiêu chí loại không phải "hiếm" (304 cặp cột rải rác khác vẫn giữ, vì là lời gọi / bộ đếm hợp lệ, vd
+`shmget`, `shmat` ở Mirai); 23 cột bị loại vì (1) tên không phải lời gọi hệ thống hợp lệ và (2) khác 0 đúng 1 dòng, luôn
+ở dòng cuối (100% so với 11,2% của cột rải rác khác) = dấu vết ngắt ghi `kill -9`. Lát cắt này đưa vào báo cáo cạnh
+bảng 23 cột.
