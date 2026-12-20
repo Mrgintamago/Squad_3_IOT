@@ -9,6 +9,7 @@ Các bước (mỗi bước là src/offline/exp_<tên>.py, có hàm run() trả 
     features   bảng đặc trưng 1 dòng / Hash + bảng tiền tố (outputs/cache/)
     audit      E0 - kiểm tra chất lượng dữ liệu: ngày thu thập, bản ghi trùng, lối tắt
     domain     miền giá trị mọi cột của 12 tệp parquet (3 nguồn x 4 kiến trúc), lát cắt 23 cột strace bị cắt cụt
+    rename     chuẩn hóa tên cột strace giữa 4 kiến trúc: bảng trước -> sau (181 -> 133), quy tắc, căn cứ, dạng diff
     benchmark  T3/T6 - so sánh 6 mô hình trên 4 bài toán, tách báo nhầm Mirai
     modality   E3 - từng nguồn / cặp nguồn / cả 3 nguồn
     crossarch  E4 - giữ lại từng kiến trúc, đặc trưng chung, học thêm ít mẫu
@@ -51,10 +52,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config as cfg  # noqa: E402
 from offline import features  # noqa: E402
 
-STEPS = ["features", "audit", "domain", "benchmark", "modality", "crossarch", "early", "select", "select_sens", "temporal", "normlen", "shapstab", "validity", "validity2", "validity3", "validity4", "ordfeat", "loaosets", "loaosets2", "diskproxy", "remedy", "archinv", "archinv_eval", "chooseset", "explain", "response", "robust"]
+STEPS = ["features", "audit", "domain", "rename", "benchmark", "modality", "crossarch", "early", "select", "select_sens", "temporal", "normlen", "shapstab", "validity", "validity2", "validity3", "validity4", "ordfeat", "loaosets", "loaosets2", "diskproxy", "remedy", "archinv", "archinv_eval", "chooseset", "explain", "response", "robust"]
 # Các bước phân tích bổ sung (độ nhạy, kiểm tra hợp lệ) không nằm trong lần chạy mặc định để không kéo dài pipeline của cả nhóm;
 # chọn rõ bằng --steps (xem docs/feature_analysis_review_2026-11-22.md).
-OPTIONAL_STEPS = ("domain", "select_sens", "temporal", "normlen", "shapstab", "validity", "validity2", "validity3", "validity4", "ordfeat", "loaosets", "loaosets2", "diskproxy", "remedy", "archinv", "archinv_eval", "chooseset")
+OPTIONAL_STEPS = ("domain", "rename", "select_sens", "temporal", "normlen", "shapstab", "validity", "validity2", "validity3", "validity4", "ordfeat", "loaosets", "loaosets2", "diskproxy", "remedy", "archinv", "archinv_eval", "chooseset")
 DEFAULT_STEPS = [s for s in STEPS if s not in OPTIONAL_STEPS]
 SUMMARY_PATH = os.path.join(cfg.OFFLINE_RESULTS_DIR, "summary.json")
 

@@ -1,0 +1,204 @@
+# Chuẩn hóa tên cột lời gọi hệ thống (strace) giữa 4 kiến trúc - bảng trước/sau dạng diff
+# Sinh bởi src/offline/exp_rename.py. Dòng '-' = tên cột gốc [kiến trúc có cột đó];
+# dòng '+' = tên chung sau chuẩn hóa. Tên giữ nguyên không liệt kê (xem names.csv).
+#
+# ARM       Call_* gốc  131  bỏ cắt cụt  119  sau chuẩn hóa  109
+# MIPS      Call_* gốc  127  bỏ cắt cụt  124  sau chuẩn hóa  117
+# MIPSEL    Call_* gốc  129  bỏ cắt cụt  129  sau chuẩn hóa  121
+# x86       Call_* gốc  132  bỏ cắt cụt  123  sau chuẩn hóa  115
+# hợp (∪)   Call_* gốc  181  bỏ cắt cụt  158  sau chuẩn hóa  133
+# giao (∩)  Call_* gốc   87  bỏ cắt cụt   87  sau chuẩn hóa   92
+
+@@ chown @@
+  Call_chown                     [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_chown32                   [ARM x86]  bỏ "32"  | căn cứ: M-chown
++ chown
+
+@@ clock_gettime @@
+  Call_clock_gettime             [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_clock_gettime64           [MIPS MIPSEL x86]  bỏ "64"  | căn cứ: G-clock_gettime; D1
++ clock_gettime
+
+@@ clock_nanosleep @@
+- Call_clock_nanosleep_time64    [MIPS MIPSEL x86]  bỏ "_time64"  | căn cứ: G-clock_nanosleep; D1
++ clock_nanosleep
+
+@@ epoll_wait @@
+- Call_epoll_pwait               [ARM MIPS MIPSEL x86]  bí danh epoll_pwait -> epoll_wait  | căn cứ: M-epoll_wait; D1
+  Call_epoll_wait                [ARM]  (đã đúng tên chung)
++ epoll_wait
+
+@@ fcntl @@
+  Call_fcntl                     [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_fcntl64                   [ARM MIPS MIPSEL x86]  bỏ "64"  | căn cứ: M-fcntl
++ fcntl
+
+@@ fstat @@
+  Call_fstat                     [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_fstat64                   [ARM MIPSEL x86]  bỏ "64"  | căn cứ: M-stat
+- Call_fstatat64                 [ARM]  bỏ "64"; bí danh fstatat -> fstat  | căn cứ: G-fstat; M-stat; D1
++ fstat
+
+@@ ftruncate @@
+- Call_ftruncate64               [MIPS MIPSEL x86]  bỏ "64"  | căn cứ: M-truncate
++ ftruncate
+
+@@ getdents @@
+  Call_getdents                  [ARM x86]  (đã đúng tên chung)
+- Call_getdents64                [ARM MIPS MIPSEL x86]  bỏ "64"  | căn cứ: M-getdents
++ getdents
+
+@@ geteuid @@
+  Call_geteuid                   [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_geteuid32                 [ARM x86]  bỏ "32"  | căn cứ: M-getuid
++ geteuid
+
+@@ getgid @@
+  Call_getgid                    [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_getgid32                  [ARM x86]  bỏ "32"  | căn cứ: M-getgid
++ getgid
+
+@@ getrlimit @@
+  Call_getrlimit                 [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_ugetrlimit                [ARM x86]  bí danh ugetrlimit -> getrlimit  | căn cứ: M-syscalls-getrlimit
++ getrlimit
+
+@@ getuid @@
+  Call_getuid                    [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_getuid32                  [ARM x86]  bỏ "32"  | căn cứ: M-getuid
++ getuid
+
+@@ inotify_init @@
+  Call_inotify_init              [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_inotify_init1             [MIPSEL]  bí danh inotify_init1 -> inotify_init  | căn cứ: M-inotify_init; D1
++ inotify_init
+
+@@ lseek @@
+- Call__llseek                   [ARM MIPS MIPSEL x86]  bỏ "_" đầu; bí danh llseek -> lseek  | căn cứ: M-llseek
+  Call_lseek                     [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
++ lseek
+
+@@ lstat @@
+  Call_lstat                     [x86]  (đã đúng tên chung)
+- Call_lstat64                   [ARM]  bỏ "64"  | căn cứ: M-stat
++ lstat
+
+@@ mmap @@
+  Call_mmap                      [MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_mmap2                     [ARM MIPS MIPSEL x86]  bí danh mmap2 -> mmap  | căn cứ: M-mmap2
++ mmap
+
+@@ open @@
+  Call_open                      [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_openat                    [ARM]  bí danh openat -> open  | căn cứ: M-open; D1
++ open
+
+@@ pipe @@
+  Call_pipe                      [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_pipe2                     [ARM MIPS MIPSEL x86]  bí danh pipe2 -> pipe  | căn cứ: M-pipe; D1
++ pipe
+
+@@ pread @@
+- Call_pread64                   [MIPSEL x86]  bỏ "64"  | căn cứ: M-pread
++ pread
+
+@@ prlimit @@
+- Call_prlimit64                 [MIPS MIPSEL x86]  bỏ "64"  | căn cứ: M-getrlimit
++ prlimit
+
+@@ pwrite @@
+- Call_pwrite64                  [x86]  bỏ "64"  | căn cứ: M-pread
++ pwrite
+
+@@ select @@
+- Call__newselect                [ARM MIPS MIPSEL x86]  bỏ "_" đầu; bí danh newselect -> select  | căn cứ: M-syscalls-select
++ select
+
+@@ sendfile @@
+- Call_sendfile64                [ARM MIPS MIPSEL x86]  bỏ "64"  | căn cứ: M-sendfile
++ sendfile
+
+@@ set_thread_area @@
+  Call_set_thread_area           [MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_set_tls                   [ARM]  bí danh set_tls -> set_thread_area  | căn cứ: M-syscalls-set_tls; G-tls; D1
++ set_thread_area
+
+@@ setgid @@
+  Call_setgid                    [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_setgid32                  [ARM x86]  bỏ "32"  | căn cứ: M-setgid
++ setgid
+
+@@ setresuid @@
+  Call_setresuid                 [MIPSEL]  (đã đúng tên chung)
+- Call_setresuid32               [ARM x86]  bỏ "32"  | căn cứ: M-setresuid
++ setresuid
+
+@@ setuid @@
+  Call_setuid                    [MIPS MIPSEL]  (đã đúng tên chung)
+- Call_setuid32                  [ARM x86]  bỏ "32"  | căn cứ: M-setuid
++ setuid
+
+@@ sigaction @@
+- Call_rt_sigaction              [ARM MIPS MIPSEL x86]  bỏ "rt_"  | căn cứ: M-sigaction
++ sigaction
+
+@@ sigprocmask @@
+- Call_rt_sigprocmask            [ARM MIPS MIPSEL x86]  bỏ "rt_"  | căn cứ: M-sigprocmask
++ sigprocmask
+
+@@ sigreturn @@
+- Call_rt_sigreturn              [ARM MIPS MIPSEL x86]  bỏ "rt_"  | căn cứ: M-sigreturn
+  Call_sigreturn                 [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
++ sigreturn
+
+@@ sigsuspend @@
+- Call_rt_sigsuspend             [MIPS MIPSEL x86]  bỏ "rt_"  | căn cứ: M-sigsuspend
++ sigsuspend
+
+@@ stat @@
+  Call_stat                      [MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_stat64                    [ARM]  bỏ "64"  | căn cứ: M-stat
++ stat
+
+@@ statfs @@
+- Call_statfs64                  [ARM MIPS MIPSEL x86]  bỏ "64"  | căn cứ: M-statfs
++ statfs
+
+@@ truncate @@
+- Call_truncate64                [x86]  bỏ "64"  | căn cứ: M-truncate
++ truncate
+
+@@ umount @@
+  Call_umount                    [MIPS]  (đã đúng tên chung)
+- Call_umount2                   [ARM MIPS MIPSEL]  bí danh umount2 -> umount  | căn cứ: M-umount; D1
++ umount
+
+@@ unlink @@
+  Call_unlink                    [ARM MIPS MIPSEL x86]  (đã đúng tên chung)
+- Call_unlinkat                  [ARM]  bí danh unlinkat -> unlink  | căn cứ: M-unlink; D1
++ unlink
+
+@@ bỏ: 23 cột tên bị cắt cụt (description.xlsx: Incomplete output due to program termination) @@
+- Call_cloc                      [ARM]
+- Call_fc                        [x86]
+- Call_g                         [ARM x86]
+- Call_ge                        [ARM]
+- Call_get                       [ARM]
+- Call_getd                      [x86]
+- Call_gett                      [ARM]
+- Call_getti                     [ARM]
+- Call_gettime                   [ARM]
+- Call_ioct                      [x86]
+- Call_na                        [ARM]
+- Call_r                         [x86]
+- Call_re                        [x86]
+- Call_readlin                   [ARM]
+- Call_rt_                       [ARM]
+- Call_rt_si                     [MIPS]
+- Call_rt_sig                    [x86]
+- Call_rt_sigact                 [ARM]
+- Call_s                         [x86]
+- Call_setso                     [MIPS]
+- Call_socke                     [ARM]
+- Call_tim                       [x86]
+- Call_wri                       [MIPS]
