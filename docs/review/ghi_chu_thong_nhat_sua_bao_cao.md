@@ -17,7 +17,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ✅ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ✅ |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
-| 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | 🟡 |
+| 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / π / α | A1, A3, A12, A13 | ⬜ |
@@ -1045,7 +1045,7 @@ chuẩn hóa, ngoài việc khớp tên giữa các kiến trúc.
 đưa vào danh mục tài liệu tham khảo; (c) Bảng 2.y trong báo cáo chọn mấy dòng của mục 4 (đề xuất 3 dòng: MIPS fcntl,
 x86 mmap, MIPS pipe).
 
-## Bước 6. Họ dưới 10 mẫu — bổ sung theo góp ý B4.1–B4.3 (20/12, chờ duyệt)
+## Bước 6. Họ dưới 10 mẫu — bổ sung theo góp ý B4.1–B4.3 (20/12) — ✅ đã duyệt
 Phần lý do đã chốt cùng bước 2 (mục "Bước 2 / bước 5 lộ trình — lý do loại họ dưới 10 mẫu"). Bước này bổ sung: script
 tái lập trong repo, luật IF … THEN (B4.1), thí nghiệm "tách ra thành nhóm hiếm" (B4.2), trả lời "con gà và quả trứng"
 và "nếu họ đó quá nguy hiểm thì sao".
