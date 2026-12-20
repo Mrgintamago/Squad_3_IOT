@@ -200,6 +200,18 @@ chính lần chạy đó).
 - Vấn đề trình bày: xác suất gần 1 phải ghi 6 chữ số mới so được với t_h; bảng 19 cột cần trang ngang hoặc tách 2 bảng
   (pcap 6 cột, strace 10 cột).
 
+**Diễn giải từng dòng (20/12, nhóm chưa hiểu cách tính) — đề xuất làm khung cho mục 1.8:**
+1. Chuẩn bị (1 lần): 16 mô hình theo mốc → cho mỗi mô hình chấm 1.491 lần chạy lành tính kiểm định → t_h = xác suất
+   Mirai lớn nhất (pcap-20: 0,9936).
+2. Chấm 1 ô (lần chạy `0a12a110`, ARM, 26 dòng pcap, 66.891 dòng strace): (a) lấy N dòng đầu (strace: sau khi bỏ 119
+   dòng); (b) mean/std/max từng cột (pcap 39 cột → 117 số; vd `Tot size` 20 dòng → 327,22 / 19,65 / 342; strace 133
+   loại → 399 số); (c) mô hình mốc N → p; (d) so p với t_h. pcap-20: 0,8057 < 0,9936 không báo; pcap-50 (chỉ 26 dòng,
+   chấm lúc kết thúc trên cả 26 dòng): 0,999646 > 0,9988 báo; strace-1: 0,9935 < 0,999617; strace-2: 0,999720 >
+   0,999142 báo.
+3. Kết luận dòng: ≥ 1 ô có p > t_h → báo động, tại lần chấm vượt ngưỡng sớm nhất.
+4. Công thức r, α đưa vào cuối như cách viết tương đương: b = 11 → r = 12/1.492 ≈ 0,0080; α ngay dưới 2/1.492 → chỉ
+   b = 0 (p > t_h) mới ≤ α.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
