@@ -163,6 +163,16 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   pcap-50 0,9988; strace-1 0,9996; strace-2 0,9991; strace-5 0,9991; strace-10 0,9997; strace-20 0,9995;
   strace-50 0,9999; strace-100 0,9997; strace-200 0,9989; strace-500 0,0142; strace-1000 0,0041.
 
+**Sửa thuật ngữ 1.5 (20/12) — không pha trộn:** "điểm lành tính" ở các lượt trên là **sai từ**. Code
+(`src/offline/exp_stream.py` dòng 186, 195–197): `p = model.proba(X, MIRAI)`; tập so sánh = các giá trị p đó của lần
+chạy nhãn Benign. Thống nhất:
+- p_h(x) = **xác suất Mirai** mô hình h dự đoán cho lần chạy x.
+- S_h = xác suất Mirai của các lần chạy lành tính tập kiểm định (n_h phần tử); b = số phần tử S_h ≥ p;
+  r = (1 + b)/(1 + n_h) (độ hiếm).
+- t_h = max S_h = xác suất Mirai lớn nhất mô hình h gán cho một lần chạy lành tính (pcap-20: 0,9936).
+- Báo động: p_h > t_h (tương đương r ≤ α với α hiện tại).
+- Không dùng chữ "điểm" cho p, S_h, t_h. Hình nháp: đổi "Điểm x" → "Xác suất Mirai x".
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
