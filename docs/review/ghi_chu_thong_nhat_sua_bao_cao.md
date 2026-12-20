@@ -507,3 +507,34 @@ trang man7.org tương ứng và ghi ngày truy cập).
   0,753. Lưu ý: tác động gộp 2 bước; strace vẫn đoán kiến trúc macro-F1 0,686 (tên gốc 0,689) → chuẩn hóa không xóa
   hết dấu vết kiến trúc.
 - Đoạn đề xuất cho báo cáo: xem trả lời trong hội thoại 20/12 (chờ duyệt).
+
+## Bảng thuật ngữ dùng xuyên suốt báo cáo (20/12, chờ chốt)
+
+Nguyên tắc: giữ từ báo cáo đang dùng nếu đã chuẩn; chỉ đổi chỗ đã chốt hoặc gây nhầm. Trạng thái: giữ / đổi / mới.
+
+**A. Đối tượng, dữ liệu:** mẫu (sample) — giữ; Hash — giữ; nhãn — giữ; họ mã độc — giữ; lành tính / mã độc — giữ;
+kiến trúc (không "chip") — giữ, sửa slide; nguồn dữ liệu (không "modality") — giữ; lời gọi hệ thống (không "syscall"
+trong câu văn) — giữ; cửa sổ — giữ; **dòng = dòng tệp parquet thô** — giữ (khác GLOSSARY); **cột** = cột tệp thô
+(`Call_socket`) vs **đặc trưng** = cột bảng đầu vào sau tổng hợp (`strace_sem_socket_mean`) — đổi (slide 16 trộn);
+bảng đặc trưng — giữ; **lần chạy** chỉ dùng cho sandbox, bộ dữ liệu dùng "Hash" — đổi; tập huấn luyện / kiểm định /
+kiểm thử (không "validation/test" trong câu và hình) — giữ; giữ lại một kiến trúc — giữ.
+
+**B. Tiền xử lý:** căn chỉnh ba nguồn — giữ; cột bị cắt cụt tên — giữ; chuẩn hóa tên cột lời gọi hệ thống (không gộp,
+gom, parsing, tái phân loại) — đổi; tên gốc / tên chung (không "tên ngữ nghĩa") — đổi; tổng hợp theo mẫu — giữ; hợp
+cột (∪) / giao cột (∩) — đổi; giá trị thiếu (NaN) ≠ 0 — giữ.
+
+**C. Mô hình, đánh giá:** bài toán family/malfam/mirai/binary — giữ; trọng số lớp — giữ; lối tắt (shortcut) ≠ rò rỉ
+dữ liệu (leakage) — giữ, thêm định nghĩa Chương 1; lệch miền (domain shift, không "drift") — mới; xếp hạng đồng thuận,
+K* — giữ.
+
+**D. Trực tuyến:** phát hiện ngoại tuyến / trực tuyến (không "online", "phát hiện sống") — đổi; mốc quan sát (không
+"tầm") — giữ; mô hình theo mốc pcap-1…pcap-50, strace-1…strace-1000 — giữ; bỏ 100 lời gọi đầu (= 119 dòng) — giữ, ghi
+119; lần chấm — giữ; xác suất Mirai p (không "điểm") — đổi; độ hiếm r (không "điểm hiếm", π) — đổi; ngưỡng α — giữ;
+**báo động** (không trộn "cảnh báo") — đổi, slide sửa theo; báo nhầm / bỏ sót, tỉ lệ luôn nói rõ đơn vị (Hash hay lần
+chạy) — giữ; thời gian phát hiện (không "TTD") — giữ; độ trễ xử lý — giữ; phát lại / chạy thật — giữ; sandbox, máy
+ảo QEMU, máy biên (không "gateway") — giữ.
+
+**E. Ký hiệu:** p, B, n, b, r, α, τ (= 1%), t_h (chỉ ở phần minh họa).
+
+**GLOSSARY.md cần cập nhật sau khi chốt:** "dòng", "tầm" → "mốc quan sát", "phát hiện sống" → "phát hiện trực tuyến",
+"điểm π" → "độ hiếm r".
