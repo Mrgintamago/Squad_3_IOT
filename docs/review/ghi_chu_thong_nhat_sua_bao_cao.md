@@ -709,3 +709,22 @@ hơn thực tế → r nhỏ đi → báo nhầm tăng; tập kiểm thử giữ
 sandbox lệch miền → báo nhầm 25%). Câu 1.9: "Với mỗi mô hình, lấy một tập hiệu chỉnh (calibration set) gồm n mẫu lành
 tính đã biết nhãn, không dùng khi huấn luyện, có cùng phân bố với dữ liệu lúc vận hành; cho chính mô hình đó chấm từng
 mẫu một lần và giữ lại n xác suất." 2.2.3 ghi tập cụ thể. Chờ chốt (cùng tên "tỉ lệ vượt").
+
+### Mục mới 1.9 "Phát hiện trực tuyến và mô hình theo mốc" + 1.10 (ngưỡng, cũ 1.9) — 20/12, chờ duyệt
+Nhóm yêu cầu: tập hiệu chỉnh thuộc tập kiểm định; nói cách tính α; thêm mục về phát hiện trực tuyến, các phương pháp
+đã được nghiên cứu, và phương pháp mô hình theo mốc. Chương 1 thành 1.1–1.10.
+
+**1.9 (mới), nguồn từ `docs/research_notes/.../realtime_syscall_detection.md`:** bài toán = phân loại sớm chuỗi thời
+gian, đánh đổi độ sớm / chính xác [Dachraoui]; hướng nghiên cứu: Rhode 2018 (GRU, 10 chỉ số máy mỗi giây; 80% ở 1 s,
+93% ở 5 s, Bảng 7), Rhode 2019 (theo tiến trình; FPR 14% quá cao; làm mượt 2 lần đo / ≥ 2 cảnh báo), PROPEDEUTICA
+(hai tầng nhanh/chậm), [11] (botnet IoT tại biên). Ba cách dùng mô hình: (1) mô hình cả lần chạy áp lên dữ liệu một
+phần — lệch phân bố (std = 0 ở ít dòng); (2) 1 mô hình + lượng dữ liệu làm đặc trưng; (3) mô hình theo mốc — 1 mô hình
+mỗi mốc, học trên N dòng đầu, chấm khi đủ N dòng [Mori — cần kiểm]; đổi lại nhiều mô hình, nhiều lần chấm → cần ngưỡng
+chung (1.10). Luật quyết định: báo khi 1 lần chấm vượt vs nhiều lần cùng vượt [Rhode 2019].
+
+**1.10 (bổ sung):** tập hiệu chỉnh = mẫu lành tính của tập kiểm định. Cách tính α: (1) mỗi mẫu lành tính x: r ở mọi lần
+chấm, khi tính cho chính x không đếm x, giữ mẫu số 1 + n (`Tail.pi_loo`) → r_min(x); (2) sắp tăng, k = ⌊τ · n⌋;
+(3) α ngay dưới r_min thứ k + 1 → ≤ k mẫu lành tính báo nhầm. Lý do bỏ x và giữ mẫu số. Số cụ thể ở 2.2.3.
+
+Nguồn mới cần kiểm: Rhode 2018 (C&S 77, 578–594); Rhode 2019 (arXiv 1902.02598, tiền in); Sun PROPEDEUTICA (arXiv
+1712.01145); Dachraoui (qua tslearn); Mori 2017 (DMKD — chưa có trong ghi chú, Claude nhớ, phải kiểm).
