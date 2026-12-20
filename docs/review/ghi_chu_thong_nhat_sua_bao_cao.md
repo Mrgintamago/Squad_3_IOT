@@ -19,7 +19,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
-| 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 — **giao Thuyên sửa** | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ⏭ |
+| 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 (đối chiếu nhánh Thuyên `feature/analysis` và báo cáo full) | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | 🟡 |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | 🟡 |
@@ -1463,3 +1463,72 @@ tên Việt thông dụng (rừng ngẫu nhiên, bộ định tuyến); "firmwar
   `doi_chieu_so_lieu_2026-12-20.md`.
 - "Dấu vết AI" không đo được hết bằng mẫu chữ: cần một lượt đọc người (câu dài nhiều mệnh đề, liệt kê ba ý đều nhau,
   câu mở/đóng đoạn kiểu tổng kết). Đề xuất làm lượt đọc này trên bản đã đưa nội dung chốt.
+
+### Bước 8 (tiếp, 20/12, chờ duyệt): đề xuất sửa phần lựa chọn đặc trưng
+Làm tiếp theo yêu cầu, có đối chiếu nhánh của Thuyên và báo cáo full.
+
+**1. Nhánh `feature/analysis` (Thuyên, commit cuối `322dc39`, 01/12).** Code và kết quả chọn đặc trưng ở nhánh này đã
+có nguyên vẹn trong nhánh rà soát: 28/28 tệp của commit `5f1b311` (code: `exp_select.py`, `exp_chooseset.py`,
+`exp_validity*.py`, …) và 186/186 tệp của `3085da2` (kết quả `select/`, `final_features/`, `validity3/`, …) trùng
+từng byte. Khác nhau chỉ ở tài liệu (README mục 8 đã được sửa tiếp ở `main`; `reports/BCDK_A02.docx` đã thay bằng
+`BCDK_A02_v2.docx`). Không có gì cần lấy thêm từ nhánh này.
+
+**2. Báo cáo full đã viết đúng, báo cáo ngắn cắt mất.** Full mục 2.5 có đủ 6 bước như `exp_select.py` và ghi ngoại lệ
+K\*; mục 3.3 có Bảng 3.4 và thiết kế 2 × 2; Phụ lục E.3–E.8. Báo cáo ngắn 2.1.7 chỉ còn 4 bước, 3.1.4 chỉ còn một câu
+"0,824 so với 0,795". Đây là lý do của góp ý "lựa chọn đặc trưng không thấy trong quyển báo cáo".
+
+**3. Chỗ lệch cần sửa trong báo cáo ngắn:**
+
+| # | Chỗ | Hiện tại | Đúng theo code / kết quả |
+|---|---|---|---|
+| 8.1 | 2.1.7 | 4 bước, "chỉ dùng tập huấn luyện và tập kiểm định" | 6 bước (`exp_select.py` docstring); ngoại lệ: K\* từng sửa 200 → 100 sau khi đã xem kiểm thử (full 2.5, 3.12) |
+| 8.2 | 2.1.7 | tách "bỏ đặc trưng trùng" thành bước riêng | trong code là phần cuối của bước 2 (xếp hạng đồng thuận rồi tỉa \|ρ\| > 0,95 trên 600 đặc trưng đầu, 5.000 dòng) |
+| 8.3 | 2.1.7 | không có bước 4–6 | độ ổn định (Nogueira, Jaccard); chi phí thu thập + chọn cấu hình gọn trên kiểm định; kiểm thử một lần |
+| 8.4 | 3.1.4 | "bộ K\* = 100 đạt 0,824, so với 0,795 của bộ đầy đủ" | 0,824 là 100 đặc trưng với LightGBM **300 cây, sâu 8**; mô hình gọn kết quả cuối là 100 đặc trưng, **50 cây, sâu 4**: **0,840** (`select/test.csv`) |
+| 8.5 | Hình 3.3 | nhãn `dong_thuan_da_tia` | "đồng thuận (đã tỉa)"; vẽ lại theo quy ước 1.4 |
+| 8.6 | full 3.3 | Nogueira đồng thuận 0,66 | `select/stability.csv`: 0,6548 → **0,65** |
+
+**4. Ba con số gỡ bằng một bảng 2 × 2** (`validity3/design_2x2.csv`, tập kiểm thử, bài toán family, macro-F1 [CI 95%]):
+
+| | 50 cây, sâu 4 | 300 cây, sâu 8 |
+|---|---|---|
+| 100 đặc trưng (K\*) | **0,840** [0,740–0,901], 394 KB, p50 1,4 ms | 0,824 [0,702–0,895], 2.207 KB |
+| 1.558 đặc trưng (sau lọc) | 0,822 [0,727–0,888], 446 KB, p50 4,5 ms | 0,795 [0,678–0,870], 2.142 KB, p50 4,6 ms |
+
+Còn 0,803 là macro-F1 **kiểm định** của K = 100 trên đường K (LightGBM nhanh 150 cây, tốc độ học 0,2;
+`select/k_curve.csv`). Đọc bảng: kích thước giảm chủ yếu nhờ cấu hình (50 cây, sâu 4), độ trễ giảm chủ yếu nhờ số đặc
+trưng; chênh macro-F1 năm lớp giữa các ô nằm trong khoảng tin cậy và chỉ đến từ hai lớp nhỏ (macro-F1 ba lớp lớn
+0,970–0,975 ở cả bốn ô). So mô hình gọn với mô hình đầy đủ 300 cây một mình sẽ đánh giá quá cao lợi ích của chọn đặc
+trưng (full 3.3 đã ghi).
+
+**5. Đoạn đề xuất cho 2.1.7 (thay phần bốn bước):**
+
+> Lựa chọn đặc trưng gồm sáu bước, thực hiện trên bài toán family (`exp_select.py`):
+> 1. *Lọc ban đầu* (tập huấn luyện): bỏ cột toàn giá trị thiếu và cột hằng không có giá trị thiếu; giữ cột hằng có giá
+>    trị thiếu vì việc thiếu mang thông tin kiến trúc. Còn 1.558/2.016 đặc trưng.
+> 2. *Xếp hạng đồng thuận* (tập huấn luyện, 5-fold): ba tiêu chí (mục 1.7): thông tin tương hỗ (4.000 dòng, điền trung
+>    vị học trên phần học), gain của LightGBM, mean|SHAP| cân bằng theo lớp (1.500 dòng của phần để lại). Thứ hạng đồng
+>    thuận là trung bình 15 bảng xếp hạng (3 tiêu chí × 5 fold). Sau đó, trong 600 đặc trưng đầu, bỏ đặc trưng có
+>    |ρ Spearman| > 0,95 với một đặc trưng đã giữ (ρ tính trên 5.000 dòng).
+> 3. *Đường K* (tập kiểm định): K ∈ {5, 10, 20, 30, 50, 100, 200, tất cả}, LightGBM 150 cây, tốc độ học 0,2; K\* là K
+>    nhỏ nhất có macro-F1 không thấp hơn giá trị lớn nhất quá 0,01. Kết quả K\* = 100 (0,803).
+> 4. *Độ ổn định*: chỉ số Nogueira và Jaccard trung bình giữa tập top-K\* của 5 fold.
+> 5. *Chi phí và cấu hình gọn* (tập kiểm định): đếm số lời gọi, bộ đếm sar, trường pcap cần thu; thử 6 cấu hình
+>    (50/100/300 cây × sâu 4/8), chọn cấu hình nhỏ nhất trong các cấu hình có macro-F1 không thấp hơn tốt nhất quá 0,01:
+>    50 cây, sâu 4.
+> 6. *Kiểm thử một lần*: so mô hình gọn với mô hình đầy đủ trên tập kiểm thử.
+>
+> Ngoại lệ: K\* từng được sửa từ 200 xuống 100 sau khi kết quả kiểm thử của lần chạy trước đã được xem, nên bước chọn
+> K\* không hoàn toàn độc lập với tập kiểm thử.
+
+**6. Đoạn đề xuất cho 3.1.4 (thay câu "0,824 so với 0,795"):** đường K (Hình 3.3) cho K\* = 100 (kiểm định 0,803); độ
+ổn định top-100 qua 5 fold: Nogueira 0,93 (thông tin tương hỗ), 0,44 (gain), 0,55 (SHAP), 0,65 (đồng thuận)
+(`select/stability.csv`); tập K\* gồm 40 đặc trưng strace (29 lời gọi), 38 sar, 22 pcap; Bảng 2 × 2 ở mục 4 ở trên kèm
+đoạn đọc bảng. Thêm hai hạn chế: (a) 10/100 đặc trưng tương quan mạnh với độ dài bản ghi (full 3.3, `select/
+length_flags.csv`); (b) 38 đặc trưng sar của K\* có 9 thuộc cột sar ghép lệch thiết bị (bước 7) và bộ K\* sụp đổ khi
+giữ lại ARM (0,276, Bảng 3.3).
+
+**7. Phụ lục (nối bước 11):** bảng đường K đầy đủ (`select/k_curve.csv`), 6 cấu hình gọn (`select/compact.csv`), độ
+ổn định (`select/stability.csv`), danh sách 100 đặc trưng (`select/selected_features.json`), bảng 2 × 2
+(`validity3/design_2x2.csv`); lệnh chạy `python src/run_offline.py --steps select`. Phần xử lý NaN mà phản biện của
+Thuyên hỏi đã có ở bước 11 (PL E, theo dòng code).
