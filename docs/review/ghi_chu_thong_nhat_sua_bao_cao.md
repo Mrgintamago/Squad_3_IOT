@@ -303,6 +303,31 @@ Thay đổi so với bản cũ: π → r; "điểm" → "xác suất Mirai"; "l�
 b có ký hiệu và x ≠ y; chọn α theo r_min; thêm bảng ký hiệu, câu "r không phải xác suất", câu hệ quả p_h > t_h; bỏ ví
 dụ bịa n = 4, thay số thật.
 
+**Dự thảo 1.8, bản 2 (20/12, theo yêu cầu: tổng quát, làm bật thang chung là tỉ lệ thay ngưỡng xác suất cố định):**
+
+> ### 1.8 Ngưỡng báo động hiệu chỉnh trên dữ liệu lành tính
+> Trong phát hiện trực tuyến, mỗi Hash được chấm nhiều lần bởi nhiều mô hình, mỗi mô hình cho ra một xác suất Mirai p.
+> Đặt một ngưỡng cố định trên xác suất (ví dụ p ≥ 0,5) không phù hợp vì hai lý do: thang xác suất của các mô hình không
+> tương đương — cùng một giá trị p, mô hình này hiếm khi gán cho dữ liệu lành tính, mô hình kia thì thường xuyên; và
+> ngưỡng xác suất không cho biết trước tỉ lệ báo nhầm sẽ là bao nhiêu.
+>
+> Đồ án thay thang xác suất bằng một thang tỉ lệ chung. Với mỗi mô hình h, chọn một tập tham chiếu B_h gồm n_h Hash
+> lành tính đã biết nhãn (tập kiểm định), chấm bằng chính mô hình đó. Một xác suất p được quy đổi thành độ hiếm
+> r = (1 + b) / (1 + n_h), với b là số Hash trong B_h có xác suất Mirai lớn hơn hoặc bằng p.
+> Như vậy r xấp xỉ tỉ lệ dữ liệu lành tính bị mô hình chấm cao bằng hoặc hơn p — một đại lượng có cùng ý nghĩa ở mọi
+> mô hình, bất kể thang xác suất riêng của từng mô hình. r càng nhỏ, kết quả chấm càng hiếm gặp ở dữ liệu lành tính;
+> r không phải xác suất là mã độc. Đây là giá trị p thực nghiệm trong phương pháp dự đoán phù hợp (conformal
+> prediction) [19], đã được áp dụng trong phân loại mã độc [9].
+>
+> Trên thang chung này, hệ thống dùng một ngưỡng α duy nhất cho mọi mô hình và báo động khi r ≤ α. Vì r là tỉ lệ, α
+> được chọn trực tiếp theo tỉ lệ báo nhầm chấp nhận được: trên tập kiểm định, α là giá trị lớn nhất sao cho tỉ lệ Hash
+> lành tính bị báo động — tính trên tất cả các lần chấm của mỗi Hash — không vượt quá mục tiêu (1%). α lớn hơn thì
+> phát hiện sớm và nhiều hơn nhưng báo nhầm tăng; α nhỏ hơn thì ngược lại. Cách tính cụ thể và giá trị α của đồ án
+> trình bày ở mục 2.2.3.
+
+Chuyển sang 2.2.3: bảng ký hiệu chi tiết, điều kiện x ≠ y, ví dụ số, câu tương đương p > t_h, mã giả, bảng minh họa.
+Bản 1 (ở trên) giữ để tham khảo, thay bằng bản 2 nếu được duyệt.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
