@@ -132,8 +132,8 @@ tùy chọn mà khi để mặc định thì giống bản gốc (`openat`, `unl
 `epoll_pwait`), (c) tên riêng của một kiến trúc (`set_tls` của ARM). Chọn biến thể nào là do thư viện C và kiến trúc
 quyết định, không phải do chương trình, nên coi là cùng một hành vi khi đếm.
 
-**Còn phải chốt:** (i) `set_tls → set_thread_area` chỉ có căn cứ từ mô tả của tác giả; (ii) `fstatat → fstat` không
-có căn cứ, gần stat hơn; giữ nguyên và ghi là hạn chế, hay đổi (phải chạy lại kết quả)?
+**Còn phải chốt:** (i) `set_tls → set_thread_area` chỉ có căn cứ từ mô tả của tác giả; (ii) `fstatat → fstat`: ✅ đã chốt (xem dưới; bỏ ý "không
+có căn cứ" ở bản trước).
 
 **Đo ảnh hưởng `fstatat → fstat` (20/12):** `Call_fstatat64` chỉ có ở ARM; trong 4.904 Hash ARM chỉ **2 Hash** (đều
 Generic) có giá trị > 0; mọi Benign, Mirai đều = 0. Đổi sang `stat` chỉ làm đổi số đếm của 2/17.023 mẫu. Đề xuất: giữ
@@ -151,4 +151,4 @@ nguyên, ghi 1 câu hạn chế kèm con số này.
 - Câu dự thảo cho báo cáo: "`fstatat64` được quy về `fstat` vì trên ARM 32 bit, glibc thực hiện `fstat()` bằng
   `fstatat64(fd, "", …, AT_EMPTY_PATH)` [glibc, fstat64.c], và tài liệu bộ dữ liệu mô tả hai lời gọi như nhau. Do dữ
   liệu không ghi đối số, không kiểm được từng lần gọi; lời gọi này chỉ xuất hiện ở 2/4.904 mẫu ARM."
-- Chưa chốt.
+- ✅ **Đã chốt (20/12):** giữ `fstatat → fstat`, dùng nguyên câu dự thảo trên.
