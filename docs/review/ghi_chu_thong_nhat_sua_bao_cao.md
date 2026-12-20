@@ -9,7 +9,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 
 | Bước | Nội dung | Liên quan | Trạng thái |
 |---|---|---|---|
-| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
+| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1, 1.2 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
 | 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | ⬜ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ⬜ |
@@ -80,4 +80,13 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 - Phụ lục: bảng trước → sau + quy tắc áp dụng cho từng tên, sinh bằng script.
 - Còn mở: cột "căn cứ" ngắn cho 12 cặp bí danh trong bảng phụ lục (chưa có nguồn; chưa điền khi chưa đọc nguồn).
 
-1.1, 1.3–1.6: chưa chốt.
+**Đã chốt 1.1 (20/12):**
+- Lần đầu (Mở đầu và đầu Chương 2) ghi "phát hiện ngoại tuyến (offline detection)", "phát hiện trực tuyến (online
+  detection)", sau đó chỉ dùng tiếng Việt. Slide sửa theo (bỏ "Mô hình online" ở slide 6).
+- Định nghĩa đi kèm (dự thảo):
+  - Ngoại tuyến: huấn luyện và đánh giá trên dữ liệu đã thu xong của cả lần chạy (bộ dữ liệu), không ràng buộc thời gian.
+  - Trực tuyến: chấm điểm trong lúc mẫu đang chạy; mỗi quyết định chỉ dùng dữ liệu đã tới máy biên tính đến thời điểm đó.
+  - Thêm 1 câu: mô hình của phần trực tuyến vẫn **được huấn luyện ngoại tuyến**; "trực tuyến" chỉ nói cách chấm điểm,
+    không phải học trực tuyến (online learning).
+
+1.3–1.6: chưa chốt.
