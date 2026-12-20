@@ -61,7 +61,7 @@ Nguồn: tài liệu Linux man-pages và mã nguồn glibc; tên lời gọi đ�
 Biến thể nào được sử dụng là do thư viện C và kiến trúc quyết định, không do chương trình lựa chọn. Chẳng hạn, trên ARM
 32 bit, glibc thực hiện hàm `fstat()` bằng lời gọi `fstatat64` [N3]. Hai biến thể cũng có thể cùng xuất hiện trên một
 kiến trúc: cả bốn kiến trúc trong bộ dữ liệu đều có cả `mmap` lẫn `mmap2`. Vì vậy, để so sánh dữ liệu lời gọi hệ thống
-giữa các kiến trúc, các tên này cần được đưa về một tên chung (mục 2.1.3).
+giữa các kiến trúc, các tên này cần được đưa về một tên chung (mục 2.1.4).
 
 ## 1.3 Ba nguồn dữ liệu hành vi và cửa sổ trượt
 
@@ -91,7 +91,7 @@ số lời gọi của lần chạy. Tương tự, mỗi dòng pcap tương ứn
 
 **Ba nguồn không đồng bộ thời gian.** Mỗi nguồn ghi theo nhịp riêng: strace theo từng lời gọi, sar theo từng giây,
 pcap theo từng nhóm 10 gói. Trong bộ dữ liệu, chỉ sar giữ dấu thời gian; strace và pcap chỉ giữ thứ tự dòng. Do đó ba
-nguồn không thể được ghép theo thời điểm, và mỗi nguồn được tổng hợp riêng (mục 2.1.4).
+nguồn không thể được ghép theo thời điểm, và mỗi nguồn được tổng hợp riêng (mục 2.1.5).
 
 ## 1.4 Bộ dữ liệu CIC-YNU-IoTMal 2026
 
@@ -146,7 +146,7 @@ Nguồn: kiểm tra trực tiếp các tệp parquet của bộ dữ liệu.
 
 Nguồn: kiểm tra dữ liệu của nhóm (`outputs/results/offline/audit/1_counts_full.csv`).
 
-**Các đặc điểm cần lưu ý.** Ba đặc điểm của bộ dữ liệu ảnh hưởng tới cách xử lý ở Chương 2 (phân tích tại mục 2.1.3):
+**Các đặc điểm cần lưu ý.** Ba đặc điểm của bộ dữ liệu ảnh hưởng tới cách xử lý ở Chương 2 (phân tích tại mục 2.1.6 và 2.1.7):
 mẫu mã độc được chạy trong năm 2025 còn mẫu lành tính trong tháng 01/2026; toàn bộ 2.647 Hash nhãn Unknown đều không có
 dữ liệu strace; bản ghi strace của ARM rất ngắn, với trung vị 16 dòng ở mẫu lành tính và 34 dòng ở mẫu Mirai, so với 822
 và 4.580 dòng ở MIPS.

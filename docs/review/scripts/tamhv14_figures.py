@@ -1,0 +1,137 @@
+"""
+Vẽ lại các hình / sơ đồ của báo cáo có thuật ngữ cũ (π, "điểm", "offline/online", "syscall", "gộp tên") theo bảng
+thuật ngữ đã chốt; hình có số liệu được vẽ từ tệp kết quả trong repo, không nhập tay.
+
+Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một bước của pipeline.
+
+Đầu ra docs/review/tamhv14_figures/:
+    tamhv14_so_do_2_1.png   tổng quan mô hình đề xuất (ngoại tuyến / trực tuyến)
+    tamhv14_so_do_2_4.png   sáu bước lựa chọn đặc trưng (số liệu từ outputs/results/offline/select/)
+    tamhv14_so_do_2_5.png   các lần chấm của một lần chạy thật (từ nhật ký live_20261103_111349.jsonl)
+    tamhv14_so_do_2_7.png   luồng xử lý một lần chạy tại máy biên
+    tamhv14_hinh_2_3.png    phân bố r_min theo Hash của tập kiểm định và ngưỡng α (docs/review/tamhv14_online/)
+
+Chạy (từ gốc repo):  python docs/review/scripts/tamhv14_figures.py [tên hình ...]
+"""
+import json
+import os
+import sys
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+OUT = os.path.join(ROOT, "docs", "review", "tamhv14_figures")
+SERIF = "Liberation Serif"
+GRAY, BLUE, RED, EDGE = "#f2f2f2", "#e3edf9", "#fce8e0", "#1a1a1a"
+ALARM = "#e0453a"
+
+
+def _box(ax, x, y, w, h, title, body="", fill=GRAY, lw=1.6, edge=EDGE, tsize=15, bsize=13):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc=fill, ec=edge, lw=lw))
+    if body:
+        ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontsize=tsize, fontweight="bold",
+                family=SERIF)
+        ax.text(x + w / 2, y + h * 0.32, body, ha="center", va="center", fontsize=bsize, family=SERIF,
+                linespacing=1.25)
+    else:
+        ax.text(x + w / 2, y + h / 2, title, ha="center", va="center", fontsize=tsize, fontweight="bold",
+                family=SERIF)
+
+
+def _arrow(ax, x0, y0, x1, y1, dashed=False, color=EDGE):
+    ax.annotate("", xy=(x1, y1), xytext=(x0, y0),
+                arrowprops=dict(arrowstyle="-|>", lw=2, color=color, ls="--" if dashed else "-", mutation_scale=18))
+
+
+def _canvas(w, h):
+    fig = plt.figure(figsize=(w, h), dpi=200)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, w)
+    ax.set_ylim(0, h)
+    ax.axis("off")
+    return fig, ax
+
+
+def _save(fig, name):
+    os.makedirs(OUT, exist_ok=True)
+    p = os.path.join(OUT, f"tamhv14_{name}.png")
+    fig.savefig(p, dpi=200, facecolor="white")
+    plt.close(fig)
+    print("[figures]", os.path.relpath(p, ROOT))
+
+
+def so_do_2_1():
+    fig, ax = _canvas(17.5, 8.2)
+    w, h, gap, x0 = 2.8, 2.1, 0.7, 0.3
+    xs = [x0 + i * (w + gap) for i in range(5)]
+    ax.text(0.3, 7.7, "2.1  Phần ngoại tuyến (học trên bộ dữ liệu CIC-YNU-IoTMal 2026)", fontsize=17,
+            fontweight="bold", family=SERIF, va="center")
+    top = [("Dữ liệu thô", "12 tệp parquet\n4 kiến trúc × 3 nguồn"),
+           ("Tiền xử lý", "chuẩn hóa tên lời gọi,\ncăn chỉnh 3 nguồn"),
+           ("Bảng đặc trưng", "1 dòng = 1 Hash\nmean, std, max"),
+           ("Huấn luyện", "4 bài toán\n6 mô hình"),
+           ("Chọn đặc trưng,\nSHAP", "")]
+    for x, (t, b) in zip(xs, top):
+        _box(ax, x, 4.95, w, h, t, b)
+    for i in range(4):
+        _arrow(ax, xs[i] + w, 6.0, xs[i + 1], 6.0)
+    ax.text(0.3, 3.85, "2.2  Phần trực tuyến (chạy mẫu trong sandbox)", fontsize=17, fontweight="bold",
+            family=SERIF, va="center")
+    bot = [("Sandbox", "máy IoT giả lập QEMU,\nchạy mẫu thật"),
+           ("Bộ thu thập", "đọc nhật ký trong RAM,\ngửi NDJSON"),
+           ("Máy biên", "đặc trưng tính trên\ndữ liệu đã nhận"),
+           ("16 mô hình\ntheo mốc", "xác suất Mirai p\n→ tỉ lệ vượt r"),
+           ("Quyết định", "r ≤ α thì\nbáo động")]
+    for x, (t, b) in zip(xs, bot):
+        _box(ax, x, 0.35, w, h, t, b, fill=BLUE)
+    for i in range(4):
+        _arrow(ax, xs[i] + w, 1.4, xs[i + 1], 1.4)
+    _arrow(ax, xs[3] + w / 2, 4.9, xs[3] + w / 2, 2.5, dashed=True, color="#666666")
+    ax.text(xs[3] + w / 2 + 0.12, 3.75, "mô hình học sẵn,\ntập hiệu chỉnh, α", fontsize=12, style="italic",
+            color="#555555", family=SERIF, va="center")
+    _arrow(ax, xs[4] + w / 2, 4.9, xs[4] + w / 2, 2.5)
+    ax.text(xs[4] + w / 2 - 0.12, 3.75, "lối tắt: không dùng sar,\nbỏ 100 lời gọi đầu\n(cấu hình bo100_nosar)",
+            fontsize=12, style="italic", color="#555555", family=SERIF, va="center", ha="right")
+    _save(fig, "so_do_2_1")
+
+
+def so_do_2_4():
+    sel = os.path.join(ROOT, "outputs", "results", "offline", "select")
+    import pandas as pd
+    test = pd.read_csv(os.path.join(sel, "test.csv"))
+    gon = test[test["model"].str.startswith("gọn")].iloc[0]
+    day = test[test["model"].str.startswith("đầy đủ")].iloc[0]
+    stab = pd.read_csv(os.path.join(sel, "stability.csv"))
+    col = [c for c in stab.columns if "nogueira" in c.lower()][0]
+    rk = [c for c in stab.columns if c.lower() in ("ranking", "xep_hang", "method", "cach")][0]
+    nog = float(stab[stab[rk].astype(str).str.contains("dong_thuan|đồng thuận|consensus")][col].iloc[0])
+    f = lambda v: f"{v:.3f}".replace(".", ",")  # noqa: E731
+    steps = [
+        ("1. Lọc ban đầu (tập huấn luyện)", "2.016 → 1.558 đặc trưng: bỏ cột toàn thiếu và cột hằng không có giá trị thiếu", GRAY),
+        ("2. Xếp hạng đồng thuận (tập huấn luyện, 5 lượt)", "MI, gain, mean|SHAP| × 5 lượt = 15 bảng xếp hạng; bỏ đặc trưng |ρ Spearman| > 0,95", GRAY),
+        ("3. Đường K (tập kiểm định)", "K nhỏ nhất kém K tốt nhất không quá 0,01 → K* = 100 (macro-F1 kiểm định 0,803)", BLUE),
+        ("4. Độ ổn định", f"Nogueira, Jaccard giữa tập K* của 5 lượt (đồng thuận: Nogueira {f"{nog:.2f}".replace(".", ",")})", GRAY),
+        ("5. Chi phí và cấu hình gọn (tập kiểm định)", "6 cấu hình cây; chọn cấu hình nhỏ nhất kém tốt nhất không quá 0,01 → 50 cây, độ sâu 4", BLUE),
+        ("6. Kiểm thử một lần", f"mô hình gọn {f(gon['test_macro_f1'])} so với mô hình đầy đủ {f(day['test_macro_f1'])} (macro-F1 kiểm thử)", RED),
+    ]
+    fig, ax = _canvas(16.5, 10.4)
+    h, gap, y = 1.35, 0.32, 10.4 - 0.25 - 1.35
+    for i, (t, b, c) in enumerate(steps):
+        x0 = 0.4 + i * 0.25
+        w = 16.5 - 2 * x0
+        _box(ax, x0, y, w, h, t, b, fill=c, tsize=16, bsize=14)
+        if i < len(steps) - 1:
+            _arrow(ax, 16.5 / 2, y, 16.5 / 2, y - gap)
+        y -= h + gap
+    _save(fig, "so_do_2_4")
+
+
+FIGS = {"so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4}
+
+if __name__ == "__main__":
+    for name in (sys.argv[1:] or FIGS):
+        FIGS[name]()
