@@ -710,7 +710,7 @@ sandbox lệch miền → báo nhầm 25%). Câu 1.9: "Với mỗi mô hình, l�
 tính đã biết nhãn, không dùng khi huấn luyện, có cùng phân bố với dữ liệu lúc vận hành; cho chính mô hình đó chấm từng
 mẫu một lần và giữ lại n xác suất." 2.2.3 ghi tập cụ thể. Chờ chốt (cùng tên "tỉ lệ vượt").
 
-### Mục mới 1.9 "Phát hiện trực tuyến và mô hình theo mốc" + 1.10 (ngưỡng, cũ 1.9) — 20/12, chờ duyệt
+### Mục mới 1.9 "Phát hiện trực tuyến và mô hình theo mốc" + 1.10 (ngưỡng, cũ 1.9) — 20/12: ✅ 1.9 đã duyệt; 1.10 viết lại (dưới)
 Nhóm yêu cầu: tập hiệu chỉnh thuộc tập kiểm định; nói cách tính α; thêm mục về phát hiện trực tuyến, các phương pháp
 đã được nghiên cứu, và phương pháp mô hình theo mốc. Chương 1 thành 1.1–1.10.
 
@@ -728,3 +728,13 @@ chấm, khi tính cho chính x không đếm x, giữ mẫu số 1 + n (`Tail.pi
 
 Nguồn mới cần kiểm: Rhode 2018 (C&S 77, 578–594); Rhode 2019 (arXiv 1902.02598, tiền in); Sun PROPEDEUTICA (arXiv
 1712.01145); Dachraoui (qua tslearn); Mori 2017 (DMKD — chưa có trong ghi chú, Claude nhớ, phải kiểm).
+
+### Mục 1.10 viết lại toàn bộ (20/12, chờ duyệt)
+Mạch: (1) bài toán chọn ngưỡng — p = xác suất lớp mã độc (mục 1.5), mặc định > 0,5; τ = tỉ lệ báo nhầm cho phép;
+(2) 3 hạn chế của ngưỡng xác suất (gắn mô hình theo mốc, mục 1.9); (3) tập hiệu chỉnh = n mẫu lành tính của tập kiểm
+định, chính mô hình chấm sẵn 1 lần; 3 điều kiện (chỉ lành tính; không dùng khi huấn luyện; cùng phân bố lúc vận hành);
+(4) tỉ lệ vượt r = (1 + b)/(1 + n), b = số mẫu tập hiệu chỉnh được cùng mô hình chấm ≥ p; nghĩa; miền [1/(1+n), 1];
++1; [19], [9]; không phải xác suất là mã độc; (5) thang đo chung: P(r ≤ α) ≤ α nếu cùng phân bố → một α cho mọi mô
+hình; (6) chọn α khi chấm nhiều lần: r_min; 3 bước (không đếm chính x, giữ mẫu số 1 + n; k = ⌊τ · n⌋; α ngay dưới r_min
+thứ k + 1); (7) đánh đổi α; điều kiện không lệch miền; số cụ thể ở 2.2.3.
+Còn: vị trí trong [19]; chốt tên "tập hiệu chỉnh", "tỉ lệ vượt" → cập nhật bảng thuật ngữ, GLOSSARY.md.
