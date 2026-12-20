@@ -492,3 +492,18 @@ trang man7.org tương ứng và ghi ngày truy cập).
   dòng 252 `kill -9 $(cat strace_pid)`: strace bị dừng cưỡng bức khi hết thời gian → dòng log cuối có thể bị cắt.
   Khớp đo đạc: 28/28 giá trị khác 0 của 23 cột nằm ở **dòng cuối** của mẫu. Ghi chú "Incomplete output due to program
   termination" trong `description.xlsx` có cơ chế cụ thể.
+
+### Câu hỏi: chuẩn hóa tên có làm mất ý nghĩa vốn có của lời gọi? (20/12)
+
+- Đặc trưng = số lần gọi trong cửa sổ 20; tác giả đã bỏ tham số, cờ, giá trị trả về, thời gian (bài báo tr. 9) → khác
+  biệt "vận hành" giữa biến thể (offset mmap2, cấu trúc fcntl64…) vốn không có trong dữ liệu; chuẩn hóa không làm mất thêm.
+- Thứ bị mất: "biến thể nào" = dấu vết bộ công cụ biên dịch (đo trên parquet gốc, theo Hash):
+  MIPS mmap/mmap2: Benign 0 / 2.617, Mirai 514 / 95; x86: Benign 0 / 2.570, Mirai 837 / 142;
+  MIPS pipe/pipe2: Benign 509 / 1.688, Mirai 34 / 0 → lối tắt cùng loại "dấu vân tay khởi động"; chuẩn hóa bỏ nó.
+- Cặp có thể khác chức năng, hiếm (Hash ARM / 4.904): unlinkat (rmdir) 2, fstatat 2, openat 2, epoll_pwait 5 → hạn chế.
+- Thực nghiệm (LightGBM family, `benchmark/summary.csv`, `crossarch/macro_f1_table.csv`): tên gốc ("repo", còn giữ 23
+  cột cắt) vs chuẩn hóa: chia chính 0,7535 [0,6619–0,8271] vs 0,7951 [0,6844–0,8699]; giữ ARM 0,233 [0,214–0,252]
+  vs 0,312 [0,298–0,324]; giữ x86 0,532 [0,503–0,555] vs 0,565 [0,548–0,581]; MIPS 0,742 vs 0,754; MIPSEL 0,756 vs
+  0,753. Lưu ý: tác động gộp 2 bước; strace vẫn đoán kiến trúc macro-F1 0,686 (tên gốc 0,689) → chuẩn hóa không xóa
+  hết dấu vết kiến trúc.
+- Đoạn đề xuất cho báo cáo: xem trả lời trong hội thoại 20/12 (chờ duyệt).
