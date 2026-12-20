@@ -618,3 +618,16 @@ thêm bớt mẫu. Giá trị thiếu: XGBoost, LightGBM học hướng đi mặ
 **1.7:** phụ thuộc slide 30. Giữ slide → thêm đoạn độ ổn định: Jaccard |A ∩ B| / |A ∪ B|; Nogueira (hiệu chỉnh theo
 trùng ngẫu nhiên) [nguồn mới: Nogueira và cộng sự, JMLR 2018 — cần kiểm trích dẫn] + thêm kết quả ổn định vào 3.1.4
 (`select/stability.csv`: MI 0,93/0,87; gain 0,44/0,31; SHAP 0,55/0,41; đồng thuận 0,65/0,51). Bỏ slide → 1.7 giữ nguyên.
+
+### Nguyên tắc (20/12): code là nguồn sự thật
+Báo cáo mô tả đúng những gì code làm; số liệu lấy từ tệp kết quả code sinh ra (ghi script + tệp). Slide làm lại toàn bộ
+sau, theo báo cáo. Các mục B (lệch slide) ở `doi_chieu_so_lieu` chuyển thành "làm lại slide".
+
+- 1.5: khớp code (`zoo.py`: class_weight balanced, SimpleImputer median trên train) → đề xuất duyệt.
+- 1.7: code có tính độ ổn định (`exp_select.py` bước 4, `_nogueira` dòng 106, `select/stability.csv`) → thêm đoạn
+  Jaccard + Nogueira. Trích dẫn: README `github.com/nogueirs/JMLR2018`: "On the Stability of Feature Selection",
+  Nogueira, Sechidis, Brown, JMLR — cần đối chiếu tên đầy đủ, tập, trang (jmlr.org bị chặn).
+- **Lệch báo cáo ↔ code (đưa vào bước 8):** `exp_select.py` có 6 bước: (1) lọc; (2) xếp hạng đồng thuận + tỉa
+  Spearman; (3) đường K → K*; (4) độ ổn định; (5) chi phí thu thập + chọn mô hình gọn trên kiểm định; (6) kiểm thử 1 lần:
+  gọn K* 0,8399 vs đầy đủ 0,7951 (`select/test.csv`). Báo cáo 2.1.7 có 4 bước (tách tỉa thành bước riêng, thiếu 4–6);
+  3.1.4 ghi 0,824 = `exp_chooseset` (LightGBM mặc định, bộ A), không phải số kiểm thử của bước chọn đặc trưng.
