@@ -762,3 +762,19 @@ tham chiếu"), **tỉ lệ vượt r** (thay "độ hiếm"). Bảng thuật ng
 Việc còn lại trước khi đưa vào docx: soát văn phong 1.1–1.9 theo quy ước; kiểm 6 nguồn mới (AhnLab, Geirhos, Nogueira,
 Rhode 2018/2019, Sun, Dachraoui, Mori); vị trí trong [19]; số trang [5] đối chiếu PDF; đánh số lại tham chiếu "mục 1.x",
 bảng, công thức.
+
+## Bước 2. Khung 6 bước tiền xử lý (20/12, đề xuất chờ chốt)
+Lệch slide ↔ code: slide lặp "gộp tên" (Bước 2 mục 3 và Bước 3); code tổng hợp theo Hash trước rồi mới căn chỉnh
+(`data.aligned`), slide đặt căn chỉnh đầu (kết quả như nhau vì mọi phép tính theo từng Hash). Theo code:
+1. **Đọc dữ liệu thô:** 12 tệp, DuckDB; kiểm Hash liền khối (`_check_contiguous` dòng 114); chỉ cột số, bỏ cột chuỗi sar,
+   `timestamp`, `interval` (`_numeric_cols` dòng 85). Vd ab6c9f36: 2.161 / 91 / 51 dòng.
+2. **Làm sạch cột strace:** bỏ 23 cột cắt (`truncated_calls` 61); chuẩn hóa tên (`semantic_name` 47), cộng số đếm theo
+   dòng (`_sem_groups`/`_sem_expr` 102–111); sar, pcap: inf/NaN → thiếu (`_aggs` guard 91–96). Vd MIPS 127 → 124 → 117.
+3. **Tổng hợp theo Hash:** mean, std (chia N), max (`_full_*` 126–160). Vd socket 0,1758 / 0,4620 / 2.
+4. **Ghép một bảng:** 3 nguồn theo Hash (cờ `has_*`), 4 kiến trúc theo hợp cột; strace thiếu → 0 (dòng 208), sar → NaN
+   (`_merge_modalities` 161, `build_full` 183). Vd 48 đặc trưng = 0, 381 = NaN.
+5. **Căn chỉnh và chọn mẫu:** đủ 3 nguồn + nhãn ≠ Unknown 20.274 → 17.023 (`data.aligned` 51); family/malfam bỏ họ < 10
+   (`frequent_families` 59, `MIN_CLASS_HASHES`) — là định nghĩa bài toán, không phải làm sạch; vẫn ở binary.
+6. **Đầu vào mô hình:** 17.023 × 2.016; chia 64/16/20 (2.1.6); NaN: LightGBM/XGBoost giữ, mô hình khác điền trung vị học
+   trên train, logistic chuẩn hóa (`splits.py`, `zoo.py`).
+Chi tiết từng bước thuộc bước 3–7 của lộ trình; bước 2 chỉ chốt khung, thứ tự, tên bước.
