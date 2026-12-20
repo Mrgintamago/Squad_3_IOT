@@ -90,3 +90,47 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
     không phải học trực tuyến (online learning).
 
 1.3–1.6: chưa chốt.
+
+### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
+
+**Nguồn 1 — tài liệu của tác giả bộ dữ liệu (`description.xlsx`, sheet `strace`):** mỗi cặp trong bảng bí danh có
+**cùng một dòng mô tả** và cùng trích [4] = syscalls(2) Linux manual page. Ví dụ `Call_openat` / `Call_open`: "open and
+possibly create a file"; `Call_set_tls`: "manipulate thread-local storage information (arm-only)" /
+`Call_set_thread_area`: "manipulate thread-local storage information". Sheet `Reference` còn trích [5], [6] (thư glibc về
+`clock_gettime` 32 bit và `clock_nanosleep_time64`), tức tác giả biết các biến thể `_time64`. Nhưng tác giả **không**
+chuẩn hóa tên (dữ liệu phát hành giữ tên gốc) và **không** nói nên gộp. File mô tả có lỗi nhỏ: mô tả `Call_mmap` bị
+lặp chữ; `Call_stat` dùng mô tả của lệnh stat(1) thay vì lời gọi stat(2).
+
+**Nguồn 2 — Linux man-pages** (đọc từ bản sao `github.com/mkerrisk/man-pages`, nhánh master; man7.org bị chặn trong môi
+trường này, cần đối chiếu lại khi trích vào báo cáo):
+
+| Biến thể → tên chung | Trích nguyên văn | Trang |
+|---|---|---|
+| `openat → open` | "The openat() system call operates in exactly the same way as open(), except for the differences described here." | open(2) |
+| `unlinkat → unlink` | "The unlinkat() system call operates in exactly the same way as either unlink() or rmdir(2) …" | unlink(2) |
+| `pipe2 → pipe` | "If flags is 0, then pipe2() is the same as pipe()." | pipe(2) |
+| `inotify_init1 → inotify_init` | "If flags is 0, then inotify_init1() is the same as inotify_init()." | inotify_init(2) |
+| `umount2 → umount` | "umount() and umount2() remove the attachment of the (topmost) filesystem mounted on target." | umount(2) |
+| `epoll_pwait → epoll_wait` | "The following epoll_pwait() call … is equivalent to atomically executing the following calls: … pthread_sigmask(…); ready = epoll_wait(…)" | epoll_wait(2) |
+| `mmap2 → mmap` | "The mmap2() system call provides the same interface as mmap(2), except that the final argument specifies the offset into the file in 4096-byte units" | mmap2(2) |
+| `_llseek → lseek` | "The _llseek() system call repositions the offset of the open file description … to the value (offset_high << 32) \| offset_low" | llseek(2) |
+| `_newselect → select` | "there is a __NR__newselect that corresponds directly to sys_select()" | syscalls(2) |
+| `ugetrlimit → getrlimit` | "In Linux 2.4, a new version of getrlimit(2) appeared, with the old and the new kernel routines being named sys_old_getrlimit() (slot __NR_getrlimit) and sys_getrlimit() (slot __NR_ugetrlimit)." | syscalls(2) |
+| `set_tls → set_thread_area` | **Không có câu nói tương đương.** syscalls(2) chỉ ghi set_tls "ARM OABI/EABI only"; set_thread_area(2) không nhắc set_tls. Căn cứ duy nhất: cùng mô tả trong `description.xlsx` | syscalls(2) |
+| `fstatat → fstat` | **Đáng nghi:** "The fstatat() system call is a more general interface for accessing file information which can still provide exactly the behavior of each of stat(), lstat(), and fstat()." → fstatat có thể ứng với stat, lstat **hoặc** fstat; gán vào fstat là một lựa chọn, không có căn cứ | stat(2) |
+| Quy tắc cắt `rt_` | "with the addition of real-time signals in Linux 2.2 … a new system call, rt_sigaction(), was added to support an enlarged sigset_t type" | sigaction(2) |
+| Quy tắc cắt `64` | "The original Linux fcntl() system call was not designed to handle large file offsets … Consequently, an fcntl64() system call was added in Linux 2.4." | fcntl(2) |
+| Quy tắc cắt `64` (stat) | "three successive versions of stat(): sys_stat() …, sys_newstat() …, and sys_stat64() … on 32-bit platforms such as i386" | stat(2) |
+| Quy tắc cắt `_time64` | Chưa tìm được câu trong man-pages; tác giả bộ dữ liệu trích [5], [6] (thư glibc) | description.xlsx |
+
+**Nguồn 3 — bài báo:** chưa tìm được bài báo nào chuẩn hóa tên lời gọi giữa các kiến trúc theo cách này; chưa đọc
+toàn văn bài báo của tác giả bộ dữ liệu [5] trong báo cáo. Không khẳng định là có hay không.
+
+**Lập luận (đề xuất đưa vào báo cáo):** đặc trưng chỉ **đếm số lần gọi**, không dùng đối số. Các biến thể chỉ khác ở
+(a) phiên bản ABI cho số 64 bit trên máy 32 bit (`fcntl64`, `stat64`, `_llseek`, `mmap2`, `_time64`), (b) thêm tham số
+tùy chọn mà khi để mặc định thì giống bản gốc (`openat`, `unlinkat`, `pipe2`, `inotify_init1`, `umount2`,
+`epoll_pwait`), (c) tên riêng của một kiến trúc (`set_tls` của ARM). Chọn biến thể nào là do thư viện C và kiến trúc
+quyết định, không phải do chương trình, nên coi là cùng một hành vi khi đếm.
+
+**Còn phải chốt:** (i) `set_tls → set_thread_area` chỉ có căn cứ từ mô tả của tác giả; (ii) `fstatat → fstat` không
+có căn cứ, gần stat hơn; giữ nguyên và ghi là hạn chế, hay đổi (phải chạy lại kết quả)?
