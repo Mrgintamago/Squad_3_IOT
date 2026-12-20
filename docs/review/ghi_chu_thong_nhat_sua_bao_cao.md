@@ -806,3 +806,23 @@ Nhóm yêu cầu: có điều kiện loại, rationale, số liệu, ước lư�
    và cộng sự, USENIX Security 2021).
 7. Hướng phát triển: thu thêm mẫu; hai tầng phát hiện → phân họ; "họ chưa xác định" bằng ngưỡng trên tỉ lệ vượt (như
    1.10, theo [9]); đánh giá trên họ không có trong huấn luyện.
+
+## Bước 3. Căn chỉnh ba nguồn (20/12, đề xuất chờ duyệt)
+1. Quy tắc (`data.aligned`, data.py dòng 51): đủ strace, sar, pcap + nhãn ≠ Unknown: 20.274 → 17.023 (loại 3.251).
+2. Phân rã: 2.647 Unknown (100% không strace: 2.562 chỉ thiếu strace, 84 thiếu sar + strace, 1 thiếu pcap + strace) +
+   604 có nhãn thiếu sar (đều có strace, pcap; Benign 355, Mirai 234, Gafgyt 9, DarkNexus 6; ARM 112, MIPS 263, MIPSEL
+   190, x86 39).
+3. Lý do: Unknown không dùng được cho học có giám sát, không strace; thiếu sar → 1.500 đặc trưng trống, "thiếu sar" có
+   thể thành lối tắt nếu tỉ lệ thiếu khác theo nhãn.
+4. Thiên lệch: tỉ lệ thiếu sar theo nhãn Benign 3,67%, Mirai 3,08%, DarkNexus 2,67%, Gafgyt 13,04% (9/69); theo kiến
+   trúc ARM 2,28%, MIPS 6,10%, MIPSEL 4,62%, x86 0,91%. Gafgyt mất nhiều nhất (69 → 60).
+5. Đo ảnh hưởng: LightGBM strace + pcap học trên train căn chỉnh, chấm 604 Hash bị loại: binary 604/604; family Benign
+   355/355, Mirai 232/234, DarkNexus 5/6, Gafgyt 7/9 — tương đương tập kiểm thử (1.865/1.865, 1.464/1.474, 43/44, 7/12)
+   → không che giấu ca khó.
+6. Không khớp bài báo: [5 tr. 8] nói lần chạy thiếu tệp bị loại, nhưng dữ liệu phát hành còn 3.251 Hash thiếu nguồn —
+   ghi nhận, không suy đoán.
+7. Giới hạn: đo bằng mô hình strace + pcap. Hướng phát triển: dùng 604 Hash cho đánh giá trực tuyến (bo100_nosar không
+   dùng sar).
+8. Tài liệu: complete-case analysis không thiên lệch khi việc thiếu không liên quan nhãn (mục 4 kiểm); nguồn mới cần
+   kiểm: Little & Rubin, Statistical Analysis with Missing Data.
+(Script đo ở scratchpad, chuyển vào script phụ lục.)
