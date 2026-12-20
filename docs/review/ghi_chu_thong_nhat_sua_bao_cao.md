@@ -20,7 +20,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | 🟡 |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
-| 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | 🟡 |
+| 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ⬜ |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | ⬜ |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
@@ -1294,7 +1294,7 @@ mã độc ARM bằng lớp đa số 0,428, strace 0,507, pcap 0,502, độ dài
 (D5 20/10, D19 01/11, kèm phép thử sandbox 39/40 → 5/40 báo nhầm). Bước ghép sar theo tên ở bảng đặc trưng thì không có
 căn cứ, không được kiểm, cho đến bước 7 này.
 
-## Bước 9. Phát hiện trực tuyến: bỏ 100 lời gọi đầu, p / r / α (20/12, đề xuất chờ duyệt)
+## Bước 9. Phát hiện trực tuyến: bỏ 100 lời gọi đầu, p / r / α (20/12) — ✅ đã duyệt (kèm câu sửa về số mô hình)
 Script `docs/review/scripts/tamhv14_online.py` (commit `f9470e7`), đầu ra `docs/review/tamhv14_online/`; chạy từ gốc repo
 `python docs/review/scripts/tamhv14_online.py` (~30 s khi đã có bảng đặc trưng). Tái lập từ bundle
 `outputs/models/shortcut/bo100_nosar/bundle_mirai.pkl` bằng đúng mã máy biên (`stream_features`, `stream_policy`), không học lại.
