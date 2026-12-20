@@ -778,3 +778,31 @@ Lệch slide ↔ code: slide lặp "gộp tên" (Bước 2 mục 3 và Bước 3
 6. **Đầu vào mô hình:** 17.023 × 2.016; chia 64/16/20 (2.1.6); NaN: LightGBM/XGBoost giữ, mô hình khác điền trung vị học
    trên train, logistic chuẩn hóa (`splits.py`, `zoo.py`).
 Chi tiết từng bước thuộc bước 3–7 của lộ trình; bước 2 chỉ chốt khung, thứ tự, tên bước.
+
+### Bước 2 / bước 5 lộ trình — lý do loại họ dưới 10 mẫu (20/12, chờ duyệt)
+Nhóm yêu cầu: có điều kiện loại, rationale, số liệu, ước lượng ảnh hưởng, đo thực tế, tài liệu; gộp hướng phát triển.
+**Đo thực tế (script nháp scratchpad, sẽ chuyển vào script phụ lục):**
+
+| Hash | Họ | KT | Phần | family LightGBM (không học họ này) | binary LightGBM (huấn luyện bỏ 6 mẫu) | bo100_nosar |
+|---|---|---|---|---|---|---|
+| 2e3a8f45 | Agent | ARM | train | Mirai, P(Benign) 0,00 | P(mã độc) 1,00 | không báo (r_min 0,012; 6 lần chấm) |
+| a95e6c1f | Tsunami | ARM | train | Mirai, 0,00 | 1,00 | báo pcap-1 |
+| b04de82e | Tsunami | ARM | val | Mirai, 0,00 | 1,00 | báo pcap-2 |
+| b70614e7 | Tsunami | ARM | train | Mirai, 0,00 | 1,00 | báo pcap-1 |
+| ac32d173 | Agent | MIPSEL | train | Mirai, 0,00 | 1,00 | báo pcap-1 |
+| d7aa8821 | Rudedevil | MIPSEL | train | Mirai, 0,00 | 1,00 | báo pcap-1 |
+
+1. Điều kiện: < 10 Hash sau căn chỉnh (`MIN_CLASS_HASHES`, đặt trước) → chỉ loại khỏi family / malfam; vẫn ở binary và
+   bộ phát hiện; không xóa khỏi dữ liệu.
+2. Số liệu: 6 Hash (0,035% / 17.023; 0,078% / 7.700 mã độc); chia 5 / 1 / 0; họ tiếp theo Generic 47 → mọi ngưỡng 4–47
+   cùng kết quả.
+3. Không giữ lớp riêng: kiểm thử 0 mẫu → F1 không xác định; 1 mẫu kiểm định → F1 0 hoặc 1, macro-F1 8 lớp dao động 0,125;
+   trọng số Rudedevil ≈ 10.894/(8 × 1) ≈ 1.362 ≈ tổng trọng số ~6.000 Benign → học thuộc; Agent là nhãn tổng quát.
+4. Ảnh hưởng đo được: family 6/6 xếp vào lớp mã độc; binary 6/6; bo100_nosar 5/6 (sót 1 Agent ARM strace ngắn — cùng
+   nguyên nhân 103 Mirai sót). Cận trên: tỉ lệ phát hiện giảm ≤ 0,078 điểm %.
+5. Giới hạn: binary / family có thể nhờ lối tắt thời điểm thu; bo100_nosar đáng tin hơn; mẫu quá ít; chỉ chứng minh
+   phát hiện, chưa phân đúng họ.
+6. Tài liệu: Transcend [9] (giá trị p thực nghiệm từ chối mẫu khác dữ liệu học), TESSERACT [17]; mới cần kiểm: CADE (Yang
+   và cộng sự, USENIX Security 2021).
+7. Hướng phát triển: thu thêm mẫu; hai tầng phát hiện → phân họ; "họ chưa xác định" bằng ngưỡng trên tỉ lệ vượt (như
+   1.10, theo [9]); đánh giá trên họ không có trong huấn luyện.
