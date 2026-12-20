@@ -41,4 +41,19 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 - 1.2: thay "gộp" bằng từ nào?
 - 1.5: giữ π, α hay đổi ký hiệu (ghi chú phản biện có dòng "Đổi ký hiệu ngưỡng → pi")?
 
+**Thảo luận 1.2 (20/12):**
+- Đề xuất của nhóm: "parsing tên lời gọi hệ thống giữa các kiến trúc, quy về 1 tên chung", nhấn mạnh chỉ cắt
+  tiền tố/hậu tố theo từ khóa, không gộp nhiều tên thành 1.
+- Kiểm tra code (`features.semantic_name`) trên dữ liệu thật: bước này gồm 2 quy tắc:
+  1. Cắt theo mẫu: bỏ `_` đầu, `rt_`, `_time64`, `32`/`64` cuối (vd `fcntl64 → fcntl`).
+  2. Bảng bí danh, 12/13 cặp được dùng: `llseek→lseek`, `newselect→select`, `ugetrlimit→getrlimit`, `mmap2→mmap`,
+     `openat→open`, `unlinkat→unlink`, `pipe2→pipe`, `umount2→umount`, `epoll_pwait→epoll_wait`,
+     `inotify_init1→inotify_init`, `set_tls→set_thread_area`, `fstatat→fstat` (`newfstatat→fstat` không xuất hiện).
+- Có 32 nhóm mà nhiều cột **trong cùng một kiến trúc** được cộng thành 1 (ARM 9, MIPS 7, MIPSEL 8, x86 8), vd ARM
+  `fstat ← fstat + fstat64 + fstatat64`, `open ← open + openat`; MIPS `mmap ← mmap + mmap2`. Số cột: ARM 119 → 109,
+  MIPS 124 → 117, MIPSEL 129 → 121, x86 123 → 115.
+- ⇒ Câu "chỉ trim, không gộp nhiều tên thành 1" không khớp code. Hai hướng:
+  (a) giữ code, mô tả đúng 2 quy tắc + việc cộng số đếm, phụ lục liệt kê 181 tên gốc → tên chung + quy tắc áp dụng;
+  (b) sửa code chỉ còn quy tắc 1 → phải chạy lại toàn bộ kết quả. Claude đề xuất (a).
+
 **Đã chốt:** (chưa)
