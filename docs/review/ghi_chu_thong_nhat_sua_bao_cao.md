@@ -165,4 +165,19 @@ nguyên, ghi 1 câu hạn chế kèm con số này.
   `set_thread_area` trên MIPS, x86 [glibc, `TLS_INIT_TP` trong `tls.h` của từng kiến trúc]. Trong dữ liệu, hai lời gọi
   này cùng đứng ở vị trí thứ hai của 100% mẫu lành tính trên kiến trúc tương ứng."
 - Ghi chú: chuẩn hóa cặp này giúp thấy "dấu vân tay khởi động" là cùng một dấu hiệu trên 4 kiến trúc.
-- Chưa chốt.
+- ✅ **Đã chốt (20/12):** dùng nguyên câu dự thảo, kèm trích nguồn [G1]–[G3], [D1] (xem danh mục nguồn bên dưới).
+
+### Danh mục nguồn cần thêm vào tài liệu tham khảo (dùng cho mục 1.2)
+
+Ghim theo commit để người đọc mở ra đúng dòng. Bản chính của glibc ở sourceware.org; `bminor/glibc` là bản sao trên
+GitHub. man-pages đọc từ bản sao `mkerrisk/man-pages` (man7.org bị chặn trong môi trường này; khi in báo cáo nên trích
+trang man7.org tương ứng và ghi ngày truy cập).
+
+| Mã | Nguồn | Dùng cho |
+|---|---|---|
+| [G1] | GNU C Library (glibc), `sysdeps/unix/sysv/linux/fstat64.c`, dòng 62–70, commit `04e750e7`: https://github.com/bminor/glibc/blob/04e750e75b73957cf1c791535a3f4319534a52fc/sysdeps/unix/sysv/linux/fstat64.c#L62-L70 | `fstatat → fstat` |
+| [G2] | glibc, `sysdeps/unix/sysv/linux/fstatat64.c`, dòng 50 (statx), 95–99 (fstatat64), commit `04e750e7`: https://github.com/bminor/glibc/blob/04e750e75b73957cf1c791535a3f4319534a52fc/sysdeps/unix/sysv/linux/fstatat64.c#L50 | `fstatat → fstat` |
+| [G3] | glibc, macro `TLS_INIT_TP`, commit `04e750e7`: ARM `sysdeps/unix/sysv/linux/arm/tls.h` dòng 35; MIPS `sysdeps/mips/nptl/tls.h` dòng 117; i386 `sysdeps/i386/nptl/tls.h` dòng 193 (https://github.com/bminor/glibc/blob/04e750e75b73957cf1c791535a3f4319534a52fc/sysdeps/unix/sysv/linux/arm/tls.h#L35, …/sysdeps/mips/nptl/tls.h#L117, …/sysdeps/i386/nptl/tls.h#L193) | `set_tls → set_thread_area` |
+| [M1] | Linux man-pages, commit `ae6b2218` (https://github.com/mkerrisk/man-pages/tree/ae6b221882ce71ba82fcdbe02419a225111502f0/man2): open(2), unlink(2), pipe(2), inotify_init(2), umount(2), epoll_wait(2), mmap2(2), llseek(2), stat(2), fcntl(2), sigaction(2), syscalls(2); bản trên web: https://man7.org/linux/man-pages/man2/<tên>.2.html | 10 cặp bí danh còn lại + quy tắc cắt `rt_`, `64` |
+| [D1] | `description.xlsx` của CIC-YNU-IoTMal 2026, sheet `strace` (mô tả từng cột `Call_*`) và sheet `Reference` ([4] syscalls(2), [5], [6] thư glibc về `_time64`) | mọi cặp; quy tắc cắt `_time64` |
+| [C1] | Mã của nhóm: `src/offline/features.py` dòng 39–58 (`_ALIASES`, `semantic_name`), 61 (`truncated_calls`), 102–111 (`_sem_groups`, `_sem_expr`), ghim theo commit của bản nộp | mô tả cách làm |
