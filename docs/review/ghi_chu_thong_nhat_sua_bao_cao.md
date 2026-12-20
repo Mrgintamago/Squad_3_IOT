@@ -56,4 +56,19 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   (a) giữ code, mô tả đúng 2 quy tắc + việc cộng số đếm, phụ lục liệt kê 181 tên gốc → tên chung + quy tắc áp dụng;
   (b) sửa code chỉ còn quy tắc 1 → phải chạy lại toàn bộ kết quả. Claude đề xuất (a).
 
+**Thảo luận 1.2, lượt 2 (20/12):**
+- Câu hỏi: từ chuẩn nhất là "parsing"? Claude: parsing (phân tích cú pháp) là việc tách tên lời gọi từ dòng log
+  strace, bộ dữ liệu đã làm sẵn (`Call_<tên>`). Bước của nhóm là **chuẩn hóa tên (normalization)** = quy biến thể về
+  tên chuẩn. "Parsing" chỉ hợp với quy tắc 1 (cắt chuỗi), không hợp với quy tắc 2 (tra bảng).
+- Thống nhất cần **trích nguồn code**, ghim theo mã commit:
+  `src/offline/features.py` dòng 39–58 (`_ALIASES`, `semantic_name`), 61 (`truncated_calls`),
+  102–111 (`_sem_groups`, `_sem_expr` cộng theo dòng).
+- Thống nhất cần **bảng thống kê**:
+  - Thân bài: theo kiến trúc — `Call_` gốc | bỏ cắt cụt | sau chuẩn hóa | số nhóm ≥ 2 cột:
+    ARM 131 → 119 → 109 (9); MIPS 127 → 124 → 117 (7); MIPSEL 129 → 129 → 121 (8); x86 132 → 123 → 115 (8);
+    hợp 181 → 158 → 133, giao 92.
+  - Phụ lục: mỗi tên gốc 1 dòng — tên gốc | kiến trúc | quy tắc | tên chung | căn cứ; sinh bằng script trong repo.
+- Còn thiếu: căn cứ cho 12 cặp bí danh (code không ghi nguồn). Cần trích nguồn từng cặp (vd man page Linux);
+  `fstatat → fstat` phải ghi là cặp đáng nghi.
+
 **Đã chốt:** (chưa)
