@@ -1,0 +1,101 @@
+{
+ "sets": [
+  {
+   "nguon": "strace (tên chung)",
+   "ARM": 109,
+   "MIPS": 117,
+   "MIPSEL": 121,
+   "x86": 115,
+   "hop_U": 133,
+   "giao_I": 92
+  },
+  {
+   "nguon": "sar (tên gốc)",
+   "ARM": 443,
+   "MIPS": 373,
+   "MIPSEL": 373,
+   "x86": 374,
+   "hop_U": 500,
+   "giao_I": 313
+  },
+  {
+   "nguon": "pcap",
+   "ARM": 39,
+   "MIPS": 39,
+   "MIPSEL": 39,
+   "x86": 39,
+   "hop_U": 39,
+   "giao_I": 39
+  }
+ ],
+ "sar_hop_theo_loai": {
+  "vô hướng": 193,
+  "chỉ số lệch giữa kiến trúc": 144,
+  "chỉ số khớp": 87,
+  "chỉ số chỉ có ở 1 kiến trúc": 76
+ },
+ "sar_giao_theo_loai": {
+  "vô hướng": 193,
+  "chỉ số lệch giữa kiến trúc": 65,
+  "chỉ số khớp": 55
+ },
+ "sar_cot_dinh_danh_trong_hop": 71,
+ "sar_dinh_danh_theo_nhom": {
+  "cpu-load": {
+   "khớp": 2
+  },
+  "disk": {
+   "lệch giữa kiến trúc": 1
+  },
+  "filesystems": {
+   "khớp": 1
+  },
+  "interrupts": {
+   "chỉ có ở 1 kiến trúc": 38,
+   "lệch giữa kiến trúc": 27,
+   "khớp": 2
+  },
+  "network.net-dev": {
+   "lệch giữa kiến trúc": 3,
+   "khớp": 1
+  },
+  "network.net-edev": {
+   "lệch giữa kiến trúc": 3,
+   "khớp": 1
+  },
+  "network.softnet": {
+   "khớp": 2
+  },
+  "power-management.cpu-frequency": {
+   "khớp": 2
+  },
+  "serial": {
+   "khớp": 3
+  }
+ },
+ "mien_gia_tri_khong_giao_theo_nguon": {
+  "pcap": "0/39",
+  "sar": "44/392",
+  "strace": "0/139"
+ },
+ "mien_gia_tri_kieu_nguyen_khac_theo_nguon": {
+  "pcap": 1,
+  "sar": 93,
+  "strace": 0
+ },
+ "su_dung_trong_mo_hinh": {
+  "mo_hinh_gon_K100": {
+   "(không phải sar)": 62,
+   "vô hướng": 16,
+   "chỉ số khớp": 13,
+   "chỉ số lệch giữa kiến trúc": 9
+  },
+  "shap_top50_lightgbm_day_du": {
+   "(không phải sar)": 35,
+   "vô hướng": 6,
+   "chỉ số khớp": 5,
+   "chỉ số lệch giữa kiến trúc": 4
+  }
+ },
+ "seconds": 7.1
+}
