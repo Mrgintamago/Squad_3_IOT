@@ -19,7 +19,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
-| 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
+| 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 — **giao Thuyên sửa** | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ⏭ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | 🟡 |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | ⬜ |
@@ -1370,3 +1370,20 @@ Script `docs/review/scripts/tamhv14_online_results.py`, đầu ra `docs/review/t
    đồng hồ ~−1,4 s), chưa có script → giữ kèm trích README và ghi "đo của nhóm", hoặc bỏ.
 4. **Đợt 07/12 (C1):** không có thư mục thí nghiệm / tệp kết quả trong repo (chỉ `docs/worklog/quang.md`) → Quang đẩy
    dữ liệu + kết quả lên repo, hoặc bỏ dòng 07/12 khỏi Bảng 3.4, 3.5 và đoạn văn.
+
+## Bước 8. Lựa chọn đặc trưng — giao Thuyên sửa (20/12)
+Phần này do Thuyên sửa trong báo cáo; sổ này chỉ ghi lại các điểm đã phát hiện để không sót (chưa đề xuất nội dung):
+- Góp ý phản biện (Thuyên): "Lựa chọn đặc trưng: không thấy trong quyển báo cáo? Là kết quả thí nghiệm."; "đề nghị
+  cung cấp cấu hình thí nghiệm, kết quả, bổ sung dưới dạng phụ lục".
+- A2 (`doi_chieu_so_lieu_2026-12-20.md`): câu "mọi lựa chọn chỉ làm trên tập kiểm định, tập kiểm thử chỉ dùng để báo
+  cáo" không đúng hoàn toàn: báo cáo đầy đủ mục 2.5 bước 6 ghi K\* từng được sửa từ 200 xuống 100 sau khi đã xem kết
+  quả kiểm thử của lần trước. Cần ghi rõ ngoại lệ này.
+- B1, B4: ba con số dễ lẫn: **0,803** (kiểm định, LightGBM nhanh 150 cây, đường K), **0,824** (kiểm thử, LightGBM mặc
+  định 300 cây sâu 8, bộ A, `final_features/comparison.csv`, `exp_chooseset.py`), **0,840** (kiểm thử, mô hình gọn
+  K\* = 100, 50 cây sâu 4, `select/test.csv`). Slide 29 gán nhầm cấu hình cho 0,824; báo cáo không nêu 0,840.
+- Lệch báo cáo ↔ code (mục "Nguyên tắc: code là nguồn sự thật" ở trên): `exp_select.py` có 6 bước (lọc; xếp hạng
+  đồng thuận + tỉa Spearman; đường K → K\*; độ ổn định; chi phí thu thập + chọn mô hình gọn trên kiểm định; kiểm thử 1
+  lần: gọn 0,8399 so với đầy đủ 0,7951), báo cáo 2.1.7 có 4 bước. 3.1.4 ghi 0,824 thay vì 0,840.
+- Đã chốt ở bước 0 (mục 1.7): thêm đoạn độ ổn định Jaccard + Nogueira (`select/stability.csv`), nguồn Nogueira cần kiểm.
+- Liên quan bước 7 (đã chốt cách A): mô hình gọn K\* = 100 có 38 đặc trưng sar, trong đó 9 thuộc cột sar theo chỉ số
+  lệch thiết bị (`docs/review/tamhv14_crossarch/tamhv14_model_usage.csv`); mục chọn đặc trưng nên nhắc hạn chế này.
