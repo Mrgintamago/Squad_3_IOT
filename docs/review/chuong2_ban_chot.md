@@ -63,7 +63,7 @@ Tiền xử lý biến dữ liệu thô nhiều dòng của mỗi mẫu thành m
 | 1. Đọc dữ liệu thô | Đọc 12 tệp bằng DuckDB; kiểm tra các dòng của mỗi Hash nằm liền nhau; chỉ giữ cột số (bỏ cột chuỗi của sar và cột thời gian) | 2.161 dòng strace, 91 dòng sar, 51 dòng pcap | `features.py`: `_check_contiguous`, `_numeric_cols` |
 | 2. Làm sạch cột strace | Bỏ 23 cột bị cắt cụt tên; chuẩn hóa tên cột lời gọi hệ thống, cộng số đếm của các biến thể theo từng dòng; với sar, pcap, giá trị vô cực coi là thiếu | MIPS: 127 → 124 → 117 cột lời gọi | `truncated_calls`, `semantic_name`, `_sem_expr`, `_aggs` |
 | 3. Tổng hợp theo Hash | Mỗi cột số → ba đặc trưng mean, std, max | `strace_sem_socket`: 0,1758 / 0,4620 / 2 | `_full_strace`, `_full_sar`, `_full_pcap` |
-| 4. Ghép một bảng | Ghép ba nguồn theo Hash và bốn kiến trúc theo hợp cột; lời gọi không có ở kiến trúc → 0, bộ đếm sar không có → giá trị thiếu | 48 đặc trưng strace = 0, 381 đặc trưng sar thiếu | `_merge_modalities`, `build_full` |
+| 4. Ghép bốn kiến trúc theo hợp cột | Ghép ba nguồn theo Hash và bốn kiến trúc theo hợp cột; lời gọi không có ở kiến trúc → 0, bộ đếm sar không có → giá trị thiếu | 48 đặc trưng strace = 0, 381 đặc trưng sar thiếu | `_merge_modalities`, `build_full` |
 | 5. Căn chỉnh và chọn mẫu | Giữ Hash có đủ ba nguồn và nhãn khác Unknown; bài toán family, malfam bỏ họ dưới 10 Hash | 20.274 → 17.023 Hash | `data.py`: `aligned`, `frequent_families` |
 | 6. Đầu vào mô hình | Bảng 17.023 × 2.016; chia 64/16/20; xử lý giá trị thiếu theo từng mô hình | — | `splits.py`, `zoo.py` |
 
