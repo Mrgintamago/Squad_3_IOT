@@ -1662,3 +1662,25 @@ của E11" (giả định dòng strace trải đều trên thời lượng sar, 
 nghĩa một lần; "Thử nghiệm của nhóm" dưới Bảng 2.11 thành dòng "Nguồn:". Chạy lại `tamhv14_style_audit.py` trên
 `chuong2_ban_chot.md`: còn 19 phát hiện, đều là bắt nhầm (gạch ô trống trong bảng, tên trang man `syscalls(2)`, đường
 dẫn `offline`, mã Hash).
+
+### Slide phần Hồ Văn Tâm đã sửa trên Canva (20/12)
+Thiết kế "Bản sao của A02 - ĐỒ ÁN TỐT NGHIỆP.pptx" (DAHeHBblBzg), chỉ 10 trang của Tâm: Canva 7–13, 23–25 (số chân
+trang 7–13, 16–18). Quy tắc: chỉ gạch đầu dòng, bảng, ảnh; bảng / hình lấy từ báo cáo; câu chữ nguyên văn
+`chuong1_ban_chot.md`, `chuong2_ban_chot.md`; giữ đầu trang, tiêu đề, chân trang của mẫu.
+
+| Trang | Nội dung mới | Nguồn |
+|---|---|---|
+| 7 | Sáu bước tiền xử lý (đánh số), câu mở 2.1.3, 2.1.5 | Bảng 2.2 (bước 4 đổi tên "Ghép bốn kiến trúc theo hợp cột") |
+| 8 | Bước 1 – Đọc dữ liệu thô: Sơ đồ 2.2 + 4 gạch đầu dòng | 2.1.1, 1.3; ảnh `tamhv14_so_do_2_2.png` |
+| 9 | Bước 2 – Làm sạch cột strace: Bảng 2.4 rút gọn 3 cột (bảng Canva có sẵn 3 cột) + hợp/giao, 23 cột, hai quy tắc | 2.1.4 |
+| 10 | Kiểm tra lối tắt: Bảng 2.12 nguyên văn | 2.1.7 |
+| 11 | Chia dữ liệu 64/16/20, lý do không dùng 70/10/20, hai mô hình kết quả cuối | 2.1, 2.1.9 |
+| 12 | Bốn bài toán: Bảng 2.13 + 3 gạch đầu dòng | 2.1.8 |
+| 13 | Tham số sáu mô hình, trọng số lớp, giá trị thiếu (bảng tham số cũ không có trong báo cáo nên thành gạch đầu dòng) | 2.1.10 |
+| 23 | Bốn bài học + cấu hình chốt; giữ biểu đồ Canva của Hình 3.4 | 2.2.1 |
+| 24 | Sơ đồ 2.5 (bản vẽ lại, r) + Bảng 2.15 (4 cột; "LightGBM 150 cây, tốc độ học 0,2" đưa xuống dòng nguồn) | 2.2.2 |
+| 25 | Hình 2.3 (bản vẽ lại) + tập hiệu chỉnh, r, chọn α, 10/1.491, 1.076/1.179, r ≤ α ⇔ b = 0 | 2.2.3 |
+
+Còn lại: biểu đồ trang 23 là biểu đồ Canva (trục "1000", mốc vẽ cách đều), cần thay bằng Hình 3.4 vẽ lại khi có
+(quy ước 1.4); Bảng 2.16, 2.17, 2.18 chưa đưa lên slide vì không có bảng Canva đúng cỡ để điền; số chân trang của cả bộ
+slide vẫn lệch thứ tự (không thuộc phần này).
