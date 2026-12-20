@@ -23,7 +23,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | 🟡 |
-| 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | ⬜ |
+| 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | 🟡 |
 
 ---
 
@@ -1419,3 +1419,47 @@ Mỗi phụ lục: nội dung | mã nguồn | tệp kết quả | lệnh tái l�
   **J** trực tuyến mô hình theo mốc, chọn α (`tamhv14_online`); **K** kết quả trực tuyến (`tamhv14_online_results`);
   **L** định dạng NDJSON (`cli/edge_ndjson.py`).
 - Đề xuất tệp mục lục tái lập `docs/review/tamhv14_phu_luc.md`.
+
+## Bước 12. Rà văn phong, thuật ngữ, cách viết số (20/12, chờ duyệt) — lượt 1: công cụ + rà bản hiện tại
+Góp ý: "dò lại dấu vết AI, cách dùng từ, cần common word và common concept"; "đồng bộ báo cáo và slide".
+
+**1. Công cụ.** `docs/review/scripts/tamhv14_style_audit.py <tệp>` (docx đọc bằng pandoc; .md/.txt cho bản xuất của
+slide), đầu ra `docs/review/tamhv14_style/`: `tamhv14_style_findings.csv` (mỗi phát hiện: mục, đoạn, quy tắc, đoạn
+trích, đề xuất), `tamhv14_style_summary.csv`, `tamhv14_english_tokens.csv`, `tamhv14_summary.json`. Quy tắc lấy từ bảng
+thuật ngữ đã chốt (bước 1, GLOSSARY.md) và quy ước số (1.4): gộp/gom (khi nói về tên, cột), tái phân loại, điểm hiếm /
+độ hiếm / π, tập tham chiếu, online/offline, phát hiện sống, train/validation/test, syscall, chip/modality, cảnh báo,
+tầm, drift, gateway/TTD, "điểm" cho xác suất; dấu chấm thập phân, 1,000, số lớn thiếu dấu hàng nghìn; đại từ "ta",
+sáo ngữ, gạch ngang dài. Bỏ qua mã, đường dẫn, mục lục, danh mục bảng hình và tài liệu tham khảo. Mỗi phát hiện là gợi
+ý, cần đọc lại câu. Đã lọc các trường hợp bắt nhầm thấy được (số mục 2.1, "lần lượt", mã Hash, "gom giá trị vào khoảng"
+của LightGBM).
+
+**2. Kết quả trên bản đang sửa (`DATN_Squad3_IoT_ban_day_du.docx`, 2,1 MB, chưa đưa nội dung đã chốt vào):** 62 phát
+hiện.
+
+| Quy tắc | Số | Ở đâu | Cách sửa |
+|---|---|---|---|
+| điểm hiếm / π | 30 | 2.2.3 (13), 1.8 (7), 3.2.3 (3), 2.2.2, 2.2.5, danh mục ký hiệu (2 mỗi chỗ), 2.2.6 (1) | tỉ lệ vượt r (đã chốt 1.5); sẽ hết khi đưa Chương 1 bản chốt và bước 9 vào |
+| 1,000 | 17 | 3.1.2 (11), 3.1.3 (5), 2.1.5 (1) | ghi 4 chữ số (0,9997 / 1,0000) theo tệp kết quả |
+| cảnh báo | 12 | 3.2.2 (4), 1.7 (3), Lý do chọn đề tài, 1.8, 2.2.5, 3.2.3, Kết luận (1 mỗi chỗ) | báo động |
+| gộp | 2 | 2.1.3, 2.1.4 | chuẩn hóa tên (bước 5) |
+| gateway | 1 | Kết luận | máy biên / thiết bị biên |
+
+Không thấy: đại từ "ta", sáo ngữ trong danh sách, gạch ngang dài, dấu chấm thập phân trong văn bản (lỗi số kiểu "0.8" chỉ
+có trong hình, đã ghi ở 1.4: vẽ lại hình). In đậm: 145 cụm, cần giảm theo quy ước văn phong (chỉ tiêu đề đoạn).
+
+**3. Từ tiếng Anh cần rà tay** (`tamhv14_english_tokens.csv`, 132 từ khác nhau ngoài tên riêng, tên công cụ). Nhiều
+nhất: family (13, tên bài toán: thống nhất viết "bài toán family" hoặc dùng mã `family`), recall (6), precision (3 + 2),
+Random Forest (5/4: "rừng ngẫu nhiên"), logistic (5, giữ trong "hồi quy logistic"), botnet (4, giữ, có định nghĩa ở
+1.1), Gradient Boosting (3/2: "cây tăng cường gradient" như báo cáo đầy đủ), seed (3), firmware (3), router, camera
+(2). Đề xuất: giữ thuật ngữ tiếng Anh khi đã có định nghĩa ở lần đầu (precision, recall, F1, botnet); dịch những từ có
+tên Việt thông dụng (rừng ngẫu nhiên, phần sụn → giữ "firmware" nếu nhóm thấy phổ biến hơn, bộ định tuyến).
+
+**4. Chưa làm được / thứ tự:**
+- Bước 12 đúng nghĩa phải chạy **sau** khi đã sửa docx theo các bước 0–11; lượt này là mốc ban đầu, dùng làm danh sách
+  kiểm khi sửa. Sau khi sửa, chạy lại cùng lệnh, kỳ vọng 0 phát hiện ở nhóm thuật ngữ và số.
+- **Đồng bộ với slide:** slide ở Canva, phiên này không đọc được. Cần nhóm xuất slide ra văn bản (Canva: tải về PDF hoặc
+  sao chép chữ vào .txt) và đưa vào repo; chạy `tamhv14_style_audit.py <slide.txt> --tag slide --out
+  docs/review/tamhv14_style_slide` để có cùng bảng, rồi so số liệu slide với báo cáo theo danh sách B1–B9 ở
+  `doi_chieu_so_lieu_2026-12-20.md`.
+- "Dấu vết AI" không đo được hết bằng mẫu chữ: cần một lượt đọc người (câu dài nhiều mệnh đề, liệt kê ba ý đều nhau,
+  câu mở/đóng đoạn kiểu tổng kết). Đề xuất làm lượt đọc này trên bản đã đưa nội dung chốt.

@@ -1,0 +1,80 @@
+{
+ "tai_lieu": "DATN_Squad3_IoT_ban_day_du.docx (bản đang sửa, 2,1 MB)",
+ "so_doan": 251,
+ "so_phat_hien": 62,
+ "theo_nhom": {
+  "thuật ngữ": 45,
+  "số": 17
+ },
+ "theo_quy_tac": {
+  "1,000 / 0,999x làm tròn": 17,
+  "điểm hiếm / độ hiếm / π": 30,
+  "cảnh báo": 12,
+  "gộp / gom": 2,
+  "gateway / TTD": 1
+ },
+ "so_cum_in_dam": 145,
+ "tu_tieng_anh_khac_nhau": 132,
+ "tu_tieng_anh_nhieu_nhat": [
+  [
+   "Internet",
+   13
+  ],
+  [
+   "family",
+   13
+  ],
+  [
+   "recall",
+   6
+  ],
+  [
+   "Protocol",
+   5
+  ],
+  [
+   "Random",
+   5
+  ],
+  [
+   "logistic",
+   5
+  ],
+  [
+   "botnet",
+   4
+  ],
+  [
+   "Forest",
+   4
+  ],
+  [
+   "Canada",
+   3
+  ],
+  [
+   "Brunswick",
+   3
+  ],
+  [
+   "Control",
+   3
+  ],
+  [
+   "System",
+   3
+  ],
+  [
+   "precision",
+   3
+  ],
+  [
+   "Gradient",
+   3
+  ],
+  [
+   "Shapley",
+   3
+  ]
+ ]
+}
