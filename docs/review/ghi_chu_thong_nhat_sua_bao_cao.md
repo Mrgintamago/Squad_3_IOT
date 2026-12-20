@@ -655,3 +655,16 @@ là kết quả cuối ngoại tuyến hay chỉ một.
 "mô hình gọn K* = 100" (50 cây, sâu 4; `select/test.csv`); mô hình theo nguồn và mốc pcap-1 … pcap-50, strace-1 …
 strace-1000, cấu hình `bo100_nosar`; bộ F giữ tên Bảng 3.3 "F: strace chung bốn kiến trúc". Dòng nguồn dưới bảng/hình
 ghi tên mô hình + "thử nghiệm" hoặc "kết quả cuối" + script + tệp.
+
+### Bản nháp bổ sung mục 1.8 Chỉ số đánh giá (mục 1.7 cũ) — 20/12, chờ duyệt
+Giữ định nghĩa chỉ số, ma trận nhầm lẫn, bootstrap, ba nguyên tắc. Thêm:
+- **Ngoại tuyến / trực tuyến** (định nghĩa chốt 1.1; mô hình trực tuyến vẫn huấn luyện ngoại tuyến). Đơn vị: ngoại tuyến
+  = Hash; trực tuyến = Hash (bộ dữ liệu) hoặc lần chạy (sandbox). Tỉ lệ báo nhầm / phát hiện viết theo "Hash (lần chạy)".
+  Thay câu cũ "đơn vị đánh giá là lần chạy".
+- **Rò rỉ dữ liệu vs lối tắt** [2]: rò rỉ = thông tin kiểm định/kiểm thử lọt vào huấn luyện/lựa chọn (vd dòng cùng
+  Hash ở cả hai tập — lỗi [20] chỉ ra; giá trị điền tính trên toàn bộ dữ liệu); lối tắt = dấu hiệu tách nhãn nhưng
+  không phải hành vi (thời điểm thu, cách biên dịch) [2; Geirhos và cộng sự 2020 — nguồn mới, cần kiểm]; lối tắt có thể
+  tồn tại khi không rò rỉ; cách phát hiện: mô hình chỉ dùng thông tin không mang hành vi (thời điểm, độ dài, kiến trúc).
+- **Lệch miền** (domain shift): phân bố lúc vận hành khác lúc huấn luyện/hiệu chỉnh → chỉ số kiểm định có thể không còn
+  đúng [17].
+Còn chờ duyệt: 1.5, 1.7 (khớp code).
