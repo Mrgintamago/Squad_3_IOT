@@ -632,7 +632,7 @@ sau, theo báo cáo. Các mục B (lệch slide) ở `doi_chieu_so_lieu` chuyể
   gọn K* 0,8399 vs đầy đủ 0,7951 (`select/test.csv`). Báo cáo 2.1.7 có 4 bước (tách tỉa thành bước riêng, thiếu 4–6);
   3.1.4 ghi 0,824 = `exp_chooseset` (LightGBM mặc định, bộ A), không phải số kiểm thử của bước chọn đặc trưng.
 
-### Phân biệt thử nghiệm và mô hình kết quả cuối (20/12, chờ chốt)
+### Phân biệt thử nghiệm và mô hình kết quả cuối (20/12) — ✅ đã chốt: bộ F = thử nghiệm; LightGBM và mô hình gọn K* = 100 = kết quả cuối ngoại tuyến; bo100_nosar = kết quả cuối trực tuyến
 Nhóm: `exp_*` là thử nghiệm; báo cáo phải tách rõ thử nghiệm và mô hình dùng cho kết quả cuối; phần thiếu đối chiếu bản full.
 
 **A. Mô hình kết quả cuối:**
