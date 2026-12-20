@@ -385,7 +385,11 @@ lần chấm.
 Ghi chú: P(r ≤ α) ≤ α là tính chất chuẩn của giá trị p conformal (cần trích đúng chương/định lý trong [19] khi viết);
 câu về thay đổi phân bố giải thích trước khoảng cách 0,67% (kiểm định) và 25% (sandbox).
 
-1.5–1.6: chưa chốt.
+**Trạng thái cuối 1.5, 1.6 (20/12, chờ xác nhận để đóng bước 1):**
+- 1.5 ký hiệu: p (xác suất lớp mã độc; phần trực tuyến = lớp Mirai), n (1.491 pcap / 1.167 strace), b, r = tỉ lệ vượt
+  (thay π / điểm hiếm / độ hiếm), r_min, α, τ (= 1%, mới), t_h (chỉ minh họa 2.2.3). Slide: π → r.
+- 1.6: mẫu = tệp ELF; Hash = SHA-256, đơn vị chia và đánh giá ngoại tuyến, dùng khi nói bộ dữ liệu (1 Hash = 1 lần
+  chạy); lần chạy = chỉ sandbox; lần chấm = 1 lần mô hình theo mốc cho xác suất.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
 
