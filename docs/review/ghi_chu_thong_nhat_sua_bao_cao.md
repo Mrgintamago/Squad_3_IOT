@@ -89,6 +89,17 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   - Thêm 1 câu: mô hình của phần trực tuyến vẫn **được huấn luyện ngoại tuyến**; "trực tuyến" chỉ nói cách chấm điểm,
     không phải học trực tuyến (online learning).
 
+**Đề xuất 1.3 (20/12, đã trình bày, chờ chốt):**
+- Ký hiệu: C_a^s = tập tên cột số của nguồn s trên kiến trúc a, sau làm sạch (strace: sau bỏ 23 cột cắt + chuẩn hóa
+  tên). Hợp U^s = ∪_a C_a^s (bảng đầu vào); giao I^s = ∩_a C_a^s (cột có ở cả 4 kiến trúc).
+- Bảng: strace 109 / 117 / 121 / 115, ∪ 133, ∩ 92; sar (cột số, tên gốc) 443 / 373 / 373 / 374, ∪ 500, ∩ 313;
+  pcap 39 ở cả 4, ∪ = ∩ = 39. Số đặc trưng 3 × (133 + 500 + 39) = 2.016.
+- Điền cột ∈ U \ C_a: strace = 0 (24 / 16 / 12 / 18 cột); sar = NaN (57 / 127 / 127 / 126 cột); pcap không cần.
+- ∪ cho bảng chính; ∩ cho kiểm tra giữ lại một kiến trúc (bộ F = 92 × 3 = 276).
+- Ghi chú sar: 500 / 313 theo tên gốc; sau làm sạch `filesystems[0].Iused` và `%Iused` trùng tên (giữ cả hai, hậu tố
+  `_1`) → báo cáo đầy đủ ghi 499 / 312. Thống nhất 500 / 313.
+- Miền giá trị từng cột chung giữa 4 kiến trúc: chuyển sang bước 7 (mới chắc strace: số nguyên 0–20).
+
 1.3–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
