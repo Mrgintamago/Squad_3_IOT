@@ -677,3 +677,12 @@ phải xác suất là mã độc; [19], [9]); thang đo chung: P(r ≤ α) ≤ 
 chọn trên tập kiểm định theo "ít nhất một lần kiểm tra", đánh đổi α, điều kiện không lệch miền.
 Cần khi đưa vào: chương/mệnh đề trong [19] cho tính chất P(r ≤ α) ≤ α (nhóm tra sách).
 Mục 1.6 SHAP: giữ nguyên.
+
+**Sửa (20/12) — p chưa được định nghĩa trước 1.9:** Chương 1 chưa nói xác suất mô hình cho ra là gì (1.5 chỉ có F(x)
+của boosting, softmax chỉ cho logistic).
+- Thêm cuối 1.5 đoạn "Đầu ra của mô hình": xác suất mỗi lớp trong [0, 1], cộng bằng 1, dự đoán lớp xác suất cao nhất;
+  boosting: σ(F) = 1/(1 + e^(−F)) cho 2 lớp, softmax cho nhiều lớp; RF: trung bình xác suất của các cây; 2 lớp → dự đoán
+  mã độc khi xác suất > 0,5.
+- Sửa câu mở 1.9: "Xét bài toán hai lớp mã độc / lành tính. Gọi p là xác suất lớp mã độc mô hình cho ra với một mẫu
+  (mục 1.5); xác suất lớp lành tính là 1 − p. Mặc định dự đoán mã độc khi p > 0,5. Để báo động có thể dùng ngưỡng khác…"
+- "Lớp mã độc = lớp Mirai của bài toán mirai" để ở 2.2.3.
