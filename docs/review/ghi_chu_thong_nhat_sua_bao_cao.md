@@ -1387,3 +1387,9 @@ Phần này do Thuyên sửa trong báo cáo; sổ này chỉ ghi lại các đi
 - Đã chốt ở bước 0 (mục 1.7): thêm đoạn độ ổn định Jaccard + Nogueira (`select/stability.csv`), nguồn Nogueira cần kiểm.
 - Liên quan bước 7 (đã chốt cách A): mô hình gọn K\* = 100 có 38 đặc trưng sar, trong đó 9 thuộc cột sar theo chỉ số
   lệch thiết bị (`docs/review/tamhv14_crossarch/tamhv14_model_usage.csv`); mục chọn đặc trưng nên nhắc hạn chế này.
+**Quyết định 20/12 — đợt 07/12:** chờ Quang đẩy lên repo. Cần đẩy (theo `docs/worklog/quang.md` dòng 2026-12-07):
+thư mục thí nghiệm `emu/sandbox/experiments/set400_20261207/` (`pick.py`, `run_round.sh`, danh sách hash 400 mã độc +
+40 lành tính), dữ liệu đã chuyển đổi của đợt (như `outputs/results/sandbox/20261102/`: `runs/`, `runs.csv`), và kết quả
+chấm (`detail.md`, tệp runs dạng `outputs/results/realtime/sandbox_live_20261207_runs.csv`). Khi có, thêm `20261207` vào
+`REPLAY` của `tamhv14_online_results.py` và chạy lại. Đến hạn nộp mà chưa có → bỏ dòng 07/12.
+Bước 10 các mục 1–3 vẫn chờ duyệt (mục 3: giữ "~3 ms" kèm trích README hay bỏ).
