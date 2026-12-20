@@ -121,6 +121,14 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   "điểm hiếm" để tránh nhầm với p; với α đã chọn, π ≤ α ⇔ b = 0.
 - Giữ ký hiệu π, α (khớp slide). Hỏi lại nhóm ý "Đổi ký hiệu ngưỡng → pi" của phản biện.
 
+**Thảo luận 1.5 (20/12):** nhóm yêu cầu đổi π thành **n thường** và sửa luôn mục 1.8 báo cáo.
+- Va chạm: n đang là số lần chạy so sánh (π = (1 + b)/(1 + n)). Phương án nếu dùng n: N (hoa) = số lần chạy so sánh,
+  n = (1 + b)/(1 + N) = điểm hiếm, n_min, báo động khi n ≤ α.
+- Lo ngại đã nêu: n hay được hiểu là "số lượng"; N/n chỉ khác hoa/thường. Phương án khác: r (rarity), giữ n là số lần chạy.
+- Phạm vi sửa: báo cáo 1.8, Danh mục ký hiệu, 2.2.3, 2.2.5, Bảng 2.9, 2.11, Sơ đồ 2.5, Hình 2.3; slide 33, 36, 37, 38,
+  54; code giữ tên biến `pi` (ghi 1 dòng trong báo cáo).
+- Chờ nhóm chốt ký hiệu (N/n hay r) rồi mới sửa 1.8.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
