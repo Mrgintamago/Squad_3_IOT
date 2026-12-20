@@ -1452,7 +1452,7 @@ nhất: family (13, tên bài toán: thống nhất viết "bài toán family" h
 Random Forest (5/4: "rừng ngẫu nhiên"), logistic (5, giữ trong "hồi quy logistic"), botnet (4, giữ, có định nghĩa ở
 1.1), Gradient Boosting (3/2: "cây tăng cường gradient" như báo cáo đầy đủ), seed (3), firmware (3), router, camera
 (2). Đề xuất: giữ thuật ngữ tiếng Anh khi đã có định nghĩa ở lần đầu (precision, recall, F1, botnet); dịch những từ có
-tên Việt thông dụng (rừng ngẫu nhiên, phần sụn → giữ "firmware" nếu nhóm thấy phổ biến hơn, bộ định tuyến).
+tên Việt thông dụng (rừng ngẫu nhiên, bộ định tuyến); "firmware" giữ nguyên nếu nhóm thấy phổ biến hơn "phần sụn".
 
 **4. Chưa làm được / thứ tự:**
 - Bước 12 đúng nghĩa phải chạy **sau** khi đã sửa docx theo các bước 0–11; lượt này là mốc ban đầu, dùng làm danh sách
