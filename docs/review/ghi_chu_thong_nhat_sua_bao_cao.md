@@ -9,7 +9,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 
 | Bước | Nội dung | Liên quan | Trạng thái |
 |---|---|---|---|
-| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1, 1.2, 1.3 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
+| 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — đã chốt 1.1–1.4 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | 🟡 |
 | 2 | Khung 6 bước tiền xử lý (khớp slide 10–17) | B2, A7, A8, A9 | ⬜ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ⬜ |
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ⬜ |
@@ -100,7 +100,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   `_1`) → báo cáo đầy đủ ghi 499 / 312. Thống nhất 500 / 313.
 - Miền giá trị từng cột chung giữa 4 kiến trúc: chuyển sang bước 7 (mới chắc strace: số nguyên 0–20).
 
-**Đề xuất 1.4 (20/12, chờ chốt) — cách viết số:**
+**✅ Đã chốt 1.4 (20/12) — cách viết số:**
 - Kiểm hình trong báo cáo ngắn: Hình 3.4 có cả "0.8" (chấm thập phân), "0,47" (phẩy thập phân), "1.000" (chấm hàng
   nghìn) trong 1 hình, nhãn "test"; Hình 3.1 "100.0%" cạnh "(1.865)", "tập test"; Hình 3.3 "0.85", chú thích tên
   biến `dong_thuan_da_tia`, nhãn "validation"; Hình 3.2 "0.25", "lgbm, SHAP trên test"; Hình 2.3 trục "1000" (không
@@ -111,7 +111,7 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   (4) α viết thống nhất "α ≈ 0,00134 (ngay dưới 2/1.492)" ở văn bản, hình, slide; (5) slide áp cùng quy ước (slide 19,
   45 đang "1,000"). Tên đặc trưng trong Hình 3.2 giữ nguyên.
 
-1.4–1.6: chưa chốt.
+1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
 
