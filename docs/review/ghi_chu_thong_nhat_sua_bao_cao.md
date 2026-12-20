@@ -153,6 +153,16 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 - Đã kiểm lại ví dụ slide 36 từ parquet gốc: mẫu `0a12a110…` (ARM, tập kiểm định, Mirai): pcap-1 p = 0,59431
   (b = 98), pcap-2 0,57115 (94), pcap-20 0,80567 (11), pcap-50 0,99965 (0) — khớp.
 
+**Thảo luận 1.5, lượt 4 (20/12) — trình bày bằng bảng (dòng = lần chạy/Hash, cột = 16 mô hình):**
+- Hằng số: α ≈ 0,00134 (1 số cho 16 mô hình); mỗi mô hình h: n_h và tập điểm lành tính S_h.
+- Theo ô: p_h = xác suất thuần của mô hình; b_h, r_h phải tính (cần S_h); ô trống khi lần chạy ngắn không đủ mốc
+  strace. Kết quả dòng: r_min = min theo cột, báo động nếu r_min ≤ α.
+- Tương đương với α hiện tại: r ≤ α ⇔ b = 0 ⇔ **p_h > t_h** với t_h = điểm lành tính cao nhất của mô hình h. Bảng chỉ
+  cần dòng hằng số t_h + ô p_h (tô ô p_h > t_h). Chỉ đúng với α này; đổi mục tiêu báo nhầm thì phải tính lại b, r.
+- t_h (bundle bo100_nosar): pcap-1 0,9999; pcap-2 0,9971; pcap-5 0,9909; pcap-10 0,9980; pcap-20 0,9936;
+  pcap-50 0,9988; strace-1 0,9996; strace-2 0,9991; strace-5 0,9991; strace-10 0,9997; strace-20 0,9995;
+  strace-50 0,9999; strace-100 0,9997; strace-200 0,9989; strace-500 0,0142; strace-1000 0,0041.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
