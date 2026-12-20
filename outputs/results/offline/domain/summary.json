@@ -62,5 +62,33 @@
   "all_in_last_row": true,
   "n_unique_full_name": 8
  },
- "seconds": 332.4
+ "seconds": 332.4,
+ "distribution": {
+  "sparse_max_hash": 70,
+  "n_sparse_columns": {
+   "pcap/ARM": 3,
+   "pcap/MIPS": 3,
+   "pcap/MIPSEL": 3,
+   "pcap/x86": 3,
+   "sar/ARM": 2,
+   "sar/MIPS": 26,
+   "sar/MIPSEL": 27,
+   "sar/x86": 29,
+   "strace/ARM": 66,
+   "strace/MIPS": 52,
+   "strace/MIPSEL": 54,
+   "strace/x86": 60
+  },
+  "n_sparse_hash_hits_by_label": {
+   "Benign": 1726,
+   "DarkNexus": 29,
+   "Gafgyt": 6,
+   "Generic": 53,
+   "Mirai": 2061,
+   "Rudedevil": 3,
+   "Unknown": 184
+  },
+  "n_sparse_columns_truncated_23": 24,
+  "seconds": 282.4
+ }
 }

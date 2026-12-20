@@ -16,9 +16,14 @@ Mỗi cột (theo từng tệp):
     cross_arch.csv    cột số có ở ít nhất 2 kiến trúc: min / trung vị / max của từng kiến trúc đặt cạnh nhau
     truncated_23.csv  lát cắt 23 cột strace bị cắt cụt tên: miền giá trị, số dòng khác 0, các Hash có giá trị khác 0
                       (nhãn, độ dài bản ghi, vị trí dòng khác 0 tính từ cuối bản ghi), tên lời gọi đầy đủ có thể
+    distribution.csv  phân bố giá trị theo nhóm nhãn (Benign, Mirai, mã độc khác, Unknown) cho mỗi (nguồn, kiến trúc,
+                      cột số): số dòng, tỉ lệ dòng khác 0, trung bình, phân vị 1 / 50 / 99, max, số Hash khác 0
+    sparse_columns.csv  cột số chỉ khác 0 ở 1–70 Hash (giá trị rải rác): mỗi Hash có giá trị khác 0 một dòng, kèm nhãn,
+                      số dòng khác 0, độ dài bản ghi, vị trí dòng khác 0 gần cuối nhất (0 = dòng cuối)
     summary.json      số cột theo nguồn x kiến trúc, tóm tắt 23 cột
 
 Chạy (từ src/):  python -m offline.exp_domain      hoặc      python run_offline.py --steps domain
+                 python -m offline.exp_domain --only dist   (chỉ chạy lại distribution / sparse, dùng columns.csv sẵn có)
 """
 
 import json
@@ -39,6 +44,9 @@ SOURCES = ("strace", "sar", "pcap")
 META = ("Hash", "MalwareFamily", "Arch")
 NUM_PREFIX = ("int", "uint", "float", "double", "decimal")
 CHUNK = 40   # số cột mỗi truy vấn tổng hợp
+SPARSE_MAX_HASH = 70   # "giá trị rải rác": khác 0 ở không quá 70 Hash
+GROUP_SQL = ("CASE WHEN MalwareFamily = 'Benign' THEN 'Benign' WHEN MalwareFamily = 'Mirai' THEN 'Mirai' "
+             "WHEN MalwareFamily IN ('Unknown', 'unknown') THEN 'Unknown' ELSE 'Mã độc khác' END")
 
 
 def _q(name: str) -> str:
@@ -149,6 +157,91 @@ def _truncated_slice(con, col_df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def _distribution(con, path: str, cols: list, types: dict) -> list:
+    """Phân bố giá trị theo nhóm nhãn: thống kê theo dòng và số Hash có giá trị khác 0."""
+    rows = []
+    src = f"read_parquet('{path}')"
+    for i in range(0, len(cols), CHUNK):
+        part = cols[i:i + CHUNK]
+        sel = []
+        for j, c in enumerate(part):
+            q = _q(c)
+            v = (f"(CASE WHEN isnan({q}) OR isinf({q}) THEN NULL ELSE {q} END)"
+                 if types[c].startswith(("float", "double")) else q)
+            sel += [f"count({v}) AS n_{j}", f"sum(CASE WHEN {v} <> 0 THEN 1 ELSE 0 END) AS nz_{j}",
+                    f"avg({v}) AS mean_{j}", f"approx_quantile({v}, [0.01, 0.5, 0.99]) AS q_{j}", f"max({v}) AS mx_{j}"]
+        df = con.sql(f"SELECT {GROUP_SQL} AS grp, {', '.join(sel)} FROM {src} GROUP BY grp").df().set_index("grp")
+        hz = ", ".join(f"max(CASE WHEN {_q(c)} <> 0 THEN 1 ELSE 0 END) AS h_{j}" for j, c in enumerate(part))
+        hs = ", ".join(f"sum(h_{j}) AS h_{j}" for j in range(len(part)))
+        hdf = con.sql(f"""SELECT grp, count(*) AS n_hash, {hs} FROM
+                          (SELECT Hash, any_value({GROUP_SQL}) AS grp, {hz} FROM {src} GROUP BY Hash)
+                          GROUP BY grp""").df().set_index("grp")
+        for grp in df.index:
+            for j, c in enumerate(part):
+                q = df.at[grp, f"q_{j}"]
+                q = list(q) if q is not None and not isinstance(q, float) and len(q) == 3 else [None] * 3
+                n = df.at[grp, f"n_{j}"]
+                rows.append({"column": c, "group": grp, "n_rows": n,
+                             "share_nonzero": (df.at[grp, f"nz_{j}"] or 0) / n if n else None,
+                             "mean": df.at[grp, f"mean_{j}"], "p01": q[0], "p50": q[1], "p99": q[2],
+                             "max": df.at[grp, f"mx_{j}"], "n_hash": hdf.at[grp, "n_hash"],
+                             "n_hash_nonzero": hdf.at[grp, f"h_{j}"]})
+    return rows
+
+
+def _sparse(con, col_df: pd.DataFrame) -> pd.DataFrame:
+    """Cột số khác 0 ở 1–SPARSE_MAX_HASH Hash: liệt kê từng Hash có giá trị khác 0."""
+    num = col_df[col_df["dtype"].str.startswith(NUM_PREFIX) & col_df["n_hash_nonzero"].between(1, SPARSE_MAX_HASH)]
+    trunc = set(F.truncated_calls())
+    out = []
+    for (src, arch), g in num.groupby(["source", "arch"]):
+        path = cfg.get_arch_paths(arch)[src]
+        for c in g["column"]:
+            q = _q(c)
+            hits = con.sql(f"""
+                WITH r AS (SELECT Hash, MalwareFamily, file_row_number rn, {q} v
+                           FROM read_parquet('{path}', file_row_number=true)),
+                     b AS (SELECT Hash, min(rn) r0, max(rn) r1 FROM r GROUP BY Hash)
+                SELECT r.Hash, any_value(r.MalwareFamily) AS lab, count(*) AS n_rows_nonzero,
+                       min(b.r1 - r.rn) AS rows_from_end, any_value(b.r1 - b.r0 + 1) AS record_length
+                FROM r JOIN b USING (Hash) WHERE r.v <> 0 GROUP BY r.Hash""").df()
+            for _, h in hits.iterrows():
+                out.append({"source": src, "arch": arch, "column": c, "is_truncated_23": c in trunc,
+                            "n_hash_nonzero_column": len(hits), "Hash": h["Hash"], "label": h["lab"],
+                            "n_rows_nonzero": h["n_rows_nonzero"], "record_length": h["record_length"],
+                            "rows_from_end": h["rows_from_end"]})
+    return pd.DataFrame(out)
+
+
+def run_dist(con=None, col_df: pd.DataFrame = None) -> dict:
+    """distribution.csv và sparse_columns.csv (dùng columns.csv đã có nếu không truyền col_df)."""
+    t0 = time.time()
+    con = con or duckdb.connect()
+    if col_df is None:
+        col_df = pd.read_csv(os.path.join(OUT_DIR, "columns.csv"))
+    rows = []
+    for src in SOURCES:
+        for arch in cfg.ARCHITECTURES:
+            path = cfg.get_arch_paths(arch)[src]
+            types = {f.name: str(f.type) for f in pq.ParquetFile(path).schema_arrow}
+            num = [c for c, t in types.items() if c not in META and t.startswith(NUM_PREFIX)]
+            rows += [{"source": src, "arch": arch, **r} for r in _distribution(con, path, num, types)]
+            print(f"[domain] phân bố {src} {arch} ({time.time() - t0:.0f}s)")
+    dist = pd.DataFrame(rows)
+    dist.to_csv(os.path.join(OUT_DIR, "distribution.csv"), index=False)
+    sp = _sparse(con, col_df)
+    sp.to_csv(os.path.join(OUT_DIR, "sparse_columns.csv"), index=False)
+    cols = sp.drop_duplicates(["source", "arch", "column"])
+    by_lab = sp.groupby("label").size().to_dict()
+    res = {"sparse_max_hash": SPARSE_MAX_HASH,
+           "n_sparse_columns": {f"{s}/{a}": int(n) for (s, a), n in cols.groupby(["source", "arch"]).size().items()},
+           "n_sparse_hash_hits_by_label": {k: int(v) for k, v in by_lab.items()},
+           "n_sparse_columns_truncated_23": int(cols["is_truncated_23"].sum()),
+           "seconds": round(time.time() - t0, 1)}
+    print(f"[domain] phân bố + cột rải rác xong ({time.time() - t0:.0f}s)")
+    return res
+
+
 def run() -> dict:
     t0 = time.time()
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -192,8 +285,9 @@ def run() -> dict:
                       "n_hash_nonzero": int(tr["n_hash_nonzero"].sum()),
                       "all_in_last_row": bool(tr.loc[tr["n_hash_nonzero"] > 0, "all_nonzero_in_last_row"].all()),
                       "n_unique_full_name": int((tr["n_candidates"] == 1).sum())},
-        "seconds": round(time.time() - t0, 1),
     }
+    summary["distribution"] = run_dist(con, col_df)
+    summary["seconds"] = round(time.time() - t0, 1)
     with open(os.path.join(OUT_DIR, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=1)
     print(f"[domain] xong: {len(col_df)} cột, {time.time() - t0:.0f}s -> {OUT_DIR}")
@@ -201,4 +295,13 @@ def run() -> dict:
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    if "--only" in sys.argv and "dist" in sys.argv:
+        res = run_dist()
+        path = os.path.join(OUT_DIR, "summary.json")
+        summ = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+        summ["distribution"] = res
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(summ, f, ensure_ascii=False, indent=1)
+    else:
+        run()
