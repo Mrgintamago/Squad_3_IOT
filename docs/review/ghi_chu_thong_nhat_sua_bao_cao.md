@@ -650,3 +650,8 @@ kiến trúc (Bảng 3.3, số 0,824: `exp_chooseset`, `exp_loaosets`); biến t
 Cách viết: mỗi bảng/hình ghi "Mô hình A1/A2/A3" hoặc "Thử nghiệm: …" + script + tệp ở dòng nguồn. 3.1.4: 0,824 → 0,840.
 Cần chốt: (1) bộ F (bản full gọi "bộ nền hiện hành") → đề xuất xếp thử nghiệm + hướng phát triển; (2) giữ cả A1 và A2
 là kết quả cuối ngoại tuyến hay chỉ một.
+
+**Sửa (20/12): không đặt tên mới.** Bỏ nhãn A1/A2/A3. Dùng tên có sẵn: "LightGBM" (family, 2.016 đặc trưng; Bảng 3.1);
+"mô hình gọn K* = 100" (50 cây, sâu 4; `select/test.csv`); mô hình theo nguồn và mốc pcap-1 … pcap-50, strace-1 …
+strace-1000, cấu hình `bo100_nosar`; bộ F giữ tên Bảng 3.3 "F: strace chung bốn kiến trúc". Dòng nguồn dưới bảng/hình
+ghi tên mô hình + "thử nghiệm" hoặc "kết quả cuối" + script + tệp.
