@@ -152,3 +152,17 @@ nguyên, ghi 1 câu hạn chế kèm con số này.
   `fstatat64(fd, "", …, AT_EMPTY_PATH)` [glibc, fstat64.c], và tài liệu bộ dữ liệu mô tả hai lời gọi như nhau. Do dữ
   liệu không ghi đối số, không kiểm được từng lần gọi; lời gọi này chỉ xuất hiện ở 2/4.904 mẫu ARM."
 - ✅ **Đã chốt (20/12):** giữ `fstatat → fstat`, dùng nguyên câu dự thảo trên.
+
+**Lý do chọn `set_tls → set_thread_area` (20/12):**
+- glibc (bminor/glibc, master, đọc 20/12), macro `TLS_INIT_TP` (đặt TLS lúc khởi động):
+  ARM `sysdeps/unix/sysv/linux/arm/tls.h` dòng 35 `INTERNAL_SYSCALL_CALL (set_tls, (tcbp))`;
+  MIPS `sysdeps/mips/nptl/tls.h` dòng 117 `INTERNAL_SYSCALL_CALL (set_thread_area, …)`;
+  i386 `sysdeps/i386/nptl/tls.h` dòng 193 `INTERNAL_SYSCALL_CALL (set_thread_area, …)`.
+- Dữ liệu: lời gọi thứ 2 của 100% Benign là `set_tls` (ARM) / `set_thread_area` (MIPS, MIPSEL, x86)
+  (`audit/10_startup_tls.csv`). `description.xlsx`: cùng mô tả, `set_tls` ghi thêm "(arm-only)".
+- Câu dự thảo: "`set_tls` (chỉ có trên ARM) được quy về `set_thread_area` vì cả hai là lời gọi mà thư viện C dùng để
+  thiết lập vùng nhớ riêng của luồng (TLS) khi chương trình khởi động: glibc gọi `set_tls` trên ARM và
+  `set_thread_area` trên MIPS, x86 [glibc, `TLS_INIT_TP` trong `tls.h` của từng kiến trúc]. Trong dữ liệu, hai lời gọi
+  này cùng đứng ở vị trí thứ hai của 100% mẫu lành tính trên kiến trúc tương ứng."
+- Ghi chú: chuẩn hóa cặp này giúp thấy "dấu vân tay khởi động" là cùng một dấu hiệu trên 4 kiến trúc.
+- Chưa chốt.
