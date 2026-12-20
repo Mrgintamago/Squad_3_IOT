@@ -1525,7 +1525,7 @@ Lệch / chưa có nguồn:
 | S5 | 14 | "Bốn bước, chỉ dùng tập huấn luyện và tập kiểm định"; tiêu đề "Lựa chọn đặc trưng bằng SHAP" | 6 bước, ngoại lệ K\* 200 → 100 sau khi xem kiểm thử; xếp hạng đồng thuận MI + gain + SHAP, không chỉ SHAP | bước 8 |
 | S6 | 18 | "0,824 = K = 100, LightGBM nhanh (150 cây, tốc độ học 0,2)" | 0,824 = 100 đặc trưng, LightGBM 300 cây sâu 8; mô hình cuối là gọn 50 cây sâu 4: 0,840; dùng bảng 2 × 2 | `validity3/design_2x2.csv`, bước 8 |
 | S7 | 33, 36 | "Bộ K\* = 100 đạt 0,824"; "SHAP giữ 100 đặc trưng, macro-F1 0,824" | mô hình gọn K\* = 100: 0,840 (0,824 là thí nghiệm so bộ); bộ F là thí nghiệm, không phải mô hình cuối | bước 8; quy ước "thử nghiệm ≠ mô hình cuối" |
-| S8 | 36 | ô tổng kết "0,827 Macro-F1 phân loại họ" | 0,827 là XGBoost trong so sánh; mô hình dùng tiếp là LightGBM (0,795) và mô hình gọn (0,840) — cần nhóm chọn số đưa lên ô tổng kết | `benchmark/summary.csv` |
+| S8 | 36 | ô tổng kết "0,827 Macro-F1 phân loại họ" | 0,827 là XGBoost trong so sánh; mô hình dùng tiếp là LightGBM (0,795) và mô hình gọn (0,840) — **chốt 20/12: ghi cả hai** | `benchmark/summary.csv` |
 | S9 | 26 | "truyền trung vị ~3 ms" | bỏ (bước 10: không có script tái lập); giữ 80/80 verified, 0 hụt số thứ tự, 0 bỏ | bước 10 |
 | S10 | 26, 27 | "độ lệch sar giảm khoảng một nửa trở lên"; "hiệu chỉnh bằng \|Δlogit\|" | chưa có trong các tệp đã đối chiếu; có dấu vết ở `emu/sandbox/experiments/dataset_audit_20261029/` — Quang chỉ đúng tệp và con số | Quang |
 | S11 | 28 | "Mỗi lần chấm mất khoảng 1 ms"; "Đổi ra π so với điểm lành tính kiểm định" | trung vị 1,32 ms (p95 6,09 ms, n = 1.162); "tính r so với tập hiệu chỉnh" | `tamhv14_live_summary.json` |
@@ -1545,7 +1545,13 @@ Lệch / chưa có nguồn:
 
 **4. Đề xuất.** Slide làm lại toàn bộ (quyết định trước đó: code là nguồn sự thật). Khi làm lại: áp bảng thuật ngữ bước 1,
 sửa S1–S17, rồi chạy lại công cụ trên bản mới — kỳ vọng 0 phát hiện ở nhóm thuật ngữ và số (trừ tên tệp, mã Hash).
-Cần nhóm quyết: S8 (số trên ô tổng kết), S10 (Quang), S14 (đợt 07/12).
+Cần nhóm quyết: S10 (Quang), S14 (đợt 07/12).
+
+**Đã chốt S8 (20/12):** ô tổng kết trang 36 ghi cả hai mô hình ngoại tuyến dùng trong kết quả cuối, không dùng 0,827:
+"0,795 → 0,840 — macro-F1 phân loại họ (LightGBM 2.016 đặc trưng → mô hình gọn K\* = 100, tập kiểm thử)". Dòng tóm tắt
+"XGBoost đạt 0,827, LightGBM đạt 0,795" giữ ở trang so sánh 6 mô hình; dòng "SHAP giữ 100 đặc trưng, macro-F1 0,824" thay
+bằng "chọn 100 đặc trưng bằng xếp hạng đồng thuận (MI, gain, SHAP); mô hình gọn 0,840 so với 0,795, khoảng tin cậy 95%
+chồng nhau (0,740–0,901 và 0,678–0,870)" (`select/test.csv`). Áp cùng cách ghi cho Kết luận của báo cáo.
 
 ### Bước 8 (tiếp, 20/12) — ✅ đã duyệt: đề xuất sửa phần lựa chọn đặc trưng
 Làm tiếp theo yêu cầu, có đối chiếu nhánh của Thuyên và báo cáo full.
