@@ -13,8 +13,8 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
 | 1 | Quy ước thuật ngữ, ký hiệu, cách viết số (áp cho toàn báo cáo) — ✅ chốt 1.1–1.6 | A5, A13, B7, phản biện "dùng từ", "1,000", "p và π" | ✅ |
 | 2 | Khung 6 bước tiền xử lý (theo thứ tự code) | B2, A7, A8, A9 | ✅ |
 | 3 | Bước làm sạch: căn chỉnh 3 nguồn (20.274 → 17.023) | A6 | ✅ |
-| 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | 🟡 |
-| 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ⬜ |
+| 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ✅ |
+| 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | 🟡 |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng" | ✅ (chốt cùng bước 2) |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
@@ -834,7 +834,7 @@ thiếu sar ở Gafgyt gấp ~4 lần lớp khác → giữ (sar NaN) dễ sinh 
 CI macro-F1 0,684–0,870), không do bước này. Chưa đo: recall Gafgyt nếu giữ 9 mẫu (cần chạy lại, lẫn tác động lối tắt).
 Hướng phát triển: mô hình chịu được thiếu một nguồn (vd strace + pcap riêng cho mẫu không có sar).
 
-## Bước 4. 23 cột bị cắt cụt (20/12, đề xuất chờ duyệt)
+## Bước 4. 23 cột bị cắt cụt (20/12) — ✅ đã duyệt
 1. Định nghĩa: 23 cột `Call_<tên>` có tên bị cắt; `description.xlsx`: "Incomplete output due to program termination".
 2. Cơ chế: sandbox `kill -9` strace khi hết giờ (`analysis.py` dòng 252, commit `0ce8796`) → dòng cuối strace.log cắt giữa
    tên → bộ chuyển đổi tạo cột mới.
@@ -849,7 +849,7 @@ Hướng phát triển: mô hình chịu được thiếu một nguồn (vd stra
 7. Không ghép về tên đầy đủ: 15/23 không xác định; 8 còn lại chỉ thêm 1 lần đếm ở 1–2 mẫu, không đổi kết quả.
 8. Nguồn: description.xlsx, mã sandbox tác giả; số liệu nhóm đo. (Script ở scratchpad → script phụ lục.)
 
-### Bước 4 bổ sung (20/12): bước phân tích miền giá trị + lát cắt 23 cột — chờ duyệt
+### Bước 4 bổ sung (20/12): bước phân tích miền giá trị + lát cắt 23 cột — ✅ đã duyệt
 Nhóm yêu cầu: phân tích miền giá trị toàn bộ 3 nguồn × 4 kiến trúc, output lên git, trích nguồn; cắt lát 23 cột vào báo cáo, rationale rõ.
 - Script `src/offline/exp_domain.py` (bước tùy chọn `domain` của `run_offline.py`), commit `afd642f`; đầu ra `outputs/results/offline/domain/`: columns.csv (2.325 cột), cross_arch.csv, truncated_23.csv, summary.json. Chạy: `python run_offline.py --steps domain` (~5,5 phút).
 - Kết quả phụ: mọi cột `Call_*` strace ở 4 kiến trúc là số nguyên 0–20, không thiếu (dùng cho bước 7); pcap `Rate` có giá trị vô cực ở cả 4 kiến trúc (563/449/540/483 dòng); mô tả khớp description.xlsx: sar, pcap 100%, strace 99,8%.
