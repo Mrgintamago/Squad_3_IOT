@@ -19,7 +19,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
-| 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 (đối chiếu nhánh Thuyên `feature/analysis` và báo cáo full) | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | 🟡 |
+| 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 (đối chiếu nhánh Thuyên `feature/analysis` và báo cáo full) | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ✅ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo | phản biện Quang, Thuyên | 🟡 |
@@ -1464,7 +1464,7 @@ tên Việt thông dụng (rừng ngẫu nhiên, bộ định tuyến); "firmwar
 - "Dấu vết AI" không đo được hết bằng mẫu chữ: cần một lượt đọc người (câu dài nhiều mệnh đề, liệt kê ba ý đều nhau,
   câu mở/đóng đoạn kiểu tổng kết). Đề xuất làm lượt đọc này trên bản đã đưa nội dung chốt.
 
-### Bước 8 (tiếp, 20/12, chờ duyệt): đề xuất sửa phần lựa chọn đặc trưng
+### Bước 8 (tiếp, 20/12) — ✅ đã duyệt: đề xuất sửa phần lựa chọn đặc trưng
 Làm tiếp theo yêu cầu, có đối chiếu nhánh của Thuyên và báo cáo full.
 
 **1. Nhánh `feature/analysis` (Thuyên, commit cuối `322dc39`, 01/12).** Code và kết quả chọn đặc trưng ở nhánh này đã
