@@ -558,7 +558,7 @@ Tham chiếu phải đổi trong báo cáo ngắn (theo dòng của bản chuy�
 "mục 1.7" → 1.8; 3.1.3 "mục 1.7" → 1.8; 3.1.4 "mục 1.5" → 1.6; ghi chú Bảng 3.5 "mục 1.7" → 1.8; Mục lục; Kết cấu
 báo cáo (Mở đầu 5). Slide: trang 28 "mục 1.6" → 1.7 (rà lại toàn bộ slide khi sửa).
 
-### Bản nháp mục 1.2 mới (20/12, chờ duyệt)
+### Bản nháp mục 1.2 mới (20/12) — ✅ đã duyệt
 
 > **1.2 Kiến trúc vi xử lý và lời gọi hệ thống.** Kiến trúc: ARM; MIPS và MIPSEL (cùng tập lệnh, khác thứ tự byte:
 > big-endian / little-endian); x86 bản 32 bit. Header ELF ghi kiến trúc đích; tệp của kiến trúc này không chạy trên
