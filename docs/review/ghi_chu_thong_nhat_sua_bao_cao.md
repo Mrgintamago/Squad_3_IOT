@@ -826,3 +826,10 @@ Nhóm yêu cầu: có điều kiện loại, rationale, số liệu, ước lư�
 8. Tài liệu: complete-case analysis không thiên lệch khi việc thiếu không liên quan nhãn (mục 4 kiểm); nguồn mới cần
    kiểm: Little & Rubin, Statistical Analysis with Missing Data.
 (Script đo ở scratchpad, chuyển vào script phụ lục.)
+**Bước 3 — lớp hiếm (20/12, nhóm hỏi):** (1) họ < 10 mẫu: 6/6 đủ 3 nguồn → bước căn chỉnh không ảnh hưởng. (2) Lớp
+hiếm của family: có nhãn → sau căn chỉnh (bị bỏ, tỉ lệ): Benign 9.678 → 9.323 (355, 3,7%); Mirai 7.602 → 7.368 (234,
+3,1%); DarkNexus 225 → 219 (6, 2,7%); **Gafgyt 69 → 60 (9, 13,0%)**; Generic 47 → 47 (0). Lý do không giữ 9 Gafgyt:
+thiếu sar ở Gafgyt gấp ~4 lần lớp khác → giữ (sar NaN) dễ sinh lối tắt "thiếu sar → Gafgyt"; 9 mẫu bị bỏ không khó hơn
+(strace + pcap đoán đúng 7/9 Gafgyt, 5/6 DarkNexus ≈ kiểm thử 7/12, 43/44); điểm yếu Gafgyt do ít mẫu (12 mẫu kiểm thử,
+CI macro-F1 0,684–0,870), không do bước này. Chưa đo: recall Gafgyt nếu giữ 9 mẫu (cần chạy lại, lẫn tác động lối tắt).
+Hướng phát triển: mô hình chịu được thiếu một nguồn (vd strace + pcap riêng cho mẫu không có sar).
