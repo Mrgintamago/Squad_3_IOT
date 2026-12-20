@@ -141,6 +141,18 @@ Trạng thái: ⬜ chưa bàn · 🟡 đang bàn · ✅ đã chốt · ⏭ hoãn
   chính lần chạy khi so, k = ⌊1% × 1.491⌋ = 14, α liền dưới giá trị thứ k+1) và Thuật toán 2.2 (quyết định khi chạy),
   trỏ tới `stream_policy.alpha_for_rate`, `Tail.pi_loo`. Chờ chốt.
 
+**Thảo luận 1.5, lượt 3 (20/12) — hình "thước lành tính":**
+- Hình nhóm gửi (minh họa vẽ tay/AI): ~38 chấm rải đều 0–1, 11 chấm bên phải chiếm ~1/3 trục → gợi ý ~30% lành tính
+  có điểm ≥ p, **trái ngược** r ≈ 0,8%. Không phải số thật; thiếu α và điều kiện báo động (b = 0); "khoảng 0,80%
+  lần chạy có điểm ≥ p" chưa chính xác (11/1.491 = 0,74%; 0,80% là sau khi cộng 1 ở tử và mẫu).
+- Phân bố thật pcap-20 (1.491 điểm): trung vị 0,0; 75% ≤ 0,0002; 138 điểm ≥ 0,1; 36 ≥ 0,5; 11 ≥ 0,8057;
+  cao nhất 0,9936.
+- Bản nháp Claude (vẽ từ số thật, chưa đưa vào repo): (a) đường "số lần chạy lành tính có điểm ≥ x" theo x, thang log,
+  đánh dấu p = 0,8057 → b = 11 → r ≈ 0,0080 > α, và vùng p > 0,9936 → b = 0 → báo động; (b) phóng to 0,70–1,00
+  thấy từng điểm, mũi tên b = 11.
+- Đã kiểm lại ví dụ slide 36 từ parquet gốc: mẫu `0a12a110…` (ARM, tập kiểm định, Mirai): pcap-1 p = 0,59431
+  (b = 98), pcap-2 0,57115 (94), pcap-20 0,80567 (11), pcap-50 0,99965 (0) — khớp.
+
 1.5–1.6: chưa chốt.
 
 ### 1.2-bis. Căn cứ cho bảng bí danh và quy tắc cắt (20/12)
