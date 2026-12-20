@@ -538,3 +538,22 @@ chạy) — giữ; thời gian phát hiện (không "TTD") — giữ; độ tr�
 
 **GLOSSARY.md cần cập nhật sau khi chốt:** "dòng", "tầm" → "mốc quan sát", "phát hiện sống" → "phát hiện trực tuyến",
 "điểm π" → "độ hiếm r".
+
+## Khung Chương 1 — ✅ đã chốt (20/12): tách mục kiến trúc riêng, đánh số lại
+
+| Mới | Nội dung | Cũ |
+|---|---|---|
+| 1.1 | Mã độc IoT và các họ mã độc (+1 câu Tsunami, Agent, Rudedevil) | 1.1 |
+| 1.2 | **Kiến trúc vi xử lý và lời gọi hệ thống** (mới) | — |
+| 1.3 | Ba nguồn dữ liệu hành vi và cửa sổ trượt (+ `strace -f`, không đồng bộ, không cột thời gian, sar khác theo phần cứng) | 1.2 |
+| 1.4 | Bộ dữ liệu CIC-YNU-IoTMal 2026 (viết lại; Bảng 2.1 chuyển lên) | 1.3 |
+| 1.5 | Mô hình học máy dạng cây (+ trọng số lớp, giá trị thiếu) | 1.4 |
+| 1.6 | Giải thích mô hình bằng SHAP | 1.5 |
+| 1.7 | Lựa chọn đặc trưng (+ Nogueira/Jaccard nếu slide giữ) | 1.6 |
+| 1.8 | Chỉ số đánh giá (+ ngoại tuyến/trực tuyến, lối tắt, rò rỉ, lệch miền) | 1.7 |
+| 1.9 | Ngưỡng báo động hiệu chỉnh trên dữ liệu lành tính (bản 3) | 1.8 |
+
+Tham chiếu phải đổi trong báo cáo ngắn (theo dòng của bản chuyển markdown): Danh mục ký hiệu (mục 1.8 → 1.9); 1.6 cũ
+"như mục 1.5" → 1.6; 1.8 cũ "mục 1.7" → 1.8; 2.1.7 "mục 1.4" → 1.5, "mục 1.6" → 1.7; 2.2.3 "mục 1.8" → 1.9; 3.1.1
+"mục 1.7" → 1.8; 3.1.3 "mục 1.7" → 1.8; 3.1.4 "mục 1.5" → 1.6; ghi chú Bảng 3.5 "mục 1.7" → 1.8; Mục lục; Kết cấu
+báo cáo (Mở đầu 5). Slide: trang 28 "mục 1.6" → 1.7 (rà lại toàn bộ slide khi sửa).
