@@ -18,7 +18,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 4 | Bước làm sạch: 23 cột bị cắt cụt | 6.1, phản biện "23 cột" | ✅ |
 | 5 | Chuẩn hóa tên lời gọi 181 → 133 | 6.4, phản biện "gom", "diff" | ✅ |
 | 6 | Họ dưới 10 mẫu | 6.2, phản biện "con gà quả trứng", B4.1–B4.3 | ✅ |
-| 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột" | ⬜ |
+| 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | 🟡 |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 | A2, B1, B4 | ⬜ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / π / α | A1, A3, A12, A13 | ⬜ |
 | 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ⬜ |
@@ -1140,3 +1140,113 @@ làm của [9], [17]; nguồn mới cần kiểm: CADE (Yang và cộng sự, US
 > họ, không ảnh hưởng đến khả năng phát hiện; khả năng nhận ra họ chưa biết được để ở hướng phát triển.
 
 **8. Còn mở:** số mục 1.10, 3.2 và [9], [17] theo đánh số cuối; kiểm nguồn CADE.
+
+## Bước 7. Hợp cột 4 kiến trúc: cùng tên có cùng nghĩa, cùng miền giá trị không (20/12, chờ duyệt)
+Góp ý: "căn cứ map cùng tên cột cho 4 kiến trúc"; "xem mỗi tập dữ liệu là một tập hợp, nhất quán về tên cột, về miền
+giá trị trên từng cột … đồng bộ lệch hoặc phải chứng minh"; "tên cột phải có thuộc tính tương hợp, miền giá trị phải
+chung"; "cài 1 Linux ở tầng trên để tương đồng"; "chiều dài bộ nhớ cơ sở"; "đưa về 1 phần cứng, nghiên cứu khả thi".
+
+**1. Script và đầu ra.** `docs/review/scripts/tamhv14_crossarch_consistency.py` (chạy từ gốc repo, khoảng 10 giây; cần
+`outputs/cache/feature_meta.json` và `docs/review/tamhv14_domain/`). Chỉ đọc dữ liệu và kết quả có sẵn, không học mô
+hình. Đầu ra `docs/review/tamhv14_crossarch/`: `tamhv14_sets.csv`, `tamhv14_sar_identity.csv`,
+`tamhv14_sar_columns.csv`, `tamhv14_domain_cross.csv`, `tamhv14_model_usage.csv`, `tamhv14_summary.json`.
+
+**2. Phát biểu điều kiện ghép (đề xuất cho báo cáo).** Với nguồn s và kiến trúc a, C_a^s là tập tên cột số. Bảng đầu
+vào dùng hợp U^s = ∪_a C_a^s; I^s = ∩_a C_a^s là các cột có ở cả bốn kiến trúc. Ghép hai cột cùng tên c của hai kiến
+trúc a, b thành một đặc trưng chỉ hợp lệ khi:
+- (Đ1) cùng nghĩa: c ở a và c ở b được tính bằng cùng một công thức trên cùng một loại đối tượng (cùng lời gọi, cùng
+  bộ đếm của cùng thiết bị, cùng trường của gói tin);
+- (Đ2) cùng miền giá trị: cùng kiểu, cùng đơn vị, khoảng giá trị so sánh được.
+Cột ∈ U \ C_a được điền 0 (strace: lời gọi không xảy ra) hoặc để trống (sar: bộ đếm không tồn tại), như đã chốt ở 1.3.
+
+| Nguồn | ARM | MIPS | MIPSEL | x86 | Hợp U | Giao I |
+|---|---|---|---|---|---|---|
+| strace (tên chung) | 109 | 117 | 121 | 115 | 133 | 92 |
+| sar (tên gốc) | 443 | 373 | 373 | 374 | 500 | 313 |
+| pcap | 39 | 39 | 39 | 39 | 39 | 39 |
+
+**3. Kết quả kiểm theo nguồn.**
+- **strace: thỏa Đ1 và Đ2.** Đ1 nhờ chuẩn hóa tên (bước 5). Đ2: mọi cột là số nguyên 0–20 ở cả bốn kiến trúc; 0/139
+  cột có khoảng [p01, p99] không giao nhau giữa hai kiến trúc.
+- **pcap: thỏa Đ1 và Đ2.** Đ1: 39 cột do cùng bộ chuyển đổi tính trên máy chủ từ gói tin bắt ở card mạng ảo, không
+  phụ thuộc kiến trúc của máy ảo. Đ2: 0/39 cột có khoảng không giao nhau. Một khác biệt nhỏ: `SSH` chỉ khác 0 ở x86.
+- **sar: chỉ thỏa một phần.** Tên cột do `sadf` sinh theo hai kiểu, và hai kiểu cho kết quả khác nhau:
+  - *Cột vô hướng* (193 cột, đều ∈ I), vd `memory.memfree`, `kernel.file-nr`, `queue.runq-sz`: một đại lượng của cả
+    máy, do cùng nhân Linux tính, nên **thỏa Đ1**. Nhưng **24 cột không thỏa Đ2**: khoảng giá trị không giao nhau giữa
+    kiến trúc vì cấu hình máy ảo khác nhau. Ví dụ bộ nhớ: memfree + memused ≈ 141 MB (ARM), 135 MB (MIPS), 523 MB
+    (MIPSEL), 521 MB (x86), tức máy ảo ARM, MIPS có khoảng 128 MB RAM, MIPSEL, x86 khoảng 512 MB; số socket IPv4 của
+    ARM bằng 0 ở trung vị, các kiến trúc khác 2–3.
+  - *Cột theo chỉ số* (vd `network.net-dev[1].rxpck`): chỉ số k là thứ tự thiết bị do `sadf` liệt kê, thiết bị nào thì
+    do cột định danh cùng nhóm cho biết. Đọc cột định danh ở từng kiến trúc (`tamhv14_sar_identity.csv`):
+
+    | Nhóm, chỉ số | ARM | MIPS | MIPSEL | x86 |
+    |---|---|---|---|---|
+    | `network.net-dev[1]` | eth1 | eth0 | eth0 | eth0 |
+    | `network.net-dev[2]` | br-lan | hwsim0 | hwsim0 | br-lan |
+    | `network.net-dev[3]` | eth0 | br-lan | br-lan | — |
+    | `disk[0]` | dev254-0 | sda | sda | sda |
+    | `interrupts[2]` | ngắt 1 | ngắt 2 | ngắt 2 | ngắt 1 |
+    | `interrupts[3]` | ngắt 2 | ngắt 3 | ngắt 3 | ngắt 4 (7 Hash: ngắt 8) |
+    | `interrupts[9]` | ngắt 8 | ngắt 20 | ngắt 20 | ngắt 15 (9 Hash: NMI) |
+
+    Khớp ở `cpu-load`, `network.softnet`, `serial`, `filesystems[0]`, `power-management.cpu-frequency`,
+    `network.net-dev[0]` (lo), `interrupts[0]` (tổng), `interrupts[1]` (ngắt 0). Lệch ở `network.net-dev[1–3]`,
+    `network.net-edev[1–3]`, `disk[0]` và 27 chỉ số của `interrupts`. Trong I (313 cột): **193 vô hướng, 55 theo chỉ số
+    khớp, 65 theo chỉ số lệch** (không thỏa Đ1: cùng tên nhưng là thiết bị hoặc đường ngắt khác). Trong U (500 cột):
+    193 / 87 / 144, thêm 76 cột chỉ có ở một kiến trúc. Ngoài ra trên x86, 9 Hash (đều Mirai hoặc Unknown, thu ngày
+    28/06/2025) có thứ tự ngắt khác các Hash x86 còn lại.
+  - *Cột định danh bị dùng làm đặc trưng:* 71 cột định danh có kiểu số (65 cột `interrupts[k].intr` = số hiệu ngắt,
+    `serial[k].line`, …) nên lọt vào bảng đặc trưng; giá trị gần như là hằng số theo kiến trúc, chỉ mang thông tin
+    "đây là kiến trúc nào".
+
+**4. Ảnh hưởng tới mô hình** (`tamhv14_model_usage.csv`):
+- Mô hình gọn K* = 100 (`select/selected_features.json`) có 38 đặc trưng sar: 16 vô hướng, 13 theo chỉ số khớp,
+  **9 theo chỉ số lệch** (`disk_0` 3 đặc trưng, trong đó `sar_disk_0_avgqu_sz_mean` hạng 6; `network_net_dev_1` 4;
+  `interrupts_6` 2). Không có cột định danh.
+- 50 đặc trưng SHAP cao nhất của LightGBM đầy đủ (`explain/global_top.csv`) có 15 đặc trưng sar, **4 theo chỉ số lệch**
+  (`disk_0` 3, `network_net_dev_1_txpck_std`).
+- Mô hình trực tuyến kết quả cuối `bo100_nosar` **không dùng sar**, nên không bị ảnh hưởng.
+- Liên hệ kết quả đã có: khi giữ lại ARM, macro-F1 bộ sar chung chỉ 0,145 (strace chung 0,506; `crossarch`), phù hợp với
+  việc sar của ARM khác thiết bị và khác cấu hình bộ nhớ.
+
+**5. "Cài một Linux ở tầng trên" và "chiều dài bộ nhớ cơ sở".**
+- Cả bốn máy ảo chạy nhân Linux với OpenWrt [5]. Các lời gọi hệ thống là giao diện của nhân Linux, giống nhau về chức
+  năng trên mọi kiến trúc; khác biệt chỉ ở bảng số hiệu và các biến thể ABI (bước 5). Tài liệu QEMU dùng chính lập luận
+  này: "Generally the same system calls exist on all versions of the kernel so QEMU includes a generic system call
+  translator. The translator takes care of adjusting endianness, 32/64 bit parameter size and then calling the
+  equivalent host system call" [Q1]. Lớp Linux chung vì vậy là căn cứ cho Đ1 của **strace** và cho các cột sar vô hướng.
+- Lớp Linux chung **không** làm phần cứng ảo giống nhau: card mạng, đĩa, bộ điều khiển ngắt và dung lượng RAM do cấu
+  hình QEMU của từng kiến trúc quyết định, nên các cột sar theo chỉ số và các cột dung lượng không đồng bộ được chỉ bằng
+  việc cùng chạy Linux (mục 3).
+- Chiều dài từ (word size): cả bốn kiến trúc đều 32 bit (mục 1.2), nên cùng có các biến thể lời gọi 64 bit cho máy 32 bit
+  (`fcntl64`, `_llseek`, `mmap2`) và cùng giới hạn bộ đếm 32 bit. Dấu vết: `interrupts[3].CPU0` của x86 có giá trị lớn
+  nhất 4.294.965.443 ≈ 2³², tức bộ đếm bị tràn vòng; cột này nên coi là giá trị bất thường.
+
+**6. Hướng "đưa về một phần cứng": khả thi đến đâu.**
+- Không chạy được trực tiếp: tệp ELF của ARM, MIPS không chạy trên CPU x86 (header ELF ghi kiến trúc đích, mục 1.2).
+- (a) Giả lập chế độ người dùng (QEMU user-mode): chạy tệp ARM/MIPS trên một máy Linux x86, QEMU dịch lời gọi sang
+  lời gọi của nhân máy chủ [Q1]. Ưu: một nhân, một bảng lời gọi, một phần cứng, nên sar và tên lời gọi đồng nhất ngay từ
+  nguồn. Nhược: `strace` thật không theo dõi được chương trình bên trong ("the actual 'strace' program will not work
+  because the user space emulator hasn't implemented ptrace"), còn `QEMU_STRACE` "at the moment … is incomplete" [Q1];
+  không có hệ thống đầy đủ (init, dịch vụ, cấu hình mạng của thiết bị), nên mã độc dò môi trường có thể chạy khác. Phải
+  làm thử nghiệm so sánh với dữ liệu hiện tại trước khi dùng.
+- (b) Giữ giả lập toàn hệ thống nhưng thống nhất cấu hình máy ảo: cùng dung lượng RAM, cùng loại card mạng, cùng thứ tự
+  giao diện, cùng loại đĩa cho cả bốn kiến trúc. Khả thi hơn (a) và giữ hành vi đầy đủ, nhưng phải thu lại dữ liệu; bộ
+  điều khiển ngắt vẫn khác theo bo mạch nên cột `interrupts` vẫn không ghép theo chỉ số được.
+- (c) Xử lý ở phía dữ liệu, không thu lại: ghép cột sar theo **tên thiết bị** (iface, tên ngắt) thay vì theo chỉ số;
+  bỏ các cột định danh khỏi đặc trưng; quy các cột dung lượng về tỉ lệ (vd `memused-percent` thay cho `memused`). Rẻ
+  nhất, nhưng đổi bảng đặc trưng nên phải chạy lại toàn bộ kết quả ngoại tuyến.
+- Đề xuất cho báo cáo: (c) là việc gần nhất, (b) là hướng thu dữ liệu, (a) là hướng nghiên cứu cần thử nghiệm.
+
+**7. Việc cần nhóm quyết (đây là chỗ báo cáo ↔ code lệch với điều kiện Đ1):** code hiện ghép sar theo tên cột gốc, kể
+cả 65 cột theo chỉ số lệch và 9 cột định danh trong I. Hai cách:
+- (A) Giữ code, báo cáo ghi đúng: phát biểu Đ1, Đ2; bảng mục 3; ghi rõ 65/313 cột sar chung không thỏa Đ1, 24 cột vô
+  hướng không thỏa Đ2, mô hình gọn K* dùng 9 đặc trưng loại này; mô hình trực tuyến kết quả cuối không dùng sar; đưa
+  (c) vào hướng phát triển. Không phải chạy lại.
+- (B) Sửa code theo (c) rồi chạy lại toàn bộ kết quả ngoại tuyến (benchmark, chọn đặc trưng, SHAP, LOAO). Đúng hơn về
+  phương pháp nhưng đổi mọi con số đã chốt ở báo cáo và slide.
+- Claude đề xuất (A) cho bản nộp lại, (B) là việc sau bảo vệ.
+
+**8. Nguồn mới:** [Q1] QEMU documentation, "QEMU User space emulator" (`docs/user/main.rst`, commit `e3245deb`,
+https://gitlab.com/qemu-project/qemu/-/blob/e3245deb0de0f44ac2b779cda2ff21fb0f1b0e49/docs/user/main.rst), các mục
+"System call translation" và "QEMU_STRACE".

@@ -1,0 +1,501 @@
+cot,dac_trung_goc,nhom,chi_so,truong,la_cot_dinh_danh,ARM,MIPS,MIPSEL,x86,thuoc_giao,loai
+cpu-load[0].gnice,sar_cpu_load_0_gnice,cpu-load,0.0,gnice,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].guest,sar_cpu_load_0_guest,cpu-load,0.0,guest,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].idle,sar_cpu_load_0_idle,cpu-load,0.0,idle,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].iowait,sar_cpu_load_0_iowait,cpu-load,0.0,iowait,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].irq,sar_cpu_load_0_irq,cpu-load,0.0,irq,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].nice,sar_cpu_load_0_nice,cpu-load,0.0,nice,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].soft,sar_cpu_load_0_soft,cpu-load,0.0,soft,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].steal,sar_cpu_load_0_steal,cpu-load,0.0,steal,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].sys,sar_cpu_load_0_sys,cpu-load,0.0,sys,False,1,1,1,1,True,chỉ số khớp
+cpu-load[0].usr,sar_cpu_load_0_usr,cpu-load,0.0,usr,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].cpu,sar_cpu_load_1_cpu,cpu-load,1.0,cpu,True,1,1,1,1,True,chỉ số khớp
+cpu-load[1].gnice,sar_cpu_load_1_gnice,cpu-load,1.0,gnice,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].guest,sar_cpu_load_1_guest,cpu-load,1.0,guest,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].idle,sar_cpu_load_1_idle,cpu-load,1.0,idle,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].iowait,sar_cpu_load_1_iowait,cpu-load,1.0,iowait,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].irq,sar_cpu_load_1_irq,cpu-load,1.0,irq,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].nice,sar_cpu_load_1_nice,cpu-load,1.0,nice,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].soft,sar_cpu_load_1_soft,cpu-load,1.0,soft,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].steal,sar_cpu_load_1_steal,cpu-load,1.0,steal,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].sys,sar_cpu_load_1_sys,cpu-load,1.0,sys,False,1,1,1,1,True,chỉ số khớp
+cpu-load[1].usr,sar_cpu_load_1_usr,cpu-load,1.0,usr,False,1,1,1,1,True,chỉ số khớp
+disk[0].aqu-sz,sar_disk_0_aqu_sz,disk,0.0,aqu-sz,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].areq-sz,sar_disk_0_areq_sz,disk,0.0,areq-sz,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].avgqu-sz,sar_disk_0_avgqu_sz,disk,0.0,avgqu-sz,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].avgrq-sz,sar_disk_0_avgrq_sz,disk,0.0,avgrq-sz,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].await,sar_disk_0_await,disk,0.0,await,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].dc_sec,sar_disk_0_dc_sec,disk,0.0,dc_sec,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].dkB,sar_disk_0_dkB,disk,0.0,dkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].rd_sec,sar_disk_0_rd_sec,disk,0.0,rd_sec,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].rkB,sar_disk_0_rkB,disk,0.0,rkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].tps,sar_disk_0_tps,disk,0.0,tps,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].util-percent,sar_disk_0_util_percent,disk,0.0,util-percent,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].wkB,sar_disk_0_wkB,disk,0.0,wkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+disk[0].wr_sec,sar_disk_0_wr_sec,disk,0.0,wr_sec,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+filesystems[0].%Iused,sar_filesystems_0_Iused,filesystems,0.0,%Iused,False,1,1,1,1,True,chỉ số khớp
+filesystems[0].%fsused,sar_filesystems_0_fsused,filesystems,0.0,%fsused,False,1,1,1,1,True,chỉ số khớp
+filesystems[0].%ufsused,sar_filesystems_0_ufsused,filesystems,0.0,%ufsused,False,1,1,1,1,True,chỉ số khớp
+filesystems[0].Ifree,sar_filesystems_0_Ifree,filesystems,0.0,Ifree,False,1,1,1,1,True,chỉ số khớp
+filesystems[0].Iused,sar_filesystems_0_Iused,filesystems,0.0,Iused,False,1,1,1,1,True,chỉ số khớp
+filesystems[0].MBfsfree,sar_filesystems_0_MBfsfree,filesystems,0.0,MBfsfree,False,1,1,1,1,True,chỉ số khớp
+filesystems[0].MBfsused,sar_filesystems_0_MBfsused,filesystems,0.0,MBfsused,False,1,1,1,1,True,chỉ số khớp
+hugepages.hugfree,sar_hugepages_hugfree,hugepages,,hugepages.hugfree,False,1,1,1,1,True,vô hướng
+hugepages.hugrsvd,sar_hugepages_hugrsvd,hugepages,,hugepages.hugrsvd,False,1,1,1,1,True,vô hướng
+hugepages.hugsurp,sar_hugepages_hugsurp,hugepages,,hugepages.hugsurp,False,1,1,1,1,True,vô hướng
+hugepages.hugused,sar_hugepages_hugused,hugepages,,hugepages.hugused,False,1,1,1,1,True,vô hướng
+hugepages.hugused-percent,sar_hugepages_hugused_percent,hugepages,,hugepages.hugused-percent,False,1,1,1,1,True,vô hướng
+interrupts[0].CPU0,sar_interrupts_0_CPU0,interrupts,0.0,CPU0,False,0,1,1,1,False,chỉ số khớp
+interrupts[0].all,sar_interrupts_0_all,interrupts,0.0,all,False,1,1,1,1,True,chỉ số khớp
+interrupts[10].CPU0,sar_interrupts_10_CPU0,interrupts,10.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[10].all,sar_interrupts_10_all,interrupts,10.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[10].intr,sar_interrupts_10_intr,interrupts,10.0,intr,True,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+interrupts[11].CPU0,sar_interrupts_11_CPU0,interrupts,11.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[11].all,sar_interrupts_11_all,interrupts,11.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[11].intr,sar_interrupts_11_intr,interrupts,11.0,intr,True,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+interrupts[12].CPU0,sar_interrupts_12_CPU0,interrupts,12.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[12].all,sar_interrupts_12_all,interrupts,12.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[12].intr,sar_interrupts_12_intr,interrupts,12.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[13].CPU0,sar_interrupts_13_CPU0,interrupts,13.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[13].all,sar_interrupts_13_all,interrupts,13.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[13].intr,sar_interrupts_13_intr,interrupts,13.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[14].CPU0,sar_interrupts_14_CPU0,interrupts,14.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[14].all,sar_interrupts_14_all,interrupts,14.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[14].intr,sar_interrupts_14_intr,interrupts,14.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[15].CPU0,sar_interrupts_15_CPU0,interrupts,15.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[15].all,sar_interrupts_15_all,interrupts,15.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[15].intr,sar_interrupts_15_intr,interrupts,15.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[16].CPU0,sar_interrupts_16_CPU0,interrupts,16.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[16].all,sar_interrupts_16_all,interrupts,16.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[16].intr,sar_interrupts_16_intr,interrupts,16.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[17].CPU0,sar_interrupts_17_CPU0,interrupts,17.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[17].all,sar_interrupts_17_all,interrupts,17.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[17].intr,sar_interrupts_17_intr,interrupts,17.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[18].CPU0,sar_interrupts_18_CPU0,interrupts,18.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[18].all,sar_interrupts_18_all,interrupts,18.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[18].intr,sar_interrupts_18_intr,interrupts,18.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[19].CPU0,sar_interrupts_19_CPU0,interrupts,19.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[19].all,sar_interrupts_19_all,interrupts,19.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[19].intr,sar_interrupts_19_intr,interrupts,19.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[1].CPU0,sar_interrupts_1_CPU0,interrupts,1.0,CPU0,False,0,1,1,1,False,chỉ số khớp
+interrupts[1].all,sar_interrupts_1_all,interrupts,1.0,all,False,1,1,1,1,True,chỉ số khớp
+interrupts[1].intr,sar_interrupts_1_intr,interrupts,1.0,intr,True,1,1,1,1,True,chỉ số khớp
+interrupts[20].CPU0,sar_interrupts_20_CPU0,interrupts,20.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[20].all,sar_interrupts_20_all,interrupts,20.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[20].intr,sar_interrupts_20_intr,interrupts,20.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[21].CPU0,sar_interrupts_21_CPU0,interrupts,21.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[21].all,sar_interrupts_21_all,interrupts,21.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[21].intr,sar_interrupts_21_intr,interrupts,21.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[22].CPU0,sar_interrupts_22_CPU0,interrupts,22.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[22].all,sar_interrupts_22_all,interrupts,22.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[22].intr,sar_interrupts_22_intr,interrupts,22.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[23].CPU0,sar_interrupts_23_CPU0,interrupts,23.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[23].all,sar_interrupts_23_all,interrupts,23.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[23].intr,sar_interrupts_23_intr,interrupts,23.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[24].CPU0,sar_interrupts_24_CPU0,interrupts,24.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[24].all,sar_interrupts_24_all,interrupts,24.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[24].intr,sar_interrupts_24_intr,interrupts,24.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[25].CPU0,sar_interrupts_25_CPU0,interrupts,25.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[25].all,sar_interrupts_25_all,interrupts,25.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[25].intr,sar_interrupts_25_intr,interrupts,25.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[26].CPU0,sar_interrupts_26_CPU0,interrupts,26.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[26].all,sar_interrupts_26_all,interrupts,26.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[26].intr,sar_interrupts_26_intr,interrupts,26.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[27].CPU0,sar_interrupts_27_CPU0,interrupts,27.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[27].all,sar_interrupts_27_all,interrupts,27.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[27].intr,sar_interrupts_27_intr,interrupts,27.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[28].CPU0,sar_interrupts_28_CPU0,interrupts,28.0,CPU0,False,0,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[28].all,sar_interrupts_28_all,interrupts,28.0,all,False,1,0,0,1,False,chỉ số lệch giữa kiến trúc
+interrupts[28].intr,sar_interrupts_28_intr,interrupts,28.0,intr,True,1,0,0,0,False,chỉ số lệch giữa kiến trúc
+interrupts[29].all,sar_interrupts_29_all,interrupts,29.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[29].intr,sar_interrupts_29_intr,interrupts,29.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[2].CPU0,sar_interrupts_2_CPU0,interrupts,2.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[2].all,sar_interrupts_2_all,interrupts,2.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[2].intr,sar_interrupts_2_intr,interrupts,2.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[30].all,sar_interrupts_30_all,interrupts,30.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[30].intr,sar_interrupts_30_intr,interrupts,30.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[31].all,sar_interrupts_31_all,interrupts,31.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[31].intr,sar_interrupts_31_intr,interrupts,31.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[32].all,sar_interrupts_32_all,interrupts,32.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[32].intr,sar_interrupts_32_intr,interrupts,32.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[33].all,sar_interrupts_33_all,interrupts,33.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[33].intr,sar_interrupts_33_intr,interrupts,33.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[34].all,sar_interrupts_34_all,interrupts,34.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[34].intr,sar_interrupts_34_intr,interrupts,34.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[35].all,sar_interrupts_35_all,interrupts,35.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[35].intr,sar_interrupts_35_intr,interrupts,35.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[36].all,sar_interrupts_36_all,interrupts,36.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[36].intr,sar_interrupts_36_intr,interrupts,36.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[37].all,sar_interrupts_37_all,interrupts,37.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[37].intr,sar_interrupts_37_intr,interrupts,37.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[38].all,sar_interrupts_38_all,interrupts,38.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[38].intr,sar_interrupts_38_intr,interrupts,38.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[39].all,sar_interrupts_39_all,interrupts,39.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[39].intr,sar_interrupts_39_intr,interrupts,39.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[3].CPU0,sar_interrupts_3_CPU0,interrupts,3.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[3].all,sar_interrupts_3_all,interrupts,3.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[3].intr,sar_interrupts_3_intr,interrupts,3.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[40].all,sar_interrupts_40_all,interrupts,40.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[40].intr,sar_interrupts_40_intr,interrupts,40.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[41].all,sar_interrupts_41_all,interrupts,41.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[41].intr,sar_interrupts_41_intr,interrupts,41.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[42].all,sar_interrupts_42_all,interrupts,42.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[42].intr,sar_interrupts_42_intr,interrupts,42.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[43].all,sar_interrupts_43_all,interrupts,43.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[43].intr,sar_interrupts_43_intr,interrupts,43.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[44].all,sar_interrupts_44_all,interrupts,44.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[44].intr,sar_interrupts_44_intr,interrupts,44.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[45].all,sar_interrupts_45_all,interrupts,45.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[45].intr,sar_interrupts_45_intr,interrupts,45.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[46].all,sar_interrupts_46_all,interrupts,46.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[46].intr,sar_interrupts_46_intr,interrupts,46.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[47].all,sar_interrupts_47_all,interrupts,47.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[47].intr,sar_interrupts_47_intr,interrupts,47.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[48].all,sar_interrupts_48_all,interrupts,48.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[48].intr,sar_interrupts_48_intr,interrupts,48.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[49].all,sar_interrupts_49_all,interrupts,49.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[49].intr,sar_interrupts_49_intr,interrupts,49.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[4].CPU0,sar_interrupts_4_CPU0,interrupts,4.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[4].all,sar_interrupts_4_all,interrupts,4.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[4].intr,sar_interrupts_4_intr,interrupts,4.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[50].all,sar_interrupts_50_all,interrupts,50.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[50].intr,sar_interrupts_50_intr,interrupts,50.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[51].all,sar_interrupts_51_all,interrupts,51.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[51].intr,sar_interrupts_51_intr,interrupts,51.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[52].all,sar_interrupts_52_all,interrupts,52.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[52].intr,sar_interrupts_52_intr,interrupts,52.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[53].all,sar_interrupts_53_all,interrupts,53.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[53].intr,sar_interrupts_53_intr,interrupts,53.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[54].all,sar_interrupts_54_all,interrupts,54.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[54].intr,sar_interrupts_54_intr,interrupts,54.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[55].all,sar_interrupts_55_all,interrupts,55.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[55].intr,sar_interrupts_55_intr,interrupts,55.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[56].all,sar_interrupts_56_all,interrupts,56.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[56].intr,sar_interrupts_56_intr,interrupts,56.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[57].all,sar_interrupts_57_all,interrupts,57.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[57].intr,sar_interrupts_57_intr,interrupts,57.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[58].all,sar_interrupts_58_all,interrupts,58.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[58].intr,sar_interrupts_58_intr,interrupts,58.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[59].all,sar_interrupts_59_all,interrupts,59.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[59].intr,sar_interrupts_59_intr,interrupts,59.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[5].CPU0,sar_interrupts_5_CPU0,interrupts,5.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[5].all,sar_interrupts_5_all,interrupts,5.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[5].intr,sar_interrupts_5_intr,interrupts,5.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[60].all,sar_interrupts_60_all,interrupts,60.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[60].intr,sar_interrupts_60_intr,interrupts,60.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[61].all,sar_interrupts_61_all,interrupts,61.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[61].intr,sar_interrupts_61_intr,interrupts,61.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[62].all,sar_interrupts_62_all,interrupts,62.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[62].intr,sar_interrupts_62_intr,interrupts,62.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[63].all,sar_interrupts_63_all,interrupts,63.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[63].intr,sar_interrupts_63_intr,interrupts,63.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[64].all,sar_interrupts_64_all,interrupts,64.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[64].intr,sar_interrupts_64_intr,interrupts,64.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[65].all,sar_interrupts_65_all,interrupts,65.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[65].intr,sar_interrupts_65_intr,interrupts,65.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[66].all,sar_interrupts_66_all,interrupts,66.0,all,False,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[66].intr,sar_interrupts_66_intr,interrupts,66.0,intr,True,1,0,0,0,False,chỉ số chỉ có ở 1 kiến trúc
+interrupts[6].CPU0,sar_interrupts_6_CPU0,interrupts,6.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[6].all,sar_interrupts_6_all,interrupts,6.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[6].intr,sar_interrupts_6_intr,interrupts,6.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[7].CPU0,sar_interrupts_7_CPU0,interrupts,7.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[7].all,sar_interrupts_7_all,interrupts,7.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[7].intr,sar_interrupts_7_intr,interrupts,7.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[8].CPU0,sar_interrupts_8_CPU0,interrupts,8.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[8].all,sar_interrupts_8_all,interrupts,8.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[8].intr,sar_interrupts_8_intr,interrupts,8.0,intr,True,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+interrupts[9].CPU0,sar_interrupts_9_CPU0,interrupts,9.0,CPU0,False,0,1,1,1,False,chỉ số lệch giữa kiến trúc
+interrupts[9].all,sar_interrupts_9_all,interrupts,9.0,all,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+io.io-discard.bdscd,sar_io_io_discard_bdscd,io,,io.io-discard.bdscd,False,1,1,1,1,True,vô hướng
+io.io-discard.dtps,sar_io_io_discard_dtps,io,,io.io-discard.dtps,False,1,1,1,1,True,vô hướng
+io.io-reads.bread,sar_io_io_reads_bread,io,,io.io-reads.bread,False,1,1,1,1,True,vô hướng
+io.io-reads.rtps,sar_io_io_reads_rtps,io,,io.io-reads.rtps,False,1,1,1,1,True,vô hướng
+io.io-writes.bwrtn,sar_io_io_writes_bwrtn,io,,io.io-writes.bwrtn,False,1,1,1,1,True,vô hướng
+io.io-writes.wtps,sar_io_io_writes_wtps,io,,io.io-writes.wtps,False,1,1,1,1,True,vô hướng
+io.tps,sar_io_tps,io,,io.tps,False,1,1,1,1,True,vô hướng
+kernel.dentunusd,sar_kernel_dentunusd,kernel,,kernel.dentunusd,False,1,1,1,1,True,vô hướng
+kernel.file-nr,sar_kernel_file_nr,kernel,,kernel.file-nr,False,1,1,1,1,True,vô hướng
+kernel.inode-nr,sar_kernel_inode_nr,kernel,,kernel.inode-nr,False,1,1,1,1,True,vô hướng
+kernel.pty-nr,sar_kernel_pty_nr,kernel,,kernel.pty-nr,False,1,1,1,1,True,vô hướng
+memory.active,sar_memory_active,memory,,memory.active,False,1,1,1,1,True,vô hướng
+memory.anonpg,sar_memory_anonpg,memory,,memory.anonpg,False,1,1,1,1,True,vô hướng
+memory.avail,sar_memory_avail,memory,,memory.avail,False,1,1,1,1,True,vô hướng
+memory.buffers,sar_memory_buffers,memory,,memory.buffers,False,1,1,1,1,True,vô hướng
+memory.cached,sar_memory_cached,memory,,memory.cached,False,1,1,1,1,True,vô hướng
+memory.commit,sar_memory_commit,memory,,memory.commit,False,1,1,1,1,True,vô hướng
+memory.commit-percent,sar_memory_commit_percent,memory,,memory.commit-percent,False,1,1,1,1,True,vô hướng
+memory.dirty,sar_memory_dirty,memory,,memory.dirty,False,1,1,1,1,True,vô hướng
+memory.inactive,sar_memory_inactive,memory,,memory.inactive,False,1,1,1,1,True,vô hướng
+memory.kstack,sar_memory_kstack,memory,,memory.kstack,False,1,1,1,1,True,vô hướng
+memory.memfree,sar_memory_memfree,memory,,memory.memfree,False,1,1,1,1,True,vô hướng
+memory.memused,sar_memory_memused,memory,,memory.memused,False,1,1,1,1,True,vô hướng
+memory.memused-percent,sar_memory_memused_percent,memory,,memory.memused-percent,False,1,1,1,1,True,vô hướng
+memory.pgtbl,sar_memory_pgtbl,memory,,memory.pgtbl,False,1,1,1,1,True,vô hướng
+memory.shared,sar_memory_shared,memory,,memory.shared,False,1,1,1,1,True,vô hướng
+memory.slab,sar_memory_slab,memory,,memory.slab,False,1,1,1,1,True,vô hướng
+memory.swpcad,sar_memory_swpcad,memory,,memory.swpcad,False,1,1,1,1,True,vô hướng
+memory.swpcad-percent,sar_memory_swpcad_percent,memory,,memory.swpcad-percent,False,1,1,1,1,True,vô hướng
+memory.swpfree,sar_memory_swpfree,memory,,memory.swpfree,False,1,1,1,1,True,vô hướng
+memory.swpused,sar_memory_swpused,memory,,memory.swpused,False,1,1,1,1,True,vô hướng
+memory.swpused-percent,sar_memory_swpused_percent,memory,,memory.swpused-percent,False,1,1,1,1,True,vô hướng
+memory.vmused,sar_memory_vmused,memory,,memory.vmused,False,1,1,1,1,True,vô hướng
+network.net-dev[0].ifutil-percent,sar_network_net_dev_0_ifutil_percent,network.net-dev,0.0,ifutil-percent,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].rxcmp,sar_network_net_dev_0_rxcmp,network.net-dev,0.0,rxcmp,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].rxkB,sar_network_net_dev_0_rxkB,network.net-dev,0.0,rxkB,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].rxmcst,sar_network_net_dev_0_rxmcst,network.net-dev,0.0,rxmcst,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].rxpck,sar_network_net_dev_0_rxpck,network.net-dev,0.0,rxpck,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].txcmp,sar_network_net_dev_0_txcmp,network.net-dev,0.0,txcmp,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].txkB,sar_network_net_dev_0_txkB,network.net-dev,0.0,txkB,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[0].txpck,sar_network_net_dev_0_txpck,network.net-dev,0.0,txpck,False,1,1,1,1,True,chỉ số khớp
+network.net-dev[1].ifutil-percent,sar_network_net_dev_1_ifutil_percent,network.net-dev,1.0,ifutil-percent,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].rxcmp,sar_network_net_dev_1_rxcmp,network.net-dev,1.0,rxcmp,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].rxkB,sar_network_net_dev_1_rxkB,network.net-dev,1.0,rxkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].rxmcst,sar_network_net_dev_1_rxmcst,network.net-dev,1.0,rxmcst,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].rxpck,sar_network_net_dev_1_rxpck,network.net-dev,1.0,rxpck,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].txcmp,sar_network_net_dev_1_txcmp,network.net-dev,1.0,txcmp,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].txkB,sar_network_net_dev_1_txkB,network.net-dev,1.0,txkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[1].txpck,sar_network_net_dev_1_txpck,network.net-dev,1.0,txpck,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].ifutil-percent,sar_network_net_dev_2_ifutil_percent,network.net-dev,2.0,ifutil-percent,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].rxcmp,sar_network_net_dev_2_rxcmp,network.net-dev,2.0,rxcmp,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].rxkB,sar_network_net_dev_2_rxkB,network.net-dev,2.0,rxkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].rxmcst,sar_network_net_dev_2_rxmcst,network.net-dev,2.0,rxmcst,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].rxpck,sar_network_net_dev_2_rxpck,network.net-dev,2.0,rxpck,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].txcmp,sar_network_net_dev_2_txcmp,network.net-dev,2.0,txcmp,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].txkB,sar_network_net_dev_2_txkB,network.net-dev,2.0,txkB,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[2].txpck,sar_network_net_dev_2_txpck,network.net-dev,2.0,txpck,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-dev[3].ifutil-percent,sar_network_net_dev_3_ifutil_percent,network.net-dev,3.0,ifutil-percent,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].rxcmp,sar_network_net_dev_3_rxcmp,network.net-dev,3.0,rxcmp,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].rxkB,sar_network_net_dev_3_rxkB,network.net-dev,3.0,rxkB,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].rxmcst,sar_network_net_dev_3_rxmcst,network.net-dev,3.0,rxmcst,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].rxpck,sar_network_net_dev_3_rxpck,network.net-dev,3.0,rxpck,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].txcmp,sar_network_net_dev_3_txcmp,network.net-dev,3.0,txcmp,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].txkB,sar_network_net_dev_3_txkB,network.net-dev,3.0,txkB,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-dev[3].txpck,sar_network_net_dev_3_txpck,network.net-dev,3.0,txpck,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[0].coll,sar_network_net_edev_0_coll,network.net-edev,0.0,coll,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].rxdrop,sar_network_net_edev_0_rxdrop,network.net-edev,0.0,rxdrop,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].rxerr,sar_network_net_edev_0_rxerr,network.net-edev,0.0,rxerr,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].rxfifo,sar_network_net_edev_0_rxfifo,network.net-edev,0.0,rxfifo,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].rxfram,sar_network_net_edev_0_rxfram,network.net-edev,0.0,rxfram,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].txcarr,sar_network_net_edev_0_txcarr,network.net-edev,0.0,txcarr,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].txdrop,sar_network_net_edev_0_txdrop,network.net-edev,0.0,txdrop,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].txerr,sar_network_net_edev_0_txerr,network.net-edev,0.0,txerr,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[0].txfifo,sar_network_net_edev_0_txfifo,network.net-edev,0.0,txfifo,False,1,1,1,1,True,chỉ số khớp
+network.net-edev[1].coll,sar_network_net_edev_1_coll,network.net-edev,1.0,coll,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].rxdrop,sar_network_net_edev_1_rxdrop,network.net-edev,1.0,rxdrop,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].rxerr,sar_network_net_edev_1_rxerr,network.net-edev,1.0,rxerr,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].rxfifo,sar_network_net_edev_1_rxfifo,network.net-edev,1.0,rxfifo,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].rxfram,sar_network_net_edev_1_rxfram,network.net-edev,1.0,rxfram,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].txcarr,sar_network_net_edev_1_txcarr,network.net-edev,1.0,txcarr,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].txdrop,sar_network_net_edev_1_txdrop,network.net-edev,1.0,txdrop,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].txerr,sar_network_net_edev_1_txerr,network.net-edev,1.0,txerr,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[1].txfifo,sar_network_net_edev_1_txfifo,network.net-edev,1.0,txfifo,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].coll,sar_network_net_edev_2_coll,network.net-edev,2.0,coll,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].rxdrop,sar_network_net_edev_2_rxdrop,network.net-edev,2.0,rxdrop,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].rxerr,sar_network_net_edev_2_rxerr,network.net-edev,2.0,rxerr,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].rxfifo,sar_network_net_edev_2_rxfifo,network.net-edev,2.0,rxfifo,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].rxfram,sar_network_net_edev_2_rxfram,network.net-edev,2.0,rxfram,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].txcarr,sar_network_net_edev_2_txcarr,network.net-edev,2.0,txcarr,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].txdrop,sar_network_net_edev_2_txdrop,network.net-edev,2.0,txdrop,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].txerr,sar_network_net_edev_2_txerr,network.net-edev,2.0,txerr,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[2].txfifo,sar_network_net_edev_2_txfifo,network.net-edev,2.0,txfifo,False,1,1,1,1,True,chỉ số lệch giữa kiến trúc
+network.net-edev[3].coll,sar_network_net_edev_3_coll,network.net-edev,3.0,coll,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].rxdrop,sar_network_net_edev_3_rxdrop,network.net-edev,3.0,rxdrop,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].rxerr,sar_network_net_edev_3_rxerr,network.net-edev,3.0,rxerr,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].rxfifo,sar_network_net_edev_3_rxfifo,network.net-edev,3.0,rxfifo,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].rxfram,sar_network_net_edev_3_rxfram,network.net-edev,3.0,rxfram,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].txcarr,sar_network_net_edev_3_txcarr,network.net-edev,3.0,txcarr,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].txdrop,sar_network_net_edev_3_txdrop,network.net-edev,3.0,txdrop,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].txerr,sar_network_net_edev_3_txerr,network.net-edev,3.0,txerr,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-edev[3].txfifo,sar_network_net_edev_3_txfifo,network.net-edev,3.0,txfifo,False,1,1,1,0,False,chỉ số lệch giữa kiến trúc
+network.net-eicmp.idstunr,sar_network_net_eicmp_idstunr,network,,network.net-eicmp.idstunr,False,1,1,1,1,True,vô hướng
+network.net-eicmp.ierr,sar_network_net_eicmp_ierr,network,,network.net-eicmp.ierr,False,1,1,1,1,True,vô hướng
+network.net-eicmp.iparmpb,sar_network_net_eicmp_iparmpb,network,,network.net-eicmp.iparmpb,False,1,1,1,1,True,vô hướng
+network.net-eicmp.iredir,sar_network_net_eicmp_iredir,network,,network.net-eicmp.iredir,False,1,1,1,1,True,vô hướng
+network.net-eicmp.isrcq,sar_network_net_eicmp_isrcq,network,,network.net-eicmp.isrcq,False,1,1,1,1,True,vô hướng
+network.net-eicmp.itmex,sar_network_net_eicmp_itmex,network,,network.net-eicmp.itmex,False,1,1,1,1,True,vô hướng
+network.net-eicmp.odstunr,sar_network_net_eicmp_odstunr,network,,network.net-eicmp.odstunr,False,1,1,1,1,True,vô hướng
+network.net-eicmp.oerr,sar_network_net_eicmp_oerr,network,,network.net-eicmp.oerr,False,1,1,1,1,True,vô hướng
+network.net-eicmp.oparmpb,sar_network_net_eicmp_oparmpb,network,,network.net-eicmp.oparmpb,False,1,1,1,1,True,vô hướng
+network.net-eicmp.oredir,sar_network_net_eicmp_oredir,network,,network.net-eicmp.oredir,False,1,1,1,1,True,vô hướng
+network.net-eicmp.osrcq,sar_network_net_eicmp_osrcq,network,,network.net-eicmp.osrcq,False,1,1,1,1,True,vô hướng
+network.net-eicmp.otmex,sar_network_net_eicmp_otmex,network,,network.net-eicmp.otmex,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.idtunr6,sar_network_net_eicmp6_idtunr6,network,,network.net-eicmp6.idtunr6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.ierr6,sar_network_net_eicmp6_ierr6,network,,network.net-eicmp6.ierr6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.ipck2b6,sar_network_net_eicmp6_ipck2b6,network,,network.net-eicmp6.ipck2b6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.iprmpb6,sar_network_net_eicmp6_iprmpb6,network,,network.net-eicmp6.iprmpb6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.iredir6,sar_network_net_eicmp6_iredir6,network,,network.net-eicmp6.iredir6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.itmex6,sar_network_net_eicmp6_itmex6,network,,network.net-eicmp6.itmex6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.odtunr6,sar_network_net_eicmp6_odtunr6,network,,network.net-eicmp6.odtunr6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.opck2b6,sar_network_net_eicmp6_opck2b6,network,,network.net-eicmp6.opck2b6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.oprmpb6,sar_network_net_eicmp6_oprmpb6,network,,network.net-eicmp6.oprmpb6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.oredir6,sar_network_net_eicmp6_oredir6,network,,network.net-eicmp6.oredir6,False,1,1,1,1,True,vô hướng
+network.net-eicmp6.otmex6,sar_network_net_eicmp6_otmex6,network,,network.net-eicmp6.otmex6,False,1,1,1,1,True,vô hướng
+network.net-eip.asmf,sar_network_net_eip_asmf,network,,network.net-eip.asmf,False,1,1,1,1,True,vô hướng
+network.net-eip.fragf,sar_network_net_eip_fragf,network,,network.net-eip.fragf,False,1,1,1,1,True,vô hướng
+network.net-eip.iadrerr,sar_network_net_eip_iadrerr,network,,network.net-eip.iadrerr,False,1,1,1,1,True,vô hướng
+network.net-eip.idisc,sar_network_net_eip_idisc,network,,network.net-eip.idisc,False,1,1,1,1,True,vô hướng
+network.net-eip.ihdrerr,sar_network_net_eip_ihdrerr,network,,network.net-eip.ihdrerr,False,1,1,1,1,True,vô hướng
+network.net-eip.iukwnpr,sar_network_net_eip_iukwnpr,network,,network.net-eip.iukwnpr,False,1,1,1,1,True,vô hướng
+network.net-eip.odisc,sar_network_net_eip_odisc,network,,network.net-eip.odisc,False,1,1,1,1,True,vô hướng
+network.net-eip.onort,sar_network_net_eip_onort,network,,network.net-eip.onort,False,1,1,1,1,True,vô hướng
+network.net-eip6.asmf6,sar_network_net_eip6_asmf6,network,,network.net-eip6.asmf6,False,1,1,1,1,True,vô hướng
+network.net-eip6.fragf6,sar_network_net_eip6_fragf6,network,,network.net-eip6.fragf6,False,1,1,1,1,True,vô hướng
+network.net-eip6.i2big6,sar_network_net_eip6_i2big6,network,,network.net-eip6.i2big6,False,1,1,1,1,True,vô hướng
+network.net-eip6.iadrer6,sar_network_net_eip6_iadrer6,network,,network.net-eip6.iadrer6,False,1,1,1,1,True,vô hướng
+network.net-eip6.idisc6,sar_network_net_eip6_idisc6,network,,network.net-eip6.idisc6,False,1,1,1,1,True,vô hướng
+network.net-eip6.ihdrer6,sar_network_net_eip6_ihdrer6,network,,network.net-eip6.ihdrer6,False,1,1,1,1,True,vô hướng
+network.net-eip6.inort6,sar_network_net_eip6_inort6,network,,network.net-eip6.inort6,False,1,1,1,1,True,vô hướng
+network.net-eip6.itrpck6,sar_network_net_eip6_itrpck6,network,,network.net-eip6.itrpck6,False,1,1,1,1,True,vô hướng
+network.net-eip6.iukwnp6,sar_network_net_eip6_iukwnp6,network,,network.net-eip6.iukwnp6,False,1,1,1,1,True,vô hướng
+network.net-eip6.odisc6,sar_network_net_eip6_odisc6,network,,network.net-eip6.odisc6,False,1,1,1,1,True,vô hướng
+network.net-eip6.onort6,sar_network_net_eip6_onort6,network,,network.net-eip6.onort6,False,1,1,1,1,True,vô hướng
+network.net-etcp.atmptf,sar_network_net_etcp_atmptf,network,,network.net-etcp.atmptf,False,1,1,1,1,True,vô hướng
+network.net-etcp.estres,sar_network_net_etcp_estres,network,,network.net-etcp.estres,False,1,1,1,1,True,vô hướng
+network.net-etcp.isegerr,sar_network_net_etcp_isegerr,network,,network.net-etcp.isegerr,False,1,1,1,1,True,vô hướng
+network.net-etcp.orsts,sar_network_net_etcp_orsts,network,,network.net-etcp.orsts,False,1,1,1,1,True,vô hướng
+network.net-etcp.retrseg,sar_network_net_etcp_retrseg,network,,network.net-etcp.retrseg,False,1,1,1,1,True,vô hướng
+network.net-icmp.iadrmk,sar_network_net_icmp_iadrmk,network,,network.net-icmp.iadrmk,False,1,1,1,1,True,vô hướng
+network.net-icmp.iadrmkr,sar_network_net_icmp_iadrmkr,network,,network.net-icmp.iadrmkr,False,1,1,1,1,True,vô hướng
+network.net-icmp.iech,sar_network_net_icmp_iech,network,,network.net-icmp.iech,False,1,1,1,1,True,vô hướng
+network.net-icmp.iechr,sar_network_net_icmp_iechr,network,,network.net-icmp.iechr,False,1,1,1,1,True,vô hướng
+network.net-icmp.imsg,sar_network_net_icmp_imsg,network,,network.net-icmp.imsg,False,1,1,1,1,True,vô hướng
+network.net-icmp.itm,sar_network_net_icmp_itm,network,,network.net-icmp.itm,False,1,1,1,1,True,vô hướng
+network.net-icmp.itmr,sar_network_net_icmp_itmr,network,,network.net-icmp.itmr,False,1,1,1,1,True,vô hướng
+network.net-icmp.oadrmk,sar_network_net_icmp_oadrmk,network,,network.net-icmp.oadrmk,False,1,1,1,1,True,vô hướng
+network.net-icmp.oadrmkr,sar_network_net_icmp_oadrmkr,network,,network.net-icmp.oadrmkr,False,1,1,1,1,True,vô hướng
+network.net-icmp.oech,sar_network_net_icmp_oech,network,,network.net-icmp.oech,False,1,1,1,1,True,vô hướng
+network.net-icmp.oechr,sar_network_net_icmp_oechr,network,,network.net-icmp.oechr,False,1,1,1,1,True,vô hướng
+network.net-icmp.omsg,sar_network_net_icmp_omsg,network,,network.net-icmp.omsg,False,1,1,1,1,True,vô hướng
+network.net-icmp.otm,sar_network_net_icmp_otm,network,,network.net-icmp.otm,False,1,1,1,1,True,vô hướng
+network.net-icmp.otmr,sar_network_net_icmp_otmr,network,,network.net-icmp.otmr,False,1,1,1,1,True,vô hướng
+network.net-icmp6.iech6,sar_network_net_icmp6_iech6,network,,network.net-icmp6.iech6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.iechr6,sar_network_net_icmp6_iechr6,network,,network.net-icmp6.iechr6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.igmbq6,sar_network_net_icmp6_igmbq6,network,,network.net-icmp6.igmbq6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.igmbr6,sar_network_net_icmp6_igmbr6,network,,network.net-icmp6.igmbr6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.igmbrd6,sar_network_net_icmp6_igmbrd6,network,,network.net-icmp6.igmbrd6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.imsg6,sar_network_net_icmp6_imsg6,network,,network.net-icmp6.imsg6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.inbad6,sar_network_net_icmp6_inbad6,network,,network.net-icmp6.inbad6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.inbsol6,sar_network_net_icmp6_inbsol6,network,,network.net-icmp6.inbsol6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.irtad6,sar_network_net_icmp6_irtad6,network,,network.net-icmp6.irtad6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.irtsol6,sar_network_net_icmp6_irtsol6,network,,network.net-icmp6.irtsol6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.oechr6,sar_network_net_icmp6_oechr6,network,,network.net-icmp6.oechr6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.ogmbr6,sar_network_net_icmp6_ogmbr6,network,,network.net-icmp6.ogmbr6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.ogmbrd6,sar_network_net_icmp6_ogmbrd6,network,,network.net-icmp6.ogmbrd6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.omsg6,sar_network_net_icmp6_omsg6,network,,network.net-icmp6.omsg6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.onbad6,sar_network_net_icmp6_onbad6,network,,network.net-icmp6.onbad6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.onbsol6,sar_network_net_icmp6_onbsol6,network,,network.net-icmp6.onbsol6,False,1,1,1,1,True,vô hướng
+network.net-icmp6.ortsol6,sar_network_net_icmp6_ortsol6,network,,network.net-icmp6.ortsol6,False,1,1,1,1,True,vô hướng
+network.net-ip.asmok,sar_network_net_ip_asmok,network,,network.net-ip.asmok,False,1,1,1,1,True,vô hướng
+network.net-ip.asmrq,sar_network_net_ip_asmrq,network,,network.net-ip.asmrq,False,1,1,1,1,True,vô hướng
+network.net-ip.fragcrt,sar_network_net_ip_fragcrt,network,,network.net-ip.fragcrt,False,1,1,1,1,True,vô hướng
+network.net-ip.fragok,sar_network_net_ip_fragok,network,,network.net-ip.fragok,False,1,1,1,1,True,vô hướng
+network.net-ip.fwddgm,sar_network_net_ip_fwddgm,network,,network.net-ip.fwddgm,False,1,1,1,1,True,vô hướng
+network.net-ip.idel,sar_network_net_ip_idel,network,,network.net-ip.idel,False,1,1,1,1,True,vô hướng
+network.net-ip.irec,sar_network_net_ip_irec,network,,network.net-ip.irec,False,1,1,1,1,True,vô hướng
+network.net-ip.orq,sar_network_net_ip_orq,network,,network.net-ip.orq,False,1,1,1,1,True,vô hướng
+network.net-ip6.asmok6,sar_network_net_ip6_asmok6,network,,network.net-ip6.asmok6,False,1,1,1,1,True,vô hướng
+network.net-ip6.asmrq6,sar_network_net_ip6_asmrq6,network,,network.net-ip6.asmrq6,False,1,1,1,1,True,vô hướng
+network.net-ip6.fragcr6,sar_network_net_ip6_fragcr6,network,,network.net-ip6.fragcr6,False,1,1,1,1,True,vô hướng
+network.net-ip6.fragok6,sar_network_net_ip6_fragok6,network,,network.net-ip6.fragok6,False,1,1,1,1,True,vô hướng
+network.net-ip6.fwddgm6,sar_network_net_ip6_fwddgm6,network,,network.net-ip6.fwddgm6,False,1,1,1,1,True,vô hướng
+network.net-ip6.idel6,sar_network_net_ip6_idel6,network,,network.net-ip6.idel6,False,1,1,1,1,True,vô hướng
+network.net-ip6.imcpck6,sar_network_net_ip6_imcpck6,network,,network.net-ip6.imcpck6,False,1,1,1,1,True,vô hướng
+network.net-ip6.irec6,sar_network_net_ip6_irec6,network,,network.net-ip6.irec6,False,1,1,1,1,True,vô hướng
+network.net-ip6.omcpck6,sar_network_net_ip6_omcpck6,network,,network.net-ip6.omcpck6,False,1,1,1,1,True,vô hướng
+network.net-ip6.orq6,sar_network_net_ip6_orq6,network,,network.net-ip6.orq6,False,1,1,1,1,True,vô hướng
+network.net-nfs.access,sar_network_net_nfs_access,network,,network.net-nfs.access,False,1,1,1,1,True,vô hướng
+network.net-nfs.call,sar_network_net_nfs_call,network,,network.net-nfs.call,False,1,1,1,1,True,vô hướng
+network.net-nfs.getatt,sar_network_net_nfs_getatt,network,,network.net-nfs.getatt,False,1,1,1,1,True,vô hướng
+network.net-nfs.read,sar_network_net_nfs_read,network,,network.net-nfs.read,False,1,1,1,1,True,vô hướng
+network.net-nfs.retrans,sar_network_net_nfs_retrans,network,,network.net-nfs.retrans,False,1,1,1,1,True,vô hướng
+network.net-nfs.write,sar_network_net_nfs_write,network,,network.net-nfs.write,False,1,1,1,1,True,vô hướng
+network.net-nfsd.badcall,sar_network_net_nfsd_badcall,network,,network.net-nfsd.badcall,False,1,1,1,1,True,vô hướng
+network.net-nfsd.hit,sar_network_net_nfsd_hit,network,,network.net-nfsd.hit,False,1,1,1,1,True,vô hướng
+network.net-nfsd.miss,sar_network_net_nfsd_miss,network,,network.net-nfsd.miss,False,1,1,1,1,True,vô hướng
+network.net-nfsd.packet,sar_network_net_nfsd_packet,network,,network.net-nfsd.packet,False,1,1,1,1,True,vô hướng
+network.net-nfsd.saccess,sar_network_net_nfsd_saccess,network,,network.net-nfsd.saccess,False,1,1,1,1,True,vô hướng
+network.net-nfsd.scall,sar_network_net_nfsd_scall,network,,network.net-nfsd.scall,False,1,1,1,1,True,vô hướng
+network.net-nfsd.sgetatt,sar_network_net_nfsd_sgetatt,network,,network.net-nfsd.sgetatt,False,1,1,1,1,True,vô hướng
+network.net-nfsd.sread,sar_network_net_nfsd_sread,network,,network.net-nfsd.sread,False,1,1,1,1,True,vô hướng
+network.net-nfsd.swrite,sar_network_net_nfsd_swrite,network,,network.net-nfsd.swrite,False,1,1,1,1,True,vô hướng
+network.net-nfsd.tcp,sar_network_net_nfsd_tcp,network,,network.net-nfsd.tcp,False,1,1,1,1,True,vô hướng
+network.net-nfsd.udp,sar_network_net_nfsd_udp,network,,network.net-nfsd.udp,False,1,1,1,1,True,vô hướng
+network.net-sock.ip-frag,sar_network_net_sock_ip_frag,network,,network.net-sock.ip-frag,False,1,1,1,1,True,vô hướng
+network.net-sock.rawsck,sar_network_net_sock_rawsck,network,,network.net-sock.rawsck,False,1,1,1,1,True,vô hướng
+network.net-sock.tcp-tw,sar_network_net_sock_tcp_tw,network,,network.net-sock.tcp-tw,False,1,1,1,1,True,vô hướng
+network.net-sock.tcpsck,sar_network_net_sock_tcpsck,network,,network.net-sock.tcpsck,False,1,1,1,1,True,vô hướng
+network.net-sock.totsck,sar_network_net_sock_totsck,network,,network.net-sock.totsck,False,1,1,1,1,True,vô hướng
+network.net-sock.udpsck,sar_network_net_sock_udpsck,network,,network.net-sock.udpsck,False,1,1,1,1,True,vô hướng
+network.net-sock6.ip6-frag,sar_network_net_sock6_ip6_frag,network,,network.net-sock6.ip6-frag,False,1,1,1,1,True,vô hướng
+network.net-sock6.raw6sck,sar_network_net_sock6_raw6sck,network,,network.net-sock6.raw6sck,False,1,1,1,1,True,vô hướng
+network.net-sock6.tcp6sck,sar_network_net_sock6_tcp6sck,network,,network.net-sock6.tcp6sck,False,1,1,1,1,True,vô hướng
+network.net-sock6.udp6sck,sar_network_net_sock6_udp6sck,network,,network.net-sock6.udp6sck,False,1,1,1,1,True,vô hướng
+network.net-tcp.active,sar_network_net_tcp_active,network,,network.net-tcp.active,False,1,1,1,1,True,vô hướng
+network.net-tcp.iseg,sar_network_net_tcp_iseg,network,,network.net-tcp.iseg,False,1,1,1,1,True,vô hướng
+network.net-tcp.oseg,sar_network_net_tcp_oseg,network,,network.net-tcp.oseg,False,1,1,1,1,True,vô hướng
+network.net-tcp.passive,sar_network_net_tcp_passive,network,,network.net-tcp.passive,False,1,1,1,1,True,vô hướng
+network.net-udp.idgm,sar_network_net_udp_idgm,network,,network.net-udp.idgm,False,1,1,1,1,True,vô hướng
+network.net-udp.idgmerr,sar_network_net_udp_idgmerr,network,,network.net-udp.idgmerr,False,1,1,1,1,True,vô hướng
+network.net-udp.noport,sar_network_net_udp_noport,network,,network.net-udp.noport,False,1,1,1,1,True,vô hướng
+network.net-udp.odgm,sar_network_net_udp_odgm,network,,network.net-udp.odgm,False,1,1,1,1,True,vô hướng
+network.net-udp6.idgm6,sar_network_net_udp6_idgm6,network,,network.net-udp6.idgm6,False,1,1,1,1,True,vô hướng
+network.net-udp6.idgmer6,sar_network_net_udp6_idgmer6,network,,network.net-udp6.idgmer6,False,1,1,1,1,True,vô hướng
+network.net-udp6.noport6,sar_network_net_udp6_noport6,network,,network.net-udp6.noport6,False,1,1,1,1,True,vô hướng
+network.net-udp6.odgm6,sar_network_net_udp6_odgm6,network,,network.net-udp6.odgm6,False,1,1,1,1,True,vô hướng
+network.softnet[0].blg_len,sar_network_softnet_0_blg_len,network.softnet,0.0,blg_len,False,1,1,1,1,True,chỉ số khớp
+network.softnet[0].dropd,sar_network_softnet_0_dropd,network.softnet,0.0,dropd,False,1,1,1,1,True,chỉ số khớp
+network.softnet[0].flw_lim,sar_network_softnet_0_flw_lim,network.softnet,0.0,flw_lim,False,1,1,1,1,True,chỉ số khớp
+network.softnet[0].rx_rps,sar_network_softnet_0_rx_rps,network.softnet,0.0,rx_rps,False,1,1,1,1,True,chỉ số khớp
+network.softnet[0].squeezd,sar_network_softnet_0_squeezd,network.softnet,0.0,squeezd,False,1,1,1,1,True,chỉ số khớp
+network.softnet[0].total,sar_network_softnet_0_total,network.softnet,0.0,total,False,1,1,1,1,True,chỉ số khớp
+network.softnet[1].blg_len,sar_network_softnet_1_blg_len,network.softnet,1.0,blg_len,False,0,1,1,1,False,chỉ số khớp
+network.softnet[1].cpu,sar_network_softnet_1_cpu,network.softnet,1.0,cpu,True,0,1,1,1,False,chỉ số khớp
+network.softnet[1].dropd,sar_network_softnet_1_dropd,network.softnet,1.0,dropd,False,0,1,1,1,False,chỉ số khớp
+network.softnet[1].flw_lim,sar_network_softnet_1_flw_lim,network.softnet,1.0,flw_lim,False,0,1,1,1,False,chỉ số khớp
+network.softnet[1].rx_rps,sar_network_softnet_1_rx_rps,network.softnet,1.0,rx_rps,False,0,1,1,1,False,chỉ số khớp
+network.softnet[1].squeezd,sar_network_softnet_1_squeezd,network.softnet,1.0,squeezd,False,0,1,1,1,False,chỉ số khớp
+network.softnet[1].total,sar_network_softnet_1_total,network.softnet,1.0,total,False,0,1,1,1,False,chỉ số khớp
+paging.fault,sar_paging_fault,paging,,paging.fault,False,1,1,1,1,True,vô hướng
+paging.majflt,sar_paging_majflt,paging,,paging.majflt,False,1,1,1,1,True,vô hướng
+paging.pgdem,sar_paging_pgdem,paging,,paging.pgdem,False,1,1,1,1,True,vô hướng
+paging.pgfree,sar_paging_pgfree,paging,,paging.pgfree,False,1,1,1,1,True,vô hướng
+paging.pgpgin,sar_paging_pgpgin,paging,,paging.pgpgin,False,1,1,1,1,True,vô hướng
+paging.pgpgout,sar_paging_pgpgout,paging,,paging.pgpgout,False,1,1,1,1,True,vô hướng
+paging.pgprom,sar_paging_pgprom,paging,,paging.pgprom,False,1,1,1,1,True,vô hướng
+paging.pgscand,sar_paging_pgscand,paging,,paging.pgscand,False,1,1,1,1,True,vô hướng
+paging.pgscank,sar_paging_pgscank,paging,,paging.pgscank,False,1,1,1,1,True,vô hướng
+paging.pgsteal,sar_paging_pgsteal,paging,,paging.pgsteal,False,1,1,1,1,True,vô hướng
+power-management.cpu-frequency[0].frequency,sar_power_management_cpu_frequency_0_frequency,power-management.cpu-frequency,0.0,frequency,False,1,1,1,1,True,chỉ số khớp
+power-management.cpu-frequency[1].frequency,sar_power_management_cpu_frequency_1_frequency,power-management.cpu-frequency,1.0,frequency,False,1,0,0,1,False,chỉ số khớp
+power-management.cpu-frequency[1].number,sar_power_management_cpu_frequency_1_number,power-management.cpu-frequency,1.0,number,True,1,0,0,1,False,chỉ số khớp
+process-and-context-switch.cswch,sar_process_and_context_switch_cswch,process-and-context-switch,,process-and-context-switch.cswch,False,1,1,1,1,True,vô hướng
+process-and-context-switch.proc,sar_process_and_context_switch_proc,process-and-context-switch,,process-and-context-switch.proc,False,1,1,1,1,True,vô hướng
+queue.blocked,sar_queue_blocked,queue,,queue.blocked,False,1,1,1,1,True,vô hướng
+queue.ldavg-1,sar_queue_ldavg_1,queue,,queue.ldavg-1,False,1,1,1,1,True,vô hướng
+queue.ldavg-15,sar_queue_ldavg_15,queue,,queue.ldavg-15,False,1,1,1,1,True,vô hướng
+queue.ldavg-5,sar_queue_ldavg_5,queue,,queue.ldavg-5,False,1,1,1,1,True,vô hướng
+queue.plist-sz,sar_queue_plist_sz,queue,,queue.plist-sz,False,1,1,1,1,True,vô hướng
+queue.runq-sz,sar_queue_runq_sz,queue,,queue.runq-sz,False,1,1,1,1,True,vô hướng
+serial[0].brk,sar_serial_0_brk,serial,0.0,brk,False,0,1,1,1,False,chỉ số khớp
+serial[0].framerr,sar_serial_0_framerr,serial,0.0,framerr,False,0,1,1,1,False,chỉ số khớp
+serial[0].line,sar_serial_0_line,serial,0.0,line,True,0,1,1,1,False,chỉ số khớp
+serial[0].ovrun,sar_serial_0_ovrun,serial,0.0,ovrun,False,0,1,1,1,False,chỉ số khớp
+serial[0].prtyerr,sar_serial_0_prtyerr,serial,0.0,prtyerr,False,0,1,1,1,False,chỉ số khớp
+serial[0].rcvin,sar_serial_0_rcvin,serial,0.0,rcvin,False,0,1,1,1,False,chỉ số khớp
+serial[0].xmtin,sar_serial_0_xmtin,serial,0.0,xmtin,False,0,1,1,1,False,chỉ số khớp
+serial[1].brk,sar_serial_1_brk,serial,1.0,brk,False,0,1,1,0,False,chỉ số khớp
+serial[1].framerr,sar_serial_1_framerr,serial,1.0,framerr,False,0,1,1,0,False,chỉ số khớp
+serial[1].line,sar_serial_1_line,serial,1.0,line,True,0,1,1,0,False,chỉ số khớp
+serial[1].ovrun,sar_serial_1_ovrun,serial,1.0,ovrun,False,0,1,1,0,False,chỉ số khớp
+serial[1].prtyerr,sar_serial_1_prtyerr,serial,1.0,prtyerr,False,0,1,1,0,False,chỉ số khớp
+serial[1].rcvin,sar_serial_1_rcvin,serial,1.0,rcvin,False,0,1,1,0,False,chỉ số khớp
+serial[1].xmtin,sar_serial_1_xmtin,serial,1.0,xmtin,False,0,1,1,0,False,chỉ số khớp
+serial[2].brk,sar_serial_2_brk,serial,2.0,brk,False,0,1,1,0,False,chỉ số khớp
+serial[2].framerr,sar_serial_2_framerr,serial,2.0,framerr,False,0,1,1,0,False,chỉ số khớp
+serial[2].line,sar_serial_2_line,serial,2.0,line,True,0,1,1,0,False,chỉ số khớp
+serial[2].ovrun,sar_serial_2_ovrun,serial,2.0,ovrun,False,0,1,1,0,False,chỉ số khớp
+serial[2].prtyerr,sar_serial_2_prtyerr,serial,2.0,prtyerr,False,0,1,1,0,False,chỉ số khớp
+serial[2].rcvin,sar_serial_2_rcvin,serial,2.0,rcvin,False,0,1,1,0,False,chỉ số khớp
+serial[2].xmtin,sar_serial_2_xmtin,serial,2.0,xmtin,False,0,1,1,0,False,chỉ số khớp
+swap-pages.pswpin,sar_swap_pages_pswpin,swap-pages,,swap-pages.pswpin,False,1,1,1,1,True,vô hướng
+swap-pages.pswpout,sar_swap_pages_pswpout,swap-pages,,swap-pages.pswpout,False,1,1,1,1,True,vô hướng
