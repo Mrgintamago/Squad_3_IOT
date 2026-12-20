@@ -848,3 +848,46 @@ Hướng phát triển: mô hình chịu được thiếu một nguồn (vd stra
    [0,6702–0,8434] → 0,7589; kiểm thử 0,7951 [0,6781–0,8696] → 0,7951 — giống hệt (mô hình không dùng).
 7. Không ghép về tên đầy đủ: 15/23 không xác định; 8 còn lại chỉ thêm 1 lần đếm ở 1–2 mẫu, không đổi kết quả.
 8. Nguồn: description.xlsx, mã sandbox tác giả; số liệu nhóm đo. (Script ở scratchpad → script phụ lục.)
+
+### Bước 4 bổ sung (20/12): bước phân tích miền giá trị + lát cắt 23 cột — chờ duyệt
+Nhóm yêu cầu: phân tích miền giá trị toàn bộ 3 nguồn × 4 kiến trúc, output lên git, trích nguồn; cắt lát 23 cột vào báo cáo, rationale rõ.
+- Script `src/offline/exp_domain.py` (bước tùy chọn `domain` của `run_offline.py`), commit `afd642f`; đầu ra `outputs/results/offline/domain/`: columns.csv (2.325 cột), cross_arch.csv, truncated_23.csv, summary.json. Chạy: `python run_offline.py --steps domain` (~5,5 phút).
+- Kết quả phụ: mọi cột `Call_*` strace ở 4 kiến trúc là số nguyên 0–20, không thiếu (dùng cho bước 7); pcap `Rate` có giá trị vô cực ở cả 4 kiến trúc (563/449/540/483 dòng); mô tả khớp description.xlsx: sar, pcap 100%, strace 99,8%.
+
+**Tóm tắt theo kiến trúc**
+
+| Kiến trúc | Số cột bị cắt | Tổng dòng strace | Số dòng khác 0 | Số Hash khác 0 (nhãn) | Dòng khác 0 là dòng cuối của Hash |
+|---|---|---|---|---|---|
+| ARM | 12 | 21.989.296 | 15 | 15 (Mirai 14, Benign 1) | 15/15 |
+| MIPS | 3 | 29.993.871 | 3 | 3 (DarkNexus 1, Benign 1, Mirai 1) | 3/3 |
+| MIPSEL | 0 | 27.622.368 | 0 | 0 | — |
+| x86 | 9 | 25.854.653 | 10 | 10 (Mirai 9, DarkNexus 1) | 10/10 |
+
+**Chi tiết từng cột (phụ lục)**
+
+| Cột | Kiến trúc | Miền giá trị | Số dòng khác 0 | Hash : nhãn | Độ dài bản ghi | Tên đầy đủ có thể |
+|---|---|---|---|---|---|---|
+| `Call_cloc` | ARM | {0, 1} | 1 | 73ae75f7:Benign | 3879 | clock_gettime |
+| `Call_g` | ARM | {0, 1} | 1 | 71ba2e9b:Mirai | 3236 | 14 ứng viên |
+| `Call_ge` | ARM | {0, 1} | 2 | 5baaa1df:Mirai; 15719089:Mirai | 3220; 3106 | 14 ứng viên |
+| `Call_get` | ARM | {0, 1} | 2 | 54640feb:Mirai; 0ad3d4a0:Mirai | 3105; 3403 | 14 ứng viên |
+| `Call_gett` | ARM | {0, 1} | 2 | ea812e83:Mirai; f395406e:Mirai | 2439; 6383 | gettid, gettimeofday |
+| `Call_getti` | ARM | {0, 1} | 1 | 2711b285:Mirai | 4732 | gettid, gettimeofday |
+| `Call_gettime` | ARM | {0, 1} | 1 | b06692c1:Mirai | 45349 | gettimeofday |
+| `Call_na` | ARM | {0, 1} | 1 | b1a3a339:Mirai | 157 | nanosleep |
+| `Call_readlin` | ARM | {0, 1} | 1 | a13c6c32:Mirai | 2952 | readlink |
+| `Call_rt_` | ARM | {0, 1} | 1 | 7ba04865:Mirai | 3150 | rt_sigaction, rt_sigprocmask, rt_sigreturn |
+| `Call_rt_sigact` | ARM | {0, 1} | 1 | b41f4a2e:Mirai | 244 | rt_sigaction |
+| `Call_socke` | ARM | {0, 1} | 1 | 5d17639f:Mirai | 3059 | socket |
+| `Call_rt_si` | MIPS | {0, 1} | 1 | d153a697:DarkNexus | 324 | 4 ứng viên |
+| `Call_setso` | MIPS | {0, 1} | 1 | 1d944984:Benign | 308 | setsockopt |
+| `Call_wri` | MIPS | {0, 1} | 1 | 4bbe96b9:Mirai | 602 | write, writev |
+| `Call_fc` | x86 | {0, 1} | 1 | ee1a5f58:Mirai | 2635 | fcntl, fcntl64 |
+| `Call_g` | x86 | {0, 1} | 1 | 610d50e1:DarkNexus | 36450 | 14 ứng viên |
+| `Call_getd` | x86 | {0, 1} | 1 | 54bb2281:Mirai | 1622 | getdents, getdents64 |
+| `Call_ioct` | x86 | {0, 1} | 1 | 5036306b:Mirai | 112261 | ioctl |
+| `Call_r` | x86 | {0, 1} | 1 | 0aecb650:Mirai | 7118 | 13 ứng viên |
+| `Call_re` | x86 | {0, 1} | 1 | 732e8dac:Mirai | 4317 | 8 ứng viên |
+| `Call_rt_sig` | x86 | {0, 1} | 1 | 109bfa41:Mirai | 4735 | 4 ứng viên |
+| `Call_s` | x86 | {0, 1} | 1 | b70380af:Mirai | 1375 | 25 ứng viên |
+| `Call_tim` | x86 | {0, 1} | 2 | 04623ccf:Mirai; 4b4f335d:Mirai | 4526; 3400 | time, times |
