@@ -11,10 +11,10 @@ trong sandbox của CIC). Muốn mô hình nhận ra mã độc trên dữ liệ
 nhất có thể**. Sandbox này vì vậy chạy lại **đúng quy trình của CIC** và ra 3 bảng **cùng định dạng, cùng cách chia cửa
 sổ** với dataset.
 
-| Phần | Làm gì | Trạng thái (8/11) |
+| Phần | Làm gì | Trạng thái (19/12) |
 |---|---|---|
-| **I. Tái tạo dataset** | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đã hiệu chỉnh (D17, D18, D20); bộ xác nhận 300 mã độc + 40 lành tính 2/11: 340/340 lượt đủ log, sar / pcap gần dataset hơn hẳn (`05`). Chưa chạy hết hàng đợi |
-| **II. Realtime** | Đọc log **trong lúc** mẫu chạy, máy biên chấm và báo động theo thời gian | **Đã triển khai**: bộ thu thập đọc RAM máy IoT → luồng NDJSON → đường hầm `ssh -R 9900` → máy biên `src/realtime/live.py` trên laptop (luật không sar D19). Chạy sống 3/11: 80/80 lượt, Mirai 36/37 trung vị 4,8 s, báo nhầm lành tính 10/40, khớp phát lại 80/80 (`experiments/live_nosar_20261103/`). Dashboard chạy Phần II tự mở máy biên + đường hầm (8/11); báo động kèm nhãn gốc và nhãn web để biết đúng / sai |
+| **I. Tái tạo dataset** | Chạy mẫu mã độc thật, thu strace / sar / pcap như CIC, so phân phối với dataset từng đặc trưng | Đã hiệu chỉnh (D17, D18, D20); bộ xác nhận 300 mã độc + 40 lành tính 2/11: 340/340 lượt đủ log, sar / pcap gần dataset hơn hẳn (`05`). Kiểm lại trên bộ 400 mã độc khác hash + 40 lành tính 7/12: 440/440 lượt đạt, luật không sar bắt Mirai 370/382, lành tính báo nhầm 7/40 (`experiments/set400_20261207/`). Chưa chạy hết hàng đợi |
+| **II. Realtime** | Đọc log **trong lúc** mẫu chạy, máy biên chấm và báo động theo thời gian | **Đã triển khai**: bộ thu thập đọc RAM máy IoT → luồng NDJSON → đường hầm `ssh -R 9900` → máy biên `src/realtime/live.py` trên laptop (luật không sar D19). Chạy sống 3/11: 80/80 lượt, Mirai 36/37 trung vị 4,8 s, báo nhầm lành tính 10/40, khớp phát lại 80/80 (`experiments/live_nosar_20261103/`). Dashboard chạy Phần II tự mở máy biên + đường hầm (8/11); báo động kèm nhãn gốc và nhãn web để biết đúng / sai. Demo (15/12): khu **Hành vi** trên dashboard (console máy IoT + nhãn hành vi từ strace sống + mốc báo động), nút **Tạo hồ sơ hành vi** (trang HTML từ log thô, `showcase/behavior_report.py`), cờ `SHOW_PROOF=1` gõ `ps` / `netstat` trong máy IoT cuối lượt; kịch bản quay: `experiments/demo_video/` |
 
 Ràng buộc: **máy IoT không được ra Internet thật** (không có phòng lab / người chịu trách nhiệm cho việc đó), trong khi
 CIC cho ra Internet. Mọi chỗ "giống CIC" ở phía mạng vì vậy là **giả lập** (mục 3).

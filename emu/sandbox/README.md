@@ -247,6 +247,19 @@ luồng NDJSON cho máy biên ở trên.
 Cuối mỗi lượt, forwarder so phần strace đã gửi với `strace.log` thật worker nhận ở pha 2 (`summary.verified`), rồi ghi
 nốt phần còn lại. Sự kiện realtime là để theo dõi / cảnh báo; dữ liệu chuẩn vẫn là `runs/<chip>/<sha>/strace.log`.
 
+### 7.2 Demo: xem mã độc chạy và hồ sơ hành vi (15/12, spec 003)
+
+- **Khu Hành vi** (dashboard, tab Tổng quan): chọn máy đang chạy → console `qemu.log` của máy IoT, danh sách hành vi
+  gắn từ strace sống (`src/realtime/live.py`, cùng luật với trang hồ sơ: đổi tên tiến trình, watchdog, raw socket, quét
+  cổng…), mốc báo động của mô hình. Bấm 1 hành vi thấy dòng strace gốc.
+- **Tạo hồ sơ hành vi** (nút trên dashboard, `/api/report`): lượt đã xong gần nhất của mẫu → kéo `qemu.log`,
+  `strace.log`, `network.pcap`, `run.json` về laptop, chạy `showcase/behavior_report.py`, mở trang HTML tự chứa (ở đâu /
+  làm gì / mạng) trong `outputs/results/showcase/`.
+- **`SHOW_PROOF=1`** trong `sandbox.conf` của Ubuntu (mặc định tắt, đọc mỗi lượt): cuối lượt, sau khi đã dừng strace / sar /
+  bắt gói, worker gõ `ps w` + `netstat -antu` vào console máy IoT để người xem thấy mẫu còn sống. Không đổi dữ liệu thu.
+- Đã chạy thử: Mirai ARM `003b259b` Phần II, nhãn hành vi tới laptop sau 30–70 ms, mô hình báo Mirai lúc 4,9 s.
+  Kịch bản quay và cách xử lý khi hỏng: `experiments/demo_video/README.md`.
+
 ## 8. Thứ tự làm
 
 | # | Việc | Thư mục | Xong khi |
