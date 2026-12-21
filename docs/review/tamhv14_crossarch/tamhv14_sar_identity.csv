@@ -1,0 +1,87 @@
+nhom,chi_so,trang_thai,kien_truc_co,so_hash_khac_gia_tri_chinh,dinh_danh_ARM,dinh_danh_MIPS,dinh_danh_MIPSEL,dinh_danh_x86
+cpu-load,0,khớp,ARM MIPS MIPSEL x86,0,all (5467),all (4438),all (5246),all (4435)
+cpu-load,1,khớp,ARM MIPS MIPSEL x86,0,0 (5467),0 (4438),0 (5246),0 (4435)
+disk,0,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,0,dev254-0 (5467),sda (4438),sda (5246),sda (4435)
+filesystems,0,khớp,ARM MIPS MIPSEL x86,0,/dev/root (5467),/dev/root (4438),/dev/root (5246),/dev/root (4435)
+interrupts,0,khớp,ARM MIPS MIPSEL x86,0,sum (5467),sum (4438),sum (5246),sum (4435)
+interrupts,1,khớp,ARM MIPS MIPSEL x86,0,0 (5467),0 (4438),0 (5246),0 (4435)
+interrupts,2,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,0,1 (5467),2 (4438),2 (5246),1 (4435)
+interrupts,3,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,7,2 (5467),3 (4438),3 (5246),4 (4435) | 8 (7)
+interrupts,4,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,7,3 (5467),4 (4438),4 (5246),8 (4435) | 9 (7)
+interrupts,5,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,7,4 (5467),8 (4438),8 (5246),9 (4435) | 11 (7)
+interrupts,6,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,5 (5467),10 (4438),10 (5246),11 (4435) | 12 (9)
+interrupts,7,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,6 (5467),14 (4438),14 (5246),12 (4435) | 14 (9)
+interrupts,8,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,7 (5467),15 (4438),15 (5246),14 (4435) | 15 (9)
+interrupts,9,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,8 (5467),20 (4438),20 (5246),15 (4435) | NMI (9)
+interrupts,10,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,9 (5467),21 (4438),21 (5246),NMI (4435) | LOC (9)
+interrupts,11,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,10 (5467),23 (4438),23 (5246),LOC (4435) | SPU (9)
+interrupts,12,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,9,11 (5467),ERR (4438),ERR (5246),SPU (4435) | PMI (9)
+interrupts,13,lệch giữa kiến trúc,ARM x86,9,12 (5467),,,PMI (4435) | IWI (9)
+interrupts,14,lệch giữa kiến trúc,ARM x86,9,13 (5467),,,IWI (4435) | RTR (9)
+interrupts,15,lệch giữa kiến trúc,ARM x86,9,14 (5467),,,RTR (4435) | RES (9)
+interrupts,16,lệch giữa kiến trúc,ARM x86,9,15 (5467),,,RES (4435) | CAL (9)
+interrupts,17,lệch giữa kiến trúc,ARM x86,9,16 (5467),,,CAL (4435) | TLB (9)
+interrupts,18,lệch giữa kiến trúc,ARM x86,9,17 (5467),,,TLB (4435) | TRM (9)
+interrupts,19,lệch giữa kiến trúc,ARM x86,9,18 (5467),,,TRM (4435) | THR (9)
+interrupts,20,lệch giữa kiến trúc,ARM x86,9,19 (5467),,,THR (4435) | DFR (9)
+interrupts,21,lệch giữa kiến trúc,ARM x86,9,20 (5467),,,DFR (4435) | MCE (9)
+interrupts,22,lệch giữa kiến trúc,ARM x86,9,21 (5467),,,MCE (4435) | MCP (9)
+interrupts,23,lệch giữa kiến trúc,ARM x86,9,22 (5467),,,MCP (4435) | ERR (9)
+interrupts,24,lệch giữa kiến trúc,ARM x86,9,23 (5467),,,ERR (4435) | MIS (9)
+interrupts,25,lệch giữa kiến trúc,ARM x86,9,24 (5467),,,MIS (4435) | PIN (9)
+interrupts,26,lệch giữa kiến trúc,ARM x86,9,25 (5467),,,PIN (4435) | NPI (9)
+interrupts,27,lệch giữa kiến trúc,ARM x86,9,26 (5467),,,NPI (4435) | PIW (9)
+interrupts,28,lệch giữa kiến trúc,ARM x86,0,27 (5467),,,PIW (4435)
+interrupts,29,chỉ có ở 1 kiến trúc,ARM,0,28 (5467),,,
+interrupts,30,chỉ có ở 1 kiến trúc,ARM,0,29 (5467),,,
+interrupts,31,chỉ có ở 1 kiến trúc,ARM,0,30 (5467),,,
+interrupts,32,chỉ có ở 1 kiến trúc,ARM,0,31 (5467),,,
+interrupts,33,chỉ có ở 1 kiến trúc,ARM,0,32 (5467),,,
+interrupts,34,chỉ có ở 1 kiến trúc,ARM,0,33 (5467),,,
+interrupts,35,chỉ có ở 1 kiến trúc,ARM,0,34 (5467),,,
+interrupts,36,chỉ có ở 1 kiến trúc,ARM,0,35 (5467),,,
+interrupts,37,chỉ có ở 1 kiến trúc,ARM,0,36 (5467),,,
+interrupts,38,chỉ có ở 1 kiến trúc,ARM,0,37 (5467),,,
+interrupts,39,chỉ có ở 1 kiến trúc,ARM,0,38 (5467),,,
+interrupts,40,chỉ có ở 1 kiến trúc,ARM,0,39 (5467),,,
+interrupts,41,chỉ có ở 1 kiến trúc,ARM,0,40 (5467),,,
+interrupts,42,chỉ có ở 1 kiến trúc,ARM,0,41 (5467),,,
+interrupts,43,chỉ có ở 1 kiến trúc,ARM,0,42 (5467),,,
+interrupts,44,chỉ có ở 1 kiến trúc,ARM,0,43 (5467),,,
+interrupts,45,chỉ có ở 1 kiến trúc,ARM,0,44 (5467),,,
+interrupts,46,chỉ có ở 1 kiến trúc,ARM,0,45 (5467),,,
+interrupts,47,chỉ có ở 1 kiến trúc,ARM,0,46 (5467),,,
+interrupts,48,chỉ có ở 1 kiến trúc,ARM,0,47 (5467),,,
+interrupts,49,chỉ có ở 1 kiến trúc,ARM,0,48 (5467),,,
+interrupts,50,chỉ có ở 1 kiến trúc,ARM,0,49 (5467),,,
+interrupts,51,chỉ có ở 1 kiến trúc,ARM,0,50 (5467),,,
+interrupts,52,chỉ có ở 1 kiến trúc,ARM,0,51 (5467),,,
+interrupts,53,chỉ có ở 1 kiến trúc,ARM,0,52 (5467),,,
+interrupts,54,chỉ có ở 1 kiến trúc,ARM,0,53 (5467),,,
+interrupts,55,chỉ có ở 1 kiến trúc,ARM,0,54 (5467),,,
+interrupts,56,chỉ có ở 1 kiến trúc,ARM,0,55 (5467),,,
+interrupts,57,chỉ có ở 1 kiến trúc,ARM,0,56 (5467),,,
+interrupts,58,chỉ có ở 1 kiến trúc,ARM,0,57 (5467),,,
+interrupts,59,chỉ có ở 1 kiến trúc,ARM,0,58 (5467),,,
+interrupts,60,chỉ có ở 1 kiến trúc,ARM,0,59 (5467),,,
+interrupts,61,chỉ có ở 1 kiến trúc,ARM,0,60 (5467),,,
+interrupts,62,chỉ có ở 1 kiến trúc,ARM,0,61 (5467),,,
+interrupts,63,chỉ có ở 1 kiến trúc,ARM,0,62 (5467),,,
+interrupts,64,chỉ có ở 1 kiến trúc,ARM,0,63 (5467),,,
+interrupts,65,chỉ có ở 1 kiến trúc,ARM,0,64 (5467),,,
+interrupts,66,chỉ có ở 1 kiến trúc,ARM,0,65 (5467),,,
+network.net-dev,0,khớp,ARM MIPS MIPSEL x86,0,lo (5467),lo (4438),lo (5246),lo (4435)
+network.net-dev,1,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,0,eth1 (5467),eth0 (4438),eth0 (5246),eth0 (4435)
+network.net-dev,2,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,0,br-lan (5467),hwsim0 (4438),hwsim0 (5246),br-lan (4435)
+network.net-dev,3,lệch giữa kiến trúc,ARM MIPS MIPSEL,0,eth0 (5467),br-lan (4438),br-lan (5246),
+network.net-edev,0,khớp,ARM MIPS MIPSEL x86,0,lo (5467),lo (4438),lo (5246),lo (4435)
+network.net-edev,1,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,0,eth1 (5467),eth0 (4438),eth0 (5246),eth0 (4435)
+network.net-edev,2,lệch giữa kiến trúc,ARM MIPS MIPSEL x86,0,br-lan (5467),hwsim0 (4438),hwsim0 (5246),br-lan (4435)
+network.net-edev,3,lệch giữa kiến trúc,ARM MIPS MIPSEL,0,eth0 (5467),br-lan (4438),br-lan (5246),
+network.softnet,0,khớp,ARM MIPS MIPSEL x86,0,all (5467),all (4438),all (5246),all (4435)
+network.softnet,1,khớp,MIPS MIPSEL x86,0,,0 (4438),0 (5246),0 (4435)
+power-management.cpu-frequency,0,khớp,ARM MIPS MIPSEL x86,0,all (5467),all (4438),all (5246),all (4435)
+power-management.cpu-frequency,1,khớp,ARM x86,0,0 (5467),,,0 (4435)
+serial,0,khớp,MIPS MIPSEL x86,0,,0 (4438),0 (5246),0 (4435)
+serial,1,khớp,MIPS MIPSEL,0,,1 (4438),1 (5246),
+serial,2,khớp,MIPS MIPSEL,0,,2 (4438),2 (5246),

@@ -1,0 +1,44 @@
+day,kind,chip,n,alarm_any
+20261029,benign,ARM,10,4
+20261029,benign,MIPS,10,0
+20261029,benign,MIPSEL,10,0
+20261029,benign,x86,10,1
+20261029,malware,ARM,10,10
+20261029,malware,MIPS,9,9
+20261029,malware,MIPSEL,9,9
+20261029,malware,x86,9,9
+20261029,malware_other,MIPS,1,1
+20261029,malware_other,MIPSEL,1,1
+20261029,malware_other,x86,1,1
+20261029,benign,tất cả,40,5
+20261029,malware,tất cả,37,37
+20261029,malware_other,tất cả,3,3
+20261102,benign,ARM,10,4
+20261102,benign,MIPS,10,1
+20261102,benign,MIPSEL,10,2
+20261102,benign,x86,10,2
+20261102,malware,ARM,72,67
+20261102,malware,MIPS,72,72
+20261102,malware,MIPSEL,72,72
+20261102,malware,x86,72,70
+20261102,malware_other,ARM,3,3
+20261102,malware_other,MIPS,3,3
+20261102,malware_other,MIPSEL,3,3
+20261102,malware_other,x86,3,3
+20261102,benign,tất cả,40,9
+20261102,malware,tất cả,288,281
+20261102,malware_other,tất cả,12,12
+20261103,benign,ARM,10,8
+20261103,benign,MIPS,10,0
+20261103,benign,MIPSEL,10,0
+20261103,benign,x86,10,2
+20261103,malware,ARM,10,9
+20261103,malware,MIPS,9,9
+20261103,malware,MIPSEL,9,9
+20261103,malware,x86,9,9
+20261103,malware_other,MIPS,1,1
+20261103,malware_other,MIPSEL,1,1
+20261103,malware_other,x86,1,1
+20261103,benign,tất cả,40,10
+20261103,malware,tất cả,37,36
+20261103,malware_other,tất cả,3,3

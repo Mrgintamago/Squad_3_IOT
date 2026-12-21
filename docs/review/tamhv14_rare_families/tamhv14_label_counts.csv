@@ -1,0 +1,10 @@
+nhan,so_hash_ban_dau,so_hash_sau_can_chinh,train,val,test,la_lop_family
+Benign,9678,9323,5967,1491,1865,True
+Mirai,7602,7368,4715,1179,1474,True
+DarkNexus,225,219,140,35,44,True
+Gafgyt,69,60,38,10,12,True
+Generic,47,47,29,8,10,True
+Tsunami,3,3,2,1,0,False
+Agent,2,2,2,0,0,False
+Rudedevil,1,1,1,0,0,False
+Unknown,2647,0,0,0,0,False

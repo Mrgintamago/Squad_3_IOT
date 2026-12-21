@@ -118,7 +118,7 @@ class DirtyReader:
     đọc + dò trọn vùng tốn ~0,5 s CPU/giây mỗi máy, 3 máy là 1,5 nhân giành của QEMU). Kernel đánh dấu soft-dirty
     (bit 55 của /proc/<pid>/pagemap) cho trang tiến trình QEMU ghi kể từ lần xoá (echo 4 > clear_refs). Lần đầu đọc trọn.
     poll() → (bản sao RAM, các trang vừa đổi nối liền canh trang) hoặc None nếu QEMU đã tắt.
-    ponytail: trang bị ghi đúng lúc giữa đọc pagemap và xoá cờ thì lỡ tới lần ghi sau; dòng strace lỡ được bù từ đĩa /
+    giới hạn: trang bị ghi đúng lúc giữa đọc pagemap và xoá cờ thì lỡ tới lần ghi sau; dòng strace lỡ được bù từ đĩa /
     strace.log thật như dòng vắt trang. Kernel không có soft-dirty thì đọc trọn vùng như cũ."""
 
     def __init__(self, pid, region):

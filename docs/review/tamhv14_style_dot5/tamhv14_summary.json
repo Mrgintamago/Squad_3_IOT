@@ -1,0 +1,80 @@
+{
+ "tai_lieu": "dot5",
+ "so_doan": 369,
+ "so_phat_hien": 55,
+ "theo_nhom": {
+  "thuật ngữ": 28,
+  "văn phong": 23,
+  "số": 4
+ },
+ "theo_quy_tac": {
+  "số lớn thiếu dấu hàng nghìn": 4,
+  "online / offline": 26,
+  "syscall": 2,
+  "gạch ngang dài": 23
+ },
+ "so_cum_in_dam": 300,
+ "tu_tieng_anh_khac_nhau": 210,
+ "tu_tieng_anh_nhieu_nhat": [
+  [
+   "docs",
+   30
+  ],
+  [
+   "review",
+   30
+  ],
+  [
+   "family",
+   25
+  ],
+  [
+   "outputs",
+   23
+  ],
+  [
+   "results",
+   22
+  ],
+  [
+   "Internet",
+   12
+  ],
+  [
+   "scripts",
+   10
+  ],
+  [
+   "binary",
+   8
+  ],
+  [
+   "Random",
+   7
+  ],
+  [
+   "card",
+   7
+  ],
+  [
+   "json",
+   7
+  ],
+  [
+   "Ubuntu",
+   7
+  ],
+  [
+   "botnet",
+   6
+  ],
+  [
+   "recall",
+   6
+  ],
+  [
+   "Forest",
+   6
+  ]
+ ]
+}

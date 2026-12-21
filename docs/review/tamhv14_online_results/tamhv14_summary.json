@@ -1,0 +1,154 @@
+{
+ "live_20261103": {
+  "n_runs": 80,
+  "n_scorings": 1162,
+  "alpha": 0.0013404825737265414,
+  "benign_false_alarm": "10/40",
+  "benign_false_alarm_by_chip": {
+   "arm": "8/10",
+   "mips": "0/10",
+   "mipsel": "0/10",
+   "x86": "2/10"
+  },
+  "benign_alarm_time_median_s": 17.7405,
+  "mirai_detected": "36/37",
+  "mirai_detected_by_chip": {
+   "arm": "9/10",
+   "mips": "9/9",
+   "mipsel": "9/9",
+   "x86": "9/9"
+  },
+  "mirai_within_10s": "25/37",
+  "mirai_time_median_s": 4.8415,
+  "mirai_time_p90_s": 35.7935,
+  "other_families_detected": "3/3",
+  "other_families": {
+   "DarkNexus": 3
+  },
+  "alarms_after_120s": {
+   "n": 5,
+   "all_at_end_of_run": true,
+   "chips": {
+    "arm": 5
+   },
+   "kinds": {
+    "Mirai": 3,
+    "Benign": 2
+   }
+  },
+  "scoring_latency_ms": {
+   "median": 1.3189000019337982,
+   "p95": 6.0917649840121175,
+   "n": 1162
+  }
+ },
+ "collect_20261103": {
+  "n_runs": 80,
+  "verified_runs": 80,
+  "runs_with_seq_gaps": 0,
+  "dropped_total": 0,
+  "first_strace_s": {
+   "median": 1.2302820682525635,
+   "p90": 2.0354986906051638,
+   "n": 80
+  },
+  "first_strace_s_by_chip": {
+   "arm": 1.561036467552185,
+   "mips": 1.2310515642166138,
+   "mipsel": 1.5763880014419556,
+   "x86": 0.6946405172348022
+  },
+  "first_sar_s": {
+   "median": 2.7025699615478516,
+   "p90": 38.33967437744141,
+   "n": 80
+  },
+  "first_sar_s_by_chip": {
+   "arm": 32.378540992736816,
+   "mips": 2.569151997566223,
+   "mipsel": 2.8318769931793213,
+   "x86": 1.788006067276001
+  },
+  "first_pcap_s": {
+   "median": 3.475048542022705,
+   "p90": 16.301574254035966,
+   "n": 80
+  },
+  "first_pcap_s_by_chip": {
+   "arm": 11.910988450050354,
+   "mips": 1.5398496389389038,
+   "mipsel": 2.0236709117889404,
+   "x86": 6.394082427024841
+  }
+ },
+ "bundle_bytes": 7880275,
+ "replay_all_chips": [
+  {
+   "day": "20261029",
+   "kind": "benign",
+   "chip": "tất cả",
+   "n": 40,
+   "alarm_any": 5
+  },
+  {
+   "day": "20261029",
+   "kind": "malware",
+   "chip": "tất cả",
+   "n": 37,
+   "alarm_any": 37
+  },
+  {
+   "day": "20261029",
+   "kind": "malware_other",
+   "chip": "tất cả",
+   "n": 3,
+   "alarm_any": 3
+  },
+  {
+   "day": "20261102",
+   "kind": "benign",
+   "chip": "tất cả",
+   "n": 40,
+   "alarm_any": 9
+  },
+  {
+   "day": "20261102",
+   "kind": "malware",
+   "chip": "tất cả",
+   "n": 288,
+   "alarm_any": 281
+  },
+  {
+   "day": "20261102",
+   "kind": "malware_other",
+   "chip": "tất cả",
+   "n": 12,
+   "alarm_any": 12
+  },
+  {
+   "day": "20261103",
+   "kind": "benign",
+   "chip": "tất cả",
+   "n": 40,
+   "alarm_any": 10
+  },
+  {
+   "day": "20261103",
+   "kind": "malware",
+   "chip": "tất cả",
+   "n": 37,
+   "alarm_any": 36
+  },
+  {
+   "day": "20261103",
+   "kind": "malware_other",
+   "chip": "tất cả",
+   "n": 3,
+   "alarm_any": 3
+  }
+ ],
+ "no_source_in_repo": [
+  "phát lại sandbox 07/12 (7/40, 370/382, luật ba nguồn 39/40): chỉ có trong docs/worklog/quang.md, chưa có thư mục thí nghiệm / tệp kết quả",
+  "truyền tới máy biên ~3 ms: outputs/results/sandbox/20261103/README.md (đo sau khi trừ lệch đồng hồ), chưa có script"
+ ]
+}

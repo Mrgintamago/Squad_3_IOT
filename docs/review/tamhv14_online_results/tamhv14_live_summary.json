@@ -1,0 +1,43 @@
+{
+ "n_runs": 80,
+ "n_scorings": 1162,
+ "alpha": 0.0013404825737265414,
+ "benign_false_alarm": "10/40",
+ "benign_false_alarm_by_chip": {
+  "arm": "8/10",
+  "mips": "0/10",
+  "mipsel": "0/10",
+  "x86": "2/10"
+ },
+ "benign_alarm_time_median_s": 17.7405,
+ "mirai_detected": "36/37",
+ "mirai_detected_by_chip": {
+  "arm": "9/10",
+  "mips": "9/9",
+  "mipsel": "9/9",
+  "x86": "9/9"
+ },
+ "mirai_within_10s": "25/37",
+ "mirai_time_median_s": 4.8415,
+ "mirai_time_p90_s": 35.7935,
+ "other_families_detected": "3/3",
+ "other_families": {
+  "DarkNexus": 3
+ },
+ "alarms_after_120s": {
+  "n": 5,
+  "all_at_end_of_run": true,
+  "chips": {
+   "arm": 5
+  },
+  "kinds": {
+   "Mirai": 3,
+   "Benign": 2
+  }
+ },
+ "scoring_latency_ms": {
+  "median": 1.3189000019337982,
+  "p95": 6.0917649840121175,
+  "n": 1162
+ }
+}

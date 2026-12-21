@@ -1,0 +1,142 @@
+{
+  "alpha": 0.0013404825737265414,
+  "rare6": [
+    {
+      "Hash": "2e3a8f4554cd24964841de3f6dc2761d45051324d5aa11aac0f952cc944602ac",
+      "MalwareFamily": "Agent",
+      "Arch": "ARM",
+      "alarm": false,
+      "r_min": 0.012064343163538873
+    },
+    {
+      "Hash": "a95e6c1f77c27a8a702d7abf0f253d3d46ad5342464fd8cad1a75d33bf94f044",
+      "MalwareFamily": "Tsunami",
+      "Arch": "ARM",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "b04de82e7fabd30ff90f8e4a83600191295ec92c2b750edeb4d1735cc67685d5",
+      "MalwareFamily": "Tsunami",
+      "Arch": "ARM",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "b70614e76ddb67409b2f1641f5b5f9b88fe26a8c422463f44a2f9aeb547e3d2c",
+      "MalwareFamily": "Tsunami",
+      "Arch": "ARM",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "ac32d173a0d1c965dc395bae5e3e36a90206a60cc2c99dd1cef3269c51a6870f",
+      "MalwareFamily": "Agent",
+      "Arch": "MIPSEL",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "d7aa8821cfe60ea4b6f4feca2df99d0ac664aee4dc05d5e101181ddea3ddc2bd",
+      "MalwareFamily": "Rudedevil",
+      "Arch": "MIPSEL",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    }
+  ],
+  "seed": 42,
+  "sample10": [
+    {
+      "Hash": "15af195b0ab85519e4c773187b0265eeb961c8135ae8e2444cf97109195d4758",
+      "Arch": "MIPSEL",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.10017123287671233
+    },
+    {
+      "Hash": "07b5e0a1b60fed6ec06953380ae8c7c093991c6670c839a0efc9fc8d3872be66",
+      "Arch": "MIPS",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.125
+    },
+    {
+      "Hash": "43f50ceca766e4d8a79b3a70c7fd6918636fc063dca0155f3e56171986f49510",
+      "Arch": "MIPSEL",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.1678082191780822
+    },
+    {
+      "Hash": "ccad4738791109c88f7259b42223a01f06dec0ee56213b0b13351c8631eb9990",
+      "Arch": "MIPS",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.005136986301369863
+    },
+    {
+      "Hash": "1afe50853fb2c7c1480dd47e918ae10498b8279d065bc74bd9793364e09dd274",
+      "Arch": "MIPS",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.375
+    },
+    {
+      "Hash": "f214ab908f63fd6a027e1dd3e2e4e45fa9f3e91c6e3e6e6a1b1e4e52de2b5b02",
+      "Arch": "ARM",
+      "MalwareFamily": "Mirai",
+      "alarm": false,
+      "r_min": 0.012064343163538873
+    },
+    {
+      "Hash": "403ea049ea72622e5ee0644799fec3dbf266d3840dcfa565390650ee1fee7066",
+      "Arch": "x86",
+      "MalwareFamily": "Mirai",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "aefdf7c1b39beccceaeac24070081319d1aa0f711e15036214269fa819974115",
+      "Arch": "MIPSEL",
+      "MalwareFamily": "Mirai",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "1403017b44e7f65d1a3655a1edff705f8a8f31ff936cbdd8a02949dc1d9b1b58",
+      "Arch": "ARM",
+      "MalwareFamily": "Mirai",
+      "alarm": false,
+      "r_min": 0.020777479892761394
+    },
+    {
+      "Hash": "bff2eb9185a300e7f16cd851c7ecce7fc9d9de07b047387260def877dde2c4a9",
+      "Arch": "MIPS",
+      "MalwareFamily": "Mirai",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    }
+  ],
+  "all604": {
+    "Benign": {
+      "n": 355,
+      "alarm": 1,
+      "no_cham": 0
+    },
+    "DarkNexus": {
+      "n": 6,
+      "alarm": 5,
+      "no_cham": 0
+    },
+    "Gafgyt": {
+      "n": 9,
+      "alarm": 9,
+      "no_cham": 0
+    },
+    "Mirai": {
+      "n": 234,
+      "alarm": 213,
+      "no_cham": 0
+    }
+  }
+}

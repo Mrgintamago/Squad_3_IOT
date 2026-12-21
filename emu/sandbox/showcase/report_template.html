@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- Khuôn trang của behavior_report.py: dữ liệu nhúng ở DATA, vẽ bằng SVG. Mọi chuỗi lấy từ log chỉ gán qua textContent. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hồ sơ hành vi mẫu</title>
+<style>
+:root { --bg:#111217; --card:#181b1f; --card2:#22252b; --line:#2c2f36; --text:#ccccdc; --strong:#fff; --muted:#8e8e9e; --dim:#6e6e7e;
+  --mono:"Roboto Mono",ui-monospace,Consolas,monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif; }
+header { padding:18px 24px 14px; border-bottom:1px solid var(--line); }
+header h1 { margin:0; font-size:20px; font-weight:500; color:var(--strong); }
+header .meta { color:var(--muted); font-size:13px; margin-top:4px; }
+main { padding:16px 24px 40px; }
+.cols { display:grid; gap:16px; }
+.cols.two { grid-template-columns:1fr 1fr; }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:2px; padding:0 14px 14px; margin-bottom:12px; }
+.panel h2 { font-size:15px; font-weight:500; color:var(--strong); margin:0 -2px 8px; height:40px; display:flex; align-items:center; gap:8px; }
+.panel h2 .n { color:var(--dim); font-weight:400; font-size:13px; }
+.runhead { font-size:16px; color:var(--strong); margin:4px 0 10px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.tag { font-size:12px; padding:1px 8px; border-radius:2px; background:var(--card2); color:var(--text); }
+.tag.mal { background:#c4162a; color:#fff; } .tag.ben { background:#37872d; color:#fff; }
+ul.sum { margin:0; padding-left:18px; } ul.sum li { margin:3px 0; }
+/* tầng thực thi lồng nhau */
+.layer { border:1px solid var(--line); border-radius:3px; padding:10px 12px 12px; margin-top:6px; }
+.layer > .lt { font-weight:500; color:var(--strong); display:flex; gap:8px; align-items:center; margin-bottom:4px; }
+.layer.laptop { border-color:#3d71d9; } .layer.ubuntu { border-color:#ff9830; background:rgba(255,152,48,.03); }
+.layer.iot { border-color:#f2495c; background:rgba(242,73,92,.05); }
+.ev { display:grid; grid-template-columns:minmax(160px,auto) 1fr; gap:2px 12px; font-size:13px; padding:3px 0; border-bottom:1px dashed var(--line); }
+.ev:last-child { border-bottom:0; }
+.ev .k { color:var(--muted); } .ev .v { color:var(--strong); }
+.ev .q { grid-column:1/-1; font:11.5px var(--mono); color:var(--dim); white-space:pre-wrap; word-break:break-all; }
+.ev .q b { font-weight:400; color:#6e9fff; }
+.lock { margin-top:8px; font-size:13px; color:#73bf69; }
+/* biểu đồ */
+svg { display:block; width:100%; font:11px Inter,system-ui,sans-serif; }
+svg text { fill:var(--muted); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin:6px 0 2px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+#tip { position:fixed; pointer-events:none; z-index:9; max-width:560px; background:#22252b; border:1px solid #3a3d45; border-radius:2px;
+  padding:8px 10px; box-shadow:0 4px 16px rgba(0,0,0,.6); display:none; font-size:13px; }
+#tip .r { font:11.5px var(--mono); color:var(--muted); margin-top:4px; white-space:pre-wrap; word-break:break-all; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; color:var(--muted); font-weight:500; border-bottom:1px solid var(--line); padding:4px 6px; }
+td { border-bottom:1px solid var(--line); padding:4px 6px; vertical-align:top; }
+td.t { font:12px var(--mono); color:var(--muted); white-space:nowrap; }
+td.raw { font:11px var(--mono); color:var(--dim); word-break:break-all; }
+tr.ev-row { cursor:pointer; } tr.ev-row:hover td { background:rgba(204,204,220,.04); }
+.miss { color:#ff9830; font-size:13px; }
+footer { color:var(--dim); font-size:12px; padding:0 24px 24px; }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><div class="meta" id="meta"></div></header>
+<main><div class="cols" id="cols"></div></main>
+<footer id="foot"></footer>
+<div id="tip"><div id="tipl"></div><div class="r" id="tipr"></div></div>
+<script>
+const DATA = /*__DATA__*/null;
+const G = { exec:["Chạy file","#5794f2"], spawn:["Sinh tiến trình","#8ab8ff"], daemon:["Tách nền","#b877d9"],
+  rename:["Đổi tên (giấu)","#f2495c"], lock:["Khoá 1 bản / mở cổng","#ff9830"], dns:["Hỏi DNS","#fade2a"],
+  connect:["Kết nối ra ngoài","#ffb357"], scan:["Quét","#ff4057"], rawsock:["Socket thô","#e0226e"], watchdog:["Watchdog","#c4162a"],
+  file:["File","#73bf69"], kill:["Đụng tiến trình khác","#ff7383"], print:["In màn hình","#9fa7b3"] };
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const NS = "http://www.w3.org/2000/svg";
+const sv = (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; };
+const fmt = x => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+const tip = document.getElementById("tip");
+function hover(node, label, raw) {
+  node.addEventListener("mousemove", ev => { tipl.textContent = label; tipr.textContent = raw || ""; tip.style.display = "block";
+    tip.style.left = Math.min(ev.clientX + 14, innerWidth - 580) + "px"; tip.style.top = (ev.clientY + 14) + "px"; });
+  node.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+const runs = DATA.runs, two = runs.length > 1;
+const T = Math.max(...runs.map(r => r.duration || 120), ...runs.flatMap(r => r.events.map(e => e.t1 || e.t)), 10);
+const NDST = Math.max(1, ...runs.map(r => new Set(r.conns.filter(c => !c.sandbox).map(c => c.dst)).size));
+const R0 = runs[0];
+document.getElementById("title").textContent = two ? `So sánh hành vi: ${runs.map(r => r.label).join(" và ")} (${R0.chip})` : `Hồ sơ hành vi: ${R0.label} · ${R0.chip} · ${R0.sha256.slice(0, 12)}`;
+document.getElementById("meta").textContent = `Mỗi lượt: mẫu chạy trong một máy IoT giả lập riêng, giải nén mới cho từng mẫu; dữ liệu là log thật của lượt (strace, gói tin, console máy IoT). Rê chuột lên mọi điểm để xem dòng log gốc.`;
+document.getElementById("foot").textContent = `Sinh lúc ${DATA.generated} bằng emu/sandbox/showcase/behavior_report.py. Trang không chứa file mẫu; IP đích là địa chỉ mẫu nhắm tới, gói không rời sandbox.`;
+
+for (const r of runs) {
+  const col = el("div"); cols.appendChild(col);
+  const mal = !/lành|benign/i.test(r.label);
+  const h = el("div", "runhead"); h.append(el("span", "tag " + (mal ? "mal" : "ben"), r.label), el("span", null, `${r.chip.toUpperCase()} · ${r.sha256.slice(0, 16)}…`),
+    el("span", "tag", r.started.replace("T", " ")), el("span", "tag", `quan sát ${r.duration} s · mạng: ${r.net_mode.split(":")[0].split(" (")[0]}`));
+  col.appendChild(h);
+  // tóm tắt
+  const ps = el("div", "panel"); ps.appendChild(el("h2", null, "Tóm tắt")); const ul = el("ul", "sum");
+  r.summary.forEach(s => ul.appendChild(el("li", null, s))); ps.appendChild(ul);
+  if (r.missing.length) ps.appendChild(el("p", "miss", "Thiếu dữ liệu: " + r.missing.join(", ")));
+  col.appendChild(ps);
+  // ở đâu
+  const pw = el("div", "panel"); pw.appendChild(el("h2", null, "1. Mẫu chạy ở đâu"));
+  const L = { laptop: ["Laptop Windows (người điều khiển)", null], ubuntu: ["Máy ảo Ubuntu (VMware) · chạy trình giả lập QEMU và gateway giả", null],
+              iot: [`Máy IoT giả lập · chip ${r.arch || r.chip} · mẫu chạy ở đây`, null] };
+  let parent = pw;
+  for (const k of ["laptop", "ubuntu", "iot"]) {
+    const b = el("div", "layer " + k); b.appendChild(el("div", "lt", L[k][0]));
+    for (const e of r.evidence.filter(x => x.layer === k)) {
+      const row = el("div", "ev"); row.append(el("span", "k", e.key), el("span", "v", e.value));
+      const q = el("span", "q"); q.append(el("b", null, e.src + "  "), document.createTextNode(e.quote)); row.appendChild(q); b.appendChild(row);
+    }
+    parent.appendChild(b); parent = b;
+  }
+  pw.appendChild(el("div", "lock", "Mạng riêng của máy IoT chỉ tới được gateway ngõ cụt; luật cô lập được kiểm thật trước mỗi đợt chạy (sandbox check: KIỂM THẬT cô lập)."));
+  col.appendChild(pw);
+  // làm gì: dòng thời gian
+  const pt = el("div", "panel"); pt.appendChild(el("h2", null, "2. Mẫu đã làm gì")); col.appendChild(pt);
+  const lanes = r.procs.map(p => ({ key: p.pid, name: `pid ${p.pid}` + (p.names.length ? ` "${p.names.at(-1)}"` : "") + (p.ppid ? ` ← ${p.ppid}` : " (file mẫu)"), p }));
+  if (r.events.some(e => e.pid == null)) lanes.push({ key: null, name: "mạng (gói tin)" });
+  const W = 1000, LH = 22, top = 8, left = 170, H = top + lanes.length * LH + 26;
+  const s = sv("svg", { viewBox: `0 0 ${W} ${H}` }); pt.appendChild(s);
+  const x = t => left + (W - left - 10) * Math.max(0, Math.min(t, T)) / T;
+  for (let t = 0; t <= T; t += T > 60 ? 20 : 10) { s.appendChild(sv("line", { x1: x(t), x2: x(t), y1: top, y2: H - 20, stroke: "#2c2f36" })); s.appendChild(sv("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, t + " s")); }
+  lanes.forEach((ln, i) => {
+    const y = top + i * LH + LH / 2;
+    const tx = sv("text", { x: 4, y: y + 4 }); tx.textContent = ln.name.length > 28 ? ln.name.slice(0, 27) + "…" : ln.name; s.appendChild(tx);
+    if (ln.p) s.appendChild(sv("rect", { x: x(ln.p.start), y: y - 3, width: Math.max(1, x(ln.p.end ?? T) - x(ln.p.start)), height: 6, fill: "#3a3d45", rx: 1 }));
+    for (const e of r.events.filter(e => e.pid === ln.key || (ln.key == null && e.pid == null))) {
+      const c = (G[e.group] || ["", "#ccc"])[1];
+      const m = e.t1 != null ? sv("rect", { x: x(e.t), y: y - 7, width: Math.max(4, x(e.t1) - x(e.t)), height: 14, fill: c, "fill-opacity": .55, stroke: c })
+                             : sv("circle", { cx: x(e.t), cy: y, r: 5.5, fill: c, stroke: "#111217", "stroke-width": 1.5 });
+      hover(m, `${fmt(e.t)} s · ${e.label}${e.detail ? ": " + e.detail : ""}${e.n > 1 ? ` (×${e.n})` : ""}`, (e.line ? `strace.log dòng ${e.line}\n` : "") + e.raw);
+      s.appendChild(m);
+    }
+  });
+  const lg = el("div", "legend"); [...new Set(r.events.map(e => e.group))].forEach(g => { const sp = el("span"); const i = el("i"); i.style.background = G[g][1]; sp.append(i, G[g][0]); lg.appendChild(sp); });
+  pt.appendChild(lg);
+  // bảng diễn biến
+  const tb = el("table"); tb.innerHTML = "<tr><th>Thời điểm</th><th>Tiến trình</th><th>Hành vi</th><th>Chi tiết</th></tr>";
+  for (const e of r.events) {
+    const tr = el("tr", "ev-row");
+    tr.append(el("td", "t", fmt(e.t) + " s"), el("td", "t", e.pid == null ? "mạng" : String(e.pid)), el("td", null, e.label + (e.n > 1 ? ` ×${e.n}` : "")), el("td", null, e.detail));
+    const raw = el("tr"); raw.style.display = "none"; const td = el("td", "raw", (e.line ? `strace.log:${e.line}  ` : "") + e.raw); td.colSpan = 4; raw.appendChild(td);
+    tr.onclick = () => raw.style.display = raw.style.display ? "" : "none";
+    tb.append(tr, raw);
+  }
+  const pe = el("div", "panel"); pe.appendChild(el("h2", null, "Diễn biến theo thời gian")); const nn = el("span", "n", `${r.events.length} hành vi · bấm 1 dòng để xem log gốc`); pe.firstChild.appendChild(nn);
+  pe.appendChild(r.events.length ? tb : el("p", "miss", "Không có hành vi nào được nhận ra.")); col.appendChild(pe);
+  // mạng
+  const pn = el("div", "panel"); pn.appendChild(el("h2", null, "3. Lưu lượng mạng do mẫu tạo")); col.appendChild(pn);
+  const mine = r.conns.filter(c => !c.sandbox), sb = r.conns.length - mine.length;
+  const idx = new Map(); mine.forEach(c => { if (!idx.has(c.dst)) idx.set(c.dst, idx.size); });
+  const ports = {}; mine.forEach(c => { const k = `${c.proto} ${c.dport ?? ""}`.trim(); ports[k] = (ports[k] || 0) + 1; });
+  const top5 = Object.entries(ports).sort((a, b) => b[1] - a[1]).slice(0, 6), PC = ["#ff4057", "#fade2a", "#5794f2", "#73bf69", "#b877d9", "#ff9830"];
+  const pcol = k => { const i = top5.findIndex(p => p[0] === k); return i < 0 ? "#6e6e7e" : PC[i]; };
+  const NH = 220, s2 = sv("svg", { viewBox: `0 0 ${W} ${NH + 30}` }); pn.appendChild(s2);
+  const y2 = i => 8 + (NH - 8) * (1 - (i + .5) / NDST);
+  for (let t = 0; t <= T; t += T > 60 ? 20 : 10) { s2.appendChild(sv("line", { x1: x(t), x2: x(t), y1: 4, y2: NH + 4, stroke: "#2c2f36" })); s2.appendChild(sv("text", { x: x(t), y: NH + 22, "text-anchor": "middle" }, t + " s")); }
+  s2.appendChild(sv("text", { x: 4, y: 16 }, `${NDST} IP đích`)); s2.appendChild(sv("text", { x: 4, y: NH }, "IP đích (theo thứ tự xuất hiện)"));
+  for (const c of mine) {
+    const k = `${c.proto} ${c.dport ?? ""}`.trim(), d = sv("circle", { cx: x(c.t), cy: y2(idx.get(c.dst)), r: 3, fill: pcol(k), "fill-opacity": .85 });
+    hover(d, `${fmt(c.t)} s · ${c.proto}${c.flags ? " " + c.flags : ""} → ${c.dst}${c.dport != null ? ":" + c.dport : ""}`, "network.pcap (gói rời máy IoT)"); s2.appendChild(d);
+  }
+  const lg2 = el("div", "legend"); top5.forEach(([k, n]) => { const sp = el("span"); const i = el("i"); i.style.background = pcol(k); sp.append(i, `${k}: ${n} lần thử`); lg2.appendChild(sp); });
+  const sp = el("span"); const ii = el("i"); ii.style.background = "#3a3d45"; sp.append(ii, `kênh của sandbox (worker CIC, không vẽ): ${sb} gói`); lg2.appendChild(sp);
+  pn.appendChild(lg2);
+  if (!mine.length) pn.appendChild(el("p", "miss", "Mẫu không gửi gói nào ra ngoài."));
+}
+if (two) cols.classList.add("two");
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+nguon,ARM,MIPS,MIPSEL,x86,hop_U,giao_I
+strace (tên chung),109,117,121,115,133,92
+sar (tên gốc),443,373,373,374,500,313
+pcap,39,39,39,39,39,39

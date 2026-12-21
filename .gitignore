@@ -70,3 +70,6 @@ outputs/results/realtime/live_console.*
 outputs/results/offline_*/split_offline.json
 # Hình của các chế độ phụ, sinh lại bằng src/run_offline.py
 outputs/figures/offline_*/
+
+# trang hồ sơ hành vi sinh ra + log thô kéo về (emu/sandbox/showcase): tạo lại bằng nút trên dashboard
+outputs/results/showcase/

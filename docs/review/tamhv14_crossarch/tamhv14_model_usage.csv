@@ -1,0 +1,151 @@
+danh_sach,hang,dac_trung,nguon,loai_cot_sar,la_cot_dinh_danh
+mo_hinh_gon_K100,1,strace_sem_set_tid_address_mean,strace,,False
+mo_hinh_gon_K100,2,strace_sem_mmap_max,strace,,False
+mo_hinh_gon_K100,3,pcap_Telnet_mean,pcap,,False
+mo_hinh_gon_K100,4,strace_sem_mmap_std,strace,,False
+mo_hinh_gon_K100,5,strace_sem_writev_max,strace,,False
+mo_hinh_gon_K100,6,sar_disk_0_avgqu_sz_mean,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,7,strace_sem_mprotect_std,strace,,False
+mo_hinh_gon_K100,8,sar_network_net_sock_tcpsck_mean,sar,vô hướng,False
+mo_hinh_gon_K100,9,strace_sem_sigprocmask_max,strace,,False
+mo_hinh_gon_K100,10,strace_sem_setsid_mean,strace,,False
+mo_hinh_gon_K100,11,strace_sem_read_mean,strace,,False
+mo_hinh_gon_K100,12,sar_memory_pgtbl_std,sar,vô hướng,False
+mo_hinh_gon_K100,13,strace_sem_brk_std,strace,,False
+mo_hinh_gon_K100,14,strace_sem_munmap_mean,strace,,False
+mo_hinh_gon_K100,15,pcap_Header_Length_mean,pcap,,False
+mo_hinh_gon_K100,16,strace_sem_mmap_mean,strace,,False
+mo_hinh_gon_K100,17,strace_sem_execve_std,strace,,False
+mo_hinh_gon_K100,18,strace_sem_readlink_mean,strace,,False
+mo_hinh_gon_K100,19,sar_serial_0_xmtin_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,20,sar_kernel_file_nr_std,sar,vô hướng,False
+mo_hinh_gon_K100,21,pcap_Std_max,pcap,,False
+mo_hinh_gon_K100,22,sar_cpu_load_0_iowait_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,23,pcap_Telnet_std,pcap,,False
+mo_hinh_gon_K100,24,pcap_Rate_mean,pcap,,False
+mo_hinh_gon_K100,25,sar_network_softnet_1_total_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,26,pcap_IAT_std,pcap,,False
+mo_hinh_gon_K100,27,strace_sem_sendto_mean,strace,,False
+mo_hinh_gon_K100,28,pcap_syn_flag_number_mean,pcap,,False
+mo_hinh_gon_K100,29,sar_interrupts_6_all_mean,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,30,sar_kernel_file_nr_mean,sar,vô hướng,False
+mo_hinh_gon_K100,31,sar_serial_0_xmtin_max,sar,chỉ số khớp,False
+mo_hinh_gon_K100,32,pcap_Min_mean,pcap,,False
+mo_hinh_gon_K100,33,sar_memory_commit_percent_mean,sar,vô hướng,False
+mo_hinh_gon_K100,34,strace_sem_mprotect_mean,strace,,False
+mo_hinh_gon_K100,35,strace_sem_mprotect_max,strace,,False
+mo_hinh_gon_K100,36,pcap_Header_Length_max,pcap,,False
+mo_hinh_gon_K100,37,strace_sem_times_mean,strace,,False
+mo_hinh_gon_K100,38,strace_sem_prctl_mean,strace,,False
+mo_hinh_gon_K100,39,sar_disk_0_await_max,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,40,strace_sem_time_std,strace,,False
+mo_hinh_gon_K100,41,strace_sem_sigaction_std,strace,,False
+mo_hinh_gon_K100,42,strace_sem_ioctl_std,strace,,False
+mo_hinh_gon_K100,43,sar_cpu_load_0_idle_std,sar,chỉ số khớp,False
+mo_hinh_gon_K100,44,strace_sem_fstat_mean,strace,,False
+mo_hinh_gon_K100,45,sar_network_softnet_1_total_std,sar,chỉ số khớp,False
+mo_hinh_gon_K100,46,pcap_syn_flag_number_std,pcap,,False
+mo_hinh_gon_K100,47,strace_sem_set_tid_address_std,strace,,False
+mo_hinh_gon_K100,48,strace_sem_send_mean,strace,,False
+mo_hinh_gon_K100,49,sar_interrupts_6_CPU0_mean,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,50,strace_sem_select_mean,strace,,False
+mo_hinh_gon_K100,51,sar_network_net_etcp_retrseg_mean,sar,vô hướng,False
+mo_hinh_gon_K100,52,pcap_Number_mean,pcap,,False
+mo_hinh_gon_K100,53,sar_filesystems_0_MBfsused_std,sar,chỉ số khớp,False
+mo_hinh_gon_K100,54,pcap_IAT_max,pcap,,False
+mo_hinh_gon_K100,55,sar_filesystems_0_MBfsused_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,56,strace_sem_open_mean,strace,,False
+mo_hinh_gon_K100,57,sar_cpu_load_0_usr_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,58,strace_sem_wait4_std,strace,,False
+mo_hinh_gon_K100,59,pcap_Min_std,pcap,,False
+mo_hinh_gon_K100,60,sar_memory_active_std,sar,vô hướng,False
+mo_hinh_gon_K100,61,sar_memory_commit_mean,sar,vô hướng,False
+mo_hinh_gon_K100,62,sar_memory_commit_max,sar,vô hướng,False
+mo_hinh_gon_K100,63,pcap_Header_Length_std,pcap,,False
+mo_hinh_gon_K100,64,strace_sem_sigprocmask_std,strace,,False
+mo_hinh_gon_K100,65,pcap_TCP_std,pcap,,False
+mo_hinh_gon_K100,66,strace_sem_open_std,strace,,False
+mo_hinh_gon_K100,67,pcap_IPv_mean,pcap,,False
+mo_hinh_gon_K100,68,sar_memory_kstack_std,sar,vô hướng,False
+mo_hinh_gon_K100,69,pcap_Time_To_Live_mean,pcap,,False
+mo_hinh_gon_K100,70,sar_network_net_dev_1_txpck_mean,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,71,strace_sem_writev_mean,strace,,False
+mo_hinh_gon_K100,72,strace_sem_close_std,strace,,False
+mo_hinh_gon_K100,73,sar_cpu_load_0_sys_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,74,strace_sem_exit_group_std,strace,,False
+mo_hinh_gon_K100,75,sar_process_and_context_switch_proc_mean,sar,vô hướng,False
+mo_hinh_gon_K100,76,sar_cpu_load_0_usr_std,sar,chỉ số khớp,False
+mo_hinh_gon_K100,77,strace_sem_getsockname_mean,strace,,False
+mo_hinh_gon_K100,78,sar_network_net_dev_1_txpck_std,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,79,pcap_Time_To_Live_max,pcap,,False
+mo_hinh_gon_K100,80,sar_network_net_ip6_imcpck6_mean,sar,vô hướng,False
+mo_hinh_gon_K100,81,sar_network_net_dev_1_rxkB_mean,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,82,strace_sem_fcntl_mean,strace,,False
+mo_hinh_gon_K100,83,strace_sem_cacheflush_mean,strace,,False
+mo_hinh_gon_K100,84,pcap_ack_flag_number_std,pcap,,False
+mo_hinh_gon_K100,85,strace_sem_exit_std,strace,,False
+mo_hinh_gon_K100,86,pcap_Max_std,pcap,,False
+mo_hinh_gon_K100,87,strace_sem_set_thread_area_mean,strace,,False
+mo_hinh_gon_K100,88,sar_memory_pgtbl_mean,sar,vô hướng,False
+mo_hinh_gon_K100,89,pcap_Tot_sum_mean,pcap,,False
+mo_hinh_gon_K100,90,pcap_UDP_mean,pcap,,False
+mo_hinh_gon_K100,91,sar_memory_buffers_mean,sar,vô hướng,False
+mo_hinh_gon_K100,92,sar_network_net_sock6_udp6sck_mean,sar,vô hướng,False
+mo_hinh_gon_K100,93,sar_cpu_load_0_usr_max,sar,chỉ số khớp,False
+mo_hinh_gon_K100,94,sar_queue_runq_sz_mean,sar,vô hướng,False
+mo_hinh_gon_K100,95,sar_disk_0_rd_sec_std,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,96,strace_sem_fcntl_max,strace,,False
+mo_hinh_gon_K100,97,sar_interrupts_0_all_mean,sar,chỉ số khớp,False
+mo_hinh_gon_K100,98,strace_sem_ioctl_max,strace,,False
+mo_hinh_gon_K100,99,sar_network_net_dev_1_rxpck_mean,sar,chỉ số lệch giữa kiến trúc,False
+mo_hinh_gon_K100,100,strace_sem_close_mean,strace,,False
+shap_top50_lightgbm_day_du,1,strace_sem_mmap_max,strace,,False
+shap_top50_lightgbm_day_du,2,strace_sem_set_tid_address_mean,strace,,False
+shap_top50_lightgbm_day_du,3,strace_sem_sigprocmask_max,strace,,False
+shap_top50_lightgbm_day_du,4,sar_network_net_etcp_retrseg_mean,sar,vô hướng,False
+shap_top50_lightgbm_day_du,5,strace_sem_readlink_mean,strace,,False
+shap_top50_lightgbm_day_du,6,sar_network_net_sock_tcpsck_mean,sar,vô hướng,False
+shap_top50_lightgbm_day_du,7,strace_sem_mprotect_std,strace,,False
+shap_top50_lightgbm_day_du,8,pcap_Telnet_mean,pcap,,False
+shap_top50_lightgbm_day_du,9,strace_sem_sendto_mean,strace,,False
+shap_top50_lightgbm_day_du,10,strace_sem_writev_std,strace,,False
+shap_top50_lightgbm_day_du,11,strace_sem_mmap_std,strace,,False
+shap_top50_lightgbm_day_du,12,strace_sem_gettid_max,strace,,False
+shap_top50_lightgbm_day_du,13,strace_sem_nanosleep_std,strace,,False
+shap_top50_lightgbm_day_du,14,sar_serial_0_xmtin_mean,sar,chỉ số khớp,False
+shap_top50_lightgbm_day_du,15,pcap_Rate_mean,pcap,,False
+shap_top50_lightgbm_day_du,16,strace_sem_prctl_mean,strace,,False
+shap_top50_lightgbm_day_du,17,sar_disk_0_await_std,sar,chỉ số lệch giữa kiến trúc,False
+shap_top50_lightgbm_day_du,18,sar_disk_0_avgrq_sz_std,sar,chỉ số lệch giữa kiến trúc,False
+shap_top50_lightgbm_day_du,19,pcap_Std_max,pcap,,False
+shap_top50_lightgbm_day_du,20,sar_network_net_ip6_imcpck6_mean,sar,vô hướng,False
+shap_top50_lightgbm_day_du,21,strace_sem_set_tid_address_std,strace,,False
+shap_top50_lightgbm_day_du,22,strace_sem_munmap_mean,strace,,False
+shap_top50_lightgbm_day_du,23,strace_sem_writev_max,strace,,False
+shap_top50_lightgbm_day_du,24,strace_sem_sigprocmask_mean,strace,,False
+shap_top50_lightgbm_day_du,25,sar_cpu_load_0_usr_max,sar,chỉ số khớp,False
+shap_top50_lightgbm_day_du,26,strace_sem_chdir_mean,strace,,False
+shap_top50_lightgbm_day_du,27,strace_sem_getdents_std,strace,,False
+shap_top50_lightgbm_day_du,28,sar_serial_0_xmtin_max,sar,chỉ số khớp,False
+shap_top50_lightgbm_day_du,29,strace_sem_send_mean,strace,,False
+shap_top50_lightgbm_day_du,30,strace_sem_read_mean,strace,,False
+shap_top50_lightgbm_day_du,31,sar_memory_pgtbl_std,sar,vô hướng,False
+shap_top50_lightgbm_day_du,32,pcap_Rate_max,pcap,,False
+shap_top50_lightgbm_day_du,33,strace_sem_cacheflush_mean,strace,,False
+shap_top50_lightgbm_day_du,34,strace_sem_setsid_mean,strace,,False
+shap_top50_lightgbm_day_du,35,strace_sem_writev_mean,strace,,False
+shap_top50_lightgbm_day_du,36,sar_network_net_dev_1_txpck_std,sar,chỉ số lệch giữa kiến trúc,False
+shap_top50_lightgbm_day_du,37,sar_cpu_load_0_iowait_mean,sar,chỉ số khớp,False
+shap_top50_lightgbm_day_du,38,strace_sem_wait4_mean,strace,,False
+shap_top50_lightgbm_day_du,39,pcap_Rate_std,pcap,,False
+shap_top50_lightgbm_day_du,40,sar_disk_0_await_mean,sar,chỉ số lệch giữa kiến trúc,False
+shap_top50_lightgbm_day_du,41,sar_memory_dirty_mean,sar,vô hướng,False
+shap_top50_lightgbm_day_du,42,sar_filesystems_0_MBfsused_std,sar,chỉ số khớp,False
+shap_top50_lightgbm_day_du,43,pcap_Telnet_std,pcap,,False
+shap_top50_lightgbm_day_du,44,sar_kernel_file_nr_std,sar,vô hướng,False
+shap_top50_lightgbm_day_du,45,strace_sem_mmap_mean,strace,,False
+shap_top50_lightgbm_day_du,46,pcap_HTTP_max,pcap,,False
+shap_top50_lightgbm_day_du,47,strace_sem_sigprocmask_std,strace,,False
+shap_top50_lightgbm_day_du,48,strace_sem_ioctl_std,strace,,False
+shap_top50_lightgbm_day_du,49,strace_sem_sendto_std,strace,,False
+shap_top50_lightgbm_day_du,50,strace_sem_sendto_max,strace,,False

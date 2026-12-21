@@ -16,6 +16,7 @@ Không chạy khi Ubuntu còn route ra Internet hoặc kiểm cô lập chưa Đ
 (có thể do mã độc tạo) được trình duyệt hiện bằng chữ thuần.
 """
 import argparse
+import base64
 import glob
 import json
 import os
@@ -52,7 +53,9 @@ echo ROUTE=$(ip route show default 2>/dev/null | head -1)
 echo TUN=$(ss -ltn 2>/dev/null | grep -c '127.0.0.1:9900')
 tmux has-session -t sbxrun 2>/dev/null && echo RUN=1
 tmux has-session -t sbxfix 2>/dev/null && echo FIX=1
-tail -n 40 $SBX_VAR/logs/sandbox_$(date +%Y%m%d).log 2>/dev/null | sed 's/^/L=/'"""
+tail -n 40 $SBX_VAR/logs/sandbox_$(date +%Y%m%d).log 2>/dev/null | sed 's/^/L=/'
+# console máy IoT đang chạy (spec 003 US3, chỉ đọc): đuôi data/<sha>/qemu.log ghi trong 5 phút gần nhất, base64 1 dòng
+now=$(date +%s); for f in $SBX_VAR/data/*/qemu.log; do [ -f "$f" ] && [ $((now - $(stat -c %Y "$f"))) -lt 300 ]   && echo "K=$(basename "$(dirname "$f")") $(tail -c 6000 "$f" | base64 -w0)"; done"""
 
 # Phần I: tiến độ + chất lượng lượt chạy (part1_feed.py), gửi kèm lệnh ssh (thư mục dashboard/ không đồng bộ sang Ubuntu)
 REMOTE += "\necho P=$(python3 - <<'PYEOF'\n" + open(os.path.join(HERE, "part1_feed.py"), encoding="utf-8").read() + "\nPYEOF\n)"
@@ -95,7 +98,7 @@ def live_status():
         return {"fresh": False, "runs": []}
     runs = []
     for r in d.get("runs", [])[-40:]:
-        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "truth", "web", "t", "ended", "alarms", "n", "gaps", "last")})
+        runs.append({k: r.get(k) for k in ("run_id", "chip", "sha", "kind", "truth", "web", "t", "ended", "alarms", "n", "gaps", "last", "events")})
     return {"fresh": time.time() - st.st_mtime < 10, "runs": runs, "skew_ms": d.get("clock_skew_ms_est"),
             "summary": d.get("summary")}
 
@@ -257,6 +260,45 @@ def stop_receiver():
             p.terminate()
 
 
+RAW_FILES = ("qemu.log", "strace.log", "network.pcap", "run.json")     # đủ cho trang hồ sơ (behavior_report.py)
+SHOWCASE = os.path.join(REPO, "outputs", "results", "showcase")
+
+
+def act_report(body):
+    """Nút "Hồ sơ hành vi" (spec 003): lượt đã XONG gần nhất của mẫu (sha đầu, từ khu Hành vi) trên Ubuntu → kéo 4 file thô
+    về outputs/results/showcase/runs/<chip>/<thư mục lượt>/ (1 lệnh ssh, tar ra stdout) → sinh trang → mở trên laptop.
+    Chỉ đọc phía Ubuntu. Không gửi sha thì lấy lượt xong mới nhất."""
+    import io
+    import tarfile
+    sha = str(body.get("sha") or "")
+    if not re.fullmatch(r"[0-9a-f]{0,64}", sha):
+        return 400, "sha không hợp lệ"
+    r = ssh_cmd(f". /etc/iot-sandbox.conf; d=$(ls -td $SBX_VAR/runs/*/{sha}*_*/ 2>/dev/null | head -1); "
+                f'[ -n "$d" ] || exit 3; echo "$d" >&2; cd "$d" && tar -cf - --ignore-failed-read {" ".join(RAW_FILES)} 2>/dev/null',
+                timeout=120)
+    if r.returncode == 3:
+        return 404, "chưa có lượt nào xong của mẫu này trên Ubuntu (lượt đang chạy thì chờ xong)"
+    m = re.search(r"/runs/(arm|mips|mipsel|x86)/([0-9a-f]{64}_\d{14})/", r.stderr.decode("utf-8", "replace"))
+    if not m or not r.stdout:
+        return 500, "không kéo được log thô: " + r.stderr.decode("utf-8", "replace")[-200:]
+    dst = os.path.join(SHOWCASE, "runs", m.group(1), m.group(2))
+    os.makedirs(dst, exist_ok=True)
+    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as t:
+        for x in t.getmembers():
+            if x.isfile() and x.name in RAW_FILES:           # chỉ đúng 4 tên đã xin, không đường dẫn lạ
+                with open(os.path.join(dst, x.name), "wb") as f:
+                    f.write(t.extractfile(x).read())
+    out = os.path.join(SHOWCASE, f"{m.group(1)}_{m.group(2)[:8]}_{m.group(2)[-14:]}.html")
+    p = subprocess.run([shutil.which("python") or "python", os.path.join(HOST_DIR, "showcase", "behavior_report.py"), dst,
+                        "-o", out], capture_output=True, timeout=180, creationflags=NO_WIN,
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    if p.returncode != 0:
+        return 500, "sinh trang lỗi: " + p.stderr.decode("utf-8", "replace")[-300:]
+    if not LOCAL:
+        webbrowser.open("file:///" + out.replace(os.sep, "/"))
+    return 200, f"đã mở {os.path.relpath(out, REPO)}"
+
+
 def act_stop():
     r = ssh_cmd("tmux has-session -t sbxrun 2>/dev/null && tmux send-keys -t sbxrun C-c && echo SENT")
     return (200, "đã gửi Ctrl+C: worker dọn mẫu dở (tối đa 120 s)") if b"SENT" in r.stdout else (409, "không có lượt nào đang chạy")
@@ -313,8 +355,20 @@ def fetch_once(vmrun, ubuntu=True):
         STATE.update(s, ssh_miss=miss)
 
 
+ANSI = re.compile(r"\x1b(\[[0-9;?]*[ -/]*[@-~]|[@-Z\\-_])|[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def console_text(b64):
+    """base64 đuôi qemu.log → chữ thuần (bỏ mã điều khiển terminal; chữ do mã độc in ra vẫn là dữ liệu, trang gán textContent)."""
+    try:
+        raw = base64.b64decode(b64)
+    except ValueError:
+        return ""
+    return ANSI.sub("", raw.decode("utf-8", "replace").replace("\r\n", "\n"))
+
+
 def parse(lines, s):
-    s["log"], s["queue"], s["conf"] = [], {}, {}
+    s["log"], s["queue"], s["conf"], s["console"] = [], {}, {}, {}
     s["check"] = {"n": None, "at": None, "bad": []}       # sandbox check gần nhất (logs/setup_check_*.log)
     for x in lines:
         k, _, v = x.partition("=")
@@ -352,6 +406,9 @@ def parse(lines, s):
             s["check"]["bad"].append(v)
         elif k == "L":
             s["log"].append(v)
+        elif k == "K" and " " in v:
+            sha, _, b = v.partition(" ")
+            s["console"][sha[:12]] = console_text(b)
         elif k == "P":
             try:
                 s["part1"] = json.loads(v)
@@ -422,6 +479,8 @@ class H(BaseHTTPRequestHandler):
             code, msg = act_run(body)
         elif self.path == "/api/stop":
             code, msg = act_stop()
+        elif self.path == "/api/report":
+            code, msg = act_report(body)
         elif self.path in ("/api/check", "/api/fix"):
             code, msg = act_check(self.path == "/api/fix")
         else:
