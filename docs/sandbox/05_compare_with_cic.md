@@ -172,6 +172,11 @@ hash chạy lại (đêm / ngày, x86 hôm nay / bộ 160) chênh 0,01–0,04.
   - Bảng chi tiết chip × thước × nguồn (bắt Mirai, lành tính báo nhầm, báo động đầu tiên, |Δlogit| CI95): README
     thí nghiệm mục 3. Theo E9 lành tính bị báo nhầm vì sar (luật sar 10/10 mọi chip); thước không sar bắt Mirai thấp
     nhất ở ARM (67/72) vì strace ARM thường < 120 syscall.
+- **Bộ 400 + 40 lành tính (7/12, hash khác bộ 300, cùng D18 / D20, `experiments/set400_20261207/`):** 440/440 đạt.
+  - Luật không sar: bắt Mirai 370/382 (ARM 95/96, MIPS 92/95, MIPSEL 93/96, x86 90/95), lành tính báo nhầm 7/40
+    (ARM 2, MIPS 0, MIPSEL 1, x86 4). E9 ba nguồn: lành tính báo nhầm 39/40 → kết luận bỏ sar của 2/11 lặp lại trên bộ mới.
+  - |Δlogit| sar TB: ARM 3,49 / MIPS 6,83 / MIPSEL 4,58 / x86 7,91 (2/11: 2,04 / 5,31 / 6,78 / 13,12); pcap 3,2–3,9
+    (2/11: 3,3–4,2). Khác hash nên chỉ so mức, không so cặp.
 - **Chạy sống luật không sar (3/11, bộ 29/10, D18 / D20, `experiments/live_nosar_20261103/`, bản xuất
   `outputs/results/sandbox/20261103/`):** lành tính bị báo 10/40 (ARM 8), Mirai 36/37. Cùng 40 chương trình lành tính
   qua 3 phiên (29/10 D17, 2/11 và 3/11 D18; `figures_20261104/`, hình `benign_by_hash.png`): báo nhầm 5 / 9 / 10 trên
@@ -199,7 +204,7 @@ Bảng từng đặc trưng: `emu/sandbox/experiments/benign_part1_20261029/READ
 6. Giả C2 cho họ hiếm (dịch ngược có mục tiêu giao thức C2) — ưu tiên thấp.
 7. ✅ Bộ 300 + 40 lành tính theo D18 / D20 (2/11). ✅ Mặc định repo đã đổi sang D18 / D20 (6/12, khớp `run.json` 2/11 và 3/11:
    MIPSEL rst 0.03, x86 unreach 0.15, hàng xóm MIPS / MIPSEL, `DNS_AAAA=nodata`, `NTP_OFF="x86"`, ARM 2 máy, x86 1 máy).
-   Còn: chạy hết hàng đợi (không bắt buộc, mục đích so phân phối đã đủ với bộ 300).
+   ✅ Kiểm lại trên bộ 400 khác hash (7/12, mục 4c). Còn: chạy hết hàng đợi (không bắt buộc, mục đích so phân phối đã đủ).
 8. Đo nhiễu chạy lại lúc máy chủ rảnh (cùng hash, cùng cấu hình) cho cả E9 và KS. Đã có nhiễu giữa 2 phiên cùng chậm
    (31/10 chiều và đêm 31/10 → 1/11): E9 sar 0,2–1,0, KS sar 0,004 (`ntp_x86_20261030` mục 5). Phiên chậm do Ubuntu chạy tiếp
    từ trạng thái tạm dừng (mục 4c); đo lại sau khi bật mới. 2/11 (bật mới): MIPS khác lượt DNS6 29/10 cỡ 2–3 ở sar /

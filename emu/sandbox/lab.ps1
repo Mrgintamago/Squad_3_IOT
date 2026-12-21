@@ -127,8 +127,21 @@ function LoadConf {
     $old = Join-Path $HostDir "host\lab.conf"     # lab.conf của bản cũ nằm ở host\
     if (-not (Test-Path $ConfPath) -and (Test-Path $old)) { Move-Item $old $ConfPath; Warn "Đã chuyển host\lab.conf → $ConfPath" }
     if (-not (Test-Path $ConfPath)) {
+        # chạy từ worktree khác của repo (vd nhánh bcck) chưa có lab.conf: lấy lab.conf của worktree đã chạy được (cùng
+        # máy ảo, cùng khoá). 2026-12-19: tạo từ example (VM_USER=sandbox, VM_IP .56.10) làm SSH bị từ chối, phải doctor
+        $sib = $null
+        try {
+            foreach ($l in @(& git -C $HostDir worktree list --porcelain 2>$null)) {
+                if ($l -notmatch '^worktree (.+)$') { continue }
+                $f = Join-Path ($Matches[1] -replace '/', '\') "emu\sandbox\lab.conf"
+                if ((Test-Path $f) -and ((Resolve-Path $f).Path -ne [IO.Path]::GetFullPath($ConfPath))) { $sib = $f; break }
+            }
+        } catch { }
+        if ($sib) { Copy-Item $sib $ConfPath; Warn "Chưa có lab.conf, đã chép từ worktree khác: $sib" }
+        else {
         Copy-Item (Join-Path $HostDir "lab.conf.example") $ConfPath
         Warn "Chưa có lab.conf, đã tạo từ lab.conf.example: $ConfPath (sửa VM_IP, VM_USER, VMX_PATH)"
+        }
     }
     $c = ReadKV $ConfPath
     $script:VmIp = $c["VM_IP"]; $script:VmUser = $c["VM_USER"]; $script:SshKey = $c["SSH_KEY"]
@@ -199,6 +212,8 @@ function VmRunning {
         default { return (SshOk) }
     }
 }
+# VmMaybeUp: VMware / VirtualBox báo máy tắt thì khỏi thử SSH (chờ ConnectTimeout 5 s) và dò IP (~10 s) vô ích
+function VmMaybeUp { if ($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") { return (VmRunning) }; return $true }
 function VmxGet([string]$k) {
     if (-not $script:VmxPath -or -not (Test-Path $script:VmxPath)) { return $null }
     foreach ($l in Get-Content $script:VmxPath) { if ($l -match "^$([regex]::Escape($k))\s*=\s*`"(.*)`"") { $v = $Matches[1] } }
@@ -860,7 +875,7 @@ function Doctor {
         Bad "Thiếu OpenSSH Client của Windows"
         if (Fix "bật OpenSSH Client" @("Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0 | Out-Null") -Admin) { $script:Fails--; Warn "Mở cửa sổ PowerShell mới để có lệnh ssh." }
     }
-    if ((SshOk) -or (FindIp)) { Ok "SSH vào $(Target) được (khoá $($script:SshKey))" }
+    if ((VmMaybeUp) -and ((SshOk) -or (FindIp))) { Ok "SSH vào $(Target) được (khoá $($script:SshKey))" }
     else {
         if ($script:Mode -ne "ssh" -and -not (VmRunning)) {
             Bad "Máy Ubuntu chưa bật / chưa tới được"
@@ -908,7 +923,7 @@ function Doctor {
 # StartVm: bật máy Ubuntu (nếu tắt) và chờ SSH được. CmdStart: thêm đồng bộ code + bật worker máy IoT
 function StartVm {
     LoadConf; DetectVirt
-    if ((SshOk) -or (FindIp)) { Say "Ubuntu đang chạy ($($script:VmIp))." }
+    if ((VmMaybeUp) -and ((SshOk) -or (FindIp))) { Say "Ubuntu đang chạy ($($script:VmIp))." }
     else {
         if (-not (AutoVm)) { Die "Chạy: .\lab.ps1 doctor" }
         switch ($script:Mode) {
@@ -922,16 +937,17 @@ function StartVm {
         while (-not (SshOk)) {
             if ((Get-Date) -gt $end) { Die "Không SSH được sau 3 phút (card Host-only của Ubuntu có IP chưa?). Chạy: .\lab.ps1 doctor" }
             if ((Get-Date) -gt $next) {
-                if (FindIp) { break }
                 # cổng 22 mở chưa có nghĩa là thiếu khoá: sshd vừa khởi động có thể chưa nhận đăng nhập. Chỉ dừng khi
-                # ssh trả lời rõ "Permission denied" (khoá bị từ chối); còn lại chờ tiếp tới hết 3 phút
+                # ssh trả lời rõ "Permission denied" (khoá bị từ chối); còn lại chờ tiếp tới hết 3 phút.
+                # Cổng 22 ở VM_IP đã mở thì IP đúng: không dò IP (FindIp quét mạng ~10 s, 19/12 làm trễ 14 s sau khi
+                # sshd đã nghe); chỉ dò khi IP cũ không trả lời
                 if ((PortOpen @($script:VmIp)).Count -gt 0) {
                     $a2 = (SshArgs) + @("-o", "BatchMode=yes", (Target), "true")
                     if ("$(& ssh @a2 2>&1)" -match 'Permission denied') { Die "Ubuntu đã bật ở $($script:VmIp) nhưng không nhận khoá SSH của laptop: lab doctor (mục 1) chép khoá, cần mật khẩu Ubuntu 1 lần" }
-                }
+                } elseif (FindIp) { break }
                 $next = (Get-Date).AddSeconds(15)
             }
-            Start-Sleep 3
+            Start-Sleep 1
         }
     }
 }
@@ -962,6 +978,7 @@ function CmdStop {
             Rsh "sandbox stop --force" | Out-Null
         }
     }
+    StopDashboards
     # VmPowerOff chờ máy tắt hẳn (tối đa 2 phút, quá thì hỏi tắt cứng) rồi báo: trước chỉ gửi lệnh tắt, không báo gì
     # nên trông như kẹt
     if ($script:Mode -in "vmware", "virtualbox") {
@@ -1470,9 +1487,18 @@ function TunnelDown($p) { if ($p -and -not $p.HasExited) { & taskkill.exe /PID $
 # Dashboard thật (emu/sandbox/dashboard/app.py) chưa có: chỉ báo, không mở bản mẫu dữ liệu giả
 # DashOk: có dashboard thật (app.py) + Python trên laptop → e2e giao phần chọn / chạy cho dashboard
 function DashOk { (Test-Path (Join-Path $HostDir "dashboard\app.py")) -and [bool](Get-Command python -ErrorAction SilentlyContinue) }
+# StopDashboards: tắt mọi dashboard (app.py của sandbox, mọi worktree) đang chạy ngầm cùng ssh con của nó. Trước đây không
+# ai tắt: 21/12 còn 4 tiến trình từ 19/12 (2 của worktree bcck), cùng hỏi Ubuntu qua SSH và giành cổng 8765 / 9900
+function StopDashboards {
+    $ds = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match 'emu\\sandbox\\dashboard\\app\.py' })
+    foreach ($p in $ds) { & taskkill.exe /PID $p.ProcessId /T /F 2>$null | Out-Null }
+    if ($ds.Count) { Info "Đã tắt $($ds.Count) tiến trình dashboard cũ" }
+}
 function StartDashboard {
     $app = Join-Path $HostDir "dashboard\app.py"
     if (-not (Test-Path $app)) { Info "Dashboard web chưa có (đang làm, bản mẫu: dashboard\prototype_ui.html): tiếp tục trong terminal"; return }
+    StopDashboards
     # cửa sổ ẩn: lỗi của dashboard ghi ra dashboard.log (gitignore), không thì mất hết dấu vết
     $p = Start-Process python -ArgumentList @("`"$app`"") -WindowStyle Hidden -PassThru `
         -RedirectStandardError (Join-Path $HostDir "dashboard.log") -RedirectStandardOutput (Join-Path $env:TEMP "iot_dashboard.out.log")
