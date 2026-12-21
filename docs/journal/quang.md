@@ -17,6 +17,19 @@
 
 ---
 
+## 2026-12-21 — "Bật lab SSH lỗi / nối lâu": lỗi ở phía laptop, không phải SSH (Quang)
+
+**Bối cảnh:** mấy hôm nay bật lab hay báo SSH không được hoặc chờ lâu.
+**Vấn đề / quyết định:** đo trước khi sửa. Nhật ký sshd trong Ubuntu ngày 19/12: 14.978 lần đăng nhập (bảng theo dõi 1,5 s +
+dashboard 5 s mỗi lần mở SSH mới), chậm nhất 0,09 s, không lần nào quá hạn → sshd và mạng Host-only ổn. Lỗi thật: (1) chạy
+`lab.ps1` ở worktree `Squad_3_IOC_bcck` chưa có lab.conf → lấy từ example (`VM_USER=sandbox`, IP .56.10), log sshd ghi
+"Invalid user sandbox"; (2) máy đang tắt vẫn thử SSH (chờ 5 s) rồi dò IP; (3) lúc chờ boot cứ 15 s chạy FindIp (quét mạng,
+Get-NetNeighbor lần đầu ~5 s), chặn vòng lặp cả khi sshd đã nghe ở đúng VM_IP. Sửa cả ba trong `lab.ps1`.
+**Đã thử:** đo từ máy tắt đến SSH được: bản cũ 50,9 / 50,2 s, bản mới 30,6 s (Ubuntu tự boot tới sshd ~25 s).
+**Kết luận / bài học:** lab.conf nằm theo từng worktree, mỗi worktree mới là một lần cấu hình sai; nay tự chép từ worktree khác.
+Thấy "SSH lỗi" thì xem `journalctl -u ssh` trong Ubuntu trước: biết ngay lỗi nằm ở phía nào.
+**Câu hỏi mở:** `lab.sh` (bản Linux) có cùng vòng chờ, chưa sửa vì nhóm chạy trên Windows.
+
 ## 2026-12-15 — Demo trực tiếp: console máy IoT + hành vi gắn nhãn (Quang)
 
 - **Quyết định:** "thấy mã độc chạy trong máy ảo" lúc đang chạy = đặt cạnh nhau console của chính máy IoT (`root@OpenWrt`, lệnh
