@@ -1728,3 +1728,22 @@ Bảng xuất thành ảnh từ đúng bảng của báo cáo (`docs/review/scri
 tamhv14_slide/`), vì công cụ Canva không tạo được bảng mới trên trang slide. Trang 7: Bảng 2.7; trang 9 tách hai (Bảng 2.3;
 Bảng 2.4 + 2.6); thêm trang Hình 2.1, 2.2 sau trang lối tắt; trang 11: Bảng 2.10; trang 19: Bảng 2.14 thay biểu đồ Canva;
 thêm trang Bảng 2.16 + 2.17 sau trang 21; trang 8: Sơ đồ 2.2 bản vẽ lại.
+
+Đã làm trên Canva (21/12), bộ slide từ 33 lên 36 trang:
+
+| Trang mới | Nội dung |
+|---|---|
+| 7 | thêm Bảng 2.7 (3 Hash × 6 đặc trưng, tên đầy đủ ở chú thích) |
+| 8 | Sơ đồ 2.2 thay bằng bản vẽ lại ("Hash"), dòng nguồn như báo cáo |
+| 9 | Bước 2 (1/2): Bảng 2.3 + ba gạch đầu dòng về 23 cột cắt cụt (câu 2.1.4 của báo cáo) |
+| 10 (mới) | Bước 2 (2/2): Bảng 2.4 (bảng Canva, thu hẹp) cạnh Bảng 2.6; thêm câu "Thông tin duy nhất bị mất…" của báo cáo |
+| 11 | Bảng 2.12: ba ô cập nhật theo báo cáo ("một luật đơn … phát hiện 99,3%", "1,0000", "Độ dài bản ghi (số dòng mỗi nguồn của Hash)") |
+| 12 (mới) | Hình 2.1, Hình 2.2 (bản vẽ lại) + chú thích, nguồn |
+| 13 | thêm Bảng 2.10; "0,07%" → "0,07 điểm phần trăm" như báo cáo |
+| 21 | biểu đồ Canva của Hình 3.4 thay bằng Bảng 2.14 + câu "Bỏ cả hai lối tắt…" |
+| 24 (mới) | Bảng 2.16 + Bảng 2.17 + ba câu của mục 2.2.3 |
+
+Số chân trang 10–36 và các ô "Slide N" ở trang Bộ chỉ số (nay 30), trang Demo (nay 35) đã đánh số lại. Ảnh bảng /
+hình đưa vào Canva bằng đường dẫn GitHub (raw) ở commit ec5ed07 / e9ce49f vì Canva không nằm trong danh sách mạng
+của phiên. Chưa sửa (không thuộc phần Tâm): trang 26 vẽ Sơ đồ 2.6 bằng khối Canva ("hash CIC"); trang 27, 30 còn dùng
+"cảnh báo".
