@@ -283,7 +283,7 @@ thời gian hoạt động. Bài toán này thuộc nhóm phân loại sớm chu
 để dự đoán một tệp Windows có độc hại hay không; độ chính xác đạt 80% sau 1 giây và 93% sau 5 giây, so với khoảng 5 phút
 của phân tích động thông thường [N7]. Khi chuyển sang phát hiện theo từng tiến trình trên hệ thống đang chạy, mỗi quyết
 định có thể dẫn tới diệt tiến trình nên sai số của từng lần dự đoán không còn được trung bình hóa; tỉ lệ báo nhầm 14%
-được chính các tác giả đánh giá là quá cao, và việc làm mượt qua hai lần đo liên tiếp hoặc yêu cầu ít nhất hai cảnh báo
+được chính các tác giả đánh giá là quá cao, và việc làm mượt qua hai lần đo liên tiếp hoặc yêu cầu ít nhất hai lần báo động
 giúp giảm báo nhầm [N8]. Một hướng khác dùng mô hình hai tầng: mô hình nhẹ xử lý phần lớn trường hợp, các trường hợp
 lưng chừng được chuyển sang mô hình sâu chạy trên cửa sổ lời gọi hệ thống [N9]. Đối với IoT, Kumar và cộng sự phát hiện
 sớm botnet từ lưu lượng tại biên mạng [11].

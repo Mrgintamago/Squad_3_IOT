@@ -1632,8 +1632,8 @@ Công cụ: `docs/review/scripts/tamhv14_docx_build.py` (đọc báo cáo gốc,
 | 1 | Chương 1 (1.1–1.10), thay toàn bộ | `chuong1_ban_chot.md` | ✅ duyệt 20/12 |
 | 2 | Chương 2 (2.1 ✅, 2.2 ✅ duyệt từng mục), đã đưa vào docx; 5 hình vẽ lại bằng `tamhv14_figures.py` | `chuong2_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
 | 3 | Chương 3 (3.1 ✅, 3.2 ✅ duyệt từng mục), đã đưa vào docx; Hình 3.1–3.5 vẽ lại | `chuong3_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
-| 4 | Mở đầu, Kết luận (4a), danh mục ký hiệu (4b), phụ lục A–L (4c), tài liệu tham khảo đánh số lại (4d); danh mục bảng / hình và mục lục do Word sinh lại | `mo_dau_ket_luan_ban_chot.md`, `danh_muc_ky_hieu_ban_chot.md`, `phu_luc_ban_chot.md`, `tamhv14_tai_lieu/` | 🟡 4a–4c duyệt 21/12, đã đưa vào docx; 4d chờ duyệt |
-| 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ⬜ |
+| 4 | Mở đầu, Kết luận (4a), danh mục ký hiệu (4b), phụ lục A–L (4c), tài liệu tham khảo đánh số lại (4d); danh mục bảng / hình và mục lục do Word sinh lại | `mo_dau_ket_luan_ban_chot.md`, `danh_muc_ky_hieu_ban_chot.md`, `phu_luc_ban_chot.md`, `tamhv14_tai_lieu/` | ✅ 4a–4d duyệt 21/12, đã đưa vào docx |
+| 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ✅ 21/12, xem đoạn "Đợt 5" |
 
 Còn mở trong đợt 1: nguồn mới để dạng [Nx] trong docx tới đợt 4 (đánh số lại). 20/12, sau khi mở mạng: kiểm được N1, N2, N3,
 N4, N5, N7, N8, N9 từ trang gốc (bảng nguồn ở cuối `chuong1_ban_chot.md`); N6, N10 chưa kiểm được (Springer chặn truy cập
@@ -1703,3 +1703,11 @@ Phụ lục thêm thành mục cấp 1 "PHỤ LỤC" sau tài liệu tham khảo
 sinh. Còn mở: N6 (nay [5]) và N10 (nay [17]) nhóm tự kiểm trong trình duyệt (đã thống nhất "Giữ, nhóm tự kiểm"); số
 trang trong trích dẫn bài báo bộ dữ liệu (cũ [5], nay [6], "tr. 5, 8, 9") chờ bản PDF; vị trí trong Vovk (cũ [19], nay
 [26]) cho tính chất P(r ≤ α) ≤ α.
+
+**Đợt 5 (21/12): rà văn phong bản cuối.** `tamhv14_style_audit.py` trên bản sạch (dừng ở tài liệu tham khảo) → 55 phát
+hiện, kết quả ở `docs/review/tamhv14_style_dot5/`; phần Phụ lục rà riêng trên `phu_luc_ban_chot.md` → 5 phát hiện. Một
+lỗi thật đã sửa: mục 1.9 "yêu cầu ít nhất hai cảnh báo" → "hai lần báo động" (thuật ngữ quyết định của hệ thống). Còn lại
+đều là bắt nhầm: 26 "offline" trong đường dẫn `outputs/results/offline/`, `src/offline/` hoặc ở lần đầu kèm tiếng Việt
+(mục 1.8); 23 "—" là ô trống trong bảng; 4 "số lớn" là mã lần chạy (`mipsel-2-20261103052117-…`) và tiền tố Hash
+(`01233770`, `15719089`); 2–3 "syscall" là tên trang man `syscalls(2)`. Kiểm thêm: bản đánh dấu sau khi chấp nhận mọi
+thay đổi (accept_changes.py) trùng từng đoạn với bản sạch; cả hai đạt `validate.py`.
