@@ -32,7 +32,7 @@ MIPS, chiếm 2.161 dòng strace (dòng 22.095.819 đến 22.097.979 của tệp
 đồng bộ thời gian với nhau (mục 1.3) và số dòng khác nhau giữa các mẫu. Vì vậy đơn vị để phân loại và để chia dữ liệu
 là mẫu (Hash), không phải từng dòng.
 
-@@giữ_hình Sơ đồ 2.2
+@@vẽ_lại so_do_2_2 | Sơ đồ 2.2: Cấu trúc dữ liệu: mỗi mẫu là một khối dòng liên tiếp trong tệp | Nguồn: nhóm thực hiện, số dòng lấy từ tệp mips/strace.parquet (vẽ bằng `docs/review/scripts/tamhv14_figures.py`).
 
 ### 2.1.2 Cách xử lý của các công trình trước và lựa chọn của nhóm
 
@@ -179,7 +179,7 @@ Ví dụ cột `Call_socket` của mẫu Mirai ab6c9f36 có 2.161 giá trị (n�
 `strace_sem_socket_mean` = 0,1758, `strace_sem_socket_std` = 0,4620 và `strace_sem_socket_max` = 2. Ở đây "cột" chỉ cột
 của tệp dữ liệu thô, "đặc trưng" chỉ cột của bảng đầu vào sau khi tổng hợp.
 
-@@giữ_hình Sơ đồ 2.3
+@@vẽ_lại so_do_2_3 | Sơ đồ 2.3: Tổng hợp các dòng của một mẫu thành một vector 2.016 đặc trưng | Nguồn: nhóm thực hiện; giá trị ví dụ lấy từ bảng đặc trưng (vẽ bằng `docs/review/scripts/tamhv14_figures.py`).
 
 Số đặc trưng được tính như sau: strace có 133 tên lời gọi × 3 thống kê = 399 đặc trưng; sar có 500 cột (hợp của bốn
 kiến trúc sau khi bỏ cột chuỗi) × 3 = 1.500 đặc trưng; pcap có 39 cột × 3 = 117 đặc trưng. Tổng cộng 2.016 đặc trưng.
@@ -332,9 +332,9 @@ Lối tắt là dấu hiệu tách được nhãn trên bộ dữ liệu nhưng 
 
 Nguồn: thử nghiệm kiểm tra dữ liệu (`outputs/results/offline/audit/`); dòng sar: `docs/review/tamhv14_sar_probe/`.
 
-@@giữ_hình Hình 2.1
+@@vẽ_lại hinh_2_1 | Hình 2.1: Thời điểm bắt đầu ghi sar theo kiến trúc và nhãn | Nguồn: thử nghiệm kiểm tra dữ liệu (`outputs/results/offline/audit/2_dates_by_arch_label.csv`) (vẽ bằng `docs/review/scripts/tamhv14_figures.py`).
 
-@@giữ_hình Hình 2.2
+@@vẽ_lại hinh_2_2 | Hình 2.2: Hai lời gọi hệ thống đầu tiên của mỗi mẫu theo nhãn | Nguồn: tệp strace của bộ dữ liệu, tên đã chuẩn hóa (mục 2.1.4); số liệu ở `docs/review/tamhv14_figures/tamhv14_hinh_2_2.csv` (vẽ bằng `docs/review/scripts/tamhv14_figures.py`).
 
 Các dấu hiệu này được xử lý như cột cuối của Bảng 2.12. Dấu vết môi trường trong sar là lý do không dùng sar ở phần
 trực tuyến; vấn đề này độc lập với việc ghép sai thiết bị ở mục 2.1.5.
@@ -609,7 +609,7 @@ nhớ tốn 40–75% một nhân CPU cho mỗi máy ảo. Dữ liệu được c
 9900) tới chương trình `live.py` trên máy Windows, đóng vai trò máy biên. Máy biên không đặt trong máy ảo Ubuntu
 vì CPU của máy ảo dành cho các thiết bị giả lập và bộ thu thập.
 
-@@giữ_hình Sơ đồ 2.6
+@@vẽ_lại so_do_2_6 | Sơ đồ 2.6: Môi trường thực nghiệm phát hiện trực tuyến | Nguồn: nhóm thực hiện (vẽ bằng `docs/review/scripts/tamhv14_figures.py`).
 
 ### 2.2.5 Luồng dữ liệu NDJSON và xử lý tại máy biên
 

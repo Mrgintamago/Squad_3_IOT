@@ -1711,3 +1711,20 @@ lỗi thật đã sửa: mục 1.9 "yêu cầu ít nhất hai cảnh báo" → "
 (mục 1.8); 23 "—" là ô trống trong bảng; 4 "số lớn" là mã lần chạy (`mipsel-2-20261103052117-…`) và tiền tố Hash
 (`01233770`, `15719089`); 2–3 "syscall" là tên trang man `syscalls(2)`. Kiểm thêm: bản đánh dấu sau khi chấp nhận mọi
 thay đổi (accept_changes.py) trùng từng đoạn với bản sạch; cả hai đạt `validate.py`.
+
+**Sau đợt 5 (21/12): vẽ lại 5 hình còn giữ từ bản cũ của Chương 2.** Khi đưa hình lên slide, nhóm yêu cầu dùng đúng hình
+của báo cáo và sửa luôn chỗ sai. Năm hình trước đây giữ nguyên (`@@giữ_hình`) còn lệch bảng thuật ngữ nên được vẽ lại
+bằng `tamhv14_figures.py`, cùng số liệu, cùng bố cục: Hình 2.1 (tiêu đề "sar_t0", "STRACE", số "9,323" → bỏ tiêu đề
+trong hình, "strace", "9.323 Hash"; cùng mã vẽ và dữ liệu của `exp_audit.py`), Hình 2.2 (tiêu đề có "syscall", "gộp",
+"mô hình tiền tố", trục "2000" → bỏ tiêu đề, cặp ghi theo thứ tự "execve → lời gọi thứ hai", trục "2.000"; số liệu tính lại
+từ tệp strace khớp hình cũ: 9.323/49, 2.470/27, 1.513/5, …; lưu ở `tamhv14_figures/tamhv14_hinh_2_2.csv`), Sơ đồ 2.2, 2.3,
+2.6 (mã vẽ gốc `reports/build_A03/figs.py` ở commit faea5f8; sửa "hash" → "Hash", "17.023 dòng = 17.023 hash" → "17.023
+Hash", "4 kiến trúc xếp chồng theo dòng" → "bốn kiến trúc ghép theo hợp cột", "sar: khoảng 500" → "500"; giá trị ví dụ
+ab6c9f36 đã đối chiếu dữ liệu: socket mean 0,1758 / std 0,4620 / max 2, năm dòng đầu 0, 0, 0, 0, 1). Báo cáo dựng lại, đạt
+`validate.py`; bản cuối trong `docs/review/tamhv14_bao_cao_cuoi/` đã thay.
+
+### Slide: đưa bảng / hình lát cắt thí nghiệm vào phần của Tâm (21/12)
+Bảng xuất thành ảnh từ đúng bảng của báo cáo (`docs/review/scripts/tamhv14_slide_tables.py` → `docs/review/
+tamhv14_slide/`), vì công cụ Canva không tạo được bảng mới trên trang slide. Trang 7: Bảng 2.7; trang 9 tách hai (Bảng 2.3;
+Bảng 2.4 + 2.6); thêm trang Hình 2.1, 2.2 sau trang lối tắt; trang 11: Bảng 2.10; trang 19: Bảng 2.14 thay biểu đồ Canva;
+thêm trang Bảng 2.16 + 2.17 sau trang 21; trang 8: Sơ đồ 2.2 bản vẽ lại.

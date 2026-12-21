@@ -9,6 +9,10 @@ Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một
     tamhv14_so_do_2_4.png   sáu bước lựa chọn đặc trưng (số liệu từ outputs/results/offline/select/)
     tamhv14_so_do_2_5.png   các lần chấm của một lần chạy thật (từ nhật ký live_20261103_111349.jsonl)
     tamhv14_so_do_2_7.png   luồng xử lý một lần chạy tại máy biên
+    tamhv14_so_do_2_2.png   cấu trúc tệp dữ liệu; tamhv14_so_do_2_3.png tổng hợp thành 2.016 đặc trưng;
+    tamhv14_so_do_2_6.png   môi trường thực nghiệm (mã vẽ của báo cáo BCDK_A03, chỉ sửa chữ)
+    tamhv14_hinh_2_1.png    thời điểm bắt đầu ghi sar theo kiến trúc và nhãn (đọc bảng đặc trưng của pipeline)
+    tamhv14_hinh_2_2.png    hai lời gọi hệ thống đầu tiên của mỗi Hash (đọc dataset/<kiến trúc>/strace.parquet)
     tamhv14_hinh_2_3.png    phân bố r_min theo Hash của tập kiểm định và ngưỡng α (docs/review/tamhv14_online/)
 
 Chạy (từ gốc repo):  python docs/review/scripts/tamhv14_figures.py [tên hình ...]
@@ -373,7 +377,251 @@ def hinh_3_5():
     _save(fig, "hinh_3_5")
 
 
-FIGS = {"so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4, "so_do_2_5": so_do_2_5, "so_do_2_7": so_do_2_7,
+
+def _load_src():
+    """Nạp mô-đun của pipeline (đọc dữ liệu, không ghi gì)."""
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    import config as cfg  # noqa: E402
+    from offline import data, features as F  # noqa: E402
+    return cfg, data, F
+
+
+def _grp_label(n):
+    return f"{n:,}".replace(",", ".")
+
+
+def hinh_2_1():
+    """Thời điểm bắt đầu ghi sar (sar_t0) của mỗi Hash theo kiến trúc và nhãn; cùng dữ liệu và cách vẽ với hình
+    2_dates_by_arch của src/offline/exp_audit.py, chỉ sửa chữ theo bảng thuật ngữ."""
+    import matplotlib.dates as mdates
+    import numpy as np
+    import pandas as pd
+    cfg, data, F = _load_src()
+    full = F.load_full()
+    d = full[full["sar_t0"].notna()].assign(t0=lambda x: pd.to_datetime(x["sar_t0"]))
+    grp = np.where(d["MalwareFamily"] == "Benign", "B", np.where(d["MalwareFamily"] == "Unknown", "U", "M"))
+    fig, ax = _chart(10, 4.6)
+    rng = np.random.default_rng(cfg.OFFLINE_SEED)
+    ypos = {a: i for i, a in enumerate(cfg.ARCHITECTURES)}
+    spec = (("B", "#2a78d6", 0.25, "Benign"), ("M", "#eb6834", -0.25, "Mã độc, mọi họ"),
+            ("U", "#9a9a96", 0.0, "Unknown, không có strace"))
+    for g, color, off, name in spec:
+        x = d[grp == g]
+        y = x["Arch"].map(ypos) + off + rng.uniform(-0.08, 0.08, len(x))
+        ax.scatter(x["t0"], y, s=4, alpha=0.35, color=color, label=f"{name} ({_grp_label(len(x))} Hash)",
+                   rasterized=True)
+    ax.set_yticks(range(len(ypos)), list(ypos))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%Y"))
+    ax.set_xlabel("Thời điểm bắt đầu ghi sar")
+    ax.set_ylabel("Kiến trúc")
+    ax.grid(axis="x", color="#e5e5e5")
+    ax.legend(markerscale=4, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncols=3, fontsize=9, frameon=False)
+    fig.tight_layout()
+    _save(fig, "hinh_2_1")
+
+
+def hinh_2_2():
+    """Hai lời gọi hệ thống đầu tiên của mỗi Hash (17.023 Hash đã căn chỉnh), tên đã chuẩn hóa (mục 2.1.4).
+    Lời gọi thứ k đọc từ cửa sổ trượt: dòng đầu của Hash chứa lời gọi 1, phần tăng từ dòng 1 sang dòng 2 là lời gọi 2."""
+    import duckdb
+    import numpy as np
+    import pandas as pd
+    cfg, data, F = _load_src()
+    al = data.aligned(F.load_full())
+    con, parts = duckdb.connect(), []
+    for arch in cfg.ARCHITECTURES:
+        p = cfg.get_arch_paths(arch)["strace"]
+        calls = [c for c in F._schema(p) if c.startswith(cfg.STRACE_CALL_PREFIX)]
+        cols = ", ".join(f'coalesce("{c}", 0) AS "{c}"' for c in calls)
+        df = con.sql(f"""WITH r AS (SELECT Hash, file_row_number rn, {cols} FROM {F._src(p)}),
+                              s AS (SELECT Hash, min(rn) s FROM r GROUP BY Hash)
+                         SELECT r.*, rn - s AS k FROM r JOIN s USING (Hash) WHERE rn - s <= 1""").df()
+        r0 = df[df.k == 0].set_index("Hash")[calls]
+        r1 = df[df.k == 1].set_index("Hash")[calls].reindex(r0.index)
+        name = lambda row: "/".join(sorted({F.semantic_name(calls[j]) for j in np.nonzero(row > 0)[0]}))  # noqa
+        parts.append(pd.DataFrame({"Hash": r0.index, "c1": [name(r) for r in r0.to_numpy()],
+                                   "c2": [name(r) for r in (r1.to_numpy() - r0.to_numpy())]}))
+    d = al[["Hash", "MalwareFamily"]].merge(pd.concat(parts), on="Hash", how="left")
+    d["pair"] = d["c1"] + " → " + d["c2"]
+    d["grp"] = np.where(d.MalwareFamily == "Benign", "Benign",
+                        np.where(d.MalwareFamily == "Mirai", "Mirai", "Mã độc khác"))
+    tab = d.groupby(["pair", "grp"]).size().unstack(fill_value=0)
+    tab = tab.loc[tab.sum(axis=1).sort_values(ascending=False).index[:8]]
+    os.makedirs(OUT, exist_ok=True)
+    tab.to_csv(os.path.join(OUT, "tamhv14_hinh_2_2.csv"))
+    fig, ax = _chart(10, 4.8)
+    y = np.arange(len(tab))[::-1]
+    h = 0.26
+    for i, (g, c) in enumerate((("Benign", "#2a78d6"), ("Mirai", "#eb6834"), ("Mã độc khác", "#1baf7a"))):
+        v = tab[g].to_numpy()
+        ax.barh(y + (1 - i) * h, v, height=h, color=c, label=g)
+        for yy, vv in zip(y + (1 - i) * h, v):
+            if vv:
+                ax.text(vv + 40, yy, _grp_label(int(vv)), va="center", fontsize=8, color="#444444")
+    ax.set_yticks(y, list(tab.index))
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _grp_label(int(v))))
+    ax.set_xlabel(f"Số Hash ({_grp_label(len(d))} Hash đã căn chỉnh, bốn kiến trúc)")
+    ax.grid(axis="x", color="#e5e5e5")
+    ax.legend(frameon=False, loc="lower right")
+    fig.tight_layout()
+    _save(fig, "hinh_2_2")
+
+
+
+# ---------------------------------------------------------------- sơ đồ 2.2, 2.3, 2.6: mã vẽ của báo cáo BCDK_A03
+# (reports/build_A03/figs.py, commit faea5f8: fig_structure, fig_aggregate, fig_lab), giữ nguyên bố cục và màu, chỉ
+# sửa chữ theo bảng thuật ngữ: "hash" -> "Hash"; bảng đầu vào đếm theo Hash, không theo "dòng"; ghép bốn kiến trúc theo
+# hợp cột; sar 500 cột (2.016 − 399 − 117 = 1.500 đặc trưng). Số liệu ví dụ (Hash ab6c9f36…) đã đối chiếu với dữ liệu.
+A_INK, A_INK2, A_ORANGE = "#191919", "#666666", "#f47230"
+A_FILL, A_FILL2, A_FILL3 = "#f2f2f2", "#e4eefb", "#fde9df"
+
+
+def _a_style():
+    plt.rcParams.update({"font.family": SERIF, "font.size": 11, "axes.edgecolor": A_INK, "text.color": A_INK})
+
+
+def _a_save(fig, name):
+    os.makedirs(OUT, exist_ok=True)
+    p = os.path.join(OUT, f"tamhv14_{name}.png")
+    fig.savefig(p, dpi=220, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("[figures]", os.path.relpath(p, ROOT))
+
+
+def _a_box(ax, x, y, w, h, title=None, body=None, fc=A_FILL, ec=A_INK, lw=1.0, ts=11.5, bs=10, dashed=False,
+           round_=True):
+    style = "round,pad=0,rounding_size=0.12" if round_ else "square,pad=0"
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=style, fc=fc, ec=ec, lw=lw, ls="--" if dashed else "-"))
+    cx = x + w / 2
+    if title and body:
+        ax.text(cx, y + h * 0.66, title, ha="center", va="center", fontsize=ts, weight="bold")
+        ax.text(cx, y + h * 0.30, body, ha="center", va="center", fontsize=bs, linespacing=1.25)
+    elif title:
+        ax.text(cx, y + h / 2, title, ha="center", va="center", fontsize=ts, weight="bold", linespacing=1.2)
+    elif body:
+        ax.text(cx, y + h / 2, body, ha="center", va="center", fontsize=bs, linespacing=1.25)
+
+
+def _a_arrow(ax, x1, y1, x2, y2):
+    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
+                arrowprops=dict(arrowstyle="-|>", color=A_INK, lw=1.3, mutation_scale=13, shrinkA=0, shrinkB=0))
+
+
+def _a_canvas(w, h, figw):
+    _a_style()
+    fig, ax = plt.subplots(figsize=(figw, figw * h / w))
+    ax.set_xlim(0, w)
+    ax.set_ylim(0, h)
+    ax.axis("off")
+    return fig, ax
+
+
+def so_do_2_2():
+    fig, ax = _a_canvas(22, 9.6, 10)
+    _a_box(ax, 0.1, 0.2, 6.0, 9.2, fc="white", dashed=True)
+    ax.text(0.4, 9.0, "dataset/", fontsize=11.5, weight="bold", family="Liberation Mono")
+    y = 8.35
+    for arch in ("arm", "mips", "mipsel", "x86"):
+        ax.text(0.8, y, arch + "/", fontsize=11, weight="bold", family="Liberation Mono")
+        y -= 0.5
+        for f in ("strace.parquet", "sar.parquet", "pcap.parquet"):
+            hl = arch == "mips" and f == "strace.parquet"
+            ax.text(1.4, y, f, fontsize=10, family="Liberation Mono", color=A_ORANGE if hl else A_INK,
+                    weight="bold" if hl else "normal")
+            y -= 0.42
+        y -= 0.12
+    x0, w = 8.3, 6.2
+    ax.text(x0 + w / 2, 9.05, "mips/strace.parquet (khoảng 30 triệu dòng)", ha="center", fontsize=11, weight="bold")
+    blocks = [("…", None, 0.7, "white"),
+              ("ab5ad1c7…  Benign", "dòng 22.091.023 → 22.095.818", 1.55, A_FILL),
+              ("ab6c9f36…  Mirai", "dòng 22.095.819 → 22.097.979\n(2.161 dòng)", 2.3, A_FILL3),
+              ("ab83fd68…  Benign", "dòng 22.097.980 → 22.101.517", 1.55, A_FILL),
+              ("…", None, 0.7, "white")]
+    yy = 8.6
+    for t, b, h, fc in blocks:
+        yy -= h
+        _a_box(ax, x0, yy, w, h, t, b, fc=fc, ts=11 if b else 12, bs=9.5, round_=False)
+    _a_arrow(ax, 4.9, 6.84, x0 - 0.1, 6.0)
+    notes = ["Các dòng của một Hash nằm liền nhau",
+             "Mỗi Hash chỉ thuộc một kiến trúc",
+             "Ba tệp nối với nhau bằng cột Hash",
+             "Cột chung: Hash, MalwareFamily, Arch"]
+    for i, n in enumerate(notes):
+        ax.text(x0 + w + 0.5, 7.6 - i * 0.95, "•  " + n, fontsize=10.5, va="center")
+    ax.text(x0 + w + 0.5, 2.6, "Cùng Hash ab6c9f36… ở ba tệp:\n  strace  2.161 dòng\n  sar          91 dòng\n"
+            "  pcap        51 dòng", fontsize=10.5, va="center", linespacing=1.35)
+    _a_save(fig, "so_do_2_2")
+
+
+def so_do_2_3():
+    from matplotlib.patches import Rectangle
+    fig, ax = _a_canvas(24, 8.6, 10.5)
+    rows = [["0", "0"], ["0", "0"], ["0", "0"], ["0", "0"], ["1", "0"], ["…", "…"], ["0", "0"]]
+    x0, y0, cw, rh = 0.2, 6.6, 1.7, 0.55
+    ax.text(x0 + cw, 7.75, "strace của Hash ab6c9f36…\n(2.161 dòng)", ha="center", fontsize=10.5, weight="bold")
+    for j, hname in enumerate(["Call_socket", "Call_read"]):
+        _a_box(ax, x0 + j * cw, y0, cw, rh, None, hname, round_=False, bs=9)
+    for i, r in enumerate(rows):
+        for j, v in enumerate(r):
+            _a_box(ax, x0 + j * cw, y0 - (i + 1) * rh, cw, rh, None, v, fc="white", round_=False, bs=10)
+    _a_arrow(ax, 3.8, 4.7, 4.7, 4.7)
+    ax.text(7.05, 7.4, "1 cột → 3 đặc trưng", ha="center", fontsize=10.5, weight="bold")
+    for i, (s_, v) in enumerate([("mean", "0,18"), ("std", "0,46"), ("max", "2")]):
+        _a_box(ax, 4.8, 5.6 - i * 0.95, 4.5, 0.75, None, f"socket_{s_} = {v}", fc=A_FILL3, bs=10)
+    _a_arrow(ax, 9.45, 4.7, 10.35, 4.7)
+    ax.text(13.05, 7.4, "Làm cho mọi cột (× 3)", ha="center", fontsize=10.5, weight="bold")
+    for i, t in enumerate(["strace: 133 × 3 = 399", "sar: 500 × 3 = 1.500", "pcap: 39 × 3 = 117"]):
+        _a_box(ax, 10.45, 5.6 - i * 0.95, 5.2, 0.75, None, t, bs=10)
+    ax.text(13.05, 2.55, "Tổng: 2.016 đặc trưng", ha="center", fontsize=11, weight="bold")
+    _a_arrow(ax, 15.8, 4.7, 17.4, 4.7)
+    mx, my, mw, mh = 18.6, 1.3, 5.0, 5.6
+    ax.add_patch(Rectangle((mx, my), mw - 0.8, mh, fc=A_FILL2, ec=A_INK, lw=1))
+    ax.add_patch(Rectangle((mx + mw - 0.8, my), 0.8, mh, fc=A_FILL3, ec=A_INK, lw=1))
+    for k in range(1, 8):
+        ax.plot([mx, mx + mw], [my + k * mh / 8] * 2, color="white", lw=1.2)
+    ax.text(mx + (mw - 0.8) / 2, my + mh / 2, "2.016 cột\nđặc trưng", ha="center", va="center", fontsize=10.5)
+    ax.text(mx + mw - 0.4, my + mh / 2, "nhãn", ha="center", va="center", fontsize=10, rotation=90)
+    ax.text(mx + mw / 2, my + mh + 0.35, "Đầu vào mô hình", ha="center", fontsize=11, weight="bold")
+    ax.text(mx - 0.25, my + mh / 2, "17.023 Hash", ha="right", va="center", fontsize=9.5,
+            color=A_INK2, rotation=90)
+    ax.text(mx + mw / 2, my - 0.45, "bốn kiến trúc ghép theo hợp cột", ha="center", fontsize=9.5, color=A_INK2,
+            style="italic")
+    _a_save(fig, "so_do_2_3")
+
+
+def so_do_2_6():
+    fig, ax = _a_canvas(20, 12.2, 10)
+    ax.set_ylim(1.2, 12.2)
+    _a_box(ax, 0.1, 1.3, 19.8, 10.8, fc="white")
+    ax.text(0.4, 11.65, "Laptop của nhóm (Windows)", fontsize=12, weight="bold")
+    _a_box(ax, 0.4, 1.6, 13.4, 9.7, fc="#fafafa", dashed=True)
+    ax.text(0.7, 10.85, "Máy ảo Ubuntu (VMware) – không ra Internet", fontsize=11.5, weight="bold")
+    for i, (a, n) in enumerate((("ARM", 2), ("MIPS", 3), ("MIPSEL", 3), ("x86", 1))):
+        y = 8.6 - i * 2.2
+        _a_box(ax, 0.8, y, 4.0, 1.8, f"QEMU {a} ×{n}", "firmware OpenWrt của CIC\nstrace + sar trong máy",
+               fc=A_FILL2, ts=11, bs=9)
+        _a_box(ax, 5.4, y, 3.1, 1.8, "Mạng riêng", "tap0, br0, tshark\nDNS giả, responder", ts=10.5, bs=9)
+        _a_arrow(ax, 4.8, y + 0.9, 5.4, y + 0.9)
+        _a_arrow(ax, 5.4, y + 0.9, 4.8, y + 0.9)
+        ax.plot([8.5, 9.0], [y + 0.9, y + 0.9], color=A_INK, lw=1.2)
+    ax.plot([9.0, 9.0], [8.6 - 3 * 2.2 + 0.9, 8.6 + 0.9], color=A_INK, lw=1.2)
+    _a_box(ax, 9.6, 6.3, 3.9, 3.6, "Bộ thu thập", "đọc strace, sar trong\nRAM của tiến trình\nQEMU; lấy cửa sổ\n"
+           "10 gói từ tshark", ts=11, bs=9.2)
+    _a_arrow(ax, 9.0, 8.1, 9.6, 8.1)
+    _a_box(ax, 9.6, 2.2, 3.9, 2.9, "Đóng gói NDJSON", "mỗi dòng = 1 sự kiện\n(strace, sar,\npcap_window …)",
+           ts=11, bs=9.2)
+    _a_arrow(ax, 11.55, 6.3, 11.55, 5.1)
+    _a_box(ax, 14.6, 2.2, 5.0, 5.6, "Máy biên (live.py)", "1 tiến trình, 1 luồng\n16 mô hình theo mốc\n+ ngưỡng α\n\n"
+           "báo động hiện ngay\ntrên màn hình", fc=A_FILL3, ts=11.5, bs=9.5)
+    _a_arrow(ax, 13.5, 3.65, 14.6, 3.65)
+    ax.text(14.2, 3.45, "SSH\n9900", ha="center", va="top", fontsize=9, color=A_INK2, style="italic")
+    _a_box(ax, 14.6, 8.6, 5.0, 2.4, "Mẫu cần chạy", "mã độc (Hash của CIC)\nvà chương trình lành tính", fc="white",
+           ts=10.5, bs=9)
+    _a_arrow(ax, 14.6, 9.8, 13.8, 9.8)
+    _a_save(fig, "so_do_2_6")
+
+
+FIGS = {"so_do_2_2": so_do_2_2, "so_do_2_3": so_do_2_3, "so_do_2_6": so_do_2_6, "hinh_2_1": hinh_2_1, "hinh_2_2": hinh_2_2, "so_do_2_1": so_do_2_1, "so_do_2_4": so_do_2_4, "so_do_2_5": so_do_2_5, "so_do_2_7": so_do_2_7,
         "hinh_2_3": hinh_2_3, "hinh_3_1": hinh_3_1, "hinh_3_2": hinh_3_2, "hinh_3_3": hinh_3_3, "hinh_3_4": hinh_3_4,
         "hinh_3_5": hinh_3_5}
 
