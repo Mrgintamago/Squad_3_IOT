@@ -98,11 +98,11 @@ nguồn không thể được ghép theo thời điểm, và mỗi nguồn đư�
 **Đơn vị công bố và nguồn mẫu.** Bộ dữ liệu do Viện An ninh mạng Canada (CIC, Đại học New Brunswick) và Đại học Quốc
 gia Yokohama công bố [5, 23]. Mẫu mã độc được lấy từ hệ thống bẫy IoTPOT [16], thu thập trong giai đoạn 2023–2024; các
 tác giả đọc header ELF và chỉ giữ bốn kiến trúc ARM, MIPS, MIPSEL và x86 32 bit [5, tr. 5]. Mẫu lành tính là các chương
-trình C do mô hình ngôn ngữ GPT-4.1-mini sinh ra, biên dịch bằng bộ công cụ OpenWrt của từng kiến trúc, hơn 3.000
+trình C do mô hình ngôn ngữ GPT-4.1-mini sinh ra, biên dịch bằng bộ công cụ OpenWrt [26] của từng kiến trúc, hơn 3.000
 chương trình mỗi kiến trúc; các chương trình được yêu cầu có hoạt động mạng và ghi đĩa để dữ liệu lành tính không khác
 mã độc chỉ ở mức sử dụng tài nguyên [5, tr. 8].
 
-**Quy trình thu thập.** Mỗi mẫu được chạy trong máy ảo QEMU cài OpenWrt bằng sandbox mã nguồn mở của tác giả [32], theo
+**Quy trình thu thập.** Mỗi mẫu được chạy trong máy ảo QEMU [Q1] cài OpenWrt bằng sandbox mã nguồn mở của tác giả [32], theo
 ba bước: (1) khởi động máy ảo trên bản firmware sạch, chạy sar ghi mỗi giây và chạy mẫu dưới strace bên trong máy ảo,
 đồng thời chạy tshark bắt gói phía máy chủ; (2) khi hết thời gian phân tích, dừng tshark và dừng strace bằng lệnh
 `kill -9`, do đó dòng nhật ký cuối của strace có thể bị cắt giữa chừng; (3) khởi động lại máy ảo để chép tệp

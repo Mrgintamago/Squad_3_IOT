@@ -1632,7 +1632,7 @@ Công cụ: `docs/review/scripts/tamhv14_docx_build.py` (đọc báo cáo gốc,
 | 1 | Chương 1 (1.1–1.10), thay toàn bộ | `chuong1_ban_chot.md` | ✅ duyệt 20/12 |
 | 2 | Chương 2 (2.1 ✅, 2.2 ✅ duyệt từng mục), đã đưa vào docx; 5 hình vẽ lại bằng `tamhv14_figures.py` | `chuong2_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
 | 3 | Chương 3 (3.1 ✅, 3.2 ✅ duyệt từng mục), đã đưa vào docx; Hình 3.1–3.5 vẽ lại | `chuong3_ban_chot.md` | 🟡 chờ nhóm xem bản docx |
-| 4 | Mở đầu, Kết luận, danh mục ký hiệu / bảng, phụ lục A–L, tài liệu tham khảo (đánh số lại) | bước 1, 11, S8 | ⬜ |
+| 4 | Mở đầu, Kết luận (4a), danh mục ký hiệu (4b), phụ lục A–L (4c), tài liệu tham khảo đánh số lại (4d); danh mục bảng / hình và mục lục do Word sinh lại | `mo_dau_ket_luan_ban_chot.md`, `danh_muc_ky_hieu_ban_chot.md`, `phu_luc_ban_chot.md`, `tamhv14_tai_lieu/` | 🟡 4a–4c duyệt 21/12, đã đưa vào docx; 4d chờ duyệt |
 | 5 | Chạy lại `tamhv14_style_audit.py` trên bản đã sửa | bước 12 | ⬜ |
 
 Còn mở trong đợt 1: nguồn mới để dạng [Nx] trong docx tới đợt 4 (đánh số lại). 20/12, sau khi mở mạng: kiểm được N1, N2, N3,
@@ -1691,3 +1691,15 @@ theo tệp gốc: dao động 8 seed 0,710–0,828 (0,772 ± 0,044; `select_sens
 tìm được nguồn), giữ 38/40 (02/11, README của đợt). Đợt 07/12 chưa có dữ liệu → không đưa vào Bảng 3.5, 3.6. Script build
 thêm chế độ `--clean` (bản đã áp mọi thay đổi, dựng trực tiếp; bản chấp nhận bằng LibreOffice để lại khoảng trắng ở đầu
 chương) và cho phép "\|" trong chú thích hình.
+
+**Đợt 4 (21/12): Mở đầu, Kết luận, danh mục ký hiệu, phụ lục, tài liệu tham khảo.** 4a–4c duyệt từng phần. 4d (đánh số
+lại tài liệu): `docs/review/scripts/tamhv14_tai_lieu.py` đọc nguyên văn [1]–[32] từ báo cáo gốc, thêm N1–N10, sắp lại
+theo họ tác giả đầu / tên tổ chức (giữ hai nhóm "Tiếng Anh" và "Website" như danh mục cũ) → 42 mục; bảng đối chiếu số cũ
+→ số mới ở `docs/review/tamhv14_tai_lieu/tamhv14_map.json`. Các tệp .md giữ số cũ (và mã N1…N10, Q1); script dựng docx
+đổi số khi dựng (bỏ qua `mã` và ngoặc dính sau chữ như `net-dev[1]`; giữ "tr. x"). Mục [27] cũ (QEMU) thay bằng tài liệu
+QEMU có mục User space emulator (Q1 trỏ cùng số, nay là [37]); thêm trích dẫn OpenWrt [26] cũ (nay [36]) và QEMU ở
+mục 1.4 vì hai mục này trước đó không được trích. Kiểm: cả 42 mục đều được trích trong bài, không còn mã [N…]/[Q…].
+Phụ lục thêm thành mục cấp 1 "PHỤ LỤC" sau tài liệu tham khảo; bảng phụ lục (Bảng A.1 …) có trong danh mục bảng tự
+sinh. Còn mở: N6 (nay [5]) và N10 (nay [17]) nhóm tự kiểm trong trình duyệt (đã thống nhất "Giữ, nhóm tự kiểm"); số
+trang trong trích dẫn bài báo bộ dữ liệu (cũ [5], nay [6], "tr. 5, 8, 9") chờ bản PDF; vị trí trong Vovk (cũ [19], nay
+[26]) cho tính chất P(r ≤ α) ≤ α.

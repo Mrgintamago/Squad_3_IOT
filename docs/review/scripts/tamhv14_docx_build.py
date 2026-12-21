@@ -9,7 +9,11 @@ Thao tác (khai báo trong PLAN ở cuối tệp):
     replace_section  thay toàn bộ nội dung từ một tiêu đề tới trước tiêu đề kế tiếp cùng hoặc cao hơn cấp bằng nội dung
                      một tệp .md (phần cũ đánh dấu xóa, phần mới đánh dấu chèn).
 Định dạng .md được hỗ trợ (đúng các kiểu đoạn của báo cáo):
+    #                   Heading1 (sang trang mới), dùng cho phần thêm mới như PHỤ LỤC
     ## / ###            Heading2 / Heading3
+    **nhãn** (cả đoạn)  đoạn nhãn in đậm, không thụt, giữ liền đoạn sau (vd "Tiếng Anh:", "Chữ viết tắt")
+    [n]<TAB>nội dung    một mục tài liệu tham khảo (thụt treo 1 cm, cỡ 12 như danh mục cũ)
+    <!-- … -->          dòng ghi chú, bỏ qua
     đoạn thường         thụt dòng đầu 1 cm (như báo cáo)
     - mục               đoạn bắt đầu bằng "- " (báo cáo không dùng danh sách tự động)
     1. mục              đoạn bắt đầu bằng "1. "
@@ -19,12 +23,17 @@ Thao tác (khai báo trong PLAN ở cuối tệp):
     Nguồn: … (sau bảng) NoteSmall
     **đậm**, *nghiêng*, `mã` (mã giữ chữ thường của báo cáo)
 
+Trích dẫn: tệp .md giữ số tài liệu CŨ (và mã N1…N10, Q1 cho tài liệu mới) để chạy lại được; khi dựng, mọi nhóm
+[...] mà mọi số hiệu đều có trong bảng đối chiếu docs/review/tamhv14_tai_lieu/tamhv14_map.json (sinh bởi
+tamhv14_tai_lieu.py) được đổi sang số mới; phần "tr. x" giữ nguyên; bỏ qua đoạn `mã` và ngoặc dính sau chữ.
+
 Chạy (từ gốc repo):
     python docs/review/scripts/tamhv14_docx_build.py <báo cáo gốc.docx> <báo cáo mới.docx> [--author TÊN]
 """
 import argparse
 import datetime
 import html
+import json
 import os
 import re
 import shutil
@@ -56,7 +65,7 @@ def _mark_pmark(p: str, tag: str, rev: Rev) -> str:
     mark = f"<w:{tag} {rev.attrs()}/>"
     m = re.search(r"<w:pPr>(.*?)</w:pPr>", p, re.S)
     if not m:
-        return re.sub(r"(<w:p(?: [^>]*)?>)", r"\1<w:pPr><w:rPr>" + mark.replace("\\", "\\\\") + "</w:rPr></w:pPr>", p, 1)
+        return re.sub(r"(<w:p(?: [^>]*)?>)", r"\1<w:pPr><w:rPr>" + mark.replace("\\", "\\\\") + "</w:rPr></w:pPr>", p, count=1)
     ppr = m.group(1)
     if "<w:rPr>" in ppr:
         ppr = ppr.replace("<w:rPr>", "<w:rPr>" + mark, 1)
@@ -84,6 +93,45 @@ def mark_deleted(el: str, rev: Rev) -> str:
         el = re.sub(r"(<w:tr(?: [^>]*)?>)(?!<w:tblPrEx|<w:trPr)", lambda m: m.group(1) + f"<w:trPr><w:del {rev.attrs()}/></w:trPr>", el)
         return el
     return _mark_pmark(_wrap_runs(el, "del", rev), "del", rev)
+
+
+# ---------------------------------------------------------------- trích dẫn: số cũ → số mới
+
+def _load_map() -> dict:
+    p = os.path.join(ROOT, "docs", "review", "tamhv14_tai_lieu", "tamhv14_map.json")
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+
+
+def _cite_group(inner: str, cmap: dict):
+    """'5, tr. 9; 15' → '6, tr. 9; 18'. Trả None nếu không phải nhóm trích dẫn."""
+    out = []
+    for grp in inner.split(";"):
+        toks = [t.strip() for t in grp.split(",")]
+        refs, pages, in_pages = [], [], False
+        for t in toks:
+            if t.startswith("tr."):
+                in_pages = True
+            if in_pages:
+                pages.append(t)
+            elif t in cmap:
+                refs.append(cmap[t])
+            else:
+                return None
+        if not refs:
+            return None
+        refs = sorted(set(refs), key=int) if not pages else refs
+        out.append(", ".join([str(r) for r in refs] + pages))
+    return "; ".join(out)
+
+
+def remap_citations(md: str, cmap: dict) -> str:
+    if not cmap:
+        return md
+    parts = re.split(r"(`[^`\n]+`)", md)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"(?<![\w\\])\[([^\[\]\n]{1,40})\]",
+                          lambda m: f"[{g}]" if (g := _cite_group(m.group(1), cmap)) else m.group(0), parts[i])
+    return "".join(parts)
 
 
 # ---------------------------------------------------------------- .md → XML (đánh dấu chèn)
@@ -125,7 +173,9 @@ def _table(rows: list, rev: Rev) -> str:
     # độ rộng tối thiểu: từ dài nhất của cột (không ngắt giữa từ); phần còn lại chia theo độ dài nội dung
     clean = lambda t: re.sub(r"[`*]", "", t)  # noqa: E731
     char = 112                                    # dxa cho một ký tự cỡ chữ bảng (ước lượng, có dư)
-    lo = [max(len(wd) for r in rows for wd in (clean(r[c]).split() or [""])) * char + 320 for c in range(ncol)]
+    # từ rất dài (đường dẫn, tên tệp) được phép ngắt, nên chỉ tính tối đa 16 ký tự cho độ rộng tối thiểu
+    lo = [min(16, max(len(wd) for r in rows for wd in (clean(r[c]).split() or [""]))) * char + 320
+          for c in range(ncol)]
     want = [min(60, max(len(clean(r[c])) for r in rows)) * char + 320 for c in range(ncol)]
     want = [max(a, b) for a, b in zip(lo, want)]
     if sum(lo) >= TEXT_WIDTH:
@@ -160,6 +210,7 @@ def md_to_xml(md: str, rev: Rev, ctx: "Ctx" = None) -> list:
     `@@giữ_hình <đầu chú thích>`: giữ nguyên ảnh, chú thích, dòng nguồn cũ (không đánh dấu).
     `@@vẽ_lại <tên> | <chú thích mới> | <dòng nguồn mới>`: giữ khung ảnh cũ, thay tệp ảnh bằng
     docs/review/tamhv14_figures/tamhv14_<tên>.png, chú thích và dòng nguồn mới đánh dấu chèn."""
+    md = "\n".join(ln for ln in md.split("\n") if not re.match(r"^\s*<!--.*-->\s*$", ln))
     out, blocks = [], re.split(r"\n\s*\n", md.strip())
     after_table = False
     for b in blocks:
@@ -185,7 +236,15 @@ def md_to_xml(md: str, rev: Rev, ctx: "Ctx" = None) -> list:
             out.append(_table(rows, rev))
             after_table = True
             continue
-        if first.startswith("### "):
+        if first.startswith("# "):
+            out.append(_para(first[2:], rev, '<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>'))
+        elif re.match(r"^\[\d+\]\t", first):
+            for ln in lines:
+                out.append(_para(ln.strip(), rev, '<w:ind w:left="567" w:hanging="567"/><w:jc w:val="left"/>',
+                                 '<w:sz w:val="24"/>'))
+        elif re.match(r"^\*\*[^*]+\*\*$", first) and len(lines) == 1:
+            out.append(_para(first, rev, '<w:keepNext/>'))
+        elif first.startswith("### "):
             out.append(_para(first[4:], rev, '<w:pStyle w:val="Heading3"/>'))
         elif first.startswith("## "):
             out.append(_para(first[3:], rev, '<w:pStyle w:val="Heading2"/>'))
@@ -299,6 +358,10 @@ def replace_section(body_els: list, heading: str, md: str, rev: Rev, keep_headin
         if not stop_heading and _level(el) and _level(el) <= lv:
             break
         i1 += 1
+    # đoạn ngắt trang cuối phần (trước tiêu đề kế tiếp) giữ nguyên
+    while i1 - 1 > i0 and re.fullmatch(r'<w:p[ >](?:(?!<w:t[ >]).)*<w:br w:type="page"/>(?:(?!<w:t[ >]).)*</w:p>',
+                                       body_els[i1 - 1], re.S):
+        i1 -= 1
     start = i0 + 1 if keep_heading else i0
     ctx = Ctx(body_els[start:i1], tmp, rev)
     new = md_to_xml(md, rev, ctx)
@@ -328,11 +391,20 @@ def build(src: str, dst: str, plan: list, author: str, clean: bool = False):
     els = [m.group(0) for m in EL.finditer(body)]
     if "".join(els) != body:
         raise SystemExit("thân tài liệu có phần tử ngoài đoạn / bảng: cần xử lý thêm")
+    cmap = _load_map()
     for op in plan:
-        md = open(os.path.join(ROOT, op["md"]), encoding="utf-8").read()
-        if op.get("md_between"):
-            a, z_ = op["md_between"]
-            md = md[md.index(a):md.index(z_)] if z_ else md[md.index(a):]
+        # "md": một tệp (kèm "md_between"), hoặc danh sách phần ghép nối tiếp, mỗi phần là
+        # {"md": tệp, "between": (đầu, cuối|None), "remap": True} hoặc {"text": "..."}
+        parts = [{"md": op["md"], "between": op.get("md_between")}] if isinstance(op["md"], str) else op["md"]
+        md = ""
+        for part in parts:
+            t = part.get("text") or open(os.path.join(ROOT, part["md"]), encoding="utf-8").read()
+            if part.get("between"):
+                a, z_ = part["between"]
+                t = t[t.index(a):t.index(z_)] if z_ else t[t.index(a):]
+            if part.get("remap", True):
+                t = remap_citations(t, cmap)
+            md += t.strip() + "\n\n"
         els = replace_section(els, op["heading"], md, rev, op.get("keep_heading", True), op.get("stop"), tmp)
     x = x[:b0] + "".join(els) + x[b1:]
     open(path, "w", encoding="utf-8").write(x)
@@ -369,6 +441,17 @@ PLAN = [
     # Chương 3: thay toàn bộ, nội dung từ bản đã duyệt theo từng mục (3.1, 3.2)
     {"heading": "CHƯƠNG 3: KẾT QUẢ THỰC NGHIỆM", "md": "docs/review/chuong3_ban_chot.md",
      "md_between": ("Chương này trình bày kết quả của phần ngoại tuyến", None)},
+    # Đợt 4: Mở đầu, Kết luận, danh mục ký hiệu, tài liệu tham khảo (đánh số lại) và Phụ lục (mục mới, sau tài liệu)
+    {"heading": "DANH MỤC CÁC KÝ HIỆU VÀ CHỮ VIẾT TẮT", "md": "docs/review/danh_muc_ky_hieu_ban_chot.md",
+     "md_between": ("\n<!-- NỘI DUNG -->\n", None)},
+    {"heading": "MỞ ĐẦU", "md": "docs/review/mo_dau_ket_luan_ban_chot.md",
+     "md_between": ("\n<!-- MỞ ĐẦU -->\n", "\n<!-- KẾT LUẬN -->\n")},
+    {"heading": "KẾT LUẬN, KIẾN NGHỊ", "md": "docs/review/mo_dau_ket_luan_ban_chot.md",
+     "md_between": ("\n<!-- KẾT LUẬN -->\n", None)},
+    {"heading": "DANH MỤC TÀI LIỆU THAM KHẢO",
+     "md": [{"md": "docs/review/tamhv14_tai_lieu/tamhv14_danh_muc.md", "remap": False},
+            {"text": "# PHỤ LỤC"},
+            {"md": "docs/review/phu_luc_ban_chot.md", "between": ("\n<!-- NỘI DUNG -->\n", None)}]},
 ]
 
 if __name__ == "__main__":
