@@ -1758,4 +1758,8 @@ thiếu sar (đủ strace, pcap); bo100_nosar không dùng sar nên chấm đư�
 - Cả 604 Hash: Benign 1/355 báo động (0,28%, Hash 2ddb5d3a ARM, mô hình pcap-10, p = 0,9995); Mirai 213/234 (91,0%);
   DarkNexus 5/6; Gafgyt 9/9. 21 Mirai bị sót đều là ARM có ≤ 119 dòng strace (không có lần chấm strace) — cùng nguyên
   nhân với các Mirai bị sót ở mục 3.2. So với tập kiểm định (báo nhầm 0,67%, phát hiện 91,3%): tương đương.
+- Ba họ dưới 10 mẫu (6 Hash trong bảng đã căn chỉnh; không thuộc bài toán mirai nên không dùng để huấn luyện hay hiệu
+  chỉnh bo100_nosar): báo động 5/6, đều từ mô hình pcap (pcap-1 ở 4 Hash, pcap-2 ở Tsunami b04de82e), r_min = 1/1.492;
+  sót Agent 2e3a8f45 (ARM, 20 dòng strace nên không có lần chấm strace; pcap r_min 0,012). Khớp đúng Bảng 2.11 (tính
+  độc lập bằng `tamhv14_rare_families.py`). Đầu ra `tamhv14_rare6_runs.csv`.
 Chưa đưa vào báo cáo / slide (chờ nhóm quyết).

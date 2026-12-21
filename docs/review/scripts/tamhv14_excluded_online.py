@@ -15,6 +15,8 @@ Tệp này thuộc phần rà soát báo cáo (docs/review), KHÔNG phải một
     tamhv14_sample10_cells.csv   mọi lần chấm của 10 Hash mẫu (5 Benign, 5 Mirai; chọn ngẫu nhiên, seed 42)
     tamhv14_sample10_runs.csv    mỗi Hash: nhãn, kiến trúc, số dòng, r_min, mô hình cho r_min, báo động
     tamhv14_all604_runs.csv      như trên cho cả 604 Hash
+    tamhv14_rare6_runs.csv       6 Hash của ba họ dưới 10 mẫu (Tsunami, Agent, Rudedevil; có trong bảng đã căn chỉnh,
+                                 không thuộc bài toán mirai nên không dùng để huấn luyện hay hiệu chỉnh bo100_nosar)
     tamhv14_summary.json         tóm tắt theo nhãn
 
 Chạy từ gốc repo:  python docs/review/scripts/tamhv14_excluded_online.py
@@ -75,7 +77,19 @@ def main():
     cells = O._score(B, ex[["Hash", "Arch", "MalwareFamily"]])
     runs, _ = runs_of(cells, B, alpha, ex)
     runs.to_csv(os.path.join(OUT, "tamhv14_all604_runs.csv"), index=False)
-    summ = {"alpha": alpha, "seed": SEED,
+    al = data.aligned(F.load_full())
+    rare = al[al["MalwareFamily"].isin(["Tsunami", "Agent", "Rudedevil"])][
+        ["Hash", "Arch", "MalwareFamily", "n_strace", "n_pcap"]].reset_index(drop=True)
+    sp = json.load(open(O.SPLIT, encoding="utf-8"))
+    rare["split"] = rare["Hash"].map({h: k for k in ("train", "val", "test") for h in sp[k]})
+    cells6 = O._score(B, rare[["Hash", "Arch", "MalwareFamily"]])
+    runs6, first6 = runs_of(cells6, B, alpha, rare)
+    runs6["t_first_alarm_rows"] = runs6["Hash"].map(
+        dict(zip(first6.Hash, first6.source + "-" + first6.h.astype(str)))).fillna("")
+    runs6.to_csv(os.path.join(OUT, "tamhv14_rare6_runs.csv"), index=False)
+    print(runs6[["Hash", "Arch", "MalwareFamily", "split", "n_strace", "n_pcap", "n_cham", "r_min", "src_min",
+                 "h_min", "p_at_min", "alarm", "alarm_models"]].to_string(index=False))
+    summ = {"alpha": alpha, "rare6": runs6[["Hash", "MalwareFamily", "Arch", "alarm", "r_min"]].to_dict("records"), "seed": SEED,
             "sample10": runs10[["Hash", "Arch", "MalwareFamily", "alarm", "r_min"]].to_dict("records"),
             "all604": {f: {"n": int(len(g)), "alarm": int(g["alarm"].sum()), "no_cham": int((g["n_cham"] == 0).sum())}
                        for f, g in runs.groupby("MalwareFamily")}}

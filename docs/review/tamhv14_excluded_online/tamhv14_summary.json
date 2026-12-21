@@ -1,5 +1,49 @@
 {
   "alpha": 0.0013404825737265414,
+  "rare6": [
+    {
+      "Hash": "2e3a8f4554cd24964841de3f6dc2761d45051324d5aa11aac0f952cc944602ac",
+      "MalwareFamily": "Agent",
+      "Arch": "ARM",
+      "alarm": false,
+      "r_min": 0.012064343163538873
+    },
+    {
+      "Hash": "a95e6c1f77c27a8a702d7abf0f253d3d46ad5342464fd8cad1a75d33bf94f044",
+      "MalwareFamily": "Tsunami",
+      "Arch": "ARM",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "b04de82e7fabd30ff90f8e4a83600191295ec92c2b750edeb4d1735cc67685d5",
+      "MalwareFamily": "Tsunami",
+      "Arch": "ARM",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "b70614e76ddb67409b2f1641f5b5f9b88fe26a8c422463f44a2f9aeb547e3d2c",
+      "MalwareFamily": "Tsunami",
+      "Arch": "ARM",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "ac32d173a0d1c965dc395bae5e3e36a90206a60cc2c99dd1cef3269c51a6870f",
+      "MalwareFamily": "Agent",
+      "Arch": "MIPSEL",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "d7aa8821cfe60ea4b6f4feca2df99d0ac664aee4dc05d5e101181ddea3ddc2bd",
+      "MalwareFamily": "Rudedevil",
+      "Arch": "MIPSEL",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    }
+  ],
   "seed": 42,
   "sample10": [
     {
