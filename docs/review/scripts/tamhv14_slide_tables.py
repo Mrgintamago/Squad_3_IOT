@@ -24,8 +24,8 @@ OUT = os.path.join(ROOT, "docs", "review", "tamhv14_slide")
 TABLES = {
     "2.7": (1748, 24, None),
     "2.3": (1748, 26, [1.0, 1.2, 1.6, 1.3, 2.6, 2.2]),
-    "2.6": (1748, 26, [1.0, 1.0, 1.6, 1.6]),
-    "2.10": (1748, 21, [1.3, 1.0, 1.2, 0.8, 1.1, 1.0, 1.0, 1.0]),
+    "2.6": (880, 23, [0.8, 0.8, 1.3, 1.4]),
+    "2.10": (1748, 18, [1.3, 1.0, 1.2, 0.8, 1.1, 1.0, 1.0, 1.0]),
     "2.14": (1000, 20, [2.3, 1.0, 1.4, 0.9, 0.8, 1.3]),
     "2.16": (860, 24, [0.6, 1.5, 1.7]),
     "2.17": (1748, 22, [1.7, 1.4, 1.9, 0.8, 0.6, 0.8, 2.6]),
@@ -37,7 +37,7 @@ table { border-collapse: collapse; width: 100%; font-family: 'Inter', sans-serif
         line-height: 1.25; color: #1b2433; table-layout: fixed; }
 th { background: #0f2342; color: #ffffff; font-weight: 700; text-align: left; padding: 0.42em 0.55em;
      vertical-align: bottom; }
-td { padding: 0.38em 0.55em; border-bottom: 1px solid #d5dbe4; vertical-align: top; }
+td { padding: PADem 0.55em; border-bottom: 1px solid #d5dbe4; vertical-align: top; }
 td:first-child { color: #0f2342; }
 tr:nth-child(even) td { background: #f6f8fb; }
 """
@@ -68,7 +68,7 @@ def page_html(rows, fs, widths):
     cols = "".join(f'<col style="width:{100 * w / sum(widths):.2f}%">' for w in widths)
     head = "".join(f"<th>{cell(c)}</th>" for c in rows[0])
     body = "".join("<tr>" + "".join(f"<td>{cell(c)}</td>" for c in r) + "</tr>" for r in rows[1:])
-    return (f"<html><head><meta charset='utf-8'><style>{CSS.replace('FS', str(fs))}</style></head><body>"
+    return (f"<html><head><meta charset='utf-8'><style>{CSS.replace('FS', str(fs)).replace('PAD', '0.24' if fs <= 18 else '0.38')}</style></head><body>"
             f"<table><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
             f"</body></html>")
 
