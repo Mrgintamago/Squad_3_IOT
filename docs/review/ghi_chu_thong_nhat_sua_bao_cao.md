@@ -1747,3 +1747,15 @@ Số chân trang 10–36 và các ô "Slide N" ở trang Bộ chỉ số (nay 30
 hình đưa vào Canva bằng đường dẫn GitHub (raw) ở commit ec5ed07 / e9ce49f vì Canva không nằm trong danh sách mạng
 của phiên. Chưa sửa (không thuộc phần Tâm): trang 26 vẽ Sơ đồ 2.6 bằng khối Canva ("hash CIC"); trang 27, 30 còn dùng
 "cảnh báo".
+
+
+### Thử bo100_nosar trên các Hash bị loại ở bước căn chỉnh (21/12)
+`docs/review/scripts/tamhv14_excluded_online.py` → `docs/review/tamhv14_excluded_online/`. 604 Hash có nhãn bị loại chỉ vì
+thiếu sar (đủ strace, pcap); bo100_nosar không dùng sar nên chấm được, đúng mã máy biên, α của bundle, không bỏ-chính-nó
+(các Hash này ngoài tập hiệu chỉnh). 2.647 Hash Unknown không có strace, không dùng.
+- 10 Hash mẫu (5 Benign, 5 Mirai, seed 42): Benign 0/5 báo động; Mirai 3/5 (2 Hash sót đều ARM, chỉ 20 và 4 dòng strace,
+  nên không có lần chấm strace; pcap cho r_min 0,012 và 0,021 > α).
+- Cả 604 Hash: Benign 1/355 báo động (0,28%, Hash 2ddb5d3a ARM, mô hình pcap-10, p = 0,9995); Mirai 213/234 (91,0%);
+  DarkNexus 5/6; Gafgyt 9/9. 21 Mirai bị sót đều là ARM có ≤ 119 dòng strace (không có lần chấm strace) — cùng nguyên
+  nhân với các Mirai bị sót ở mục 3.2. So với tập kiểm định (báo nhầm 0,67%, phát hiện 91,3%): tương đương.
+Chưa đưa vào báo cáo / slide (chờ nhóm quyết).

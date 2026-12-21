@@ -1,0 +1,98 @@
+{
+  "alpha": 0.0013404825737265414,
+  "seed": 42,
+  "sample10": [
+    {
+      "Hash": "15af195b0ab85519e4c773187b0265eeb961c8135ae8e2444cf97109195d4758",
+      "Arch": "MIPSEL",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.10017123287671233
+    },
+    {
+      "Hash": "07b5e0a1b60fed6ec06953380ae8c7c093991c6670c839a0efc9fc8d3872be66",
+      "Arch": "MIPS",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.125
+    },
+    {
+      "Hash": "43f50ceca766e4d8a79b3a70c7fd6918636fc063dca0155f3e56171986f49510",
+      "Arch": "MIPSEL",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.1678082191780822
+    },
+    {
+      "Hash": "ccad4738791109c88f7259b42223a01f06dec0ee56213b0b13351c8631eb9990",
+      "Arch": "MIPS",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.005136986301369863
+    },
+    {
+      "Hash": "1afe50853fb2c7c1480dd47e918ae10498b8279d065bc74bd9793364e09dd274",
+      "Arch": "MIPS",
+      "MalwareFamily": "Benign",
+      "alarm": false,
+      "r_min": 0.375
+    },
+    {
+      "Hash": "f214ab908f63fd6a027e1dd3e2e4e45fa9f3e91c6e3e6e6a1b1e4e52de2b5b02",
+      "Arch": "ARM",
+      "MalwareFamily": "Mirai",
+      "alarm": false,
+      "r_min": 0.012064343163538873
+    },
+    {
+      "Hash": "403ea049ea72622e5ee0644799fec3dbf266d3840dcfa565390650ee1fee7066",
+      "Arch": "x86",
+      "MalwareFamily": "Mirai",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "aefdf7c1b39beccceaeac24070081319d1aa0f711e15036214269fa819974115",
+      "Arch": "MIPSEL",
+      "MalwareFamily": "Mirai",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    },
+    {
+      "Hash": "1403017b44e7f65d1a3655a1edff705f8a8f31ff936cbdd8a02949dc1d9b1b58",
+      "Arch": "ARM",
+      "MalwareFamily": "Mirai",
+      "alarm": false,
+      "r_min": 0.020777479892761394
+    },
+    {
+      "Hash": "bff2eb9185a300e7f16cd851c7ecce7fc9d9de07b047387260def877dde2c4a9",
+      "Arch": "MIPS",
+      "MalwareFamily": "Mirai",
+      "alarm": true,
+      "r_min": 0.0006702412868632708
+    }
+  ],
+  "all604": {
+    "Benign": {
+      "n": 355,
+      "alarm": 1,
+      "no_cham": 0
+    },
+    "DarkNexus": {
+      "n": 6,
+      "alarm": 5,
+      "no_cham": 0
+    },
+    "Gafgyt": {
+      "n": 9,
+      "alarm": 9,
+      "no_cham": 0
+    },
+    "Mirai": {
+      "n": 234,
+      "alarm": 213,
+      "no_cham": 0
+    }
+  }
+}
