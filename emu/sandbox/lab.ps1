@@ -24,6 +24,7 @@ param(
     [switch]$Follow,
     [switch]$Test,
     [switch]$ConfirmHelloRemoved,
+    [switch]$NoPush,             # e2e: bỏ màn gửi mẫu, dùng mẫu đã có trong Ubuntu
     [switch]$InPane              # nội bộ: e2e đang chạy trong pane trái của Windows Terminal (không chia tiếp)
 )
 # "Continue": với "Stop", PowerShell 5.1 coi mọi dòng stderr của lệnh ngoài (ssh, vmrun) là lỗi và dừng script
@@ -879,7 +880,9 @@ function Doctor {
     else {
         if ($script:Mode -ne "ssh" -and -not (VmRunning)) {
             Bad "Máy Ubuntu chưa bật / chưa tới được"
-            if (($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") -and (AskYN "    Bật máy Ubuntu?" "y")) { try { StartVm } catch { Warn "$_" } }
+            if (($script:Mode -eq "vmware" -or $script:Mode -eq "virtualbox") -and (AskYN "    Bật máy Ubuntu?" "y")) {
+                try { StartVm; if (SshOk) { Ok "Đã bật Ubuntu, SSH vào $(Target) được"; $script:Fails-- } } catch { Warn "$_" }
+            }
         }
         if (-not (SshOk)) {
             $port = $false
@@ -1362,6 +1365,12 @@ function Split([string]$cmd) {
 # selftest thì không kéo mẫu từ Drive. Mỗi màn bắt lỗi: Thử lại / Sửa (Chuẩn bị) rồi thử lại / Bỏ qua / Dừng
 # CmdE2e [màn bắt đầu]: e2e 3 = làm lại từ màn 3, dùng bài chạy đã chọn ở màn 2 lần trước ($PlanFile)
 $PlanFile = Join-Path $env:TEMP "lab_plan.json"
+# PushStage: màn gửi mẫu của e2e. -NoPush hoặc trả lời y thì bỏ qua (BỎ), dùng mẫu đã có trong Ubuntu. -Yes không tự bỏ
+function PushStage {
+    if ($NoPush) { $script:Skip = $true; Info "Bỏ qua gửi mẫu (-NoPush): dùng mẫu đã có trong Ubuntu"; return }
+    if (-not $Yes -and (AskYN "    Bỏ qua gửi mẫu (dùng mẫu đã có trong Ubuntu)?" "n")) { $script:Skip = $true; Info "Bỏ qua gửi mẫu: dùng mẫu đã có trong Ubuntu"; return }
+    CmdPushDrive @()
+}
 function CmdE2e([int]$from = 1) {
     try { $Host.UI.RawUI.WindowTitle = "Các bước" } catch { }
     Title "Chạy hết 1 lượt"
@@ -1376,7 +1385,7 @@ function CmdE2e([int]$from = 1) {
         # Terminal cài / kiểm / gửi mẫu / bật worker; chọn chạy, chạy, theo dõi ở dashboard (27/10)
         $stages = @(
             @{ t = "Chuẩn bị: máy ảo, SSH, cài / sửa sandbox"; b = "prepare"; s = { Ensure } },
-            @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = { CmdPushDrive @() } },
+            @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = { PushStage } },
             @{ t = "Bật worker máy IoT"; b = "start"; s = { CmdStart } },
             @{ t = "Mở dashboard: chọn chạy, chạy, theo dõi ở đó"; b = "home"; s = { StartDashboard } })
         $from = [Math]::Min($from, 3)
@@ -1391,7 +1400,7 @@ function CmdE2e([int]$from = 1) {
         @{ t = "Gửi mẫu vào Ubuntu (Google Drive)"; b = "push"; s = {
                 if (-not $script:Plan) { Die "chưa chọn bài chạy (màn 2)" }
                 if ($script:Plan.what -eq "selftest") { $script:Skip = $true; Info "Chạy thử busybox: không cần gửi mẫu"; return }
-                CmdPushDrive @() } },
+                PushStage } },
         @{ t = "Bật worker máy IoT"; b = "start"; s = { CmdStart } },
         @{ t = "Chạy"; b = "run"; s = {
                 if (-not $script:Plan) { Die "chưa chọn bài chạy (màn 2)" }
@@ -1534,7 +1543,7 @@ $MenuTree = @(
     @("5", "watch-any", "Theo dõi", "bảng trạng thái / console 1 máy IoT / realtime / kết quả realtime về laptop"),
     @("6", "pull", "Lấy kết quả", "features, runs, logs về laptop (PULL_DIR)"),
     @("7", "stop", "Tắt sandbox", "dừng worker rồi tắt máy Ubuntu"),
-    @("8", "e2e", "Chạy hết 1 lượt", "cài / kiểm → gửi mẫu → bật worker ở terminal (thiếu gì tự cài / sửa), rồi mở dashboard để chọn chạy và theo dõi")
+    @("8", "e2e", "Chạy hết 1 lượt", "cài / kiểm → gửi mẫu (bỏ qua được nếu mẫu đã có trong Ubuntu) → bật worker ở terminal (thiếu gì tự cài / sửa), rồi mở dashboard để chọn chạy và theo dõi")
 )
 function ShowTree { foreach ($m in $MenuTree) { Write-Host "    $($m[0])  " -ForegroundColor Green -NoNewline; Write-Host $m[2].PadRight(18) -NoNewline; Write-Host $m[3] -ForegroundColor DarkGray } }
 function Menu {
