@@ -356,7 +356,7 @@ Các tệp phát lại sinh bằng:
 python src/realtime/exp_sandbox_live.py --batch outputs/results/sandbox/20261103/runs --model-dir outputs/models/shortcut/bo100_nosar
 ```
 
-Đợt 07/12 chưa có trong repo; khi có, thêm vào danh sách đợt phát lại của script và chạy lại.
+Đợt 07/12 chưa có trong repo; khi có, thêm vào danh sách đợt phát lại của script và chạy lại. (23/12: dữ liệu đã lên repo ở `emu/sandbox/experiments/set400_20261207/`, số trong báo cáo lấy từ `detail.md` của đợt; script này chưa thêm đợt 07/12.)
 
 ---
 

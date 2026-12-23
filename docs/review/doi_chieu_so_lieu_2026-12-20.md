@@ -57,7 +57,7 @@ Ký hiệu mức độ: **[SAI]** số hoặc phát biểu không khớp mã/k�
 
 | # | Con số | Nơi dùng | Tình trạng | Đề xuất |
 |---|---|---|---|---|
-| C1 | Phát lại sandbox 07/12: báo nhầm 7/40, phát hiện 370/382; luật ba nguồn 39/40 | Bảng 3.4, 3.5, mục 3.2.2; slide 48 | Chỉ có trong `docs/worklog/quang.md` (dòng 2026-12-07). Thư mục `emu/sandbox/experiments/set400_20261207/` và tệp kết quả **chưa có trong repo**. | Quang đẩy thư mục thí nghiệm + `detail.md` lên repo, hoặc bỏ dòng này khỏi báo cáo/slide. |
+| C1 | Phát lại sandbox 07/12: báo nhầm 7/40, phát hiện 370/382; luật ba nguồn 39/40 | Bảng 3.4, 3.5, mục 3.2.2; slide 48 | Chỉ có trong `docs/worklog/quang.md` (dòng 2026-12-07). Thư mục `emu/sandbox/experiments/set400_20261207/` và tệp kết quả **chưa có trong repo**. | Quang đẩy thư mục thí nghiệm + `detail.md` lên repo, hoặc bỏ dòng này khỏi báo cáo/slide. 23/12: đã đưa vào báo cáo 23/12: dữ liệu `emu/sandbox/experiments/set400_20261207/` (commit 09891ee), Bảng 3.5, 3.6, K.1, mục 3.2.2 (b6894c3). |
 | C2 | Độ trễ thu thập: dòng strace đầu 3,9 s, sar 5,5 s (3 máy x86) | Bảng 3.6 | Chỉ có trong `docs/journal/quang.md` và `DECISIONS.md` D13 (đo thử 23/10, giai đoạn phát triển), không có tệp đo. Lần chạy thật 03/11 có số khác: dòng strace đầu tới máy biên sau **trung vị 1,2 s** (`docs/sandbox/06_handoff_thuyen.md`). | Dùng số của 03/11 (có nhật ký) hoặc ghi rõ là số đo thử. |
 | C3 | Ví dụ xuyên suốt tính π (Mirai `0a12a110`, p = 0,8057) | Slide 36–37 | Đã tính lại từ bundle: b = 11, π = 12/1.492 = 0,0080 — **khớp**. Nhưng chưa có script trong repo in ra ví dụ này. | Đưa vào script phụ lục. |
 

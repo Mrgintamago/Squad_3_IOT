@@ -2,7 +2,8 @@
 
 > Sandbox là gì, vì sao làm vậy: [`01_architecture.md`](01_architecture.md). Ngắn gọn: sandbox chạy lại quy trình của CIC
 > trên mẫu thật, ra **3 bảng parquet cùng định dạng dataset gốc**. **Phần I** (dữ liệu y dataset) là
-> ưu tiên; dữ liệu Phần I **chưa đưa vào mô hình** — tài liệu này để Tâm biết dữ liệu ở đâu, dùng thế nào, lệch chỗ nào,
+> ưu tiên; dữ liệu Phần I **không dùng để huấn luyện**, chỉ làm tập đánh giá ngoài (phát lại 29/10, 2/11, 7/12;
+> chạy thật 3/11; số chốt ở báo cáo mục 3.2 và `README.md` mục 2.2) — tài liệu này để Tâm biết dữ liệu ở đâu, dùng thế nào, lệch chỗ nào,
 > khi nào cần thì cắm vào. Giống CIC tới đâu và số đo độ giống: [`05_compare_with_cic.md`](05_compare_with_cic.md).
 
 ## 1. Định dạng: cùng bố cục với `dataset/`
@@ -44,7 +45,8 @@ rồi train trên đó). Chấm bằng mô hình đã train như `emu/sandbox/ex
 | `+sealed` (cuối) | Hash test của `split_offline.json`: tập test kín, không phân tích (D16) |
 | `selftest` | Busybox kiểm môi trường — không dùng |
 
-**Tập nên dùng (Phần I):** hiệu chỉnh xong 31/10 (D18, D20), **chưa chạy hết**. Cấu hình chốt:
+**Tập nên dùng (Phần I):** hiệu chỉnh xong 31/10 (D18, D20); đã chạy theo cấu hình này: bộ 300 (2/11), chạy thật
+(3/11), bộ 400 (7/12, `emu/sandbox/experiments/set400_20261207/`). Cấu hình chốt:
 - MIPS / MIPSEL `_silent+resp-<mã>+nb-<mã>+dns6+q62+hw8x3` (im lặng + responder + hàng xóm + DNS6, QEMU 6.2);
 - ARM `_silent+resp-<mã>+dns6+q62+hw8x2` (không hàng xóm);
 - x86 `_silent+resp-<mã>+dns6+ntpoff+q62+hw8x1` (1 máy, tắt `sysntpd`). D20 đã chạy lại cùng phiên 31/10 và vẫn đúng chiều.
@@ -168,7 +170,7 @@ Lấy về laptop: `lab.ps1 pull` / `lab.sh pull` → `emu/sandbox/sandbox_pull/
 
 | # | Việc giao cho Quang | Trạng thái |
 |---|---|---|
-| 1 | Chạy bộ C (40 strace + 22 pcap) và F (276 cột strace dùng chung) trên sandbox, báo tỉ lệ báo nhầm lành tính; chia lượt theo Hash thành 2 nửa | ✅ `outputs/results/offline/fset_sandbox/` (`src/offline/exp_fset_sandbox.py`): chấm qua đường chạy sống, 3 đợt, kèm biến thể bỏ 100 syscall đầu và mốc `bo100_nosar`. Không bộ nào hơn mốc; đề xuất D23 giữ `bo100_nosar` (chờ duyệt) |
+| 1 | Chạy bộ C (40 strace + 22 pcap) và F (276 cột strace dùng chung) trên sandbox, báo tỉ lệ báo nhầm lành tính; chia lượt theo Hash thành 2 nửa | ✅ `outputs/results/offline/fset_sandbox/` (`src/offline/exp_fset_sandbox.py`): chấm qua đường chạy sống, 3 đợt, kèm biến thể bỏ 100 syscall đầu và mốc `bo100_nosar`. Không bộ nào hơn mốc; D23 giữ `bo100_nosar` (đã chốt, D24) |
 | 2 | Kiểm luồng strace sống sinh được các cột strace dùng chung của F với tên lời gọi chuẩn hoá như dataset | ✅ `src/realtime/check_live_fcols.py`: 276/276 cột ở cả 4 chip, tập lời gọi trùng pha 2 (20 lượt / chip đợt 3/11) |
 | 3 | Thu đủ 3 nguồn strace, sar, pcap dạng thô | ✅ Như cũ (D14), không đổi |
 | 4 | Không đưa cột SAR môi trường vào bundle | ✅ Bundle chạy sống không dùng sar (D19) |

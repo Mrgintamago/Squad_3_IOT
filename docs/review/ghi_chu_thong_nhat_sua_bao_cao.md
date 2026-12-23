@@ -21,7 +21,7 @@ Quy ước tên tệp: mọi tệp code và tệp đầu ra mới của phần r
 | 7 | Hợp cột 4 kiến trúc, căn cứ dùng chung tên cột | A10, 6.3, phản biện "map cùng tên cột", "Linux tầng trên", "đưa về 1 phần cứng" | ✅ |
 | 8 | Lựa chọn đặc trưng: ngoại lệ K\*, ba con số 0,803 / 0,824 / 0,840 (đối chiếu nhánh Thuyên `feature/analysis` và báo cáo full) | A2, B1, B4, phản biện Thuyên "lựa chọn đặc trưng không thấy trong quyển báo cáo" | ✅ |
 | 9 | Trực tuyến: bỏ 100 lời gọi đầu, p / r / α | A1, A3, A12, A13 | ✅ |
-| 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 chờ Quang) |
+| 10 | Kết quả trực tuyến: bảng 3.4–3.6, số chưa có nguồn | A4, C1, C2 | ✅ (đợt 07/12 đã đưa vào báo cáo 23/12: dữ liệu `emu/sandbox/experiments/set400_20261207/` (commit 09891ee), Bảng 3.5, 3.6, K.1, mục 3.2.2 (b6894c3)) |
 | 11 | Phụ lục: danh mục, nội dung, trỏ tới script trong repo — `tamhv14_phu_luc.md` | phản biện Quang, Thuyên | ✅ |
 | 12 | Rà dấu vết văn phong, đồng bộ lần cuối với slide | phản biện "dò lại dấu vết AI" | 🟡 |
 
@@ -1346,7 +1346,7 @@ theo mốc cho từng nguồn và một bộ mô hình strace sau khi bỏ 100 l
 các bộ mô hình này, mỗi cấu hình dùng α riêng chọn trên tập kiểm định. Cấu hình bo100_nosar gồm 10 mô hình strace (bỏ
 100 lời gọi đầu) và 6 mô hình pcap."
 
-## Bước 10. Kết quả trực tuyến: Bảng 3.4–3.6, số chưa có nguồn (20/12) — ✅ đã duyệt mục 1–3; bỏ "~3 ms"; đợt 07/12 chờ Quang
+## Bước 10. Kết quả trực tuyến: Bảng 3.4–3.6, số chưa có nguồn (20/12) — ✅ đã duyệt mục 1–3; bỏ "~3 ms"; đợt 07/12 đã đưa vào báo cáo 23/12: dữ liệu `emu/sandbox/experiments/set400_20261207/` (commit 09891ee), Bảng 3.5, 3.6, K.1, mục 3.2.2 (b6894c3)
 Script `docs/review/scripts/tamhv14_online_results.py`, đầu ra `docs/review/tamhv14_online_results/` (chạy từ gốc repo,
 ~1 phút). Nguồn: nhật ký chấm `outputs/results/sandbox/20261103/live/live_20261103_111349.jsonl`, luồng NDJSON gốc
 `.../live/*/*.edge.ndjson.gz` (80 lượt), `runs.csv`, `hash_list.csv`, `outputs/results/realtime/sandbox_live_*_runs.csv`.
@@ -1531,7 +1531,7 @@ Lệch / chưa có nguồn:
 | S11 | 28 | "Mỗi lần chấm mất khoảng 1 ms"; "Đổi ra π so với điểm lành tính kiểm định" | trung vị 1,32 ms (p95 6,09 ms, n = 1.162); "tính r so với tập hiệu chỉnh" | `tamhv14_live_summary.json` |
 | S12 | 28 | "Dựng cửa sổ strace, bỏ 100 lời gọi đầu" | đúng về ý; ghi kèm "= bỏ 119 dòng cửa sổ đầu (100 + 20 − 1)" | `stream_policy.py` dòng 42 |
 | S13 | 30 | "Mọi lựa chọn … làm trên tập kiểm định; tập kiểm thử chỉ dùng để báo cáo" | thêm ngoại lệ K\* | bước 8 |
-| S14 | 30, 34 | "sandbox 07/12": 7/40, 370/382 | chưa có dữ liệu trong repo (chờ Quang); thiếu đợt 29/10 (5/40, 37/37) đã chốt thêm ở bước 10 | bước 10 |
+| S14 | 30, 34 | "sandbox 07/12": 7/40, 370/382 | 23/12: dữ liệu đã lên repo, Word đã thêm; slide trang 34 thêm 29/10 ở dòng nguồn; thiếu đợt 29/10 (5/40, 37/37) đã chốt thêm ở bước 10 | bước 10 |
 | S15 | 24 | dòng thời gian "một lần chạy thật" không ghi lượt nào | khớp lượt `mipsel-2-20261103052117-001b26c1` (pcap-2 báo động 4,361 s); ghi rõ lượt và lấy t, r từ `live_20261103_111349.jsonl` | `tamhv14_live_runs.csv` |
 | S16 | 3, 6 | "Báo cáo BCDK_A03" | nhóm A02; tên tệp trong repo `reports/BCDK_A02_v2.docx` | repo |
 | S17 | 33 | dòng "Đầy đủ" giữ ARM 0,298 | đúng theo `loaosets/loao_sets.csv` (0,2978); báo cáo đầy đủ dùng 0,312 (`crossarch/loao.csv`, cấu hình khác) — chọn một nguồn, ghi nguồn dưới bảng | hai tệp |

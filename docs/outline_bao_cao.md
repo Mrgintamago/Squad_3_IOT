@@ -250,6 +250,7 @@ Kết quả và điều chỉnh:
   trong `docs/DECISIONS.md`), để tránh lối tắt khởi động và dấu vết môi trường.
 
 > Lưu ý trạng thái: D22/D23 ghi "đề xuất, chờ duyệt". Trước khi nộp cần chốt bộ đặc trưng cuối và ghi đúng vào báo cáo.
+> (23/12: đã chốt ở D24 theo báo cáo nộp.)
 
 ### 2.10 Mô hình phát hiện mã độc online
 

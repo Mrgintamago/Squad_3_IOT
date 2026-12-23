@@ -1484,7 +1484,7 @@ function CmdLive([bool]$raw) {
 # (cli/edge_ndjson.py) nên đứt vài giây không mất bản tin. Không mở cổng nào trên laptop (đã cân nhắc gửi thẳng tới IP
 # Host-only của laptop: phải mở tường lửa, laptop còn Tailscale / VPN → bỏ, journal 2026-10-26)
 function TunnelUp {
-    $a = (SshArgs) + @("-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-N", "-R", "9900:127.0.0.1:9900", (Target))
+    $a = (SshArgs) + @("-n", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", "-N", "-R", "9900:127.0.0.1:9900", (Target))
     $argStr = ($a | ForEach-Object { if ($_ -match "[\s']") { "'" + ($_ -replace "'", "''") + "'" } else { $_ } }) -join " "
     $loop = "while (`$true) { & '$((Get-Command ssh).Source)' $argStr; Start-Sleep 2 }"
     Info "Đường hầm realtime: tự nối lại khi rớt (ssh -R 9900)"

@@ -108,9 +108,16 @@ def ssh_cmd(cmd, timeout=20):
         return subprocess.run(["bash", "-c", cmd], capture_output=True, timeout=timeout)
     c = read_conf()
     key = c.get("SSH_KEY") or os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519")
-    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "-o", "StrictHostKeyChecking=accept-new",
-                           "-i", key, f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}", cmd],
-                          capture_output=True, timeout=timeout, creationflags=NO_WIN)
+    # -n + stdin DEVNULL: ssh.exe của Windows kế thừa stdin (console ẩn của dashboard) thì có lúc không thoát dù lệnh
+    # bên Ubuntu đã xong (23/12: bấm Chạy, `ss` treo 20 s → lỗi, không mở đường hầm 9900). Hết giờ thì trả mã 124
+    # thay vì ném lỗi làm hỏng cả yêu cầu
+    a = ["ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "-o", "ServerAliveInterval=5",
+         "-o", "ServerAliveCountMax=2", "-o", "StrictHostKeyChecking=accept-new",
+         "-i", key, f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}", cmd]
+    try:
+        return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, creationflags=NO_WIN)
+    except subprocess.TimeoutExpired as e:
+        return subprocess.CompletedProcess(a, 124, e.stdout or b"", (e.stderr or b"") + f"ssh hết giờ sau {timeout} s".encode())
 
 
 def hash_sets():
@@ -209,7 +216,11 @@ def port_open(port):
 
 
 def ubuntu_tun():
-    return b"1" in ssh_cmd("ss -ltn 2>/dev/null | grep -c '127.0.0.1:9900'").stdout
+    for _ in range(2):                # chỉ đọc: hết giờ thì hỏi lại 1 lần
+        r = ssh_cmd("ss -ltn 2>/dev/null | grep -c '127.0.0.1:9900'", timeout=10)
+        if r.returncode != 124:
+            return b"1" in r.stdout
+    return False
 
 
 def tunnel_loop():
@@ -221,7 +232,7 @@ def tunnel_loop():
             ["ssh", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15",
              "-o", "ServerAliveCountMax=40", "-o", "StrictHostKeyChecking=accept-new", "-i", key, "-N",
              "-R", "9900:127.0.0.1:9900", f"{c.get('VM_USER', '')}@{c.get('VM_IP', '')}"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WIN)
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WIN)
         RX["tun_p"].wait()
         time.sleep(2)
 

@@ -17,6 +17,21 @@
 
 ---
 
+## 2026-12-23 — Đường hầm realtime lỗi khi bấm Chạy trên dashboard (Quang)
+
+**Bối cảnh:** chạy menu 8 → dashboard → Chạy; realtime hay không lên (không có `ssh -R 9900`).
+**Vấn đề / quyết định:** dashboard.log: `ubuntu_tun()` (ssh `ss -ltn | grep -c 9900`) quá 20 s → `TimeoutExpired` không bắt,
+cả yêu cầu Chạy hỏng trước khi mở đường hầm. Nhật ký sshd: phiên đó mở lúc 06:32:25 nhưng không có dòng đóng → client
+ssh.exe không ngắt dù lệnh xong ngay. Chọn sửa phòng thủ: `ssh -n` + stdin DEVNULL (dashboard chạy cửa sổ ẩn, ssh.exe kế
+thừa stdin console), ServerAlive, hết giờ trả mã 124 chứ không ném lỗi, `ubuntu_tun` hỏi lại 1 lần.
+**Đã thử:** tái hiện bằng 45 lệnh ssh 3 luồng song song và 36 lệnh song song lúc đang mở cửa sổ console mới (giống live.py):
+không lần nào treo (chậm nhất 0,78 s) → nguyên nhân stdin là giả thuyết, chưa chứng minh.
+**Kết luận / bài học:** mọi lệnh ssh gọi từ tiến trình không có người (dashboard, vòng lặp đường hầm) phải có `-n` /
+stdin DEVNULL và không được để hết giờ làm sập yêu cầu.
+**Câu hỏi mở:** nếu còn treo sau bản sửa thì bắt lại lúc treo: `ss -tnp` ở Ubuntu + danh sách ssh.exe trên laptop.
+
+---
+
 ## 2026-12-21 — "Bật lab SSH lỗi / nối lâu": lỗi ở phía laptop, không phải SSH (Quang)
 
 **Bối cảnh:** mấy hôm nay bật lab hay báo SSH không được hoặc chờ lâu.

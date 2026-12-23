@@ -170,7 +170,8 @@ Mỗi mục không đạt: in lý do, rồi **hỏi có muốn sửa không** (y
   x86), mạng (im lặng + responder là mặc định / INetSim / cô lập), realtime (không / forwarder có sẵn trong máy IoT / đọc RAM từ ngoài); in
   tóm tắt rồi hỏi "Bắt đầu?". Mục 8 "Chạy hết 1 lượt" (`lab e2e`), 6 màn: chuẩn bị (bật máy ảo, SSH, Ubuntu chưa có
   sandbox thì chép repo bằng git bundle rồi cài, cài rồi thì `sandbox check -q`) → chọn bài chạy (mẫu thật chưa được
-  phép thì dừng ở đây, chưa kéo Drive) → gửi mẫu (selftest thì bỏ) → bật worker → chạy → kéo kết quả về.
+  phép thì dừng ở đây, chưa kéo Drive) → gửi mẫu (selftest thì bỏ; mẫu đã có trong Ubuntu thì trả lời y để
+  bỏ, hoặc `.\lab.ps1 e2e -NoPush`, chỉ lab.ps1; `-Yes` không tự bỏ) → bật worker → chạy → kéo kết quả về.
   Màn nào hỏng thì hỏi: thử lại / sửa (chỉ hiện chỗ hỏng) / bỏ qua / dừng; cuối lượt có bảng kết quả. Mọi câu y/N do
   người dùng bấm (chỉ tự trả lời khi gõ `-Yes`). Lệnh tắt cho ai quen: `lab e2e`, `lab push`, `lab run`, `lab
   selftest`, `lab watch`, `lab console`, `lab realtime` (không kèm gì là hỏi). lab.sh và lab.ps1 cùng các màn trên.
